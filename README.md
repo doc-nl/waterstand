@@ -10,7 +10,7 @@ Firmware voor een rond ESP32-S3 touchscherm dat de actuele waterstand toont van 
 
 ## Wat het doet
 
-- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij jouw locatie (of een meetpunt dat je zelf opgeeft).
+- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij jouw locatie, of een meetpunt dat je op het scherm kiest.
 - Toont de laatst gemeten waterstand in cm t.o.v. NAP, met tijdstip, afstand tot het meetpunt en hoe snel het water stijgt of daalt (cm per uur).
 - Toont de verwachting en het astronomisch getij van nu, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
 - Tekent een grafiek met drie lijnen:
@@ -71,7 +71,8 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 ## Bediening
 
 - **Kort tikken op de grafiek**: wisselt tussen 3, 6 en 12 uur terug en vooruit. Het nieuwe venster staat even in de statusregel.
-- **Lang drukken op de grafiek** of tikken op het **tandwiel** onderaan: opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 12), en de helderheid van het scherm. Je ziet er ook welk meetpunt gebruikt wordt. Tik op **Klaar** om op te slaan.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel** onderaan: opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 12), en de helderheid van het scherm. Tik op **Klaar** om op te slaan.
+- **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst van alle meetpunten, gesorteerd op afstand tot je locatie. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
 - De gestippelde verticale lijn markeert **nu**. Links daarvan zie je wat er gemeten is, rechts (iets lichter) de verwachting.
 - Bij een probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
 

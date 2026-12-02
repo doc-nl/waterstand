@@ -61,6 +61,12 @@ lv_obj_t *hourLbl[MAX_HOUR_LABELS], *hourTick[MAX_HOUR_LABELS];
 lv_obj_t *lblExt, *lblAgger;
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_SIZE * MOON_SIZE];
+lv_obj_t *pillTitle, *pillSub, *picker;
+double homeLat = 0, homeLon = 0;
+bool pickerEnabled = false;
+char selectedCode[48] = "";
+char stationNameBuf[64] = "";
+bool stationFixed = false;
 lv_obj_t *settings, *valBack, *valAhead, *btnMinus[2], *btnPlus[2], *slBright;
 
 // ---- Hulpfuncties ------------------------------------------------------------------
@@ -443,7 +449,10 @@ void onOpenSettings(lv_event_t *) {
   lv_obj_clear_flag(settings, LV_OBJ_FLAG_HIDDEN);
 }
 
+void closePicker();
+
 void onDone(lv_event_t *) {
+  closePicker();
   lv_obj_add_flag(settings, LV_OBJ_FLAG_HIDDEN);
   if (cb.windowChanged) cb.windowChanged(hoursBack, hoursAhead);
   if (cb.brightnessChanged) cb.brightnessChanged(brightness);
@@ -468,6 +477,106 @@ void styleRoundButton(lv_obj_t *b, int w, int h, uint32_t bg) {
   lv_obj_set_style_bg_color(b, c(BTN_PR), LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(b, LV_OPA_30, LV_STATE_DISABLED);
   lv_obj_set_style_shadow_width(b, 0, 0);
+}
+
+void renderPill() {
+  lv_label_set_text(pillTitle, stationFixed ? "Meetpunt: vast" : "Meetpunt: automatisch");
+  char km[16];
+  fmtKm(stationKm, km, sizeof(km));
+  if (stationKm > 0)
+    lv_label_set_text_fmt(pillSub, "%s %s %s km", stationNameBuf, DOT, km);
+  else
+    lv_label_set_text(pillSub, stationNameBuf);
+}
+
+// ---- Meetpunt kiezen -------------------------------------------------------------------------
+void closePicker() {
+  if (picker) lv_obj_del(picker);  // lijst alleen in het geheugen zolang hij open is
+  picker = nullptr;
+}
+
+void onPickerBack(lv_event_t *) { closePicker(); }
+
+void onPickStation(lv_event_t *e) {
+  intptr_t idx = (intptr_t)lv_event_get_user_data(e);  // -1 = automatisch
+  const char *code = idx < 0 ? "" : STATIONS[idx].code;
+  closePicker();
+  if (strcmp(code, selectedCode) == 0) return;
+  strlcpy(selectedCode, code, sizeof(selectedCode));
+  if (cb.stationChanged) cb.stationChanged(code);
+}
+
+lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool selected, intptr_t idx) {
+  lv_obj_t *row = lv_btn_create(list);
+  styleRoundButton(row, 330, LV_SIZE_CONTENT, selected ? DONE : BTN);
+  lv_obj_set_style_min_height(row, 46, 0);
+  lv_obj_set_style_pad_ver(row, 7, 0);
+  lv_obj_set_style_radius(row, 23, 0);
+  lv_obj_add_event_cb(row, onPickStation, LV_EVENT_CLICKED, (void *)idx);
+  lv_obj_t *n = label(row, &font_sb15, TEXT, name);
+  lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);  // lange namen op twee regels
+  lv_obj_set_width(n, 220);
+  lv_obj_align(n, LV_ALIGN_LEFT_MID, 8, 0);
+  lv_obj_t *r = label(row, &font_m14, selected ? TEXT : DIM, right);
+  lv_obj_align(r, LV_ALIGN_RIGHT_MID, -8, 0);
+  return row;
+}
+
+void onOpenPicker(lv_event_t *) {
+  if (!pickerEnabled || picker) return;
+  picker = lv_obj_create(settings);
+  lv_obj_remove_style_all(picker);
+  lv_obj_set_size(picker, 480, 480);
+  lv_obj_set_style_bg_color(picker, c(BG), 0);
+  lv_obj_set_style_bg_opa(picker, LV_OPA_COVER, 0);
+  lv_obj_clear_flag(picker, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(picker, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar de instellingen
+  lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, 44);
+
+  lv_obj_t *list = box(picker);
+  lv_obj_set_size(list, 346, 300);
+  lv_obj_set_pos(list, 67, 84);
+  lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
+  lv_obj_set_flex_align(list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_set_style_pad_row(list, 6, 0);
+  lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(list, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_OFF);
+
+  // Sorteer op afstand tot de ingestelde locatie
+  static uint8_t order[AANTAL_STATIONS];
+  static float dist[AANTAL_STATIONS];
+  for (int i = 0; i < AANTAL_STATIONS; ++i) {
+    order[i] = i;
+    dist[i] = (float)distanceKm(homeLat, homeLon, STATIONS[i]);
+  }
+  for (int i = 1; i < AANTAL_STATIONS; ++i)  // invoegsorteren: 61 punten
+    for (int j = i; j > 0 && dist[order[j]] < dist[order[j - 1]]; --j) {
+      uint8_t t = order[j];
+      order[j] = order[j - 1];
+      order[j - 1] = t;
+    }
+
+  char right[24];
+  lv_obj_t *selRow = pickerRow(list, "Automatisch", "dichtstbij", selectedCode[0] == 0, -1);
+  for (int k = 0; k < AANTAL_STATIONS; ++k) {
+    int i = order[k];
+    char km[16];
+    fmtKm(dist[i], km, sizeof(km));
+    snprintf(right, sizeof(right), "%s km", km);
+    bool sel = strcmp(STATIONS[i].code, selectedCode) == 0;
+    lv_obj_t *row = pickerRow(list, STATIONS[i].naam, right, sel, i);
+    if (sel) selRow = row;
+  }
+  lv_obj_update_layout(list);
+  lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
+
+  lv_obj_t *back = lv_btn_create(picker);
+  styleRoundButton(back, 180, 52, BTN);
+  lv_obj_set_style_radius(back, 26, 0);
+  lv_obj_set_pos(back, 150, 396);
+  lv_obj_center(label(back, &font_sb16, TEXT, "Terug"));
+  lv_obj_add_event_cb(back, onPickerBack, LV_EVENT_CLICKED, nullptr);
 }
 
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
@@ -505,23 +614,23 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
     lv_obj_add_event_cb(btnPlus[i], onStep, LV_EVENT_CLICKED, (void *)(intptr_t)(i * 2 + 1));
   }
 
-  // Meetpunt (ter informatie; vastzetten gaat met STATION_CODE in secrets.h)
-  lv_obj_t *pill = box(settings);
-  lv_obj_set_pos(pill, 70, 232);
-  lv_obj_set_size(pill, 340, 56);
+  // Meetpunt: tik om te kiezen (als setHome is aangeroepen)
+  lv_obj_t *pill = lv_btn_create(settings);
+  styleRoundButton(pill, 340, 56, BTN);
   lv_obj_set_style_radius(pill, 28, 0);
-  lv_obj_set_style_bg_color(pill, c(BTN), 0);
-  lv_obj_set_style_bg_opa(pill, LV_OPA_COVER, 0);
-  lv_obj_align(label(pill, &font_sb16, TEXT, fixedStation ? "Meetpunt: vast" : "Meetpunt: automatisch"),
-               LV_ALIGN_TOP_MID, 0, 8);
-  lv_obj_t *sub = label(pill, &font_m14, GEAR);
-  lv_label_set_long_mode(sub, LV_LABEL_LONG_SCROLL_CIRCULAR);
-  lv_obj_set_width(sub, 290);
-  lv_obj_set_style_text_align(sub, LV_TEXT_ALIGN_CENTER, 0);
-  char km[16];
-  fmtKm(stationKm, km, sizeof(km));
-  lv_label_set_text_fmt(sub, "%s %s %s km", stationName, DOT, km);
-  lv_obj_align(sub, LV_ALIGN_TOP_MID, 0, 30);
+  lv_obj_set_pos(pill, 70, 232);
+  lv_obj_set_style_pad_all(pill, 0, 0);
+  lv_obj_add_event_cb(pill, onOpenPicker, LV_EVENT_CLICKED, nullptr);
+  pillTitle = label(pill, &font_sb16, TEXT);
+  lv_obj_align(pillTitle, LV_ALIGN_TOP_MID, 0, 8);
+  pillSub = label(pill, &font_m14, GEAR);
+  lv_label_set_long_mode(pillSub, LV_LABEL_LONG_SCROLL_CIRCULAR);
+  lv_obj_set_width(pillSub, 290);
+  lv_obj_set_style_text_align(pillSub, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_align(pillSub, LV_ALIGN_TOP_MID, 0, 30);
+  strlcpy(stationNameBuf, stationName, sizeof(stationNameBuf));
+  stationFixed = fixedStation;
+  renderPill();
 
   lv_obj_align(label(settings, &font_sb15, STN, "Helderheid"), LV_ALIGN_TOP_MID, 0, 304);
   slBright = lv_slider_create(settings);
@@ -694,6 +803,29 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   renderChart();
   renderTides();
   renderMoon(time(nullptr));
+  renderStat();
+}
+
+void setHome(double lat, double lon, const char *code) {
+  homeLat = lat;
+  homeLon = lon;
+  strlcpy(selectedCode, code ? code : "", sizeof(selectedCode));
+  pickerEnabled = true;
+  renderPill();
+}
+
+void setStation(const char *name, double distKm, bool fixedStation) {
+  strlcpy(stationNameBuf, name, sizeof(stationNameBuf));
+  stationKm = distKm;
+  stationFixed = fixedStation;
+  lv_label_set_text(lblStation, name);
+  renderPill();
+  shown.reset(clockNow ? clockNow : time(nullptr));
+  strlcpy(statusText, "Gegevens ophalen...", sizeof(statusText));
+  statusKind = Status::Info;
+  renderValue();
+  renderChart();
+  renderTides();
   renderStat();
 }
 

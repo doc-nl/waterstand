@@ -11,11 +11,19 @@ namespace ui {
 struct Callbacks {
   void (*windowChanged)(int hoursBack, int hoursAhead) = nullptr;  // grafiekvenster gewijzigd
   void (*brightnessChanged)(int percent) = nullptr;                // helderheid gewijzigd
+  void (*stationChanged)(const char *code) = nullptr;              // meetpunt gekozen ("" = automatisch)
 };
 
 // fixedStation: true als het meetpunt met STATION_CODE is vastgezet.
 void begin(const char *stationName, double distanceKm, bool fixedStation, int hoursBack, int hoursAhead,
            int brightness, const Callbacks &callbacks);
+
+// Maakt het meetpunt kiesbaar in de instellingen: een lijst gesorteerd op afstand
+// tot (lat, lon). selectedCode is het gekozen meetpunt, of "" voor automatisch.
+void setHome(double lat, double lon, const char *selectedCode);
+
+// Ander meetpunt tonen (na een keuze). Wist de getoonde gegevens tot er nieuwe zijn.
+void setStation(const char *name, double distanceKm, bool fixedStation);
 
 // Statusregel onder de naam van het meetpunt (verbinden, fouten).
 enum class Status { Info, Warning, Error };

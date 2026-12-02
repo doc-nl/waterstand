@@ -34,8 +34,35 @@ void setStatus(const char *text, ui::Status kind = ui::Status::Info) {
   Serial.printf("[status] %s\n", text);
 }
 
+// Meetpunt; wordt door de UI-lus gewijzigd en door de ophaaltaak gelezen (onder lock).
 const char *stationCode = nullptr;
+uint32_t stationGeneration = 0;  // telt op bij elke wissel, zodat oude resultaten vervallen
+TaskHandle_t fetchHandle = nullptr;
 Preferences prefs;
+
+struct StationChoice {
+  const char *code;
+  const char *name;
+  double km;
+  bool fixed;
+};
+
+// code: gekozen meetpunt, "" = automatisch (dichtstbijzijnde).
+StationChoice resolveStation(const char *code) {
+  StationChoice r{nullptr, nullptr, 0, *code != 0};
+  if (const Station *st = waterdata::findStation(code)) {
+    r.code = st->code;
+    r.name = st->naam;
+    r.km = waterdata::distanceKm(LOCATION_LAT, LOCATION_LON, *st);
+  } else if (*code) {
+    r.code = r.name = code;  // code staat niet in de lijst; toch proberen
+  } else {
+    const Station *st = waterdata::nearestStation(LOCATION_LAT, LOCATION_LON, &r.km);
+    r.code = st->code;
+    r.name = st->naam;
+  }
+  return r;
+}
 
 // ---- LVGL-koppeling ----------------------------------------------------------------
 lv_disp_draw_buf_t drawBuf;
@@ -85,6 +112,22 @@ void onWindowChanged(int back, int ahead) {
   prefs.putUChar("vooruit", ahead);
 }
 
+char chosenCode[48];  // blijft geldig zolang stationCode ernaar kan wijzen
+
+void onStationChanged(const char *code) {
+  prefs.putString("meetpunt", code);
+  strlcpy(chosenCode, code, sizeof(chosenCode));
+  StationChoice st = resolveStation(chosenCode);
+  Serial.printf("[meetpunt] gekozen: %s (%.1f km)\n", st.name, st.km);
+  xSemaphoreTake(lock, portMAX_DELAY);
+  stationCode = st.code;
+  ++stationGeneration;
+  fetchedNew = false;
+  xSemaphoreGive(lock);
+  ui::setStation(st.name, st.km, st.fixed);
+  if (fetchHandle) xTaskNotifyGive(fetchHandle);  // meteen ophalen
+}
+
 void onBrightnessChanged(int percent) {
   board::setBacklight(percent);
   prefs.putUChar("helderheid", percent);
@@ -103,18 +146,29 @@ void fetchTask(void *) {
       while (time(nullptr) < 1700000000) vTaskDelay(pdMS_TO_TICKS(500));
     }
 
+    xSemaphoreTake(lock, portMAX_DELAY);
+    const char *code = stationCode;
+    uint32_t generation = stationGeneration;
+    xSemaphoreGive(lock);
+    ulTaskNotifyTake(pdTRUE, 0);  // een wissel van voor dit moment is hiermee verwerkt
+
     String error;
-    if (rws::fetchAll(stationCode, time(nullptr), data, error)) {
-      xSemaphoreTake(lock, portMAX_DELAY);
+    bool ok = rws::fetchAll(code, time(nullptr), data, error);
+    xSemaphoreTake(lock, portMAX_DELAY);
+    bool current = generation == stationGeneration;  // niet intussen van meetpunt gewisseld
+    if (ok && current) {
       fetched = data;
       fetchedNew = true;
-      xSemaphoreGive(lock);
-      vTaskDelay(pdMS_TO_TICKS(REFRESH_MINUTES * 60 * 1000UL));
-    } else {
+    }
+    xSemaphoreGive(lock);
+    if (!current) continue;
+    if (!ok) {
       String msg = "Ophalen mislukt (" + error + ")";
       setStatus(msg.c_str(), ui::Status::Error);
-      vTaskDelay(pdMS_TO_TICKS(60 * 1000UL));  // na een minuut opnieuw proberen
     }
+    // Wachten tot de volgende verversing (na een fout een minuut), of tot er een
+    // ander meetpunt gekozen wordt.
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS((ok ? REFRESH_MINUTES * 60 : 60) * 1000UL));
   }
 }
 
@@ -134,29 +188,19 @@ void setup() {
   if (!board::begin(brightness)) Serial.println("[scherm] initialisatie mislukt");
   lvglBegin();
 
-  // Meetpunt kiezen
-  const Station *st = waterdata::findStation(STATION_CODE);
-  const char *name = nullptr;
-  const bool fixed = strlen(STATION_CODE) > 0;
-  double km = 0;
-  if (st) {
-    stationCode = st->code;
-    name = st->naam;
-    km = waterdata::distanceKm(LOCATION_LAT, LOCATION_LON, *st);
-  } else if (strlen(STATION_CODE) > 0) {
-    stationCode = STATION_CODE;  // code staat niet in de lijst; toch proberen
-    name = STATION_CODE;
-  } else {
-    st = waterdata::nearestStation(LOCATION_LAT, LOCATION_LON, &km);
-    stationCode = st->code;
-    name = st->naam;
-    Serial.printf("[meetpunt] dichtstbijzijnde: %s (%.1f km)\n", st->naam, km);
-  }
+  // Meetpunt: keuze op het scherm (bewaard), anders STATION_CODE, anders het dichtstbijzijnde
+  if (prefs.isKey("meetpunt")) prefs.getString("meetpunt", chosenCode, sizeof(chosenCode));
+  else strlcpy(chosenCode, STATION_CODE, sizeof(chosenCode));
+  StationChoice st = resolveStation(chosenCode);
+  stationCode = st.code;
+  Serial.printf("[meetpunt] %s: %s (%.1f km)\n", st.fixed ? "vast" : "dichtstbijzijnde", st.name, st.km);
 
   ui::Callbacks callbacks;
   callbacks.windowChanged = onWindowChanged;
   callbacks.brightnessChanged = onBrightnessChanged;
-  ui::begin(name, km, fixed, back, ahead, brightness, callbacks);
+  callbacks.stationChanged = onStationChanged;
+  ui::begin(st.name, st.km, st.fixed, back, ahead, brightness, callbacks);
+  ui::setHome(LOCATION_LAT, LOCATION_LON, chosenCode);
   ui::showStatus("Verbinden met wifi...");
 
   WiFi.mode(WIFI_STA);
@@ -164,7 +208,7 @@ void setup() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   configTzTime(TZ_INFO, NTP_SERVER_1, NTP_SERVER_2);
 
-  xTaskCreatePinnedToCore(fetchTask, "fetch", 16 * 1024, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(fetchTask, "fetch", 16 * 1024, nullptr, 1, &fetchHandle, 0);
 }
 
 void loop() {

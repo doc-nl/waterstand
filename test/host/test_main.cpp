@@ -166,6 +166,20 @@ static void testMoon() {
   CHECK(moonIllumination(p) < 0.02);
 }
 
+// Zoekt de knop met een label dat begint met `prefix`.
+static lv_obj_t *findButton(lv_obj_t *parent, const char *prefix) {
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
+    lv_obj_t *o = lv_obj_get_child(parent, i);
+    if (lv_obj_check_type(o, &lv_label_class) && strncmp(lv_label_get_text(o), prefix, strlen(prefix)) == 0)
+      return parent;
+    if (lv_obj_t *f = findButton(o, prefix)) return f;
+  }
+  return nullptr;
+}
+
+static char pickedCode[48] = "-";
+static void onPicked(const char *code) { strlcpy(pickedCode, code, sizeof(pickedCode)); }
+
 static lv_obj_t *findChart(lv_obj_t *parent) {
   for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
     lv_obj_t *o = lv_obj_get_child(parent, i);
@@ -253,6 +267,7 @@ int main(int argc, char **argv) {
   lv_disp_drv_register(&drv);
 
   ui::Callbacks cbs;
+  cbs.stationChanged = onPicked;
   // Zonder gegevens (net opgestart)
   ui::begin("Dordrecht Oude Maas, Beneden Merwede", 1.5, false, 6, 6, 80, cbs);
   ui::showStatus("Verbinden met wifi...");
@@ -262,6 +277,7 @@ int main(int argc, char **argv) {
   lv_obj_t *scr = lv_obj_create(nullptr);
   lv_scr_load(scr);
   ui::begin("Hoek van Holland", 1.5, false, 6, 6, 80, cbs);
+  ui::setHome(51.8133, 4.6901, "");  // Dordrecht
   ui::showData(d);
   render();
   savePpm("scherm_6_6.ppm");
@@ -289,6 +305,20 @@ int main(int argc, char **argv) {
   lv_event_send(chart, LV_EVENT_LONG_PRESSED, nullptr);
   render();
   savePpm("scherm_instellingen.ppm");
+
+  // Meetpunt kiezen: lijst op afstand, dan een meetpunt aantikken
+  lv_obj_t *pill = findButton(scr, "Meetpunt:");
+  CHECK(pill != nullptr);
+  if (pill) lv_event_send(pill, LV_EVENT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_meetpunt.ppm");
+  lv_obj_t *row = pill ? findButton(lv_obj_get_child(lv_obj_get_parent(pill), -1), "Hoek van Holland") : nullptr;
+  CHECK(row != nullptr);
+  if (row) lv_event_send(row, LV_EVENT_CLICKED, nullptr);
+  CHECK(strcmp(pickedCode, "hoekvanholland") == 0);
+  ui::setStation("Hoek van Holland", 41.2, true);
+  render();
+  savePpm("scherm_instellingen_vast.ppm");
 
   if (failures) {
     fprintf(stderr, "%d test(s) mislukt\n", failures);
