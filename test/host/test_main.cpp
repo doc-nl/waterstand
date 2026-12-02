@@ -145,7 +145,7 @@ int main(int argc, char **argv) {
   drv.draw_buf = &buf;
   lv_disp_drv_register(&drv);
 
-  ui::begin("Hoek van Holland", 6, 6, nullptr);
+  ui::begin("Dordrecht Oude Maas, Beneden Merwede", 6, 6, nullptr);
   ui::showData(d);
   render();
   savePpm("scherm_6_6.ppm");

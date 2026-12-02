@@ -12,17 +12,17 @@ namespace {
 
 // Kleuren van de drie lijnen
 const lv_color_t COLOR_METING = lv_color_hex(0x4FC3F7);
-const lv_color_t COLOR_VERWACHTING = lv_color_hex(0xFFB74D);
-const lv_color_t COLOR_ASTRONOMISCH = lv_color_hex(0x9E9E9E);
+const lv_color_t COLOR_VERWACHTING = lv_color_hex(0xFF9800);
+const lv_color_t COLOR_ASTRONOMISCH = lv_color_hex(0xE040FB);
 const lv_color_t COLOR_TEXT = lv_color_hex(0xFFFFFF);
 const lv_color_t COLOR_DIM = lv_color_hex(0xA0A0A0);
 const lv_color_t COLOR_ERROR = lv_color_hex(0xFF6E6E);
 
 // Indeling, binnen de ronde rand van het scherm
-constexpr int CHART_X = 78;
-constexpr int CHART_Y = 172;
-constexpr int CHART_W = 338;
-constexpr int CHART_H = 180;
+constexpr int CHART_X = 92;
+constexpr int CHART_Y = 168;
+constexpr int CHART_W = 300;
+constexpr int CHART_H = 168;
 
 Data shown;  // kopie van de getoonde gegevens; de grafiek wijst hiernaar
 int hoursBack = 6;
@@ -195,8 +195,8 @@ void begin(const char *stationName, int back, int ahead, WindowChangedCb onChang
   lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
   lblStation = makeLabel(scr, &lv_font_montserrat_20, COLOR_TEXT);
-  lv_label_set_long_mode(lblStation, LV_LABEL_LONG_DOT);
-  lv_obj_set_width(lblStation, 300);
+  lv_label_set_long_mode(lblStation, LV_LABEL_LONG_SCROLL_CIRCULAR);
+  lv_obj_set_width(lblStation, 280);
   lv_obj_set_style_text_align(lblStation, LV_TEXT_ALIGN_CENTER, 0);
   lv_label_set_text(lblStation, stationName);
   lv_obj_align(lblStation, LV_ALIGN_TOP_MID, 0, 40);
@@ -258,7 +258,7 @@ void begin(const char *stationName, int back, int ahead, WindowChangedCb onChang
     lv_obj_t *l = makeLabel(legend, &lv_font_montserrat_14, colors[s]);
     lv_label_set_text(l, names[s]);
   }
-  lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 378);
+  lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 366);
 
   // Knop voor het venster van de grafiek
   btnWindow = lv_btn_create(scr);
@@ -268,7 +268,7 @@ void begin(const char *stationName, int back, int ahead, WindowChangedCb onChang
   lv_obj_add_event_cb(btnWindow, onOpenSettings, LV_EVENT_CLICKED, nullptr);
   lblWindow = makeLabel(btnWindow, &lv_font_montserrat_14, COLOR_TEXT);
   lv_obj_center(lblWindow);
-  lv_obj_align(btnWindow, LV_ALIGN_TOP_MID, 0, 404);
+  lv_obj_align(btnWindow, LV_ALIGN_TOP_MID, 0, 392);
 
   buildSettings(scr);
   updateWindowLabels();

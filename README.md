@@ -6,7 +6,7 @@ Firmware voor een rond ESP32-S3 touchscherm dat de actuele waterstand toont van 
 
 ![Voorbeeld van het scherm met gegevens van Hoek van Holland](docs/scherm.png)
 
-*Schermafdrukken uit de pc-simulatie met echte gegevens van Hoek van Holland (2 december 2026).*
+*Schermafdrukken uit de pc-simulatie met echte gegevens van Hoek van Holland (2 december 2026); de naam bovenaan schuift als hij te lang is.*
 
 ## Wat het doet
 
@@ -15,7 +15,7 @@ Firmware voor een rond ESP32-S3 touchscherm dat de actuele waterstand toont van 
 - Tekent een grafiek met drie lijnen:
   - **meting** (blauw): gemeten waterstand
   - **verwachting** (oranje): voorspelde waterstand
-  - **astronomisch** (grijs): astronomisch getij
+  - **astronomisch** (paars): astronomisch getij
 - Het venster is instelbaar: **1 tot 12 uur terug** en **1 tot 12 uur vooruit**. Tik op de knop onderaan het scherm. De keuze wordt onthouden.
 - Haalt elke 5 minuten nieuwe gegevens op (Rijkswaterstaat meet elke 10 minuten).
 
