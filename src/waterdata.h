@@ -10,10 +10,10 @@ namespace waterdata {
 
 constexpr int SLOT_SECONDS = 600;  // Rijkswaterstaat levert 10-minutenwaarden
 constexpr int SLOTS_PER_HOUR = 3600 / SLOT_SECONDS;
-constexpr int MAX_HOURS = 12;                          // maximaal venster van de grafiek
+constexpr int MAX_HOURS = 24;                          // maximaal venster van de grafiek
 constexpr int FETCH_HOURS_AHEAD = 24;                  // verder vooruit voor hoog- en laagwater
 constexpr int NOW_SLOT = MAX_HOURS * SLOTS_PER_HOUR;  // index van "nu" in het raster
-constexpr int GRID_SLOTS = NOW_SLOT + FETCH_HOURS_AHEAD * SLOTS_PER_HOUR + 1;  // 12 uur terug t/m 24 uur vooruit
+constexpr int GRID_SLOTS = NOW_SLOT + FETCH_HOURS_AHEAD * SLOTS_PER_HOUR + 1;  // 24 uur terug t/m 24 uur vooruit
 constexpr int16_t NO_VALUE = INT16_MAX;                // gelijk aan LV_CHART_POINT_NONE
 
 enum Series { METING = 0, VERWACHTING = 1, ASTRONOMISCH = 2, SERIES_COUNT = 3 };

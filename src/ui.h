@@ -2,6 +2,7 @@
 // Ontwerp: zie de mockup "Waterstand rond scherm" (fonts, kleuren en maten in ui.cpp).
 #pragma once
 
+#include <lvgl.h>
 #include <stdint.h>
 
 #include "waterdata.h"
@@ -13,7 +14,7 @@ struct Callbacks {
   void (*brightnessChanged)(int percent) = nullptr;                // helderheid gewijzigd
   void (*stationChanged)(const char *code) = nullptr;              // meetpunt gekozen ("" = automatisch)
   void (*nightModeChanged)(bool on) = nullptr;                     // nachtmodus aan/uit
-  void (*warnLevelChanged)(int cm) = nullptr;                      // waarschuwingsniveau (0 = uit)
+  void (*warnLevelChanged)(int mode) = nullptr;                    // waarschuwing (-1 = RWS, 0 = uit, cm NAP)
 };
 
 // fixedStation: true als het meetpunt met STATION_CODE is vastgezet.
@@ -26,7 +27,14 @@ void setHome(double lat, double lon, const char *selectedCode);
 
 // Beginwaarden van de instellingen (na begin aanroepen).
 void setNightMode(bool on, int startHour, int endHour);
-void setWarnLevel(int cm);  // cm NAP, 0 = uit
+void setWarnLevel(int mode);  // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders cm NAP
+
+// Grenswaarden van Rijkswaterstaat voor het huidige meetpunt (licht verhoogd,
+// verhoogd, hoogwater, extreem; 0 = geen), of nullptr.
+void setRwsLevels(const int16_t levels[4]);
+
+// Zet pixels om naar rood (nachtmodus); aanroepen in de flush van het scherm.
+void nightColors(lv_color_t *px, uint32_t n);
 
 // Ander meetpunt tonen (na een keuze). Wist de getoonde gegevens tot er nieuwe zijn.
 void setStation(const char *name, double distanceKm, bool fixedStation);
@@ -35,7 +43,7 @@ void setStation(const char *name, double distanceKm, bool fixedStation);
 enum class Status { Info, Warning, Error };
 void showStatus(const char *text, Status kind = Status::Info);
 
-// Venster van de grafiek aanpassen (uren terug en vooruit, 1-12).
+// Venster van de grafiek aanpassen (uren terug en vooruit, 1-24).
 void setWindow(int hoursBack, int hoursAhead);
 
 // Nieuwe gegevens tonen (de UI bewaart een eigen kopie).

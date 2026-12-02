@@ -236,7 +236,9 @@ static Data loadFixture(const std::string &dir, const char *station, time_t now)
 
 // ---- Schermafdruk ---------------------------------------------------------------
 static uint16_t fb[480 * 480];
+static bool night = false;
 static void flush(lv_disp_drv_t *drv, const lv_area_t *a, lv_color_t *px) {
+  if (night) ui::nightColors(px, (uint32_t)(a->x2 - a->x1 + 1) * (a->y2 - a->y1 + 1));
   for (int y = a->y1; y <= a->y2; ++y)
     for (int x = a->x1; x <= a->x2; ++x) fb[y * 480 + x] = (px++)->full;
   lv_disp_flush_ready(drv);
@@ -363,7 +365,28 @@ int main(int argc, char **argv) {
   ui::setWarnLevel(100);
   render();
   savePpm("scherm_waarschuwing.ppm");
+  // Grenzen van Rijkswaterstaat (hier verlaagd zodat de verwachting ze haalt)
+  const int16_t testLevels[4] = {100, 130, 0, 0};
+  ui::setRwsLevels(testLevels);
+  ui::setWarnLevel(-1);
+  render();
+  savePpm("scherm_alarm_rws.ppm");
+  ui::setRwsLevels(nullptr);
   ui::setWarnLevel(0);
+
+  // Grootste zoomniveau
+  ui::setWindow(24, 24);
+  render();
+  savePpm("scherm_24_24.ppm");
+  ui::setWindow(6, 6);
+
+  // Nachtmodus: alles rood
+  night = true;
+  lv_obj_invalidate(scr);
+  render();
+  savePpm("scherm_nacht.ppm");
+  night = false;
+  lv_obj_invalidate(scr);
 
   // Tik op de maan: zon en maan
   lv_obj_t *moon = findType(scr, &lv_canvas_class);

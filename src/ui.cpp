@@ -37,7 +37,7 @@ constexpr int MOON_SIZE = 30;
 constexpr int WARN_MIN = 50, WARN_FIRST = 200, WARN_MAX = 500;  // waarschuwingsniveau in cm NAP
 
 // Vaste zoomniveaus (uren terug, uren vooruit) voor een korte tik.
-const int PRESETS[][2] = {{3, 3}, {6, 6}, {12, 12}};
+const int PRESETS[][2] = {{3, 3}, {6, 6}, {12, 12}, {24, 24}};
 constexpr int PRESET_COUNT = sizeof(PRESETS) / sizeof(PRESETS[0]);
 
 // ---- Toestand ----------------------------------------------------------------------
@@ -64,10 +64,16 @@ lv_obj_t *lblExt, *lblAgger;
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_SIZE * MOON_SIZE];
 lv_obj_t *pillTitle, *pillSub, *picker;
-lv_obj_t *swNight, *lblNightSub, *valWarn, *btnWarn[2], *warnLine;
+lv_obj_t *swNight, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnLine;
 lv_point_t warnLinePts[2];
 bool nightMode = false;
-int warnLevel = 0;  // cm NAP, 0 = uit
+int warnMode = -1;     // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders eigen niveau (cm NAP)
+int16_t rwsLevels[4] = {0, 0, 0, 0};  // licht verhoogd, verhoogd, hoogwater, extreem
+int activeLevel = 0;   // getoond niveau (0 = niets te melden)
+int activeClass = -1;  // klasse van Rijkswaterstaat, of -1 voor een eigen niveau
+const char *const CLASS_NAMES[4] = {"Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater"};
+const uint32_t CLASS_COLORS[4] = {0xF6C04F, 0xFF9F43, 0xFF7A6B, 0xFF5A5A};
+uint32_t warnColor() { return activeClass >= 0 ? CLASS_COLORS[activeClass] : 0xFF7A6B; }
 Exceedance warn;
 double homeLat = 0, homeLon = 0;
 bool pickerEnabled = false;
@@ -136,14 +142,16 @@ void renderStat() {
   } else if (statusKind != Status::Info || !shown.valid || shown.lastMeasurement == NO_VALUE) {
     strlcpy(buf, statusText[0] ? statusText : (shown.valid ? "geen actuele meting" : ""), sizeof(buf));
     color = statusKind == Status::Error ? ERR : statusKind == Status::Warning ? WARN : DIM;
-  } else if (warnLevel && (warn.active || warn.expected)) {
-    char lvl[12], pk[12], t[8];
-    fmtSigned(lvl, sizeof(lvl), warnLevel);
+  } else if (activeLevel) {
+    char lvl[12], pk[12], t[8], what[32];
+    fmtSigned(lvl, sizeof(lvl), activeLevel);
     fmtSigned(pk, sizeof(pk), warn.peak);
     fmtClock(warn.time, t, sizeof(t));
-    if (warn.active) snprintf(buf, sizeof(buf), "Boven %s cm NAP %s max %s", lvl, DOT, pk);
-    else snprintf(buf, sizeof(buf), "Verwacht boven %s om %s %s max %s", lvl, t, DOT, pk);
-    color = ERR;
+    if (activeClass >= 0) strlcpy(what, CLASS_NAMES[activeClass], sizeof(what));
+    else snprintf(what, sizeof(what), "Boven %s", lvl);
+    if (warn.active) snprintf(buf, sizeof(buf), "%s %s max %s", what, DOT, pk);
+    else snprintf(buf, sizeof(buf), "%s om %s %s max %s", what, t, DOT, pk);
+    color = warnColor();
   } else {
     char t[8];
     fmtClock(shown.lastMeasurementTime, t, sizeof(t));
@@ -232,8 +240,8 @@ void renderChart() {
     lo = -100;
     hi = 100;
   }
-  bool showWarn = warnLevel && (warn.active || warn.expected);
-  if (showWarn && warnLevel > hi) hi = warnLevel;
+  bool showWarn = activeLevel != 0;
+  if (showWarn && activeLevel > hi) hi = activeLevel;
   int step = (hi - lo) > 250 ? 100 : 50;
   rangeLo = (int)floor((lo - 10) / (double)step) * step;
   rangeHi = (int)ceil((hi + 10) / (double)step) * step;
@@ -244,7 +252,8 @@ void renderChart() {
     lv_chart_set_ext_y_array(chart, series[s], (lv_coord_t *)&shown.values[s][first]);
   lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, rangeLo, rangeHi);
   if (showWarn) {
-    int y = yFor(warnLevel);
+    int y = yFor(activeLevel);
+    lv_obj_set_style_line_color(warnLine, c(warnColor()), 0);
     warnLinePts[0] = {(lv_coord_t)CH_L, (lv_coord_t)y};
     warnLinePts[1] = {(lv_coord_t)CH_R, (lv_coord_t)y};
     lv_line_set_points(warnLine, warnLinePts, 2);
@@ -279,7 +288,7 @@ void renderChart() {
 
   // Uurlabels onder de grafiek
   int span = hoursBack + hoursAhead;
-  int hourStep = span <= 4 ? 1 : span <= 10 ? 2 : span <= 16 ? 3 : 4;
+  int hourStep = span <= 4 ? 1 : span <= 10 ? 2 : span <= 16 ? 3 : span <= 24 ? 4 : span <= 36 ? 6 : 8;
   time_t start = shown.gridStart + (time_t)first * SLOT_SECONDS;
   time_t end = start + (time_t)(count - 1) * SLOT_SECONDS;
   int n = 0;
@@ -316,9 +325,8 @@ void onChartDraw(lv_event_t *e) {
     ld->opa = LV_OPA_COVER;
     ld->round_start = 1;
     ld->round_end = 1;
-    bool aboveWarn = warnLevel && (warn.active || warn.expected) && dsc->p1 && dsc->p2 &&
-                     LV_MIN(dsc->p1->y, dsc->p2->y) < yFor(warnLevel);
-    if (aboveWarn && ser != series[ASTRONOMISCH]) ld->color = c(ERR);
+    bool aboveWarn = activeLevel && dsc->p1 && dsc->p2 && LV_MIN(dsc->p1->y, dsc->p2->y) < yFor(activeLevel);
+    if (aboveWarn && ser != series[ASTRONOMISCH]) ld->color = c(warnColor());
     if (ser == series[METING]) {
       ld->width = 4;
       // Vervaagd vlak onder de meting
@@ -413,8 +421,33 @@ void renderTides() {
 }
 
 // ---- Maan ---------------------------------------------------------------------------------
+// Hoogste niveau dat de meting of de verwachting haalt.
+void evalWarning() {
+  warn = Exceedance();
+  activeLevel = 0;
+  activeClass = -1;
+  if (warnMode > 0) {
+    Exceedance e = checkLevel(shown, warnMode);
+    if (e.active || e.expected) {
+      warn = e;
+      activeLevel = warnMode;
+    }
+  } else if (warnMode < 0) {
+    for (int k = 3; k >= 0; --k) {
+      if (!rwsLevels[k]) continue;
+      Exceedance e = checkLevel(shown, rwsLevels[k]);
+      if (e.active || e.expected) {
+        warn = e;
+        activeLevel = rwsLevels[k];
+        activeClass = k;
+        break;
+      }
+    }
+  }
+}
+
 void refreshWarning() {
-  warn = warnLevel ? checkLevel(shown, warnLevel) : Exceedance();
+  evalWarning();
   renderChart();
   renderStat();
 }
@@ -645,16 +678,20 @@ void onStep(lv_event_t *e) {
 }
 
 void renderWarnSetting() {
-  if (warnLevel == 0) {
+  if (warnMode == 0) {
     lv_label_set_text(valWarn, "uit");
+  } else if (warnMode < 0) {
+    lv_label_set_text(valWarn, "RWS");
   } else {
     char v[16];
-    fmtSigned(v, sizeof(v), warnLevel);
+    fmtSigned(v, sizeof(v), warnMode);
     lv_label_set_text(valWarn, v);
   }
-  if (warnLevel == 0) lv_obj_add_state(btnWarn[0], LV_STATE_DISABLED);
+  lv_label_set_text(lblWarnSub, warnMode < 0 ? "grenzen van Rijkswaterstaat voor dit meetpunt"
+                                : warnMode > 0 ? "eigen grens in cm NAP" : "geen waarschuwing");
+  if (warnMode == 0) lv_obj_add_state(btnWarn[0], LV_STATE_DISABLED);
   else lv_obj_clear_state(btnWarn[0], LV_STATE_DISABLED);
-  if (warnLevel >= WARN_MAX) lv_obj_add_state(btnWarn[1], LV_STATE_DISABLED);
+  if (warnMode >= WARN_MAX) lv_obj_add_state(btnWarn[1], LV_STATE_DISABLED);
   else lv_obj_clear_state(btnWarn[1], LV_STATE_DISABLED);
 }
 
@@ -662,13 +699,15 @@ void refreshWarning();
 
 void onWarnStep(lv_event_t *e) {
   bool up = (intptr_t)lv_event_get_user_data(e);
-  if (warnLevel == 0) warnLevel = up ? WARN_FIRST : 0;
-  else warnLevel += up ? 10 : -10;
-  if (warnLevel < WARN_MIN) warnLevel = 0;
-  if (warnLevel > WARN_MAX) warnLevel = WARN_MAX;
+  // Volgorde: uit, RWS, 50 ... 500 cm
+  if (warnMode == 0) warnMode = up ? -1 : 0;
+  else if (warnMode < 0) warnMode = up ? WARN_FIRST : 0;
+  else warnMode += up ? 10 : -10;
+  if (warnMode > 0 && warnMode < WARN_MIN) warnMode = -1;
+  if (warnMode > WARN_MAX) warnMode = WARN_MAX;
   renderWarnSetting();
   refreshWarning();
-  if (cb.warnLevelChanged) cb.warnLevelChanged(warnLevel);
+  if (cb.warnLevelChanged) cb.warnLevelChanged(warnMode);
 }
 
 void onNightToggle(lv_event_t *e) {
@@ -863,7 +902,7 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   // Nachtmodus: scherm uit 's nachts, aan bij een tik
   lv_obj_t *nk = label(settings, &font_sb16, STN, "Nachtmodus");
   lv_obj_set_pos(nk, 92, 362);
-  lblNightSub = label(settings, &font_m14, DIM, "23:00 tot 7:00, tik voor licht");
+  lblNightSub = label(settings, &font_m14, DIM, "23:00 tot 7:00 rood en gedimd");
   lv_obj_set_pos(lblNightSub, 92, 384);
   swNight = lv_switch_create(settings);
   lv_obj_set_size(swNight, 64, 34);
@@ -875,8 +914,8 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   // Waarschuwing: lijn en melding alleen als het water dit niveau haalt
   valWarn = stepRow(settings, 420, "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
   lv_obj_set_style_text_font(valWarn, &font_b22, 0);
-  lv_obj_t *ws = label(settings, &font_m14, DIM, "cm NAP, alleen zichtbaar als het water zo hoog komt");
-  lv_obj_align(ws, LV_ALIGN_TOP_MID, 0, 478);
+  lblWarnSub = label(settings, &font_m14, DIM);
+  lv_obj_align(lblWarnSub, LV_ALIGN_TOP_MID, 0, 478);
   renderWarnSetting();
 
   lv_obj_t *done = lv_btn_create(settings);
@@ -1059,13 +1098,28 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
 
 void setNightMode(bool on, int startHour, int endHour) {
   nightMode = on;
-  lv_label_set_text_fmt(lblNightSub, "%d:00 tot %d:00, tik voor licht", startHour, endHour);
+  lv_label_set_text_fmt(lblNightSub, "%d:00 tot %d:00 rood en gedimd", startHour, endHour);
   if (on) lv_obj_add_state(swNight, LV_STATE_CHECKED);
   else lv_obj_clear_state(swNight, LV_STATE_CHECKED);
 }
 
+void setRwsLevels(const int16_t levels[4]) {
+  for (int k = 0; k < 4; ++k) rwsLevels[k] = levels ? levels[k] : 0;
+  refreshWarning();
+}
+
+void nightColors(lv_color_t *px, uint32_t n) {
+  // Alles naar rood: helderheid van de kleur in het rode kanaal, groen en blauw uit.
+  for (uint32_t i = 0; i < n; ++i) {
+    uint16_t v = px[i].full;
+    uint32_t r = (v >> 11) & 0x1F, g = (v >> 5) & 0x3F, b = v & 0x1F;
+    uint32_t y = (r * 2 * 77 + g * 150 + b * 2 * 29) >> 8;  // 0..63
+    px[i].full = (uint16_t)((y >> 1) << 11);
+  }
+}
+
 void setWarnLevel(int cm) {
-  warnLevel = cm;
+  warnMode = cm;
   renderWarnSetting();
   refreshWarning();
 }
@@ -1103,7 +1157,7 @@ void setWindow(int back, int ahead) { applyWindow(back, ahead); }
 
 void showData(const Data &data) {
   shown = data;
-  if (warnLevel) warn = checkLevel(shown, warnLevel);
+  evalWarning();
   if (data.fetchedAt > clockNow) clockNow = data.fetchedAt;
   statusText[0] = 0;
   statusKind = Status::Info;

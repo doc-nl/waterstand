@@ -34,7 +34,7 @@
 #define BACKLIGHT_PERCENT 80
 #endif
 
-// Standaardvenster van de grafiek in uren (1-12). Aan te passen via het scherm;
+// Standaardvenster van de grafiek in uren (1-24). Aan te passen via het scherm;
 // de laatste keuze wordt onthouden.
 #ifndef DEFAULT_HOURS_BACK
 #define DEFAULT_HOURS_BACK 6
@@ -44,8 +44,8 @@
 #endif
 
 // Nachtmodus (aan of uit te zetten in de instellingen op het scherm): tussen deze
-// uren gaat het scherm uit (of naar NIGHT_BRIGHTNESS procent). Een tik zet het
-// NIGHT_WAKE_SECONDS seconden aan; die eerste tik doet verder niets.
+// uren wordt alles rood en gaat de helderheid naar NIGHT_BRIGHTNESS procent. Een
+// tik geeft NIGHT_WAKE_SECONDS seconden de gewone kleuren en helderheid.
 #ifndef NIGHT_START_HOUR
 #define NIGHT_START_HOUR 23
 #endif
@@ -53,7 +53,7 @@
 #define NIGHT_END_HOUR 7
 #endif
 #ifndef NIGHT_BRIGHTNESS
-#define NIGHT_BRIGHTNESS 0
+#define NIGHT_BRIGHTNESS 20
 #endif
 #ifndef NIGHT_WAKE_SECONDS
 #define NIGHT_WAKE_SECONDS 30

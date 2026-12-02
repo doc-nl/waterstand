@@ -19,7 +19,7 @@ Firmware voor een rond ESP32-S3 touchscherm dat de actuele waterstand toont van 
   - **astronomisch** (grijs, gestippeld): astronomisch getij
 - Toont het eerstvolgende **hoogwater** en **laagwater**. Bij een **agger** (dubbel laagwater, zoals bij Hoek van Holland) staat daaronder het andere laagwater van het paar.
 - Toont de **stand van de maan** met het verlichte percentage. Bij volle en nieuwe maan is het getijverschil het grootst (springtij).
-- Het venster is instelbaar: **1 tot 12 uur terug** en **1 tot 12 uur vooruit**. De keuze wordt onthouden.
+- Het venster is instelbaar: **1 tot 24 uur terug** en **1 tot 24 uur vooruit**. De keuze wordt onthouden.
 - Haalt elke 5 minuten nieuwe gegevens op (Rijkswaterstaat meet elke 10 minuten). Zijn de gegevens ouder dan 25 minuten, dan wordt de statusregel geel.
 
 ## Hardware
@@ -70,12 +70,12 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 
 ## Bediening
 
-- **Kort tikken op de grafiek**: wisselt tussen 3, 6 en 12 uur terug en vooruit. Het nieuwe venster staat even in de statusregel.
-- **Lang drukken op de grafiek** of tikken op het **tandwiel** onderaan: opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 12), en de helderheid van het scherm. Tik op **Klaar** om op te slaan.
+- **Kort tikken op de grafiek**: wisselt tussen 3, 6, 12 en 24 uur terug en vooruit. Het nieuwe venster staat even in de statusregel.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel** onderaan: opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 24), en de helderheid van het scherm. Tik op **Klaar** om op te slaan.
 - **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst van alle meetpunten, gesorteerd op afstand tot je locatie. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
 - **Tik op de maan**: opent *Zon en maan* met zon op/onder, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij (1 tot 4 dagen na een kwartier). Onder de maan op het hoofdscherm staat "springtij" of "doodtij" als het zover is.
-- **Nachtmodus** (in de instellingen): tussen 23:00 en 7:00 gaat het scherm uit. Een tik zet het 30 seconden aan; die eerste tik doet verder niets. De tijden en de nachthelderheid staan in `include/config.h`.
-- **Alarm** (in de instellingen): een waterstand in cm NAP. Je ziet er niets van tot de meting of de verwachting dat niveau haalt. Dan verschijnt een rode stippellijn in de grafiek, kleurt de lijn erboven rood en staat in de statusregel wanneer het water erboven komt en hoe hoog het wordt.
+- **Nachtmodus** (in de instellingen): tussen 23:00 en 7:00 wordt alles rood en gedimd, zodat het scherm je ogen 's nachts niet verblindt. Een tik geeft 30 seconden de gewone kleuren. De tijden en de nachthelderheid staan in `include/config.h`.
+- **Alarm** (in de instellingen): standaard **RWS**, de grenswaarden die Rijkswaterstaat op Waterinfo voor het meetpunt gebruikt (licht verhoogd, verhoogd, hoogwater, extreem hoogwater). Je kunt ook een eigen niveau in cm NAP kiezen, of het alarm uitzetten. Je ziet er niets van tot de meting of de verwachting zo'n grens haalt. Dan verschijnt een gekleurde stippellijn in de grafiek (geel, oranje of rood), kleurt de lijn erboven mee en staat in de statusregel wanneer het water erboven komt en hoe hoog het wordt. De grenzen staan in `include/grenzen.h` en worden gemaakt met `tools/genereer_grenzen.py`.
 - De gestippelde verticale lijn markeert **nu**. Links daarvan zie je wat er gemeten is, rechts (iets lichter) de verwachting.
 - Bij een probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
 
@@ -85,7 +85,7 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 
 ### Databron
 
-De gegevens komen uit de openbare [Waterwebservices van Rijkswaterstaat](https://rijkswaterstaatdata.nl/waterdata/) (`ddapi20-waterwebservices.rijkswaterstaat.nl`). Er is geen account of API-sleutel nodig. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 12 uur terug tot 24 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download, en het volgende hoog- en laagwater altijd te vinden is.
+De gegevens komen uit de openbare [Waterwebservices van Rijkswaterstaat](https://rijkswaterstaatdata.nl/waterdata/) (`ddapi20-waterwebservices.rijkswaterstaat.nl`). Er is geen account of API-sleutel nodig. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 24 uur terug tot 24 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download, en het volgende hoog- en laagwater altijd te vinden is.
 
 ### Hoog- en laagwater, agger en maan
 
@@ -144,7 +144,7 @@ Dit project is niet verbonden aan Rijkswaterstaat of Waveshare.
 
 ## English
 
-Firmware for a round ESP32-S3 touch display that shows the current water level of the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of the measured level, the forecast and the astronomical tide. It also shows the next high and low water (including the double low water, *agger*, that occurs on parts of the Dutch coast), the surge relative to the astronomical tide and the moon phase. Tap the graph to cycle between 3, 6 and 12 hours back and ahead; long-press it or tap the gear for settings (1 to 12 hours back and ahead, brightness).
+Firmware for a round ESP32-S3 touch display that shows the current water level of the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of the measured level, the forecast and the astronomical tide. It also shows the next high and low water (including the double low water, *agger*, that occurs on parts of the Dutch coast), the surge relative to the astronomical tide and the moon phase. Tap the graph to cycle between 3, 6, 12 and 24 hours back and ahead; long-press it or tap the gear for settings (1 to 24 hours back and ahead, brightness).
 
 **Hardware:** Waveshare ESP32-S3-Touch-LCD-2.8C (round, 480×480, ST7701S, GT911 touch).
 
