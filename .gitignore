@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+build/
+include/secrets.h
+*.bin
