@@ -3,3 +3,6 @@
 build/
 include/secrets.h
 *.bin
+test/host/build/
+test/host/*.ppm
+test/host/*.png

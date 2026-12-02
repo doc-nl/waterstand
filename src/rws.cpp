@@ -1,0 +1,91 @@
+#include "rws.h"
+
+#include "rws_parse.h"
+
+#include <ArduinoJson.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
+
+namespace rws {
+
+namespace {
+
+const char *URL =
+    "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen";
+
+const char *PROCES_TYPE[waterdata::SERIES_COUNT] = {"meting", "verwachting", "astronomisch"};
+
+bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t to,
+                 waterdata::Data &out, String &error) {
+  char begin[40], end[40];
+  waterdata::formatIsoTime(from, begin, sizeof(begin));
+  waterdata::formatIsoTime(to, end, sizeof(end));
+
+  JsonDocument req;
+  req["Locatie"]["Code"] = code;
+  JsonObject aquo = req["AquoPlusWaarnemingMetadata"]["AquoMetadata"].to<JsonObject>();
+  aquo["Compartiment"]["Code"] = "OW";
+  aquo["Grootheid"]["Code"] = "WATHTE";
+  aquo["Hoedanigheid"]["Code"] = "NAP";
+  aquo["ProcesType"] = PROCES_TYPE[series];
+  req["Periode"]["Begindatumtijd"] = begin;
+  req["Periode"]["Einddatumtijd"] = end;
+  String body;
+  serializeJson(req, body);
+
+  WiFiClientSecure client;
+  // Openbare data zonder inloggegevens; certificaatcontrole staat uit om te
+  // voorkomen dat de firmware stopt als Rijkswaterstaat van certificaat wisselt.
+  client.setInsecure();
+
+  HTTPClient http;
+  http.useHTTP10(true);  // geen chunked encoding, zodat we direct uit de stream kunnen lezen
+  http.setTimeout(20000);
+  if (!http.begin(client, URL)) {
+    error = "Kan geen verbinding maken";
+    return false;
+  }
+  http.addHeader("Content-Type", "application/json");
+  int status = http.POST(body);
+  if (status != 200) {
+    error = String(PROCES_TYPE[series]) + ": HTTP " + String(status);
+    if (status > 0) {
+      String msg = http.getString();
+      Serial.printf("[rws] %s\n", msg.c_str());
+    }
+    http.end();
+    return false;
+  }
+
+  // Alleen de velden bewaren die we nodig hebben; dat scheelt veel geheugen.
+  JsonDocument filter;
+  buildFilter(filter);
+
+  JsonDocument doc;
+  DeserializationError err =
+      deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  http.end();
+  if (err) {
+    error = String(PROCES_TYPE[series]) + ": JSON " + err.c_str();
+    return false;
+  }
+
+  int count = storeMeasurements(doc, series, out);
+  Serial.printf("[rws] %s: %d waarden\n", PROCES_TYPE[series], count);
+  return true;
+}
+
+}  // namespace
+
+bool fetchAll(const char *stationCode, time_t now, waterdata::Data &out, String &error) {
+  out.reset(now);
+  time_t gridEnd = out.gridStart + (time_t)(waterdata::GRID_SLOTS - 1) * waterdata::SLOT_SECONDS;
+
+  if (!fetchSeries(stationCode, waterdata::METING, out.gridStart, now, out, error)) return false;
+  if (!fetchSeries(stationCode, waterdata::VERWACHTING, out.gridStart, gridEnd, out, error)) return false;
+  if (!fetchSeries(stationCode, waterdata::ASTRONOMISCH, out.gridStart, gridEnd, out, error)) return false;
+  out.valid = true;
+  return true;
+}
+
+}  // namespace rws

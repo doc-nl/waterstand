@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Bouwt en draait de pc-tests. Vereist een C/C++-compiler en lokale kopieen van
+# LVGL 8.3.11 en ArduinoJson 7:
+#   LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson ./run.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${LVGL_DIR:?zet LVGL_DIR naar een map met LVGL 8.3.11}"
+: "${ARDUINOJSON_DIR:?zet ARDUINOJSON_DIR naar een map met ArduinoJson 7}"
+ROOT=../..
+BUILD=build
+mkdir -p "$BUILD/lvgl"
+FLAGS=(-O1 -DLV_CONF_INCLUDE_SIMPLE -I. -I"$ROOT/include" -I"$ROOT/src" -I"$LVGL_DIR/.." -I"$LVGL_DIR" -I"$ARDUINOJSON_DIR/src")
+if [ ! -f "$BUILD/liblvgl.a" ]; then
+  echo "LVGL bouwen..."
+  find "$LVGL_DIR/src" -name '*.c' | while read -r f; do
+    o="$BUILD/lvgl/$(echo "$f" | sed 's|/|_|g').o"
+    cc -c "${FLAGS[@]}" "$f" -o "$o"
+  done
+  ar rcs "$BUILD/liblvgl.a" "$BUILD"/lvgl/*.o
+fi
+c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp "$ROOT/src/ui.cpp" "$ROOT/src/waterdata.cpp" \
+  "$BUILD/liblvgl.a" -lm -o "$BUILD/tests"
+"$BUILD/tests" ../fixtures

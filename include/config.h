@@ -1,0 +1,43 @@
+// Instellingen met standaardwaarden. Je eigen gegevens staan in secrets.h.
+#pragma once
+
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#error "include/secrets.h ontbreekt. Kopieer include/secrets.example.h naar include/secrets.h en vul je wifi en locatie in."
+#endif
+
+#ifndef STATION_CODE
+#define STATION_CODE ""  // leeg = dichtstbijzijnde meetpunt
+#endif
+
+// Tijdzone (POSIX-notatie). Standaard Nederland, inclusief zomertijd.
+#ifndef TZ_INFO
+#define TZ_INFO "CET-1CEST,M3.5.0,M10.5.0/3"
+#endif
+
+#ifndef NTP_SERVER_1
+#define NTP_SERVER_1 "pool.ntp.org"
+#endif
+#ifndef NTP_SERVER_2
+#define NTP_SERVER_2 "time.google.com"
+#endif
+
+// Hoe vaak nieuwe gegevens worden opgehaald (Rijkswaterstaat meet elke 10 minuten).
+#ifndef REFRESH_MINUTES
+#define REFRESH_MINUTES 5
+#endif
+
+// Helderheid van het scherm in procenten (1-100).
+#ifndef BACKLIGHT_PERCENT
+#define BACKLIGHT_PERCENT 80
+#endif
+
+// Standaardvenster van de grafiek in uren (1-12). Aan te passen via het scherm;
+// de laatste keuze wordt onthouden.
+#ifndef DEFAULT_HOURS_BACK
+#define DEFAULT_HOURS_BACK 6
+#endif
+#ifndef DEFAULT_HOURS_AHEAD
+#define DEFAULT_HOURS_AHEAD 6
+#endif
