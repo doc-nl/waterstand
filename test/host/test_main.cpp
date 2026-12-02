@@ -98,6 +98,24 @@ static void testTides(const Data &d, time_t now) {
   CHECK(!none.hw.valid && !none.lw.valid && !none.agger);
 }
 
+static Data loadFixture(const std::string &dir, const char *station, time_t now);
+
+// Rivier: lang dalen, kort stijgen, laagwater met een vlakke bodem (2 december 2026).
+static void testDordrecht(const std::string &fixtures) {
+  time_t now;
+  parseIsoTime("2026-12-02T15:24:04Z", now);
+  Data d = loadFixture(fixtures, "dordrecht", now);
+  TideInfo ti = nextTides(d, now);
+  char hw[8] = "", lw[8] = "";
+  fmtLocal(ti.hw.time, hw, sizeof(hw));
+  fmtLocal(ti.lw.time, lw, sizeof(lw));
+  printf("  Dordrecht: HW %s %+d  LW %s %+d  agger %d\n", hw, ti.hw.value, lw, ti.lw.value, ti.agger);
+  // Volgens Rijkswaterstaat: laagwater rond 19:07 (verwachting 19 cm), hoogwater rond 23:12.
+  CHECK(ti.lw.valid && strcmp(lw, "19:10") == 0 && ti.lw.value == 19);
+  CHECK(ti.hw.valid && strcmp(hw, "23:10") == 0 && ti.hw.value == 92);
+  CHECK(!ti.agger);
+}
+
 static void testMoon() {
   time_t t;
   parseIsoTime("2026-12-24T01:28:00Z", t);  // volle maan
@@ -118,12 +136,12 @@ static lv_obj_t *findChart(lv_obj_t *parent) {
   return nullptr;
 }
 
-static Data loadFixture(const std::string &dir, time_t now) {
+static Data loadFixture(const std::string &dir, const char *station, time_t now) {
   Data d;
   d.reset(now);
   const char *names[SERIES_COUNT] = {"meting", "verwachting", "astronomisch"};
   for (int s = 0; s < SERIES_COUNT; ++s) {
-    std::string json = readFile(dir + "/hoekvanholland_" + names[s] + ".json");
+    std::string json = readFile(dir + "/" + station + "_" + names[s] + ".json");
     JsonDocument filter;
     rws::buildFilter(filter);
     JsonDocument doc;
@@ -177,10 +195,11 @@ int main(int argc, char **argv) {
 
   time_t now;
   parseIsoTime("2026-12-02T14:43:17Z", now);  // moment waarop de fixtures zijn opgehaald
-  Data d = loadFixture(fixtures, now);
+  Data d = loadFixture(fixtures, "hoekvanholland", now);
   CHECK(d.lastMeasurement == -37);
   CHECK(trend(d) == 1);  // water stijgt weer na laagwater
   testTides(d, now);
+  testDordrecht(fixtures);
 
   lv_init();
   static lv_disp_draw_buf_t buf;

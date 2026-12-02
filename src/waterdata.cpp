@@ -133,29 +133,38 @@ const Station *findStation(const char *code) {
 
 namespace {
 
-// Hoogwater: hoogste punt binnen 2 uur aan beide kanten en boven het midden van
-// het getijbereik. Bij een plateau telt het eerste punt.
-bool isHigh(const int16_t *v, int n, int i, int mid) {
-  if (v[i] == NO_VALUE || v[i] <= mid) return false;
-  const int w = 2 * SLOTS_PER_HOUR;
-  for (int j = i - w; j <= i + w; ++j) {
-    if (j < 0 || j >= n || j == i || v[j] == NO_VALUE) continue;
-    if (j < i ? v[j] >= v[i] : v[j] > v[i]) return false;
-  }
-  // Niet aan de rand van de reeks, anders weten we niet of het echt een top is.
-  return i >= w / 2 && i < n - w / 2;
+// Een plateau is een reeks gelijke waarden (rivieren hebben vaak een vlakke
+// bodem of top van een half uur of langer). plateauEnd geeft het laatste slot.
+int plateauEnd(const int16_t *v, int n, int i) {
+  int k = i;
+  while (k + 1 < n && v[k + 1] == v[i]) ++k;
+  return k;
 }
 
-// Laagwater-kandidaat: laagste punt binnen 30 minuten aan beide kanten en onder het midden.
-bool isLow(const int16_t *v, int n, int i, int mid) {
-  if (v[i] == NO_VALUE || v[i] >= mid) return false;
-  const int w = 3;
-  if (i < w || i >= n - w) return false;
-  for (int j = i - w; j <= i + w; ++j) {
-    if (j == i || v[j] == NO_VALUE) continue;
-    if (j < i ? v[j] <= v[i] : v[j] < v[i]) return false;
+// Extreem op slot i (begin van een plateau): binnen `w` slots voor het begin en
+// na het einde van het plateau ligt alles strikt lager (top) of hoger (dal).
+// Het plateau moet aan beide kanten een buur met een andere waarde hebben,
+// anders weten we niet of het echt een top of dal is (rand van de reeks, of
+// een tijdelijke pauze in het dalen). Geeft het middelste slot, of -1.
+int extremeAt(const int16_t *v, int n, int i, int w, bool high, int mid) {
+  if (v[i] == NO_VALUE) return -1;
+  if (high ? v[i] <= mid : v[i] >= mid) return -1;
+  if (i > 0 && v[i - 1] == v[i]) return -1;  // niet het begin van het plateau
+  int k = plateauEnd(v, n, i);
+  if (i < 1 || k >= n - 1) return -1;
+  bool leftOk = false, rightOk = false;
+  for (int j = i - 1; j >= 0 && j >= i - w; --j) {
+    if (v[j] == NO_VALUE) continue;
+    if (high ? v[j] >= v[i] : v[j] <= v[i]) return -1;
+    leftOk = true;
   }
-  return true;
+  for (int j = k + 1; j < n && j <= k + w; ++j) {
+    if (v[j] == NO_VALUE) continue;
+    if (high ? v[j] >= v[i] : v[j] <= v[i]) return -1;
+    rightOk = true;
+  }
+  if (!leftOk || !rightOk) return -1;
+  return (i + k) / 2;
 }
 
 }  // namespace
@@ -183,8 +192,11 @@ TideInfo nextTides(const Data &d, time_t now) {
   // Hoogwaters (ook in het verleden, om laagwaterperiodes af te bakenen)
   int highs[16];
   int nHigh = 0;
-  for (int i = 0; i < GRID_SLOTS && nHigh < 16; ++i)
-    if (isHigh(v, GRID_SLOTS, i, mid)) highs[nHigh++] = i;
+  // Hoogwater: hoogste punt binnen 2 uur aan beide kanten.
+  for (int i = 0; i < GRID_SLOTS && nHigh < 16; ++i) {
+    int x = extremeAt(v, GRID_SLOTS, i, 2 * SLOTS_PER_HOUR, true, mid);
+    if (x >= 0) highs[nHigh++] = x;
+  }
 
   for (int k = 0; k < nHigh; ++k) {
     if (highs[k] > nowSlot) {
@@ -196,15 +208,18 @@ TideInfo nextTides(const Data &d, time_t now) {
   // Laagwaterkandidaten, gegroepeerd per periode tussen twee hoogwaters.
   int lows[32];
   int nLow = 0;
-  for (int i = 0; i < GRID_SLOTS && nLow < 32; ++i)
-    if (isLow(v, GRID_SLOTS, i, mid)) {
-      // Minima binnen een uur van elkaar zijn hetzelfde laagwater; houd de laagste.
-      if (nLow > 0 && i - lows[nLow - 1] < SLOTS_PER_HOUR) {
-        if (v[i] < v[lows[nLow - 1]]) lows[nLow - 1] = i;
-        continue;
-      }
-      lows[nLow++] = i;
+  // Laagwaterkandidaat: laagste punt binnen 30 minuten aan beide kanten, zodat
+  // ook beide dalen van een agger gevonden worden.
+  for (int i = 0; i < GRID_SLOTS && nLow < 32; ++i) {
+    int x = extremeAt(v, GRID_SLOTS, i, 3, false, mid);
+    if (x < 0) continue;
+    // Minima binnen een uur van elkaar zijn hetzelfde laagwater; houd de laagste.
+    if (nLow > 0 && x - lows[nLow - 1] < SLOTS_PER_HOUR) {
+      if (v[x] < v[lows[nLow - 1]]) lows[nLow - 1] = x;
+      continue;
     }
+    lows[nLow++] = x;
+  }
 
   auto period = [&](int i) {
     int p = 0;
@@ -230,6 +245,12 @@ TideInfo nextTides(const Data &d, time_t now) {
         info.lw2 = {true, timeOf(lows[m]), v[lows[m]]};
         break;
       }
+    }
+    if (!info.agger) {
+      // Geen agger: het laagwater is het laagste (nog komende) punt van de periode.
+      for (int m = k + 1; m < nLow; ++m)
+        if (period(lows[m]) == period(i) && v[lows[m]] < info.lw.value)
+          info.lw = {true, timeOf(lows[m]), v[lows[m]]};
     }
     break;
   }
