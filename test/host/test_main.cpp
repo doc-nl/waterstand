@@ -1,6 +1,7 @@
 // Tests op de pc: tijd parsen, raster vullen, meetpunt kiezen, JSON verwerken
 // en een schermafdruk van de UI maken met echte gegevens van Rijkswaterstaat.
 #include <lvgl.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -116,6 +117,37 @@ static void testDordrecht(const std::string &fixtures) {
   CHECK(!ti.agger);
 }
 
+// Kunstmatige getijcurve: twee gelijke toppen met een dipje ertussen, en een
+// tweede top die hoger is dan de eerste binnen hetzelfde hoogwater.
+static void testPlateaus() {
+  Data d;
+  d.reset(1796211600);
+  time_t t0 = d.gridStart + (time_t)NOW_SLOT * SLOT_SECONDS;
+  for (int i = NOW_SLOT; i < GRID_SLOTS; ++i) {
+    double h = (i - NOW_SLOT) / 6.0;  // uren na nu
+    double v = 100 * cos(2 * M_PI * (h - 6) / 12.4);
+    d.put(VERWACHTING, t0 + (time_t)(i - NOW_SLOT) * SLOT_SECONDS, v);
+  }
+  for (int i = 0; i < NOW_SLOT; ++i) d.put(VERWACHTING, d.gridStart + (time_t)i * SLOT_SECONDS, 100 * cos(2 * M_PI * ((i - NOW_SLOT) / 6.0 - 6) / 12.4));
+  // Top rond 6 uur na nu vervangen door: 90 90 90 88 90 90 90 en later een top van 95.
+  int top = NOW_SLOT + 6 * SLOTS_PER_HOUR;
+  int16_t *v = d.values[VERWACHTING];
+  for (int j = top - 6; j <= top + 6; ++j) v[j] = 80;
+  v[top - 3] = v[top - 2] = v[top - 1] = 90;
+  v[top] = 88;
+  v[top + 1] = v[top + 2] = v[top + 3] = 90;
+  TideInfo ti = nextTides(d, t0);
+  CHECK(ti.hw.valid && ti.hw.value == 90);
+  // Tweede, hogere top 2,5 uur later (binnen hetzelfde hoogwater): die moet winnen.
+  int top2 = top + 15;
+  for (int j = top + 4; j < top2 + 4; ++j) v[j] = 82;
+  v[top2 - 1] = 94;
+  v[top2] = 95;
+  v[top2 + 1] = 94;
+  ti = nextTides(d, t0);
+  CHECK(ti.hw.valid && ti.hw.value == 95 && ti.hw.time == d.gridStart + (time_t)top2 * SLOT_SECONDS);
+}
+
 static void testMoon() {
   time_t now;
   parseIsoTime("2026-12-02T15:27:00Z", now);  // 35,5% volgens de maankalender
@@ -198,6 +230,7 @@ int main(int argc, char **argv) {
   testGrid();
   testStations();
   testMoon();
+  testPlateaus();
 
   time_t now;
   parseIsoTime("2026-12-02T14:43:17Z", now);  // moment waarop de fixtures zijn opgehaald

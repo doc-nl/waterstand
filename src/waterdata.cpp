@@ -141,29 +141,24 @@ int plateauEnd(const int16_t *v, int n, int i) {
   return k;
 }
 
-// Extreem op slot i (begin van een plateau): binnen `w` slots voor het begin en
-// na het einde van het plateau ligt alles strikt lager (top) of hoger (dal).
-// Het plateau moet aan beide kanten een buur met een andere waarde hebben,
-// anders weten we niet of het echt een top of dal is (rand van de reeks, of
-// een tijdelijke pauze in het dalen). Geeft het middelste slot, of -1.
+// Extreem op slot i (begin van een plateau): de directe buren voor en na het
+// plateau zijn lager (top) of hoger (dal), en binnen `w` slots ligt niets hoger
+// (top) of lager (dal). Gelijke plateaus vlak bij elkaar keuren elkaar dus niet
+// af; die worden daarna samengevoegd. Een vlak stuk halverwege het dalen of
+// stijgen valt af, omdat de buur aan een kant gelijk loopt in dezelfde richting.
+// Geeft het middelste slot van het plateau, of -1.
 int extremeAt(const int16_t *v, int n, int i, int w, bool high, int mid) {
   if (v[i] == NO_VALUE) return -1;
   if (high ? v[i] <= mid : v[i] >= mid) return -1;
   if (i > 0 && v[i - 1] == v[i]) return -1;  // niet het begin van het plateau
   int k = plateauEnd(v, n, i);
-  if (i < 1 || k >= n - 1) return -1;
-  bool leftOk = false, rightOk = false;
-  for (int j = i - 1; j >= 0 && j >= i - w; --j) {
-    if (v[j] == NO_VALUE) continue;
-    if (high ? v[j] >= v[i] : v[j] <= v[i]) return -1;
-    leftOk = true;
+  if (i < 1 || k >= n - 1) return -1;  // rand van de reeks: onbekend
+  auto beyond = [&](int x) { return high ? x < v[i] : x > v[i]; };
+  if (v[i - 1] == NO_VALUE || v[k + 1] == NO_VALUE || !beyond(v[i - 1]) || !beyond(v[k + 1])) return -1;
+  for (int j = i - w; j <= k + w; ++j) {
+    if (j < 0 || j >= n || v[j] == NO_VALUE) continue;
+    if (high ? v[j] > v[i] : v[j] < v[i]) return -1;
   }
-  for (int j = k + 1; j < n && j <= k + w; ++j) {
-    if (v[j] == NO_VALUE) continue;
-    if (high ? v[j] >= v[i] : v[j] <= v[i]) return -1;
-    rightOk = true;
-  }
-  if (!leftOk || !rightOk) return -1;
   return (i + k) / 2;
 }
 
@@ -195,7 +190,14 @@ TideInfo nextTides(const Data &d, time_t now) {
   // Hoogwater: hoogste punt binnen 2 uur aan beide kanten.
   for (int i = 0; i < GRID_SLOTS && nHigh < 16; ++i) {
     int x = extremeAt(v, GRID_SLOTS, i, 2 * SLOTS_PER_HOUR, true, mid);
-    if (x >= 0) highs[nHigh++] = x;
+    if (x < 0) continue;
+    // Toppen binnen 6,5 uur van elkaar horen bij hetzelfde hoogwater (het getij
+    // duurt ongeveer 12,4 uur); houd de hoogste.
+    if (nHigh > 0 && x - highs[nHigh - 1] < 13 * SLOTS_PER_HOUR / 2) {
+      if (v[x] > v[highs[nHigh - 1]]) highs[nHigh - 1] = x;
+      continue;
+    }
+    highs[nHigh++] = x;
   }
 
   for (int k = 0; k < nHigh; ++k) {
