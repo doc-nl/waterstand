@@ -39,7 +39,6 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   client.setInsecure();
 
   HTTPClient http;
-  http.useHTTP10(true);  // geen chunked encoding, zodat we direct uit de stream kunnen lezen
   http.setTimeout(20000);
   if (!http.begin(client, URL)) {
     error = "Kan geen verbinding maken";
@@ -61,12 +60,20 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   JsonDocument filter;
   buildFilter(filter);
 
-  JsonDocument doc;
-  DeserializationError err =
-      deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+  // Eerst het hele antwoord binnenhalen (getString handelt chunked encoding af);
+  // grote buffers komen automatisch in PSRAM.
+  String payload = http.getString();
   http.end();
+  if (payload.length() == 0) {
+    error = String(PROCES_TYPE[series]) + ": leeg antwoord";
+    return false;
+  }
+
+  JsonDocument doc;
+  DeserializationError err = deserializeJson(doc, payload, DeserializationOption::Filter(filter));
   if (err) {
     error = String(PROCES_TYPE[series]) + ": JSON " + err.c_str();
+    Serial.printf("[rws] %u bytes, begin: %.120s\n", payload.length(), payload.c_str());
     return false;
   }
 
