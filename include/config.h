@@ -28,7 +28,8 @@
 #define REFRESH_MINUTES 5
 #endif
 
-// Helderheid van het scherm in procenten (1-100).
+// Standaardhelderheid van het scherm in procenten (10-100). Aan te passen via de
+// instellingen op het scherm; de laatste keuze wordt onthouden.
 #ifndef BACKLIGHT_PERCENT
 #define BACKLIGHT_PERCENT 80
 #endif

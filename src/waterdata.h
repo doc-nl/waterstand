@@ -10,9 +10,10 @@ namespace waterdata {
 
 constexpr int SLOT_SECONDS = 600;  // Rijkswaterstaat levert 10-minutenwaarden
 constexpr int SLOTS_PER_HOUR = 3600 / SLOT_SECONDS;
-constexpr int MAX_HOURS = 12;
+constexpr int MAX_HOURS = 12;                          // maximaal venster van de grafiek
+constexpr int FETCH_HOURS_AHEAD = 24;                  // verder vooruit voor hoog- en laagwater
 constexpr int NOW_SLOT = MAX_HOURS * SLOTS_PER_HOUR;  // index van "nu" in het raster
-constexpr int GRID_SLOTS = 2 * NOW_SLOT + 1;           // 12 uur terug t/m 12 uur vooruit
+constexpr int GRID_SLOTS = NOW_SLOT + FETCH_HOURS_AHEAD * SLOTS_PER_HOUR + 1;  // 12 uur terug t/m 24 uur vooruit
 constexpr int16_t NO_VALUE = INT16_MAX;                // gelijk aan LV_CHART_POINT_NONE
 
 enum Series { METING = 0, VERWACHTING = 1, ASTRONOMISCH = 2, SERIES_COUNT = 3 };
@@ -20,6 +21,7 @@ enum Series { METING = 0, VERWACHTING = 1, ASTRONOMISCH = 2, SERIES_COUNT = 3 };
 // Waarden in cm t.o.v. NAP op een vast raster van 10 minuten rond "nu".
 struct Data {
   time_t gridStart = 0;  // tijdstip (UTC epoch) van slot 0
+  time_t fetchedAt = 0;  // moment van ophalen ("nu" voor deze gegevens)
   int16_t values[SERIES_COUNT][GRID_SLOTS];
   time_t lastMeasurementTime = 0;
   int16_t lastMeasurement = NO_VALUE;
@@ -36,11 +38,38 @@ bool parseIsoTime(const char *text, time_t &out);
 // UTC epoch -> "2026-12-02T11:40:00.000+00:00" (formaat dat de API accepteert).
 void formatIsoTime(time_t t, char *buf, int len);
 
+// Afstand hemelsbreed in km van een locatie (decimale graden) tot een meetpunt.
+double distanceKm(double lat, double lon, const Station &st);
+
 // Dichtstbijzijnde meetpunt bij een locatie (decimale graden).
 const Station *nearestStation(double lat, double lon, double *distanceKm = nullptr);
 
 // Meetpunt op code, of nullptr.
 const Station *findStation(const char *code);
+
+// Een hoog- of laagwater.
+struct Tide {
+  bool valid = false;
+  time_t time = 0;
+  int16_t value = 0;
+};
+
+// Eerstvolgend hoog- en laagwater na `now`, berekend uit de verwachting (of
+// het astronomisch getij als er geen verwachting is).
+// Bij een agger (dubbel laagwater) is `agger` true en bevat `lw2` het andere
+// laagwater van het paar; `lw` is dan het eerstvolgende van de twee.
+struct TideInfo {
+  Tide hw;
+  Tide lw;
+  bool agger = false;
+  Tide lw2;
+};
+TideInfo nextTides(const Data &d, time_t now);
+
+// Maanfase: 0 = nieuwe maan, 0,25 = eerste kwartier, 0,5 = volle maan, 0,75 = laatste kwartier.
+double moonPhase(time_t t);
+// Verlicht deel van de maan, 0 t/m 1.
+double moonIllumination(double phase);
 
 // Trend van de meting: +1 stijgend, -1 dalend, 0 gelijk/onbekend.
 int trend(const Data &d);

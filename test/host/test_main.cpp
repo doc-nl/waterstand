@@ -69,6 +69,53 @@ static void testStations() {
   CHECK(findStation("scheveningen") != nullptr);
   CHECK(findStation("bestaatniet") == nullptr);
   CHECK(findStation("") == nullptr);
+  const Station *dd = findStation("dordrecht.oudemaas.benedenmerwede");
+  if (dd) CHECK(distanceKm(51.8133, 4.6901, *dd) < 5);
+}
+
+static void fmtLocal(time_t t, char *buf, size_t len) {
+  struct tm tmv;
+  localtime_r(&t, &tmv);
+  strftime(buf, len, "%H:%M", &tmv);
+}
+
+static void testTides(const Data &d, time_t now) {
+  TideInfo ti = nextTides(d, now);
+  char hw[8] = "", lw[8] = "", lw2[8] = "";
+  fmtLocal(ti.hw.time, hw, sizeof(hw));
+  fmtLocal(ti.lw.time, lw, sizeof(lw));
+  fmtLocal(ti.lw2.time, lw2, sizeof(lw2));
+  printf("  HW %s %+d  LW %s %+d  agger %d (%s %+d)\n", hw, ti.hw.value, lw, ti.lw.value, ti.agger, lw2,
+         ti.lw2.value);
+  CHECK(ti.hw.valid && strcmp(hw, "21:10") == 0 && ti.hw.value == 141);
+  CHECK(ti.lw.valid && strcmp(lw, "16:50") == 0 && ti.lw.value == -50);
+  CHECK(ti.agger && ti.lw2.valid && strcmp(lw2, "14:30") == 0);
+
+  // Zonder gegevens: niets geldig
+  Data empty;
+  empty.reset(now);
+  TideInfo none = nextTides(empty, now);
+  CHECK(!none.hw.valid && !none.lw.valid && !none.agger);
+}
+
+static void testMoon() {
+  time_t t;
+  parseIsoTime("2026-12-24T01:28:00Z", t);  // volle maan
+  double p = moonPhase(t);
+  CHECK(p > 0.47 && p < 0.53);
+  CHECK(moonIllumination(p) > 0.98);
+  parseIsoTime("2026-12-09T00:52:00Z", t);  // nieuwe maan
+  p = moonPhase(t);
+  CHECK(p < 0.03 || p > 0.97);
+  CHECK(moonIllumination(p) < 0.02);
+}
+
+static lv_obj_t *findChart(lv_obj_t *parent) {
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
+    lv_obj_t *o = lv_obj_get_child(parent, i);
+    if (lv_obj_check_type(o, &lv_chart_class)) return o;
+  }
+  return nullptr;
 }
 
 static Data loadFixture(const std::string &dir, time_t now) {
@@ -126,12 +173,14 @@ int main(int argc, char **argv) {
   testTime();
   testGrid();
   testStations();
+  testMoon();
 
   time_t now;
   parseIsoTime("2026-12-02T14:43:17Z", now);  // moment waarop de fixtures zijn opgehaald
   Data d = loadFixture(fixtures, now);
   CHECK(d.lastMeasurement == -37);
   CHECK(trend(d) == 1);  // water stijgt weer na laagwater
+  testTides(d, now);
 
   lv_init();
   static lv_disp_draw_buf_t buf;
@@ -145,26 +194,43 @@ int main(int argc, char **argv) {
   drv.draw_buf = &buf;
   lv_disp_drv_register(&drv);
 
-  ui::begin("Dordrecht Oude Maas, Beneden Merwede", 6, 6, nullptr);
+  ui::Callbacks cbs;
+  // Zonder gegevens (net opgestart)
+  ui::begin("Dordrecht Oude Maas, Beneden Merwede", 1.5, false, 6, 6, 80, cbs);
+  ui::showStatus("Verbinden met wifi...");
+  render();
+  savePpm("scherm_opstarten.ppm");
+
+  lv_obj_t *scr = lv_obj_create(nullptr);
+  lv_scr_load(scr);
+  ui::begin("Hoek van Holland", 1.5, false, 6, 6, 80, cbs);
   ui::showData(d);
   render();
   savePpm("scherm_6_6.ppm");
 
+  // Korte tik op de grafiek: volgend zoomniveau (12/12)
+  lv_obj_t *chart = findChart(scr);
+  CHECK(chart != nullptr);
+  lv_event_send(chart, LV_EVENT_SHORT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_12_12.ppm");
+
+  ui::setWindow(3, 3);
+  render();
+  savePpm("scherm_3_3.ppm");
+
+  usleep(2600000);  // melding over het zoomniveau laten verlopen
+  ui::tick(now);
   ui::setWindow(12, 3);
+  ui::showStatus("Ophalen mislukt (HTTP 503)", ui::Status::Error);
   render();
-  savePpm("scherm_12_3.ppm");
+  savePpm("scherm_fout.ppm");
 
-  ui::setWindow(1, 1);
-  render();
-  savePpm("scherm_1_1.ppm");
-
-  // Instellingenscherm openen door op de knop onderaan te tikken
-  lv_obj_t *scr = lv_scr_act();
-  lv_obj_t *btn = lv_obj_get_child(scr, lv_obj_get_child_cnt(scr) - 2);
-  lv_event_send(btn, LV_EVENT_CLICKED, nullptr);
+  // Lang drukken: instellingen
+  ui::setWindow(6, 6);
+  lv_event_send(chart, LV_EVENT_LONG_PRESSED, nullptr);
   render();
   savePpm("scherm_instellingen.ppm");
-  (void)btn;
 
   if (failures) {
     fprintf(stderr, "%d test(s) mislukt\n", failures);

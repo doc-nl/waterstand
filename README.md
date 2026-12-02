@@ -6,18 +6,21 @@ Firmware voor een rond ESP32-S3 touchscherm dat de actuele waterstand toont van 
 
 ![Voorbeeld van het scherm met gegevens van Hoek van Holland](docs/scherm.png)
 
-*Schermafdrukken uit de pc-simulatie met echte gegevens van Hoek van Holland (2 december 2026); de naam bovenaan schuift als hij te lang is.*
+*Schermafdruk uit de pc-simulatie met echte gegevens van Hoek van Holland (2 december 2026). Onderaan staat een agger: een dubbel laagwater.*
 
 ## Wat het doet
 
 - Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij jouw locatie (of een meetpunt dat je zelf opgeeft).
-- Toont de laatst gemeten waterstand in cm t.o.v. NAP, met tijdstip en een pijl voor stijgend of dalend.
+- Toont de laatst gemeten waterstand in cm t.o.v. NAP, met tijdstip, afstand tot het meetpunt en hoe snel het water stijgt of daalt (cm per uur).
+- Toont de verwachting en het astronomisch getij van nu, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
 - Tekent een grafiek met drie lijnen:
-  - **meting** (blauw): gemeten waterstand
-  - **verwachting** (oranje): voorspelde waterstand
-  - **astronomisch** (paars): astronomisch getij
-- Het venster is instelbaar: **1 tot 12 uur terug** en **1 tot 12 uur vooruit**. Tik op de knop onderaan het scherm. De keuze wordt onthouden.
-- Haalt elke 5 minuten nieuwe gegevens op (Rijkswaterstaat meet elke 10 minuten).
+  - **meting** (blauw, dik): gemeten waterstand
+  - **verwachting** (koraalrood): voorspelde waterstand
+  - **astronomisch** (grijs, gestippeld): astronomisch getij
+- Toont het eerstvolgende **hoogwater** en **laagwater**. Bij een **agger** (dubbel laagwater, zoals bij Hoek van Holland) staat daaronder het andere laagwater van het paar.
+- Toont de **stand van de maan** met het verlichte percentage. Bij volle en nieuwe maan is het getijverschil het grootst (springtij).
+- Het venster is instelbaar: **1 tot 12 uur terug** en **1 tot 12 uur vooruit**. De keuze wordt onthouden.
+- Haalt elke 5 minuten nieuwe gegevens op (Rijkswaterstaat meet elke 10 minuten). Zijn de gegevens ouder dan 25 minuten, dan wordt de statusregel geel.
 
 ## Hardware
 
@@ -67,15 +70,22 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 
 ## Bediening
 
-- **Knop onderaan** (`6 uur terug | 6 uur vooruit`): opent het instellingenscherm met twee schuifjes. Tik op **Klaar** om op te slaan.
-- De verticale lijn **nu** markeert het huidige moment. Links daarvan zie je wat er gemeten is, rechts de verwachting.
-- Bij een probleem verschijnt een rode melding onder de waterstand. De firmware probeert het na een minuut opnieuw.
+- **Kort tikken op de grafiek**: wisselt tussen 3, 6 en 12 uur terug en vooruit. Het nieuwe venster staat even in de statusregel.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel** onderaan: opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 12), en de helderheid van het scherm. Je ziet er ook welk meetpunt gebruikt wordt. Tik op **Klaar** om op te slaan.
+- De gestippelde verticale lijn markeert **nu**. Links daarvan zie je wat er gemeten is, rechts (iets lichter) de verwachting.
+- Bij een probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
+
+![Het instellingenscherm](docs/instellingen.png)
 
 ## Hoe het werkt
 
 ### Databron
 
-De gegevens komen uit de openbare [Waterwebservices van Rijkswaterstaat](https://rijkswaterstaatdata.nl/waterdata/) (`ddapi20-waterwebservices.rijkswaterstaat.nl`). Er is geen account of API-sleutel nodig. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 12 uur terug tot 12 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download.
+De gegevens komen uit de openbare [Waterwebservices van Rijkswaterstaat](https://rijkswaterstaatdata.nl/waterdata/) (`ddapi20-waterwebservices.rijkswaterstaat.nl`). Er is geen account of API-sleutel nodig. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 12 uur terug tot 24 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download, en het volgende hoog- en laagwater altijd te vinden is.
+
+### Hoog- en laagwater, agger en maan
+
+Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of uit het astronomisch getij als er geen verwachting is). Een hoogwater is het hoogste punt binnen twee uur aan beide kanten. Laagwaters zoekt de firmware per periode tussen twee hoogwaters. Liggen er in zo'n periode twee duidelijke dieptepunten met een opleving van minstens 5 cm ertussen, dan is het een agger. De maanfase wordt berekend uit de datum; daar is geen internet voor nodig.
 
 ### Meetpunten
 
@@ -96,15 +106,16 @@ src/rws.*            aanvragen bij Rijkswaterstaat
 src/rws_parse.h      JSON-antwoord verwerken
 src/waterdata.*      tijdraster, tijd parsen, dichtstbijzijnde meetpunt
 src/ui.*             scherm met LVGL 8
+src/fonts/           lettertypen (Montserrat), gemaakt met tools/genereer_fonts.sh
 include/config.h     instellingen met standaardwaarden
 include/stations.h   gegenereerde lijst met meetpunten
-tools/               script om de meetpuntenlijst te maken
+tools/               scripts voor de meetpuntenlijst en de lettertypen
 test/                pc-tests en schermsimulatie met echte gegevens
 ```
 
 ### Tests op de pc
 
-De logica (tijd, raster, meetpunt kiezen, JSON verwerken) en het scherm kun je zonder board testen. Je hebt een C/C++-compiler, [LVGL 8.3.11](https://github.com/lvgl/lvgl/tree/v8.3.11) en [ArduinoJson 7](https://github.com/bblanchon/ArduinoJson) nodig:
+De logica (tijd, raster, meetpunt kiezen, JSON verwerken, hoog- en laagwater, maan) en het scherm kun je zonder board testen. Je hebt een C/C++-compiler, [LVGL 8.3.11](https://github.com/lvgl/lvgl/tree/v8.3.11) en [ArduinoJson 7](https://github.com/bblanchon/ArduinoJson) nodig:
 
 ```sh
 LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh
@@ -128,7 +139,7 @@ Dit project is niet verbonden aan Rijkswaterstaat of Waveshare.
 
 ## English
 
-Firmware for a round ESP32-S3 touch display that shows the current water level of the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of the measured level, the forecast and the astronomical tide. The window is adjustable from 1 to 12 hours back and 1 to 12 hours ahead via the touch screen.
+Firmware for a round ESP32-S3 touch display that shows the current water level of the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of the measured level, the forecast and the astronomical tide. It also shows the next high and low water (including the double low water, *agger*, that occurs on parts of the Dutch coast), the surge relative to the astronomical tide and the moon phase. Tap the graph to cycle between 3, 6 and 12 hours back and ahead; long-press it or tap the gear for settings (1 to 12 hours back and ahead, brightness).
 
 **Hardware:** Waveshare ESP32-S3-Touch-LCD-2.8C (round, 480×480, ST7701S, GT911 touch).
 

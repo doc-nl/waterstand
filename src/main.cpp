@@ -22,13 +22,13 @@ SemaphoreHandle_t lock;
 waterdata::Data fetched;  // laatste resultaat van de ophaaltaak
 bool fetchedNew = false;
 char statusText[96] = "";
-bool statusIsError = false;
+ui::Status statusKind = ui::Status::Info;
 bool statusNew = false;
 
-void setStatus(const char *text, bool isError = false) {
+void setStatus(const char *text, ui::Status kind = ui::Status::Info) {
   xSemaphoreTake(lock, portMAX_DELAY);
   strlcpy(statusText, text, sizeof(statusText));
-  statusIsError = isError;
+  statusKind = kind;
   statusNew = true;
   xSemaphoreGive(lock);
   Serial.printf("[status] %s\n", text);
@@ -85,6 +85,11 @@ void onWindowChanged(int back, int ahead) {
   prefs.putUChar("vooruit", ahead);
 }
 
+void onBrightnessChanged(int percent) {
+  board::setBacklight(percent);
+  prefs.putUChar("helderheid", percent);
+}
+
 // ---- Ophaaltaak (draait los van de UI zodat het scherm blijft reageren) -----------
 void fetchTask(void *) {
   static waterdata::Data data;  // te groot voor de stack van de taak
@@ -107,7 +112,7 @@ void fetchTask(void *) {
       vTaskDelay(pdMS_TO_TICKS(REFRESH_MINUTES * 60 * 1000UL));
     } else {
       String msg = "Ophalen mislukt (" + error + ")";
-      setStatus(msg.c_str(), true);
+      setStatus(msg.c_str(), ui::Status::Error);
       vTaskDelay(pdMS_TO_TICKS(60 * 1000UL));  // na een minuut opnieuw proberen
     }
   }
@@ -121,31 +126,37 @@ void setup() {
   Serial.println("\nWaterstand ESP32");
   lock = xSemaphoreCreateMutex();
 
-  if (!board::begin(BACKLIGHT_PERCENT)) Serial.println("[scherm] initialisatie mislukt");
+  prefs.begin("waterstand", false);
+  int back = constrain(prefs.getUChar("terug", DEFAULT_HOURS_BACK), 1, waterdata::MAX_HOURS);
+  int ahead = constrain(prefs.getUChar("vooruit", DEFAULT_HOURS_AHEAD), 1, waterdata::MAX_HOURS);
+  int brightness = constrain(prefs.getUChar("helderheid", BACKLIGHT_PERCENT), 10, 100);
+
+  if (!board::begin(brightness)) Serial.println("[scherm] initialisatie mislukt");
   lvglBegin();
 
   // Meetpunt kiezen
   const Station *st = waterdata::findStation(STATION_CODE);
   const char *name = nullptr;
+  const bool fixed = strlen(STATION_CODE) > 0;
+  double km = 0;
   if (st) {
     stationCode = st->code;
     name = st->naam;
+    km = waterdata::distanceKm(LOCATION_LAT, LOCATION_LON, *st);
   } else if (strlen(STATION_CODE) > 0) {
     stationCode = STATION_CODE;  // code staat niet in de lijst; toch proberen
     name = STATION_CODE;
   } else {
-    double km = 0;
     st = waterdata::nearestStation(LOCATION_LAT, LOCATION_LON, &km);
     stationCode = st->code;
     name = st->naam;
     Serial.printf("[meetpunt] dichtstbijzijnde: %s (%.1f km)\n", st->naam, km);
   }
 
-  prefs.begin("waterstand", false);
-  int back = constrain(prefs.getUChar("terug", DEFAULT_HOURS_BACK), 1, waterdata::MAX_HOURS);
-  int ahead = constrain(prefs.getUChar("vooruit", DEFAULT_HOURS_AHEAD), 1, waterdata::MAX_HOURS);
-
-  ui::begin(name, back, ahead, onWindowChanged);
+  ui::Callbacks callbacks;
+  callbacks.windowChanged = onWindowChanged;
+  callbacks.brightnessChanged = onBrightnessChanged;
+  ui::begin(name, km, fixed, back, ahead, brightness, callbacks);
   ui::showStatus("Verbinden met wifi...");
 
   WiFi.mode(WIFI_STA);
@@ -162,7 +173,7 @@ void loop() {
   bool haveStatus = statusNew;
   static waterdata::Data local;
   char status[sizeof(statusText)];
-  bool isError = statusIsError;
+  ui::Status kind = statusKind;
   if (haveData) {
     local = fetched;
     fetchedNew = false;
@@ -173,8 +184,15 @@ void loop() {
   }
   xSemaphoreGive(lock);
 
-  if (haveStatus) ui::showStatus(status, isError);
-  if (haveData) ui::showData(local);  // na de status, zodat "gemeten om" zichtbaar blijft
+  if (haveStatus) ui::showStatus(status, kind);
+  if (haveData) ui::showData(local);  // na de status, zodat de meettijd zichtbaar blijft
+
+  static uint32_t lastTick = 0;
+  if (millis() - lastTick >= 1000) {  // leeftijd van de gegevens en de maan bijwerken
+    lastTick = millis();
+    time_t now = time(nullptr);
+    if (now > 1700000000) ui::tick(now);
+  }
 
   lv_timer_handler();
   delay(5);
