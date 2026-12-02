@@ -150,6 +150,7 @@ void onWindowChanged(int back, int ahead) {
 }
 
 char chosenCode[48];  // blijft geldig zolang stationCode ernaar kan wijzen
+void sendRwsLevels(const char *code);
 
 void onStationChanged(const char *code) {
   prefs.putString("meetpunt", code);
