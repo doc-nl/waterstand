@@ -12,6 +12,7 @@
 #include <string>
 
 #include "rws_parse.h"
+#include "astro.h"
 #include "ui.h"
 #include "waterdata.h"
 
@@ -148,6 +149,24 @@ static void testPlateaus() {
   CHECK(ti.hw.valid && ti.hw.value == 95 && ti.hw.time == d.gridStart + (time_t)top2 * SLOT_SECONDS);
 }
 
+static void testAstro() {
+  time_t t;
+  parseIsoTime("2026-12-02T15:30:00Z", t);
+  char b[8];
+  astro::RiseSet sun = astro::sun(t, 51.8133, 4.6901), mn = astro::moon(t, 51.8133, 4.6901);
+  // Ter vergelijking (getij-app, Dordrecht): zon 08:27-16:35, maan 01:04-13:32.
+  fmtLocal(sun.rise, b, sizeof(b));
+  CHECK(strcmp(b, "08:27") == 0 || strcmp(b, "08:26") == 0 || strcmp(b, "08:28") == 0);
+  fmtLocal(sun.set, b, sizeof(b));
+  CHECK(strncmp(b, "16:3", 4) == 0);
+  fmtLocal(mn.rise, b, sizeof(b));
+  CHECK(strncmp(b, "01:0", 4) == 0);
+  fmtLocal(mn.set, b, sizeof(b));
+  CHECK(strncmp(b, "13:3", 4) == 0);
+  CHECK(strcmp(astro::phaseName(moonPhase(t)), "Laatste kwartier") == 0);
+  CHECK(springNeap(t) == -1);  // doodtij
+}
+
 static void testMoon() {
   time_t now;
   parseIsoTime("2026-12-02T15:27:00Z", now);  // 35,5% volgens de maankalender
@@ -179,6 +198,14 @@ static lv_obj_t *findButton(lv_obj_t *parent, const char *prefix) {
 
 static char pickedCode[48] = "-";
 static void onPicked(const char *code) { strlcpy(pickedCode, code, sizeof(pickedCode)); }
+
+static lv_obj_t *findType(lv_obj_t *parent, const lv_obj_class_t *cls) {
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
+    lv_obj_t *o = lv_obj_get_child(parent, i);
+    if (lv_obj_check_type(o, cls)) return o;
+  }
+  return nullptr;
+}
 
 static lv_obj_t *findChart(lv_obj_t *parent) {
   for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
@@ -244,6 +271,7 @@ int main(int argc, char **argv) {
   testGrid();
   testStations();
   testMoon();
+  testAstro();
   testPlateaus();
 
   time_t now;
@@ -312,13 +340,37 @@ int main(int argc, char **argv) {
   if (pill) lv_event_send(pill, LV_EVENT_CLICKED, nullptr);
   render();
   savePpm("scherm_meetpunt.ppm");
-  lv_obj_t *row = pill ? findButton(lv_obj_get_child(lv_obj_get_parent(pill), -1), "Hoek van Holland") : nullptr;
+  lv_obj_t *row = pill ? findButton(lv_obj_get_child(scr, -1), "Hoek van Holland") : nullptr;
   CHECK(row != nullptr);
   if (row) lv_event_send(row, LV_EVENT_CLICKED, nullptr);
   CHECK(strcmp(pickedCode, "hoekvanholland") == 0);
   ui::setStation("Hoek van Holland", 41.2, true);
   render();
   savePpm("scherm_instellingen_vast.ppm");
+
+  // Instellingen omlaag geschoven: nachtmodus en waarschuwing
+  lv_obj_t *settingsObj = lv_obj_get_parent(pill);
+  ui::setNightMode(true, 23, 7);
+  lv_obj_scroll_to_y(settingsObj, 200, LV_ANIM_OFF);
+  render();
+  savePpm("scherm_instellingen_onder.ppm");
+  lv_obj_t *klaar = findButton(settingsObj, "Klaar");
+  if (klaar) lv_event_send(klaar, LV_EVENT_CLICKED, nullptr);
+
+  // Waarschuwing: verwachting boven +100 cm
+  ui::setStation("Hoek van Holland", 1.5, false);
+  ui::showData(d);
+  ui::setWarnLevel(100);
+  render();
+  savePpm("scherm_waarschuwing.ppm");
+  ui::setWarnLevel(0);
+
+  // Tik op de maan: zon en maan
+  lv_obj_t *moon = findType(scr, &lv_canvas_class);
+  CHECK(moon != nullptr);
+  if (moon) lv_event_send(moon, LV_EVENT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_maan.ppm");
 
   if (failures) {
     fprintf(stderr, "%d test(s) mislukt\n", failures);

@@ -74,9 +74,44 @@ void flushCb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *pixels) {
   lv_disp_flush_ready(drv);
 }
 
+// ---- Helderheid en nachtmodus ------------------------------------------------------
+int brightness = BACKLIGHT_PERCENT;
+bool nightMode = false;
+bool dimmed = false;          // scherm staat nu op nachtstand
+bool swallowTouch = false;    // tik die het scherm wekt niet doorgeven
+uint32_t lastTouchMs = 0;
+
+bool isNight() {
+  time_t now = time(nullptr);
+  if (!nightMode || now < 1700000000) return false;
+  struct tm tmv;
+  localtime_r(&now, &tmv);
+  int h = tmv.tm_hour;
+  return NIGHT_START_HOUR > NIGHT_END_HOUR ? (h >= NIGHT_START_HOUR || h < NIGHT_END_HOUR)
+                                           : (h >= NIGHT_START_HOUR && h < NIGHT_END_HOUR);
+}
+
+void updateBacklight() {
+  bool dim = isNight() && millis() - lastTouchMs > NIGHT_WAKE_SECONDS * 1000UL;
+  if (dim != dimmed) {
+    dimmed = dim;
+    board::setBacklight(dim ? NIGHT_BRIGHTNESS : brightness);
+  }
+}
+
 void touchCb(lv_indev_drv_t *, lv_indev_data_t *data) {
   uint16_t x, y;
-  if (board::readTouch(x, y)) {
+  bool pressed = board::readTouch(x, y);
+  if (pressed) {
+    lastTouchMs = millis();
+    if (dimmed) {  // wekken: helderheid terug, deze tik telt niet als bediening
+      swallowTouch = true;
+      updateBacklight();
+    }
+  } else {
+    swallowTouch = false;
+  }
+  if (pressed && !swallowTouch) {
     data->point.x = x;
     data->point.y = y;
     data->state = LV_INDEV_STATE_PR;
@@ -128,7 +163,15 @@ void onStationChanged(const char *code) {
   if (fetchHandle) xTaskNotifyGive(fetchHandle);  // meteen ophalen
 }
 
+void onNightModeChanged(bool on) {
+  nightMode = on;
+  prefs.putBool("nacht", on);
+}
+
+void onWarnLevelChanged(int cm) { prefs.putShort("alarm", cm); }
+
 void onBrightnessChanged(int percent) {
+  brightness = percent;
   board::setBacklight(percent);
   prefs.putUChar("helderheid", percent);
 }
@@ -183,7 +226,9 @@ void setup() {
   prefs.begin("waterstand", false);
   int back = constrain(prefs.getUChar("terug", DEFAULT_HOURS_BACK), 1, waterdata::MAX_HOURS);
   int ahead = constrain(prefs.getUChar("vooruit", DEFAULT_HOURS_AHEAD), 1, waterdata::MAX_HOURS);
-  int brightness = constrain(prefs.getUChar("helderheid", BACKLIGHT_PERCENT), 10, 100);
+  brightness = constrain(prefs.getUChar("helderheid", BACKLIGHT_PERCENT), 10, 100);
+  nightMode = prefs.getBool("nacht", false);
+  int warnLevel = prefs.getShort("alarm", 0);
 
   if (!board::begin(brightness)) Serial.println("[scherm] initialisatie mislukt");
   lvglBegin();
@@ -199,8 +244,12 @@ void setup() {
   callbacks.windowChanged = onWindowChanged;
   callbacks.brightnessChanged = onBrightnessChanged;
   callbacks.stationChanged = onStationChanged;
+  callbacks.nightModeChanged = onNightModeChanged;
+  callbacks.warnLevelChanged = onWarnLevelChanged;
   ui::begin(st.name, st.km, st.fixed, back, ahead, brightness, callbacks);
   ui::setHome(LOCATION_LAT, LOCATION_LON, chosenCode);
+  ui::setNightMode(nightMode, NIGHT_START_HOUR, NIGHT_END_HOUR);
+  ui::setWarnLevel(warnLevel);
   ui::showStatus("Verbinden met wifi...");
 
   WiFi.mode(WIFI_STA);
@@ -236,6 +285,7 @@ void loop() {
     lastTick = millis();
     time_t now = time(nullptr);
     if (now > 1700000000) ui::tick(now);
+    updateBacklight();
   }
 
   lv_timer_handler();

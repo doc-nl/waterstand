@@ -22,6 +22,6 @@ mkdir -p "$BUILD/fonts"
 for f in "$ROOT"/src/fonts/*.c; do
   cc -c "${FLAGS[@]}" "$f" -o "$BUILD/fonts/$(basename "$f" .c).o"
 done
-c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp "$ROOT/src/ui.cpp" "$ROOT/src/waterdata.cpp" "$BUILD"/fonts/*.o \
+c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp "$ROOT/src/ui.cpp" "$ROOT/src/waterdata.cpp" "$ROOT/src/astro.cpp" "$BUILD"/fonts/*.o \
   "$BUILD/liblvgl.a" -lm -o "$BUILD/tests"
 "$BUILD/tests" ../fixtures

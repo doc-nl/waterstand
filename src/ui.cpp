@@ -13,6 +13,7 @@
 #include <time.h>
 
 #include "fonts/fonts.h"
+#include "astro.h"
 
 namespace ui {
 
@@ -33,6 +34,7 @@ constexpr int CH_L = 82, CH_R = 408, CH_T = 214, CH_B = 370;
 constexpr int CH_W = CH_R - CH_L, CH_H = CH_B - CH_T;
 constexpr int MAX_HOUR_LABELS = 14;
 constexpr int MOON_SIZE = 30;
+constexpr int WARN_MIN = 50, WARN_FIRST = 200, WARN_MAX = 500;  // waarschuwingsniveau in cm NAP
 
 // Vaste zoomniveaus (uren terug, uren vooruit) voor een korte tik.
 const int PRESETS[][2] = {{3, 3}, {6, 6}, {12, 12}};
@@ -62,6 +64,11 @@ lv_obj_t *lblExt, *lblAgger;
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_SIZE * MOON_SIZE];
 lv_obj_t *pillTitle, *pillSub, *picker;
+lv_obj_t *swNight, *lblNightSub, *valWarn, *btnWarn[2], *warnLine;
+lv_point_t warnLinePts[2];
+bool nightMode = false;
+int warnLevel = 0;  // cm NAP, 0 = uit
+Exceedance warn;
 double homeLat = 0, homeLon = 0;
 bool pickerEnabled = false;
 char selectedCode[48] = "";
@@ -129,6 +136,14 @@ void renderStat() {
   } else if (statusKind != Status::Info || !shown.valid || shown.lastMeasurement == NO_VALUE) {
     strlcpy(buf, statusText[0] ? statusText : (shown.valid ? "geen actuele meting" : ""), sizeof(buf));
     color = statusKind == Status::Error ? ERR : statusKind == Status::Warning ? WARN : DIM;
+  } else if (warnLevel && (warn.active || warn.expected)) {
+    char lvl[12], pk[12], t[8];
+    fmtSigned(lvl, sizeof(lvl), warnLevel);
+    fmtSigned(pk, sizeof(pk), warn.peak);
+    fmtClock(warn.time, t, sizeof(t));
+    if (warn.active) snprintf(buf, sizeof(buf), "Boven %s cm NAP %s max %s", lvl, DOT, pk);
+    else snprintf(buf, sizeof(buf), "Verwacht boven %s om %s %s max %s", lvl, t, DOT, pk);
+    color = ERR;
   } else {
     char t[8];
     fmtClock(shown.lastMeasurementTime, t, sizeof(t));
@@ -217,6 +232,8 @@ void renderChart() {
     lo = -100;
     hi = 100;
   }
+  bool showWarn = warnLevel && (warn.active || warn.expected);
+  if (showWarn && warnLevel > hi) hi = warnLevel;
   int step = (hi - lo) > 250 ? 100 : 50;
   rangeLo = (int)floor((lo - 10) / (double)step) * step;
   rangeHi = (int)ceil((hi + 10) / (double)step) * step;
@@ -226,6 +243,15 @@ void renderChart() {
   for (int s = 0; s < SERIES_COUNT; ++s)
     lv_chart_set_ext_y_array(chart, series[s], (lv_coord_t *)&shown.values[s][first]);
   lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, rangeLo, rangeHi);
+  if (showWarn) {
+    int y = yFor(warnLevel);
+    warnLinePts[0] = {(lv_coord_t)CH_L, (lv_coord_t)y};
+    warnLinePts[1] = {(lv_coord_t)CH_R, (lv_coord_t)y};
+    lv_line_set_points(warnLine, warnLinePts, 2);
+    lv_obj_clear_flag(warnLine, LV_OBJ_FLAG_HIDDEN);
+  } else {
+    lv_obj_add_flag(warnLine, LV_OBJ_FLAG_HIDDEN);
+  }
   lv_chart_set_axis_tick(chart, LV_CHART_AXIS_PRIMARY_Y, 8, 0, ticks, 1, true, 60);
   lv_chart_set_div_line_count(chart, ticks, 0);
   lv_chart_refresh(chart);
@@ -290,6 +316,9 @@ void onChartDraw(lv_event_t *e) {
     ld->opa = LV_OPA_COVER;
     ld->round_start = 1;
     ld->round_end = 1;
+    bool aboveWarn = warnLevel && (warn.active || warn.expected) && dsc->p1 && dsc->p2 &&
+                     LV_MIN(dsc->p1->y, dsc->p2->y) < yFor(warnLevel);
+    if (aboveWarn && ser != series[ASTRONOMISCH]) ld->color = c(ERR);
     if (ser == series[METING]) {
       ld->width = 4;
       // Vervaagd vlak onder de meting
@@ -384,14 +413,19 @@ void renderTides() {
 }
 
 // ---- Maan ---------------------------------------------------------------------------------
-void renderMoon(time_t now) {
-  double phase = moonPhase(now);
+void refreshWarning() {
+  warn = warnLevel ? checkLevel(shown, warnLevel) : Exceedance();
+  renderChart();
+  renderStat();
+}
+
+void drawMoon(lv_obj_t *canvas, int size, double phase) {
   const lv_color_t lit = c(0xF2E8C9), dark = c(0x22313B), bg = c(BG);
-  const float r = MOON_SIZE / 2.0f;
+  const float r = size / 2.0f;
   const float k = cosf(2.0f * (float)M_PI * (float)phase);
-  for (int y = 0; y < MOON_SIZE; ++y) {
+  for (int y = 0; y < size; ++y) {
     float dy = y + 0.5f - r;
-    for (int x = 0; x < MOON_SIZE; ++x) {
+    for (int x = 0; x < size; ++x) {
       float dx = x + 0.5f - r;
       lv_color_t col = bg;
       if (dx * dx + dy * dy <= r * r) {
@@ -400,11 +434,155 @@ void renderMoon(time_t now) {
         bool isLit = phase < 0.5 ? dx >= w * k : dx <= -w * k;
         col = isLit ? lit : dark;
       }
-      lv_canvas_set_px_color(moonCanvas, x, y, col);
+      lv_canvas_set_px_color(canvas, x, y, col);
     }
   }
-  lv_label_set_text_fmt(lblMoon, "%d%%", (int)lround(moonIllumination(phase) * 100));
+}
+
+void renderMoon(time_t now) {
+  double phase = moonPhase(now);
+  drawMoon(moonCanvas, MOON_SIZE, phase);
+  int sn = springNeap(now);
+  lv_label_set_text_fmt(lblMoon, "%d%%%s", (int)lround(moonIllumination(phase) * 100),
+                        sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "");
   lv_obj_align_to(lblMoon, moonCanvas, LV_ALIGN_OUT_BOTTOM_MID, 0, 2);
+}
+
+// ---- Zon en maan (tik op de maan) ----------------------------------------------------------
+lv_obj_t *moonScreen = nullptr;
+lv_color_t *bigMoonBuf = nullptr;
+constexpr int BIG_MOON = 96;
+
+void onCloseMoon(lv_event_t *) {
+  if (moonScreen) lv_obj_del(moonScreen);
+  moonScreen = nullptr;
+  if (bigMoonBuf) lv_mem_free(bigMoonBuf);
+  bigMoonBuf = nullptr;
+}
+
+// Dagen tot het volgende moment waarop `target` (fase 0-1) bereikt wordt.
+double daysUntil(double phase, double target) {
+  double d = target - phase;
+  if (d < 0) d += 1;
+  return d * 29.530588853;
+}
+
+// "Zon  op 08:27  onder 16:33", gecentreerd
+void timeRow(lv_obj_t *parent, int y, const char *what, astro::RiseSet rs) {
+  char r[8] = "\xE2\x80\x93", st[8] = "\xE2\x80\x93";  // en-dash als het die dag niet gebeurt
+  if (rs.rise) fmtClock(rs.rise, r, sizeof(r));
+  if (rs.set) fmtClock(rs.set, st, sizeof(st));
+  lv_obj_t *l = label(parent, &font_sb16, TEXT);
+  lv_label_set_recolor(l, true);
+  lv_label_set_text_fmt(l, "#9FB2C0 %s#   #6F8494 op# %s   #6F8494 onder# %s", what, r, st);
+  lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y);
+}
+
+void onOpenMoon(lv_event_t *) {
+  if (moonScreen) return;
+  time_t now = clockNow ? clockNow : time(nullptr);
+  double phase = moonPhase(now);
+
+  moonScreen = lv_obj_create(lv_scr_act());
+  lv_obj_remove_style_all(moonScreen);
+  lv_obj_set_size(moonScreen, 480, 480);
+  lv_obj_set_style_bg_color(moonScreen, c(BG), 0);
+  lv_obj_set_style_bg_opa(moonScreen, LV_OPA_COVER, 0);
+  lv_obj_clear_flag(moonScreen, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(moonScreen, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(moonScreen, onCloseMoon, LV_EVENT_CLICKED, nullptr);  // tik ergens: terug
+  lv_obj_align(label(moonScreen, &font_b22, TEXT, "Zon en maan"), LV_ALIGN_TOP_MID, 0, 44);
+
+  // Op- en ondergang (alleen met een bekende locatie)
+  astro::RiseSet sun = astro::sun(now, homeLat, homeLon);
+  astro::RiseSet mn = astro::moon(now, homeLat, homeLon);
+  timeRow(moonScreen, 86, "Zon", sun);
+  timeRow(moonScreen, 112, "Maan", mn);
+
+  // Maanfase groot, met naam en percentage
+  bigMoonBuf = (lv_color_t *)lv_mem_alloc(BIG_MOON * BIG_MOON * sizeof(lv_color_t));
+  if (bigMoonBuf) {
+    lv_obj_t *cv = lv_canvas_create(moonScreen);
+    lv_canvas_set_buffer(cv, bigMoonBuf, BIG_MOON, BIG_MOON, LV_IMG_CF_TRUE_COLOR);
+    lv_obj_set_pos(cv, 96, 164);
+    drawMoon(cv, BIG_MOON, phase);
+  }
+  lv_obj_t *pn = label(moonScreen, &font_sb16, TEXT, astro::phaseName(phase));
+  lv_obj_set_width(pn, 180);
+  lv_obj_set_style_text_align(pn, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_pos(pn, 54, 272);
+  lv_obj_t *pc = label(moonScreen, &font_m14, DIM);
+  lv_label_set_text_fmt(pc, "%d%% verlicht", (int)lround(moonIllumination(phase) * 100));
+  lv_obj_set_width(pc, 180);
+  lv_obj_set_style_text_align(pc, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_pos(pc, 54, 294);
+
+  // Getijklok: wijzer op de maanfase; nieuwe maan boven, volle maan onder.
+  // Gekleurde stukken: springtij (1-4 dagen na nieuwe/volle maan) en doodtij
+  // (1-4 dagen na een kwartier).
+  const int CLK = 132;
+  lv_obj_t *meter = lv_meter_create(moonScreen);
+  lv_obj_remove_style_all(meter);
+  lv_obj_set_size(meter, CLK, CLK);
+  lv_obj_set_pos(meter, 262, 156);
+  lv_obj_clear_flag(meter, LV_OBJ_FLAG_CLICKABLE);
+  lv_meter_scale_t *sc = lv_meter_add_scale(meter);
+  lv_meter_set_scale_range(meter, sc, 0, 360, 360, 270);
+  lv_meter_set_scale_ticks(meter, sc, 29, 2, 6, c(ZERO));
+  const double perDay = 360.0 / 29.530588853;
+  for (int k = 0; k < 4; ++k) {
+    bool spring = k % 2 == 0;
+    lv_meter_indicator_t *arc = lv_meter_add_arc(meter, sc, 6, c(spring ? MEAS : ASTRO), 0);
+    int a0 = (int)lround(k * 90 + perDay), a1 = (int)lround(k * 90 + 4 * perDay);
+    lv_meter_set_indicator_start_value(meter, arc, a0);
+    lv_meter_set_indicator_end_value(meter, arc, a1);
+  }
+  lv_meter_indicator_t *needle = lv_meter_add_needle_line(meter, sc, 3, c(TEXT), -14);
+  lv_meter_set_indicator_value(meter, needle, (int)lround(phase * 360));
+  lv_obj_set_style_bg_color(meter, c(TEXT), LV_PART_INDICATOR);  // middelpunt
+  lv_obj_set_style_bg_opa(meter, LV_OPA_COVER, LV_PART_INDICATOR);
+  lv_obj_set_style_size(meter, 10, LV_PART_INDICATOR);
+  lv_obj_set_style_radius(meter, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
+  lv_obj_t *tn = label(moonScreen, &font_m14, DIM, "nieuw");
+  lv_obj_align_to(tn, meter, LV_ALIGN_OUT_TOP_MID, 0, -2);
+  lv_obj_t *tv = label(moonScreen, &font_m14, DIM, "vol");
+  lv_obj_align_to(tv, meter, LV_ALIGN_OUT_BOTTOM_MID, 0, 2);
+
+  // Uitleg onder de klok
+  int sn = springNeap(now);
+  // Tot het begin van de volgende periode (een dag na de maanfase)
+  const double lag = perDay / 360;
+  double toSpring = fmin(daysUntil(phase, lag), daysUntil(phase, 0.5 + lag));
+  double toNeap = fmin(daysUntil(phase, 0.25 + lag), daysUntil(phase, 0.75 + lag));
+  lv_obj_t *st = label(moonScreen, &font_sb16, sn > 0 ? MEAS : sn < 0 ? LEG : TEXT,
+                       sn > 0 ? "Springtij" : sn < 0 ? "Doodtij" : (toSpring < toNeap ? "Naar springtij" : "Naar doodtij"));
+  lv_obj_t *sd = label(moonScreen, &font_m14, DIM);
+  int days = (int)lround(sn > 0 ? toNeap : sn < 0 ? toSpring : fmin(toSpring, toNeap));
+  const char *what = sn > 0 ? "doodtij" : sn < 0 ? "springtij" : (toSpring < toNeap ? "springtij" : "doodtij");
+  if (days <= 1) lv_label_set_text_fmt(sd, "%s over 1 dag", what);
+  else lv_label_set_text_fmt(sd, "%s over %d dagen", what, days);
+  lv_obj_set_pos(st, 0, 0);
+  lv_obj_update_layout(st);
+  lv_obj_update_layout(sd);
+  lv_obj_set_pos(st, 328 - lv_obj_get_width(st) / 2, 316);
+  lv_obj_set_pos(sd, 328 - lv_obj_get_width(sd) / 2, 338);
+
+  lv_obj_t *hint = label(moonScreen, &font_m14, DIM, "springtij");
+  lv_obj_t *hint2 = label(moonScreen, &font_m14, DIM, "doodtij");
+  lv_obj_t *dot1 = box(moonScreen), *dot2 = box(moonScreen);
+  lv_obj_t *dots[2] = {dot1, dot2};
+  for (lv_obj_t *d : dots) {
+    lv_obj_set_size(d, 14, 4);
+    lv_obj_set_style_bg_opa(d, LV_OPA_COVER, 0);
+  }
+  lv_obj_set_style_bg_color(dot1, c(MEAS), 0);
+  lv_obj_set_style_bg_color(dot2, c(ASTRO), 0);
+  lv_obj_set_pos(dot1, 160, 386);
+  lv_obj_set_pos(hint, 180, 378);
+  lv_obj_set_pos(dot2, 262, 386);
+  lv_obj_set_pos(hint2, 282, 378);
+
+  lv_obj_align(label(moonScreen, &font_m14, DIM, "tik om terug te gaan"), LV_ALIGN_TOP_MID, 0, 418);
 }
 
 // ---- Instellingen ---------------------------------------------------------------------------
@@ -446,6 +624,7 @@ void onShortClick(lv_event_t *) {
 
 void onOpenSettings(lv_event_t *) {
   renderSettings();
+  lv_obj_scroll_to_y(settings, 0, LV_ANIM_OFF);
   lv_obj_clear_flag(settings, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -463,6 +642,38 @@ void onStep(lv_event_t *e) {
   int d = (code % 2) ? 1 : -1;
   if (code < 2) applyWindow(hoursBack + d, hoursAhead);
   else applyWindow(hoursBack, hoursAhead + d);
+}
+
+void renderWarnSetting() {
+  if (warnLevel == 0) {
+    lv_label_set_text(valWarn, "uit");
+  } else {
+    char v[16];
+    fmtSigned(v, sizeof(v), warnLevel);
+    lv_label_set_text(valWarn, v);
+  }
+  if (warnLevel == 0) lv_obj_add_state(btnWarn[0], LV_STATE_DISABLED);
+  else lv_obj_clear_state(btnWarn[0], LV_STATE_DISABLED);
+  if (warnLevel >= WARN_MAX) lv_obj_add_state(btnWarn[1], LV_STATE_DISABLED);
+  else lv_obj_clear_state(btnWarn[1], LV_STATE_DISABLED);
+}
+
+void refreshWarning();
+
+void onWarnStep(lv_event_t *e) {
+  bool up = (intptr_t)lv_event_get_user_data(e);
+  if (warnLevel == 0) warnLevel = up ? WARN_FIRST : 0;
+  else warnLevel += up ? 10 : -10;
+  if (warnLevel < WARN_MIN) warnLevel = 0;
+  if (warnLevel > WARN_MAX) warnLevel = WARN_MAX;
+  renderWarnSetting();
+  refreshWarning();
+  if (cb.warnLevelChanged) cb.warnLevelChanged(warnLevel);
+}
+
+void onNightToggle(lv_event_t *e) {
+  nightMode = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+  if (cb.nightModeChanged) cb.nightModeChanged(nightMode);
 }
 
 void onBrightness(lv_event_t *e) {
@@ -524,7 +735,7 @@ lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool se
 
 void onOpenPicker(lv_event_t *) {
   if (!pickerEnabled || picker) return;
-  picker = lv_obj_create(settings);
+  picker = lv_obj_create(lv_obj_get_parent(settings));
   lv_obj_remove_style_all(picker);
   lv_obj_set_size(picker, 480, 480);
   lv_obj_set_style_bg_color(picker, c(BG), 0);
@@ -579,46 +790,51 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_add_event_cb(back, onPickerBack, LV_EVENT_CLICKED, nullptr);
 }
 
+// Rij met naam, −, waarde en + (uren terug/vooruit, waarschuwing)
+lv_obj_t *stepRow(lv_obj_t *parent, int y, const char *name, lv_obj_t **btnMin, lv_obj_t **btnMax,
+                  lv_event_cb_t cbFn, intptr_t minusData, intptr_t plusData) {
+  lv_obj_t *row = box(parent);
+  lv_obj_set_pos(row, 70, y);
+  lv_obj_set_size(row, 340, 52);
+  lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_t *k = label(row, &font_sb16, STN, name);
+  lv_obj_set_width(k, 104);
+  *btnMin = lv_btn_create(row);
+  styleRoundButton(*btnMin, 52, 52, BTN);
+  lv_obj_center(label(*btnMin, &font_b24, TEXT, MINUS));
+  lv_obj_add_event_cb(*btnMin, cbFn, LV_EVENT_CLICKED, (void *)minusData);
+  lv_obj_t *v = label(row, &font_b24, TEXT);
+  lv_obj_set_width(v, 80);
+  lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_CENTER, 0);
+  *btnMax = lv_btn_create(row);
+  styleRoundButton(*btnMax, 52, 52, BTN);
+  lv_obj_center(label(*btnMax, &font_b24, TEXT, "+"));
+  lv_obj_add_event_cb(*btnMax, cbFn, LV_EVENT_CLICKED, (void *)plusData);
+  return v;
+}
+
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
+  // Het scherm is rond: de instellingen schuiven verticaal.
   settings = lv_obj_create(scr);
   lv_obj_remove_style_all(settings);
   lv_obj_set_size(settings, 480, 480);
   lv_obj_set_style_bg_color(settings, c(BG), 0);
   lv_obj_set_style_bg_opa(settings, LV_OPA_COVER, 0);
-  lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_scroll_dir(settings, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(settings, LV_SCROLLBAR_MODE_OFF);
   lv_obj_add_flag(settings, LV_OBJ_FLAG_HIDDEN);
 
   lv_obj_align(label(settings, &font_b22, TEXT, "Instellingen"), LV_ALIGN_TOP_MID, 0, 52);
 
-  const char *names[2] = {"Terug", "Vooruit"};
-  for (int i = 0; i < 2; ++i) {
-    lv_obj_t *row = box(settings);
-    lv_obj_set_pos(row, 80, i == 0 ? 96 : 162);
-    lv_obj_set_size(row, 320, 52);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_t *k = label(row, &font_sb16, STN, names[i]);
-    lv_obj_set_width(k, 84);
-    btnMinus[i] = lv_btn_create(row);
-    styleRoundButton(btnMinus[i], 52, 52, BTN);
-    lv_obj_center(label(btnMinus[i], &font_b24, TEXT, MINUS));
-    lv_obj_add_event_cb(btnMinus[i], onStep, LV_EVENT_CLICKED, (void *)(intptr_t)(i * 2));
-    lv_obj_t *v = label(row, &font_b24, TEXT);
-    lv_obj_set_width(v, 84);
-    lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_CENTER, 0);
-    if (i == 0) valBack = v;
-    else valAhead = v;
-    btnPlus[i] = lv_btn_create(row);
-    styleRoundButton(btnPlus[i], 52, 52, BTN);
-    lv_obj_center(label(btnPlus[i], &font_b24, TEXT, "+"));
-    lv_obj_add_event_cb(btnPlus[i], onStep, LV_EVENT_CLICKED, (void *)(intptr_t)(i * 2 + 1));
-  }
+  valBack = stepRow(settings, 96, "Terug", &btnMinus[0], &btnPlus[0], onStep, 0, 1);
+  valAhead = stepRow(settings, 158, "Vooruit", &btnMinus[1], &btnPlus[1], onStep, 2, 3);
 
   // Meetpunt: tik om te kiezen (als setHome is aangeroepen)
   lv_obj_t *pill = lv_btn_create(settings);
   styleRoundButton(pill, 340, 56, BTN);
   lv_obj_set_style_radius(pill, 28, 0);
-  lv_obj_set_pos(pill, 70, 232);
+  lv_obj_set_pos(pill, 70, 226);
   lv_obj_set_style_pad_all(pill, 0, 0);
   lv_obj_add_event_cb(pill, onOpenPicker, LV_EVENT_CLICKED, nullptr);
   pillTitle = label(pill, &font_sb16, TEXT);
@@ -632,10 +848,10 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   stationFixed = fixedStation;
   renderPill();
 
-  lv_obj_align(label(settings, &font_sb15, STN, "Helderheid"), LV_ALIGN_TOP_MID, 0, 304);
+  lv_obj_align(label(settings, &font_sb15, STN, "Helderheid"), LV_ALIGN_TOP_MID, 0, 298);
   slBright = lv_slider_create(settings);
   lv_obj_set_size(slBright, 260, 8);
-  lv_obj_set_pos(slBright, 110, 340);
+  lv_obj_set_pos(slBright, 110, 330);
   lv_slider_set_range(slBright, 10, 100);
   lv_slider_set_value(slBright, brightness, LV_ANIM_OFF);
   lv_obj_set_style_bg_color(slBright, c(BTN), LV_PART_MAIN);
@@ -644,12 +860,35 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_style_bg_color(slBright, c(MEAS), LV_PART_KNOB);
   lv_obj_add_event_cb(slBright, onBrightness, LV_EVENT_VALUE_CHANGED, nullptr);
 
+  // Nachtmodus: scherm uit 's nachts, aan bij een tik
+  lv_obj_t *nk = label(settings, &font_sb16, STN, "Nachtmodus");
+  lv_obj_set_pos(nk, 92, 362);
+  lblNightSub = label(settings, &font_m14, DIM, "23:00 tot 7:00, tik voor licht");
+  lv_obj_set_pos(lblNightSub, 92, 384);
+  swNight = lv_switch_create(settings);
+  lv_obj_set_size(swNight, 64, 34);
+  lv_obj_set_pos(swNight, 324, 366);
+  lv_obj_set_style_bg_color(swNight, c(BTN), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(swNight, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+  lv_obj_add_event_cb(swNight, onNightToggle, LV_EVENT_VALUE_CHANGED, nullptr);
+
+  // Waarschuwing: lijn en melding alleen als het water dit niveau haalt
+  valWarn = stepRow(settings, 420, "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  lv_obj_set_style_text_font(valWarn, &font_b22, 0);
+  lv_obj_t *ws = label(settings, &font_m14, DIM, "cm NAP, alleen zichtbaar als het water zo hoog komt");
+  lv_obj_align(ws, LV_ALIGN_TOP_MID, 0, 478);
+  renderWarnSetting();
+
   lv_obj_t *done = lv_btn_create(settings);
   styleRoundButton(done, 180, 56, DONE);
   lv_obj_set_style_radius(done, 28, 0);
-  lv_obj_set_pos(done, 150, 388);
+  lv_obj_set_pos(done, 150, 514);
   lv_obj_center(label(done, &font_sb16, TEXT, "Klaar"));
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
+
+  lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
+  lv_obj_set_size(pad, 1, 150);
+  lv_obj_set_pos(pad, 0, 570);
 }
 
 lv_obj_t *swatch(lv_obj_t *parent, uint32_t color, bool dashed) {
@@ -711,7 +950,11 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   moonCanvas = lv_canvas_create(scr);
   lv_canvas_set_buffer(moonCanvas, moonBuf, MOON_SIZE, MOON_SIZE, LV_IMG_CF_TRUE_COLOR);
   lv_obj_set_pos(moonCanvas, 52, 104);
+  lv_obj_add_flag(moonCanvas, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(moonCanvas, 24);
+  lv_obj_add_event_cb(moonCanvas, onOpenMoon, LV_EVENT_CLICKED, nullptr);
   lblMoon = label(scr, &font_m14, DIM);
+  lv_obj_set_style_text_align(lblMoon, LV_TEXT_ALIGN_CENTER, 0);
 
   // Legenda met actuele waarden
   legend = box(scr);
@@ -765,6 +1008,14 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_line_dash_gap(nowLine, 3, 0);
   lv_obj_clear_flag(nowLine, LV_OBJ_FLAG_CLICKABLE);
 
+  warnLine = lv_line_create(scr);
+  lv_obj_set_style_line_color(warnLine, c(ERR), 0);
+  lv_obj_set_style_line_width(warnLine, 2, 0);
+  lv_obj_set_style_line_dash_width(warnLine, 6, 0);
+  lv_obj_set_style_line_dash_gap(warnLine, 4, 0);
+  lv_obj_clear_flag(warnLine, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_flag(warnLine, LV_OBJ_FLAG_HIDDEN);
+
   dotHalo = box(scr);
   lv_obj_set_size(dotHalo, 18, 18);
   lv_obj_set_style_radius(dotHalo, LV_RADIUS_CIRCLE, 0);
@@ -806,6 +1057,19 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   renderStat();
 }
 
+void setNightMode(bool on, int startHour, int endHour) {
+  nightMode = on;
+  lv_label_set_text_fmt(lblNightSub, "%d:00 tot %d:00, tik voor licht", startHour, endHour);
+  if (on) lv_obj_add_state(swNight, LV_STATE_CHECKED);
+  else lv_obj_clear_state(swNight, LV_STATE_CHECKED);
+}
+
+void setWarnLevel(int cm) {
+  warnLevel = cm;
+  renderWarnSetting();
+  refreshWarning();
+}
+
 void setHome(double lat, double lon, const char *code) {
   homeLat = lat;
   homeLon = lon;
@@ -839,6 +1103,7 @@ void setWindow(int back, int ahead) { applyWindow(back, ahead); }
 
 void showData(const Data &data) {
   shown = data;
+  if (warnLevel) warn = checkLevel(shown, warnLevel);
   if (data.fetchedAt > clockNow) clockNow = data.fetchedAt;
   statusText[0] = 0;
   statusKind = Status::Info;

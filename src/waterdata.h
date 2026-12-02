@@ -71,6 +71,21 @@ double moonPhase(time_t t);
 // Verlicht deel van de maan, 0 t/m 1.
 double moonIllumination(double phase);
 
+// Springtij (+1), doodtij (-1) of daartussen (0). Springtij valt aan onze kust
+// ongeveer twee tot drie dagen na volle en nieuwe maan, doodtij evenveel na het
+// eerste en laatste kwartier.
+int springNeap(time_t t);
+
+// Eerste moment vanaf de laatste meting waarop de meting of de verwachting op
+// of boven `level` (cm NAP) komt, met de hoogste waarde in die periode.
+struct Exceedance {
+  bool active = false;  // nu al (laatste meting) boven het niveau
+  bool expected = false;
+  time_t time = 0;      // eerste moment op of boven het niveau
+  int16_t peak = 0;     // hoogste waarde op of boven het niveau
+};
+Exceedance checkLevel(const Data &d, int level);
+
 // Trend van de meting: +1 stijgend, -1 dalend, 0 gelijk/onbekend.
 int trend(const Data &d);
 

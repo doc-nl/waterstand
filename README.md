@@ -73,10 +73,13 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 - **Kort tikken op de grafiek**: wisselt tussen 3, 6 en 12 uur terug en vooruit. Het nieuwe venster staat even in de statusregel.
 - **Lang drukken op de grafiek** of tikken op het **tandwiel** onderaan: opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 12), en de helderheid van het scherm. Tik op **Klaar** om op te slaan.
 - **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst van alle meetpunten, gesorteerd op afstand tot je locatie. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
+- **Tik op de maan**: opent *Zon en maan* met zon op/onder, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij (1 tot 4 dagen na een kwartier). Onder de maan op het hoofdscherm staat "springtij" of "doodtij" als het zover is.
+- **Nachtmodus** (in de instellingen): tussen 23:00 en 7:00 gaat het scherm uit. Een tik zet het 30 seconden aan; die eerste tik doet verder niets. De tijden en de nachthelderheid staan in `include/config.h`.
+- **Alarm** (in de instellingen): een waterstand in cm NAP. Je ziet er niets van tot de meting of de verwachting dat niveau haalt. Dan verschijnt een rode stippellijn in de grafiek, kleurt de lijn erboven rood en staat in de statusregel wanneer het water erboven komt en hoe hoog het wordt.
 - De gestippelde verticale lijn markeert **nu**. Links daarvan zie je wat er gemeten is, rechts (iets lichter) de verwachting.
 - Bij een probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
 
-![Het instellingenscherm](docs/instellingen.png)
+![Het instellingenscherm](docs/instellingen.png) ![Zon en maan](docs/maan.png)
 
 ## Hoe het werkt
 
@@ -106,6 +109,7 @@ src/board.*          scherm (ST7701S + RGB), touch (GT911), IO-expander (TCA9554
 src/rws.*            aanvragen bij Rijkswaterstaat
 src/rws_parse.h      JSON-antwoord verwerken
 src/waterdata.*      tijdraster, tijd parsen, dichtstbijzijnde meetpunt
+src/astro.*          zon en maan op/onder, naam van de maanfase
 src/ui.*             scherm met LVGL 8
 src/fonts/           lettertypen (Montserrat), gemaakt met tools/genereer_fonts.sh
 include/config.h     instellingen met standaardwaarden

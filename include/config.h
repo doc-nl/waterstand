@@ -42,3 +42,19 @@
 #ifndef DEFAULT_HOURS_AHEAD
 #define DEFAULT_HOURS_AHEAD 6
 #endif
+
+// Nachtmodus (aan of uit te zetten in de instellingen op het scherm): tussen deze
+// uren gaat het scherm uit (of naar NIGHT_BRIGHTNESS procent). Een tik zet het
+// NIGHT_WAKE_SECONDS seconden aan; die eerste tik doet verder niets.
+#ifndef NIGHT_START_HOUR
+#define NIGHT_START_HOUR 23
+#endif
+#ifndef NIGHT_END_HOUR
+#define NIGHT_END_HOUR 7
+#endif
+#ifndef NIGHT_BRIGHTNESS
+#define NIGHT_BRIGHTNESS 0
+#endif
+#ifndef NIGHT_WAKE_SECONDS
+#define NIGHT_WAKE_SECONDS 30
+#endif

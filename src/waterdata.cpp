@@ -277,6 +277,39 @@ double moonPhase(time_t t) {
 
 double moonIllumination(double phase) { return (1.0 - cos(2.0 * M_PI * phase)) / 2.0; }
 
+int springNeap(time_t t) {
+  const double synodic = 29.530588853;
+  // Dagen sinds de laatste volle of nieuwe maan (halve maand) en sinds het laatste kwartier.
+  double half = moonPhase(t) * synodic;
+  double sinceSyzygy = fmod(half, synodic / 2);
+  double sinceQuarter = fmod(half + synodic / 4, synodic / 2);
+  if (sinceSyzygy >= 1.0 && sinceSyzygy <= 4.0) return 1;
+  if (sinceQuarter >= 1.0 && sinceQuarter <= 4.0) return -1;
+  return 0;
+}
+
+Exceedance checkLevel(const Data &d, int level) {
+  Exceedance e;
+  if (!d.valid) return e;
+  if (d.lastMeasurement != NO_VALUE && d.lastMeasurement >= level) {
+    e.active = true;
+    e.time = d.lastMeasurementTime;
+    e.peak = d.lastMeasurement;
+  }
+  long start = d.lastMeasurement != NO_VALUE
+                   ? (long)((d.lastMeasurementTime - d.gridStart + SLOT_SECONDS / 2) / SLOT_SECONDS)
+                   : NOW_SLOT;
+  if (start < 0) start = 0;
+  for (long i = start; i < GRID_SLOTS; ++i) {
+    int16_t v = d.values[VERWACHTING][i];
+    if (v == NO_VALUE || v < level) continue;
+    if (!e.active && !e.expected) e.time = d.gridStart + (time_t)i * SLOT_SECONDS;
+    e.expected = true;
+    if (v > e.peak) e.peak = v;
+  }
+  return e;
+}
+
 int trend(const Data &d) {
   if (d.lastMeasurement == NO_VALUE) return 0;
   // Vergelijk met de meting van ongeveer 30 minuten eerder.
