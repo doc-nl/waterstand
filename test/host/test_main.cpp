@@ -117,6 +117,12 @@ static void testDordrecht(const std::string &fixtures) {
 }
 
 static void testMoon() {
+  time_t now;
+  parseIsoTime("2026-12-02T15:27:00Z", now);  // 35,5% volgens de maankalender
+  double ill = moonIllumination(moonPhase(now));
+  printf("  maan %.1f%%\n", ill * 100);
+  CHECK(ill > 0.345 && ill < 0.365);
+  CHECK(moonPhase(now) > 0.5);  // afnemend
   time_t t;
   parseIsoTime("2026-12-24T01:28:00Z", t);  // volle maan
   double p = moonPhase(t);

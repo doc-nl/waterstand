@@ -258,10 +258,18 @@ TideInfo nextTides(const Data &d, time_t now) {
 }
 
 double moonPhase(time_t t) {
-  const double synodic = 29.530588853;            // dagen
-  const double newMoon2000 = 947182440.0;         // 6 januari 2000 18:14 UTC
-  double days = ((double)t - newMoon2000) / 86400.0;
-  double p = fmod(days / synodic, 1.0);
+  // Fasehoek van de maan met de belangrijkste storingstermen (Meeus, hoofdstuk 48).
+  // Nauwkeurig tot op ongeveer een procent; de gemiddelde synodische maand alleen
+  // kan er een halve dag naast zitten.
+  const double toRad = M_PI / 180.0;
+  double T = ((double)t / 86400.0 + 2440587.5 - 2451545.0) / 36525.0;  // eeuwen sinds J2000
+  double D = 297.8501921 + 445267.1114034 * T;   // gemiddelde elongatie
+  double M = 357.5291092 + 35999.0502909 * T;    // gemiddelde anomalie zon
+  double Mp = 134.9633964 + 477198.8675055 * T;  // gemiddelde anomalie maan
+  double i = 180.0 - D - 6.289 * sin(Mp * toRad) + 2.100 * sin(M * toRad) -
+             1.274 * sin((2 * D - Mp) * toRad) - 0.658 * sin(2 * D * toRad) -
+             0.214 * sin(2 * Mp * toRad) - 0.110 * sin(D * toRad);
+  double p = fmod((180.0 - i) / 360.0, 1.0);  // elongatie als deel van een omloop
   return p < 0 ? p + 1.0 : p;
 }
 
