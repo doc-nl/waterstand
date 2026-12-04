@@ -379,6 +379,26 @@ int main(int argc, char **argv) {
   lv_obj_t *klaar = findButton(settingsObj, "Klaar");
   if (klaar) lv_event_send(klaar, LV_EVENT_CLICKED, nullptr);
 
+  // Naam van het meetpunt staat stil; tikken laat hem een keer voorbij schuiven
+  {
+    ui::setStation("Dordrecht Oude Maas, Kop van 't Land en verder", 2.1, true);
+    render();
+    lv_obj_t *nameBox = findButton(scr, "Dordrecht Oude Maas");
+    CHECK(nameBox != nullptr);
+    lv_obj_t *nameLbl = nameBox ? lv_obj_get_child(nameBox, 0) : nullptr;
+    CHECK(nameLbl && lv_label_get_long_mode(nameLbl) == LV_LABEL_LONG_DOT);
+    render();
+    CHECK(nameLbl && lv_obj_get_x(nameLbl) == 0);  // schuift niet uit zichzelf
+    savePpm("scherm_naam_stil.ppm");
+    if (nameBox) lv_event_send(nameBox, LV_EVENT_CLICKED, nullptr);
+    render();
+    render();
+    savePpm("scherm_naam_schuift.ppm");
+    CHECK(nameLbl && lv_obj_get_x(nameLbl) < 0);
+    for (int i = 0; i < 12; ++i) render();
+    CHECK(nameLbl && lv_obj_get_x(nameLbl) == 0 && lv_label_get_long_mode(nameLbl) == LV_LABEL_LONG_DOT);
+  }
+
   // Waarschuwing: verwachting boven +100 cm
   ui::setStation("Hoek van Holland", 1.5, false);
   ui::showData(d);

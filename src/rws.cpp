@@ -13,21 +13,35 @@ namespace {
 const char *URL =
     "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen";
 
-// Telt de gelezen bytes, voor de seriële log. Geen Stream-subklasse, dus
-// ArduinoJson gebruikt deze read() en readBytes() rechtstreeks.
-struct CountingStream {
-  Stream &s;
+// Leest het antwoord rechtstreeks van de verbinding voor ArduinoJson en telt de
+// bytes voor de seriële log. Wacht zelf op data (tot 20 s stilte), zodat de
+// time-out van Stream er niet toe doet. Geen Stream-subklasse, dus ArduinoJson
+// gebruikt deze read() en readBytes() rechtstreeks.
+struct ClientReader {
+  Client &c;
   size_t count = 0;
-  explicit CountingStream(Stream &stream) : s(stream) {}
-  // Stream::read() wacht niet op data; readBytes wacht tot de time-out.
+  explicit ClientReader(Client &client) : c(client) {}
+
+  // Wacht tot er data is; false als de verbinding dicht is of te lang stil blijft.
+  bool waitData() {
+    uint32_t start = millis();
+    while (c.available() <= 0) {
+      if (!c.connected() || millis() - start > 20000) return c.available() > 0;
+      delay(2);
+    }
+    return true;
+  }
   int read() {
-    char c;
-    if (s.readBytes(&c, 1) != 1) return -1;
-    ++count;
-    return (uint8_t)c;
+    uint8_t b;
+    return readBytes((char *)&b, 1) == 1 ? b : -1;
   }
   size_t readBytes(char *buf, size_t len) {
-    size_t n = s.readBytes(buf, len);
+    size_t n = 0;
+    while (n < len && (n == 0 ? waitData() : c.available() > 0)) {
+      int r = c.read((uint8_t *)buf + n, len - n);
+      if (r <= 0) break;
+      n += r;
+    }
     count += n;
     return n;
   }
@@ -90,7 +104,8 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   // String te zetten: bij sommige meetpunten (bijvoorbeeld Delfzijl) is de
   // verwachting groter dan 64 kB en werd het antwoord afgekapt.
   // HTTP/1.0 (zie useHTTP10) zorgt dat er geen chunked encoding in de stroom zit.
-  CountingStream in(http.getStream());
+  Serial.printf("[rws] %s: HTTP %d, lengte %d\n", PROCES_TYPE[series], status, http.getSize());
+  ClientReader in(*http.getStreamPtr());
   JsonDocument doc;
   DeserializationError err = deserializeJson(doc, in, DeserializationOption::Filter(filter));
   http.end();
