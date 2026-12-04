@@ -287,7 +287,7 @@ void renderValue() {
       const char *what = src == METING ? "gemeten" : src == VERWACHTING ? "verwacht" : "astro";
       lv_label_set_text_fmt(lblTrend, "%s %s", what, t);
       lv_obj_set_style_text_color(lblTrend, c(src == METING ? MEAS : src == VERWACHTING ? FCST : LEG), 0);
-      if (src != METING) lv_obj_set_style_text_color(lblNum, c(src == VERWACHTING ? FCST : LEG), 0);
+      lv_obj_set_style_text_color(lblNum, c(src == METING ? MEAS : src == VERWACHTING ? FCST : LEG), 0);
     }
   } else if (!shown.valid || last < 0) {
     lv_label_set_text(lblNum, MINUS);
