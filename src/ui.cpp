@@ -20,6 +20,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 
 #include "fonts/fonts.h"
@@ -51,6 +52,18 @@ constexpr int MAX_HOUR_LABELS = 16;
 // Instellingen: twee kolommen op het brede scherm, een op het ronde. De maten in
 // buildSettings zijn die van het ronde scherm (kolom vanaf x = 70, 340 breed).
 int colX[2] = {70, 70}, colDy[2] = {0, 0};
+int Y(int roundY, int wideY, int smallY = -1);
+
+// Lettertypes; op het brede scherm groter (de pixels zijn daar kleiner en het
+// scherm staat verder weg).
+const lv_font_t *fSmall = &font_m14;     // status, aslabels, agger, maan
+const lv_font_t *fLegend = &font_sb15;   // legenda, namen in de lijst
+const lv_font_t *fUnit = &font_sb16;     // cm NAP, trend, knoppen
+const lv_font_t *fStation = &font_sb18;  // naam meetpunt
+const lv_font_t *fExt = &font_sb16;      // hoog- en laagwater
+const lv_font_t *fBig = &font_xb86;      // waterstand
+const lv_font_t *fGear = &lv_font_montserrat_20;
+int moonSize = 30;
 
 void setLayout() {
   SCR_W = lv_disp_get_hor_res(nullptr);
@@ -63,27 +76,46 @@ void setLayout() {
     CH_T = 124;
     CH_B = SCR_H - 22;
     hourDy = 3;
+    fLegend = &font_m14;
+    fStation = &font_sb16;
+    fExt = &font_sb15;
+    fBig = &font_xb48;
+    moonSize = 20;
   } else if (wide) {
-    CH_L = 70;
+    CH_L = 74;
     CH_R = SCR_W - 24;
-    CH_T = 176;
-    CH_B = SCR_H - 48;
+    CH_T = 206;
+    CH_B = SCR_H - 46;
+    fSmall = &font_m18;
+    fLegend = &font_sb20;
+    fUnit = &font_sb22;
+    fStation = &font_sb24;
+    fExt = &font_sb22;
+    fBig = &font_xb112;
+    fGear = &lv_font_montserrat_28;
+    moonSize = 44;
     colX[0] = SCR_W / 2 - 360;
     colX[1] = SCR_W / 2 + 20;
-    colDy[0] = -6;
-    colDy[1] = -208;
   }
   CH_W = CH_R - CH_L;
   CH_H = CH_B - CH_T;
 }
 
-// Plaats op de instellingen, in maten van het ronde scherm.
-void place(lv_obj_t *o, int col, int x, int y) { lv_obj_set_pos(o, colX[col] + x - 70, y + colDy[col]); }
-void placeMid(lv_obj_t *o, int col, int y) {
-  lv_obj_align(o, LV_ALIGN_TOP_MID, colX[col] + 170 - SCR_W / 2, y + colDy[col]);
+// Verticale positie op het ronde, brede of kleine scherm.
+int Y(int roundY, int wideY, int smallY) { return small && smallY >= 0 ? smallY : wide ? wideY : roundY; }
+
+// Plaats op de instellingen, in maten van het ronde scherm (kolom vanaf x = 70,
+// 340 breed). Op het kleine scherm wordt x geschaald naar een kolom van 296
+// breed vanaf x = 12; y is daar de echte positie.
+void place(lv_obj_t *o, int col, int x, int y) {
+  if (small) lv_obj_set_pos(o, 12 + (x - 70) * 296 / 340, y);
+  else lv_obj_set_pos(o, colX[col] + x - 70, y + colDy[col]);
 }
-constexpr int MOON_SIZE = 30;  // grootte van de buffer; op het kleine scherm kleiner getekend
-int moonSize = MOON_SIZE;
+void placeMid(lv_obj_t *o, int col, int y) {
+  if (small) lv_obj_align(o, LV_ALIGN_TOP_MID, 0, y);
+  else lv_obj_align(o, LV_ALIGN_TOP_MID, colX[col] + 170 - SCR_W / 2, y + colDy[col]);
+}
+constexpr int MOON_MAX = 44;  // grootste maan op het hoofdscherm (breed)
 constexpr int WARN_MIN = 50, WARN_FIRST = 200, WARN_MAX = 500;  // waarschuwingsniveau in cm NAP
 
 // Vaste zoomniveaus (uren terug, uren vooruit) voor een korte tik.
@@ -113,8 +145,8 @@ lv_obj_t *hourLbl[MAX_HOUR_LABELS], *hourTick[MAX_HOUR_LABELS];
 lv_obj_t *lblExt, *lblAgger;
 lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
-lv_color_t moonBuf[MOON_SIZE * MOON_SIZE];
-lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr;
+lv_color_t moonBuf[MOON_MAX * MOON_MAX];
+lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
 lv_obj_t *swNight, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnLine;
 lv_point_t warnLinePts[2];
 bool nightMode = false;
@@ -245,7 +277,7 @@ void renderValue() {
     }
   }
   if (small) lv_obj_set_pos(bigRow, 6, 40);
-  else if (wide) lv_obj_set_pos(bigRow, 20, 58);
+  else if (wide) lv_obj_set_pos(bigRow, 20, 70);
   else lv_obj_align(bigRow, LV_ALIGN_TOP_MID, 0, 72);
 
   // Legenda met de waarden van nu (verborgen zonder gegevens)
@@ -512,15 +544,15 @@ void renderTides() {
       lv_label_set_text_fmt(lblAgger, "agger %s 1e laagwater was %s %s", DOT, t, v);
     lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
     if (wide) {
-      lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 56);
-      lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -24, 80);
+      lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 70);
+      lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -24, 102);
     } else {
       lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, 394);
       lv_obj_align(lblAgger, LV_ALIGN_TOP_MID, 0, 415);
     }
   } else {
     lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    if (wide) lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 66);
+    if (wide) lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 84);
     else lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, 402);
   }
 }
@@ -875,6 +907,7 @@ void closePicker() {
   if (picker) lv_obj_del(picker);  // lijst alleen in het geheugen zolang hij open is
   picker = nullptr;
   pickerList = nullptr;
+  pickerSortLbl = nullptr;
 }
 
 void onPickerBack(lv_event_t *) { closePicker(); }
@@ -883,6 +916,10 @@ constexpr int PICKER_PAGE = 40;  // rijen per keer, zodat de lijst weinig geheug
 uint16_t pickerOrder[AANTAL_STATIONS];
 float pickerDist[AANTAL_STATIONS];
 int pickerShown = 0;
+int pickerCount = 0;         // meetpunten in de lijst (na het filter)
+bool pickerByName = false;   // sorteren op naam in plaats van afstand
+bool pickerAll = false;      // ook meetpunten met alleen een meting tonen
+int pickerRowW() { return wide ? 540 : small ? 296 : 330; }
 constexpr intptr_t PICK_AUTO = -1, PICK_MORE = -2;
 
 void addPickerRows(int upto);
@@ -904,14 +941,14 @@ void onPickStation(lv_event_t *e) {
 lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool selected, intptr_t idx,
                     bool onlyMeasurement = false) {
   lv_obj_t *row = lv_btn_create(list);
-  styleRoundButton(row, small ? 296 : 330, LV_SIZE_CONTENT, selected ? DONE : BTN);
+  styleRoundButton(row, pickerRowW(), LV_SIZE_CONTENT, selected ? DONE : BTN);
   lv_obj_set_style_min_height(row, small ? 40 : 46, 0);
   lv_obj_set_style_pad_ver(row, small ? 5 : 7, 0);
   lv_obj_set_style_radius(row, small ? 20 : 23, 0);
   lv_obj_add_event_cb(row, onPickStation, LV_EVENT_CLICKED, (void *)idx);
-  lv_obj_t *n = label(row, &font_sb15, TEXT);
+  lv_obj_t *n = label(row, fLegend, TEXT);
   lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);  // lange namen op twee regels
-  lv_obj_set_width(n, small ? 196 : 220);
+  lv_obj_set_width(n, pickerRowW() - 110);
   if (onlyMeasurement) {
     lv_label_set_recolor(n, true);
     lv_label_set_text_fmt(n, "%s\n#%06X alleen meting#", name, (unsigned)(selected ? TEXT : DIM));
@@ -919,7 +956,7 @@ lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool se
     lv_label_set_text(n, name);
   }
   lv_obj_align(n, LV_ALIGN_LEFT_MID, small ? 4 : 8, 0);
-  lv_obj_t *r = label(row, &font_m14, selected ? TEXT : DIM, right);
+  lv_obj_t *r = label(row, fSmall, selected ? TEXT : DIM, right);
   lv_obj_align(r, LV_ALIGN_RIGHT_MID, -8, 0);
   return row;
 }
@@ -927,7 +964,7 @@ lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool se
 // Rijen toevoegen tot en met `upto` meetpunten, met daarna eventueel "Meer meetpunten".
 // Geeft de rij van het gekozen meetpunt als die erbij zat.
 lv_obj_t *addPickerRowsSel(int upto) {
-  if (upto > AANTAL_STATIONS) upto = AANTAL_STATIONS;
+  if (upto > pickerCount) upto = pickerCount;
   lv_obj_t *selRow = nullptr;
   char right[24], km[16];
   for (; pickerShown < upto; ++pickerShown) {
@@ -938,17 +975,64 @@ lv_obj_t *addPickerRowsSel(int upto) {
     lv_obj_t *row = pickerRow(pickerList, STATIONS[i].naam, right, sel, i, !STATIONS[i].full());
     if (sel) selRow = row;
   }
-  if (pickerShown < AANTAL_STATIONS) {
+  if (pickerShown < pickerCount) {
     lv_obj_t *more = lv_btn_create(pickerList);
-    styleRoundButton(more, small ? 296 : 330, small ? 40 : 46, BG);
+    styleRoundButton(more, pickerRowW(), small ? 40 : 46, BG);
     lv_obj_set_style_radius(more, 23, 0);
     lv_obj_add_event_cb(more, onPickStation, LV_EVENT_CLICKED, (void *)PICK_MORE);
-    lv_obj_center(label(more, &font_sb15, MEAS, "Meer meetpunten"));
+    lv_obj_center(label(more, fLegend, MEAS, "Meer meetpunten"));
   }
   return selRow;
 }
 
 void addPickerRows(int upto) { addPickerRowsSel(upto); }
+
+// "'s-Gravenhage" sorteert onder de G.
+const char *sortName(const char *n) { return strncmp(n, "'s-", 3) == 0 ? n + 3 : n; }
+
+bool pickerBefore(int a, int b) {
+  if (pickerByName) return strcasecmp(sortName(STATIONS[a].naam), sortName(STATIONS[b].naam)) < 0;
+  return pickerDist[a] < pickerDist[b];
+}
+
+// Lijst opnieuw vullen volgens sortering en filter.
+void fillPicker() {
+  pickerCount = 0;
+  for (int i = 0; i < AANTAL_STATIONS; ++i) {
+    pickerDist[i] = (float)distanceKm(homeLat, homeLon, STATIONS[i]);
+    // Alleen-meting-punten alleen met de schakelaar aan (het gekozen punt altijd)
+    if (pickerAll || STATIONS[i].full() || strcmp(STATIONS[i].code, selectedCode) == 0)
+      pickerOrder[pickerCount++] = i;
+  }
+  for (int i = 1; i < pickerCount; ++i)  // invoegsorteren: een paar honderd punten
+    for (int j = i; j > 0 && pickerBefore(pickerOrder[j], pickerOrder[j - 1]); --j) {
+      uint16_t t = pickerOrder[j];
+      pickerOrder[j] = pickerOrder[j - 1];
+      pickerOrder[j - 1] = t;
+    }
+  int upto = PICKER_PAGE;
+  for (int k = 0; k < pickerCount; ++k)  // het gekozen meetpunt moet erbij staan
+    if (strcmp(STATIONS[pickerOrder[k]].code, selectedCode) == 0 && k >= upto) upto = k + 1;
+
+  lv_obj_clean(pickerList);
+  pickerShown = 0;
+  lv_obj_t *selRow = pickerRow(pickerList, "Automatisch", "dichtstbij", selectedCode[0] == 0, PICK_AUTO);
+  if (lv_obj_t *r = addPickerRowsSel(upto)) selRow = r;
+  lv_obj_update_layout(pickerList);
+  if (pickerByName && selectedCode[0] == 0) lv_obj_scroll_to_y(pickerList, 0, LV_ANIM_OFF);
+  else lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
+  if (pickerSortLbl) lv_label_set_text(pickerSortLbl, pickerByName ? "Op afstand" : "Op naam");
+}
+
+void onPickerSort(lv_event_t *) {
+  pickerByName = !pickerByName;
+  fillPicker();
+}
+
+void onPickerAll(lv_event_t *e) {
+  pickerAll = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+  fillPicker();
+}
 
 void onOpenPicker(lv_event_t *) {
   if (!pickerEnabled || picker) return;
@@ -959,54 +1043,47 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_set_style_bg_opa(picker, LV_OPA_COVER, 0);
   lv_obj_clear_flag(picker, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(picker, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar de instellingen
-  if (small) lv_obj_align(label(picker, &font_sb18, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, 6);
-  else lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, 44);
+  // Klein scherm: geen titel, de knoppen staan bovenaan
+  if (!small) lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, wide ? 16 : 40);
 
-  // Klein scherm: lijst over bijna het hele scherm, Terug eronder
-  const int listW = small ? 304 : 346, listH = small ? 158 : 300;
+  // Bovenaan: sorteren (op afstand of naam) en meetpunten met alleen een meting
+  const int rowW = pickerRowW(), x0 = (SCR_W - rowW) / 2, yCtl = wide ? 56 : small ? 6 : 76;
+  lv_obj_t *sort = lv_btn_create(picker);
+  styleRoundButton(sort, wide ? 170 : small ? 112 : 132, 38, BTN);
+  lv_obj_set_style_radius(sort, 19, 0);
+  lv_obj_set_pos(sort, x0, yCtl);
+  pickerSortLbl = label(sort, fUnit, TEXT);
+  lv_obj_center(pickerSortLbl);
+  lv_obj_add_event_cb(sort, onPickerSort, LV_EVENT_CLICKED, nullptr);
+  lv_obj_t *sw = lv_switch_create(picker);
+  lv_obj_set_size(sw, 56, 30);
+  lv_obj_set_pos(sw, x0 + rowW - 56, yCtl + 4);
+  lv_obj_set_style_bg_color(sw, c(BTN), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(sw, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+  if (pickerAll) lv_obj_add_state(sw, LV_STATE_CHECKED);
+  lv_obj_add_event_cb(sw, onPickerAll, LV_EVENT_VALUE_CHANGED, nullptr);
+  lv_obj_t *swl = label(picker, fSmall, STN, "alleen meting");
+  lv_obj_align_to(swl, sw, LV_ALIGN_OUT_LEFT_MID, -10, 0);
+
   lv_obj_t *list = box(picker);
-  lv_obj_set_size(list, listW, listH);
-  lv_obj_set_pos(list, (SCR_W - listW) / 2, small ? 34 : 84);
+  const int yList = yCtl + (small ? 44 : 48), yBack = wide ? 412 : small ? 196 : 396;
+  lv_obj_set_size(list, rowW + 16, yBack - 10 - yList);
+  lv_obj_set_pos(list, x0 - 8, yList);
   lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_row(list, 6, 0);
   lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_scroll_dir(list, LV_DIR_VER);
   lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_OFF);
-
-  // Sorteer op afstand tot de ingestelde locatie
-  for (int i = 0; i < AANTAL_STATIONS; ++i) {
-    pickerOrder[i] = i;
-    pickerDist[i] = (float)distanceKm(homeLat, homeLon, STATIONS[i]);
-  }
-  for (int i = 1; i < AANTAL_STATIONS; ++i)  // invoegsorteren: een paar honderd punten
-    for (int j = i; j > 0 && pickerDist[pickerOrder[j]] < pickerDist[pickerOrder[j - 1]]; --j) {
-      uint16_t t = pickerOrder[j];
-      pickerOrder[j] = pickerOrder[j - 1];
-      pickerOrder[j - 1] = t;
-    }
-  int upto = PICKER_PAGE;
-  for (int k = 0; k < AANTAL_STATIONS; ++k)  // het gekozen meetpunt moet erbij staan
-    if (strcmp(STATIONS[pickerOrder[k]].code, selectedCode) == 0 && k >= upto) upto = k + 1;
-
   pickerList = list;
-  pickerShown = 0;
-  lv_obj_t *selRow = pickerRow(list, "Automatisch", "dichtstbij", selectedCode[0] == 0, PICK_AUTO);
-  if (lv_obj_t *r = addPickerRowsSel(upto)) selRow = r;
-  lv_obj_update_layout(list);
-  lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
+  fillPicker();
 
   lv_obj_t *back = lv_btn_create(picker);
-  if (small) {
-    styleRoundButton(back, 140, 40, BTN);
-    lv_obj_set_style_radius(back, 20, 0);
-    lv_obj_set_pos(back, (SCR_W - 140) / 2, 196);
-  } else {
-    styleRoundButton(back, 180, 52, BTN);
-    lv_obj_set_style_radius(back, 26, 0);
-    lv_obj_set_pos(back, (SCR_W - 180) / 2, 396);
-  }
-  lv_obj_center(label(back, &font_sb16, TEXT, "Terug"));
+  const int backW = small ? 140 : 180, backH = small ? 40 : 52;
+  styleRoundButton(back, backW, backH, BTN);
+  lv_obj_set_style_radius(back, backH / 2, 0);
+  lv_obj_set_pos(back, (SCR_W - backW) / 2, yBack);
+  lv_obj_center(label(back, fUnit, TEXT, "Terug"));
   lv_obj_add_event_cb(back, onPickerBack, LV_EVENT_CLICKED, nullptr);
 }
 
@@ -1016,12 +1093,11 @@ lv_obj_t *stepRow(lv_obj_t *parent, int col, int y, const char *name, lv_obj_t *
   // Klein scherm: smallere rij en kleinere knoppen; y is dan de echte positie.
   const int bs = small ? 42 : 52;
   lv_obj_t *row = box(parent);
-  if (small) lv_obj_set_pos(row, 12, y);
-  else place(row, col, 70, y);
+  place(row, col, 70, y);
   lv_obj_set_size(row, small ? 296 : 340, bs);
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_t *k = label(row, &font_sb16, STN, name);
+  lv_obj_t *k = label(row, fUnit, STN, name);
   lv_obj_set_width(k, small ? 96 : 104);
   *btnMin = lv_btn_create(row);
   styleRoundButton(*btnMin, bs, bs, BTN);
@@ -1037,17 +1113,9 @@ lv_obj_t *stepRow(lv_obj_t *parent, int col, int y, const char *name, lv_obj_t *
   return v;
 }
 
-// Verticale posities in de instellingen: rond/breed en klein scherm.
-struct SettingsLayout {
-  int title, back, ahead, pill, brightLbl, bright, night, nightSub, sw, warn, warnSub, done;
-};
-const SettingsLayout SET_ROUND = {52, 96, 158, 226, 298, 330, 362, 384, 366, 420, 478, 514};
-const SettingsLayout SET_SMALL = {8, 40, 88, 138, 196, 222, 244, 264, 246, 292, 338, 384};
-
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
-  // Rond en klein scherm: de instellingen schuiven verticaal. Breed scherm: twee
-  // kolommen, links venster en meetpunt, rechts helderheid, nachtmodus en alarm.
-  const SettingsLayout &Y = small ? SET_SMALL : SET_ROUND;
+  // Rond scherm: de instellingen schuiven verticaal. Breed scherm: twee kolommen,
+  // links venster en meetpunt, rechts helderheid, nachtmodus en alarm.
   settings = lv_obj_create(scr);
   lv_obj_remove_style_all(settings);
   lv_obj_set_size(settings, SCR_W, SCR_H);
@@ -1058,37 +1126,33 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_add_flag(settings, LV_OBJ_FLAG_HIDDEN);
 
   lv_obj_align(label(settings, small ? &font_sb18 : &font_b22, TEXT, "Instellingen"), LV_ALIGN_TOP_MID, 0,
-               wide ? 28 : Y.title);
+               Y(52, 28, 8));
 
-  valBack = stepRow(settings, 0, Y.back, "Terug", &btnMinus[0], &btnPlus[0], onStep, 0, 1);
-  valAhead = stepRow(settings, 0, Y.ahead, "Vooruit", &btnMinus[1], &btnPlus[1], onStep, 2, 3);
+  valBack = stepRow(settings, 0, Y(96, 92, 40), "Terug", &btnMinus[0], &btnPlus[0], onStep, 0, 1);
+  valAhead = stepRow(settings, 0, Y(158, 162, 88), "Vooruit", &btnMinus[1], &btnPlus[1], onStep, 2, 3);
 
   // Meetpunt: tik om te kiezen (als setHome is aangeroepen)
   lv_obj_t *pill = lv_btn_create(settings);
-  styleRoundButton(pill, small ? 296 : 340, 56, BTN);
-  lv_obj_set_style_radius(pill, 28, 0);
-  if (small) lv_obj_set_pos(pill, 12, Y.pill);
-  else place(pill, 0, 70, Y.pill);
+  styleRoundButton(pill, small ? 296 : 340, Y(56, 66), BTN);
+  lv_obj_set_style_radius(pill, Y(28, 33), 0);
+  place(pill, 0, 70, Y(226, 240, 138));
   lv_obj_set_style_pad_all(pill, 0, 0);
   lv_obj_add_event_cb(pill, onOpenPicker, LV_EVENT_CLICKED, nullptr);
-  pillTitle = label(pill, &font_sb16, TEXT);
+  pillTitle = label(pill, fUnit, TEXT);
   lv_obj_align(pillTitle, LV_ALIGN_TOP_MID, 0, 8);
-  pillSub = label(pill, &font_m14, GEAR);
+  pillSub = label(pill, fSmall, GEAR);
   lv_label_set_long_mode(pillSub, LV_LABEL_LONG_SCROLL_CIRCULAR);
   lv_obj_set_width(pillSub, small ? 260 : 290);
   lv_obj_set_style_text_align(pillSub, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_align(pillSub, LV_ALIGN_TOP_MID, 0, 30);
+  lv_obj_align(pillSub, LV_ALIGN_TOP_MID, 0, Y(30, 36));
   strlcpy(stationNameBuf, stationName, sizeof(stationNameBuf));
   stationFixed = fixedStation;
   renderPill();
 
-  lv_obj_t *bl = label(settings, &font_sb15, STN, "Helderheid");
-  if (small) lv_obj_align(bl, LV_ALIGN_TOP_MID, 0, Y.brightLbl);
-  else placeMid(bl, 1, Y.brightLbl);
+  placeMid(label(settings, small ? &font_sb15 : fLegend, STN, "Helderheid"), 1, Y(298, 88, 196));
   slBright = lv_slider_create(settings);
   lv_obj_set_size(slBright, 260, 8);
-  if (small) lv_obj_set_pos(slBright, (SCR_W - 260) / 2, Y.bright);
-  else place(slBright, 1, 110, Y.bright);
+  place(slBright, 1, 110, Y(330, 128, 222));
   lv_slider_set_range(slBright, 10, 100);
   lv_slider_set_value(slBright, brightness, LV_ANIM_OFF);
   lv_obj_set_style_bg_color(slBright, c(BTN), LV_PART_MAIN);
@@ -1098,53 +1162,46 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_add_event_cb(slBright, onBrightness, LV_EVENT_VALUE_CHANGED, nullptr);
 
   // Nachtmodus: scherm uit 's nachts, aan bij een tik
-  lv_obj_t *nk = label(settings, &font_sb16, STN, "Nachtmodus");
-  lblNightSub = label(settings, &font_m14, DIM, "23:00 tot 7:00 rood en gedimd");
+  lv_obj_t *nk = label(settings, fUnit, STN, "Nachtmodus");
+  place(nk, 1, 92, Y(362, 168, 244));
+  lblNightSub = label(settings, fSmall, DIM, "23:00 tot 7:00 rood en gedimd");
+  place(lblNightSub, 1, 92, Y(384, 200, 278));
   swNight = lv_switch_create(settings);
-  if (small) {
-    lv_obj_set_pos(nk, 16, Y.night);
-    lv_obj_set_pos(lblNightSub, 16, Y.nightSub);
-    lv_obj_set_size(swNight, 56, 30);
-    lv_obj_set_pos(swNight, SCR_W - 16 - 56, Y.sw);
-  } else {
-    place(nk, 1, 92, Y.night);
-    place(lblNightSub, 1, 92, Y.nightSub);
-    lv_obj_set_size(swNight, 64, 34);
-    place(swNight, 1, 324, Y.sw);
-  }
+  lv_obj_set_size(swNight, small ? 56 : 64, small ? 30 : 34);
+  if (small) lv_obj_set_pos(swNight, SCR_W - 16 - 56, 244);
+  else place(swNight, 1, 324, Y(366, 168));
   lv_obj_set_style_bg_color(swNight, c(BTN), LV_PART_MAIN);
   lv_obj_set_style_bg_color(swNight, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
   lv_obj_add_event_cb(swNight, onNightToggle, LV_EVENT_VALUE_CHANGED, nullptr);
 
   // Waarschuwing: lijn en melding alleen als het water dit niveau haalt
-  valWarn = stepRow(settings, 1, Y.warn, "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  valWarn = stepRow(settings, 1, Y(420, 240, 304), "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
   lv_obj_set_style_text_font(valWarn, &font_b22, 0);
-  lblWarnSub = label(settings, &font_m14, DIM);
-  if (small) {
-    lv_obj_set_width(lblWarnSub, SCR_W - 20);
+  lblWarnSub = label(settings, fSmall, DIM);
+  if (wide || small) {  // smalle kolom: op twee regels
+    lv_label_set_long_mode(lblWarnSub, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(lblWarnSub, small ? SCR_W - 20 : 340);
     lv_obj_set_style_text_align(lblWarnSub, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(lblWarnSub, LV_ALIGN_TOP_MID, 0, Y.warnSub);
-  } else {
-    placeMid(lblWarnSub, 1, Y.warnSub);
   }
+  placeMid(lblWarnSub, 1, Y(478, 302, 350));
   renderWarnSetting();
 
   lv_obj_t *done = lv_btn_create(settings);
   styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
   lv_obj_set_style_radius(done, small ? 23 : 28, 0);
-  lv_obj_center(label(done, &font_sb16, TEXT, "Klaar"));
+  lv_obj_center(label(done, fUnit, TEXT, "Klaar"));
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
   if (wide) {
-    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -40);
+    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -36);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else if (small) {
-    lv_obj_set_pos(done, (SCR_W - 150) / 2, Y.done);
+    lv_obj_set_pos(done, (SCR_W - 150) / 2, 396);
     lv_obj_t *pad = box(settings);  // een beetje ruimte onder Klaar
     lv_obj_set_size(pad, 1, 16);
-    lv_obj_set_pos(pad, 0, Y.done + 46);
+    lv_obj_set_pos(pad, 0, 396 + 46);
   } else {
-    lv_obj_set_pos(done, 150, Y.done);
+    lv_obj_set_pos(done, 150, 514);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
     lv_obj_set_pos(pad, 0, 570);
@@ -1182,9 +1239,9 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
   // Meetpunt en status
-  lblStation = label(scr, small ? &font_sb16 : &font_sb18, STN, stationName);
+  lblStation = label(scr, fStation, STN, stationName);
   lv_label_set_long_mode(lblStation, LV_LABEL_LONG_SCROLL_CIRCULAR);
-  lblStat = label(scr, &font_m14, DIM);
+  lblStat = label(scr, fSmall, DIM);
   if (small) {
     lv_obj_set_width(lblStation, SCR_W - 98);
     lv_obj_set_pos(lblStation, 10, 5);
@@ -1192,10 +1249,10 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
     lv_obj_set_width(lblStat, SCR_W - 20);
     lv_obj_set_pos(lblStat, 10, 25);
   } else if (wide) {
-    lv_obj_set_width(lblStation, 420);
-    lv_obj_set_pos(lblStation, 24, 14);
-    lv_obj_set_width(lblStat, 420);
-    lv_obj_set_pos(lblStat, 24, 40);
+    lv_obj_set_width(lblStation, 440);
+    lv_obj_set_pos(lblStation, 24, 12);
+    lv_obj_set_width(lblStat, 440);
+    lv_obj_set_pos(lblStat, 24, 46);
   } else {
     lv_obj_set_width(lblStation, 290);
     lv_obj_set_style_text_align(lblStation, LV_TEXT_ALIGN_CENTER, 0);
@@ -1211,26 +1268,25 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_flex_flow(bigRow, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(bigRow, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_column(bigRow, small ? 6 : 12, 0);
-  lblNum = label(bigRow, small ? &font_xb48 : &font_xb86, TEXT, MINUS);
+  lblNum = label(bigRow, fBig, TEXT, MINUS);
   lv_obj_set_style_text_letter_space(lblNum, small ? -1 : -2, 0);
   lv_obj_t *unitCol = box(bigRow);
   lv_obj_set_size(unitCol, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(unitCol, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_style_pad_row(unitCol, small ? 0 : 2, 0);
-  label(unitCol, small ? &font_m14 : &font_sb16, STN, "cm NAP");
-  lblTrend = label(unitCol, small ? &font_m14 : &font_sb16, UP);
+  label(unitCol, small ? fSmall : fUnit, STN, "cm NAP");
+  lblTrend = label(unitCol, small ? fSmall : fUnit, UP);
 
   // Maan links van het getal
-  moonSize = small ? 20 : MOON_SIZE;
   moonCanvas = lv_canvas_create(scr);
   lv_canvas_set_buffer(moonCanvas, moonBuf, moonSize, moonSize, LV_IMG_CF_TRUE_COLOR);
   if (small) lv_obj_set_pos(moonCanvas, SCR_W - 80, 4);
-  else if (wide) lv_obj_set_pos(moonCanvas, SCR_W - 210, 14);
+  else if (wide) lv_obj_set_pos(moonCanvas, SCR_W - 260, 12);
   else lv_obj_set_pos(moonCanvas, 52, 104);
   lv_obj_add_flag(moonCanvas, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_ext_click_area(moonCanvas, small ? 10 : 24);
   lv_obj_add_event_cb(moonCanvas, onOpenMoon, LV_EVENT_CLICKED, nullptr);
-  lblMoon = label(scr, &font_m14, DIM);
+  lblMoon = label(scr, fSmall, DIM);
   lv_obj_set_style_text_align(lblMoon, wide ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
   if (small) lv_obj_add_flag(lblMoon, LV_OBJ_FLAG_HIDDEN);
 
@@ -1240,16 +1296,15 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_flex_flow(legend, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(legend, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_column(legend, small ? 4 : 6, 0);
-  const lv_font_t *legFont = small ? &font_m14 : &font_sb15;
   swFcst = swatch(legend, FCST, false);
-  lblFcst = label(legend, legFont, LEG);
+  lblFcst = label(legend, fLegend, LEG);
   lv_obj_set_style_pad_right(lblFcst, small ? 6 : 10, 0);
   swAstro = swatch(legend, ASTRO, true);
-  lblAstro = label(legend, legFont, LEG);
+  lblAstro = label(legend, fLegend, LEG);
   lv_obj_set_style_pad_right(lblAstro, small ? 6 : 10, 0);
-  lblOpzet = label(legend, legFont, STN);
+  lblOpzet = label(legend, fLegend, STN);
   if (small) lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 101);
-  else if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 118);
+  else if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 150);
   else lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 178);
 
   // Grafiek
@@ -1267,7 +1322,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_radius(chart, 0, 0);
   lv_obj_set_style_line_color(chart, c(GRID), LV_PART_MAIN);
   lv_obj_set_style_text_color(chart, c(DIM), LV_PART_TICKS);
-  lv_obj_set_style_text_font(chart, &font_m14, LV_PART_TICKS);
+  lv_obj_set_style_text_font(chart, fSmall, LV_PART_TICKS);
   lv_obj_set_style_line_opa(chart, LV_OPA_TRANSP, LV_PART_TICKS);  // geen streepjes, wel labels
   lv_obj_set_style_size(chart, 0, LV_PART_INDICATOR);              // geen bolletjes op de punten
   lv_obj_add_event_cb(chart, onChartDraw, LV_EVENT_DRAW_PART_BEGIN, nullptr);
@@ -1309,7 +1364,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_bg_opa(dotCore, LV_OPA_COVER, 0);
 
   for (int i = 0; i < MAX_HOUR_LABELS; ++i) {
-    hourLbl[i] = label(scr, &font_m14, DIM);
+    hourLbl[i] = label(scr, fSmall, DIM);
     hourTick[i] = box(scr);
     lv_obj_set_size(hourTick[i], 1, 5);
     lv_obj_set_style_bg_color(hourTick[i], c(ZERO), 0);
@@ -1317,20 +1372,20 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   }
 
   // Hoog- en laagwater
-  lblExt = label(scr, small ? &font_sb15 : &font_sb16, LEG);
+  lblExt = label(scr, fExt, LEG);
   lv_label_set_recolor(lblExt, true);
   if (small) lv_obj_set_style_text_align(lblExt, LV_TEXT_ALIGN_RIGHT, 0);
-  lblAgger = label(scr, &font_m14, DIM);
+  lblAgger = label(scr, fSmall, DIM);
 
   // Tandwiel
   lv_obj_t *gear = lv_btn_create(scr);
-  lv_obj_set_size(gear, 48, small ? 30 : 40);
+  lv_obj_set_size(gear, wide ? 60 : 48, wide ? 52 : small ? 30 : 40);
   if (small) lv_obj_set_pos(gear, SCR_W - 52, 0);
-  else if (wide) lv_obj_set_pos(gear, SCR_W - 64, 6);
+  else if (wide) lv_obj_set_pos(gear, SCR_W - 72, 8);
   else lv_obj_set_pos(gear, 216, 432);
   lv_obj_set_style_bg_opa(gear, LV_OPA_TRANSP, 0);
   lv_obj_set_style_shadow_width(gear, 0, 0);
-  lv_obj_center(label(gear, &lv_font_montserrat_20, GEAR, LV_SYMBOL_SETTINGS));
+  lv_obj_center(label(gear, fGear, GEAR, LV_SYMBOL_SETTINGS));
   lv_obj_add_event_cb(gear, onOpenSettings, LV_EVENT_CLICKED, nullptr);
 
   buildSettings(scr, stationName, fixedStation);

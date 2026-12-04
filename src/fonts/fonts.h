@@ -10,3 +10,9 @@ LV_FONT_DECLARE(font_b22);   // Bold 22: titel instellingen
 LV_FONT_DECLARE(font_b24);   // Bold 24: waarden instellingen
 LV_FONT_DECLARE(font_xb86);  // ExtraBold 86: waterstand (alleen cijfers en tekens)
 LV_FONT_DECLARE(font_xb48);  // ExtraBold 48: waterstand op het kleine scherm
+// Groter, voor het brede scherm
+LV_FONT_DECLARE(font_m18);
+LV_FONT_DECLARE(font_sb20);
+LV_FONT_DECLARE(font_sb22);
+LV_FONT_DECLARE(font_sb24);
+LV_FONT_DECLARE(font_xb112);

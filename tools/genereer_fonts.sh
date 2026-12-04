@@ -26,5 +26,11 @@ gen font_b22 700 22 "$TEXT"
 gen font_b24 700 24 "$TEXT"
 gen font_xb86 800 86 "0x20,0x2B-0x39,0x2212"
 gen font_xb48 800 48 "0x20,0x2B-0x39,0x2212"  # klein scherm (320x240)
+# Groter, voor het brede scherm (4.3B)
+gen font_m18 500 18 "$TEXT"
+gen font_sb20 600 20 "$TEXT"
+gen font_sb22 600 22 "$TEXT"
+gen font_sb24 600 24 "$TEXT"
+gen font_xb112 800 112 "0x20,0x2B-0x39,0x2212"
 sed -i "s|$F/||" "$OUT"/*.c   # geen tijdelijke paden in de bestanden
 echo "Lettertypes geschreven naar $OUT"

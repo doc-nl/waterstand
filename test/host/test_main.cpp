@@ -437,6 +437,16 @@ int main(int argc, char **argv) {
   lv_obj_t *pill2 = findButton(scr, "Meetpunt:");
   if (pill2) lv_event_send(pill2, LV_EVENT_CLICKED, nullptr);
   render();
+  // Standaard zonder meetpunten met alleen een meting: die staan achter de schakelaar
+  lv_obj_t *pick = lv_obj_get_child(scr, -1);
+  CHECK(findButton(pick, "Werkendam, Happen") == nullptr);
+  lv_obj_t *swAll = findType(pick, &lv_switch_class);
+  CHECK(swAll != nullptr);
+  if (swAll) {
+    lv_obj_add_state(swAll, LV_STATE_CHECKED);
+    lv_event_send(swAll, LV_EVENT_VALUE_CHANGED, nullptr);
+  }
+  render();
   savePpm("scherm_meetpunt_nijkerk.ppm");
   lv_obj_t *more = findButton(lv_obj_get_child(scr, -1), "Meer meetpunten");
   CHECK(more != nullptr);
@@ -446,6 +456,18 @@ int main(int argc, char **argv) {
   render();
   CHECK(plist && lv_obj_get_child_cnt(plist) == before + 40);  // 40 erbij, knop opnieuw onderaan
   savePpm("scherm_meetpunt_meer.ppm");
+  // Op naam sorteren: de lijst begint met de A
+  lv_obj_t *sortBtn = findButton(lv_obj_get_child(scr, -1), "Op naam");
+  CHECK(sortBtn != nullptr);
+  if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);
+  render();
+  CHECK(findButton(lv_obj_get_child(scr, -1), "Op afstand") != nullptr);
+  savePpm("scherm_meetpunt_naam.ppm");
+  if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);  // terug naar afstand
+  if (swAll) {
+    lv_obj_clear_state(swAll, LV_STATE_CHECKED);
+    lv_event_send(swAll, LV_EVENT_VALUE_CHANGED, nullptr);
+  }
   lv_obj_t *terug = findButton(lv_obj_get_child(scr, -1), "Terug");
   if (terug) lv_event_send(terug, LV_EVENT_CLICKED, nullptr);
   lv_obj_t *klaar2 = findButton(lv_obj_get_parent(pill2), "Klaar");
