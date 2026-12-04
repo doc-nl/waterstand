@@ -101,6 +101,18 @@ public final class Stations {
         return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    /** Alle meetpunten, de dichtstbijzijnde eerst. */
+    public static java.util.List<Station> byDistance(final double lat, final double lon) {
+        java.util.List<Station> list = new java.util.ArrayList<>(java.util.Arrays.asList(ALL));
+        java.util.Collections.sort(list, new java.util.Comparator<Station>() {
+            @Override
+            public int compare(Station a, Station b) {
+                return Double.compare(distanceKm(lat, lon, a), distanceKm(lat, lon, b));
+            }
+        });
+        return list;
+    }
+
     public static Station nearest(double lat, double lon) {
         Station best = null;
         double bestDist = Double.MAX_VALUE;

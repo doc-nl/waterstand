@@ -41,6 +41,58 @@ public final class Rws {
         return d;
     }
 
+    /** Meetpunt verder dan dit telt niet als vervanger voor een ontbrekende reeks. */
+    static final double FALLBACK_KM = 15;
+
+    /** Resultaat van {@link #fetchWithFallback}: het gebruikte meetpunt en de gegevens. */
+    public static final class Result {
+        public final Stations.Station station;
+        public final WaterData data;
+
+        Result(Stations.Station station, WaterData data) {
+            this.station = station;
+            this.data = data;
+        }
+    }
+
+    /**
+     * Haalt de gegevens van een meetpunt op en vangt ontbrekende reeksen op. Rijkswaterstaat
+     * levert niet altijd alle drie (bijvoorbeeld geen astronomisch getij bij IJmuiden,
+     * noordersluis, west). Bij automatische keuze zonder metingen wordt het volgende meetpunt
+     * in de buurt geprobeerd; ontbreekt alleen het astronomisch getij, dan komt dat van het
+     * dichtstbijzijnde meetpunt binnen {@value #FALLBACK_KM} km dat het wel heeft.
+     */
+    public static Result fetchWithFallback(Stations.Station st, boolean auto, double lat, double lon, long now)
+            throws IOException {
+        WaterData d = fetchAll(st.code, now);
+        if (auto && !d.hasSeries(WaterData.METING) && !Double.isNaN(lat)) {
+            int tries = 0;
+            for (Stations.Station other : Stations.byDistance(lat, lon)) {
+                if (other == st || tries >= 3) continue;
+                if (Stations.distanceKm(lat, lon, other) > Stations.distanceKm(lat, lon, st) + FALLBACK_KM) break;
+                tries++;
+                WaterData o = fetchAll(other.code, now);
+                if (o.hasSeries(WaterData.METING)) {
+                    st = other;
+                    d = o;
+                    break;
+                }
+            }
+        }
+        if (!d.hasSeries(WaterData.ASTRONOMISCH)) {
+            for (Stations.Station other : Stations.byDistance(st.lat, st.lon)) {
+                if (other == st) continue;
+                if (Stations.distanceKm(st.lat, st.lon, other) > FALLBACK_KM) break;
+                fetchSeries(other.code, WaterData.ASTRONOMISCH, d.gridStart, d.gridEnd(), d);
+                if (d.hasSeries(WaterData.ASTRONOMISCH)) {
+                    d.astroFrom = other;
+                    break;
+                }
+            }
+        }
+        return new Result(st, d);
+    }
+
     static String requestBody(String code, int series, long from, long to) throws JSONException {
         JSONObject aquo = new JSONObject()
                 .put("Compartiment", new JSONObject().put("Code", "OW"))

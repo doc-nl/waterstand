@@ -10,7 +10,7 @@ Android-app die hetzelfde laat zien als het ronde ESP32-scherm: de actuele water
 
 ## Installeren
 
-1. Download `waterstand-1.0.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
+1. Download `waterstand-1.1.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
 2. Tik op het bestand. Android vraagt of je apps van deze bron wilt toestaan: zet dat aan voor je browser of bestandsbeheerder en ga terug.
 3. Tik op **Installeren**. Play Protect kan waarschuwen dat de app onbekend is. Dat klopt: hij komt niet uit de Play Store. Kies **Toch installeren**.
 4. Open **Waterstand** en sta locatie toe (bij benadering is genoeg). Zonder locatie kies je zelf een meetpunt.
@@ -28,6 +28,7 @@ Een nieuwe versie installeer je op dezelfde manier; je instellingen blijven bewa
 - Eerstvolgend **hoogwater** en **laagwater**, met een **agger** (dubbel laagwater) als die er is.
 - **Maan** met verlicht percentage en springtij/doodtij. Tik erop voor zon en maan op/onder en een getijklok.
 - **Alarm**: standaard de grenswaarden van Rijkswaterstaat voor het meetpunt (licht verhoogd, verhoogd, hoogwater, extreem). Haalt de meting of verwachting zo'n grens, dan verschijnt een gekleurde lijn en staat bovenaan wanneer en hoe hoog. Je kunt ook een eigen niveau kiezen of het uitzetten.
+- Levert Rijkswaterstaat voor een meetpunt geen astronomisch getij (zoals nu bij IJmuiden, noordersluis, west), dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km dat het wel heeft; dat staat onder de legenda. Is er geen, dan blijft de lijn weg. Kiest de app automatisch een meetpunt zonder metingen, dan neemt hij het volgende meetpunt in de buurt.
 - Ververst elke 5 minuten zolang de app open is. Gegevens ouder dan 25 minuten worden geel gemeld.
 - Liggend staan de gegevens links en de grafiek rechts.
 

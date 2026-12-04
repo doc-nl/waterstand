@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
 
     private WaterData shown;
     private Stations.Station station;
+    private Stations.Station autoReplaced;  // dichtstbijzijnde meetpunt dat geen metingen gaf
     private double homeLat = Double.NaN, homeLon = Double.NaN;
     private int hoursBack, hoursAhead, warnMode;
     private String statusText = "";
@@ -84,6 +85,8 @@ public class MainActivity extends Activity {
     private float dp;
     private TextView tvStation, tvStatus, tvNum, tvTrend, tvMoon, tvFcst, tvAstro, tvOpzet, tvExt, tvAgger;
     private LinearLayout legend;
+    private View swFcst, swAstro;
+    private TextView tvNote;
     private MoonView moon;
     private ChartView chart;
     private FrameLayout root;
@@ -177,6 +180,8 @@ public class MainActivity extends Activity {
         Stations.Station st = autoStation() ? (hasHome() ? Stations.nearest(homeLat, homeLon) : null)
                 : Stations.find(prefs.getString("station", ""));
         if (st == null && !autoStation() && hasHome()) st = Stations.nearest(homeLat, homeLon);
+        // Automatisch gekozen meetpunt zonder metingen is al vervangen door een buur: die houden
+        if (autoStation() && st != null && st == autoReplaced && station != null) st = station;
         boolean changed = st != station;
         station = st;
         if (changed) {
@@ -276,23 +281,25 @@ public class MainActivity extends Activity {
         if (station == null) return;
         fetching = true;
         lastFetch = nowMs();
-        final String code = station.code;
+        final Stations.Station requested = station;
+        final boolean auto = autoStation();
+        final double lat = homeLat, lon = homeLon;
         final int generation = fetchGeneration;
         if (!shown.valid) setStatus("Gegevens ophalen…", Kind.INFO);
         executor.execute(new Runnable() {
             @Override
             public void run() {
-                WaterData d = null;
+                Rws.Result d = null;
                 String error = null;
                 try {
-                    d = Rws.fetchAll(code, nowMs() / 1000L);
+                    d = Rws.fetchWithFallback(requested, auto, lat, lon, nowMs() / 1000L);
                 } catch (Exception e) {
                     error = e instanceof Rws.RwsException ? "Ophalen mislukt (" + e.getMessage() + ")"
                             : e instanceof java.net.UnknownHostException ? "Geen internetverbinding"
                             : e instanceof java.net.SocketTimeoutException ? "Rijkswaterstaat reageert niet"
                             : "Geen verbinding met Rijkswaterstaat";
                 }
-                final WaterData result = d;
+                final Rws.Result result = d;
                 final String err = error;
                 handler.post(new Runnable() {
                     @Override
@@ -300,7 +307,9 @@ public class MainActivity extends Activity {
                         fetching = false;
                         if (generation != fetchGeneration) return;  // intussen ander meetpunt gekozen
                         if (result != null) {
-                            shown = result;
+                            autoReplaced = result.station != requested ? requested : null;
+                            station = result.station;  // automatisch: eventueel een meetpunt met metingen
+                            shown = result.data;
                             statusText = "";
                             statusKind = Kind.INFO;
                             render();
@@ -415,15 +424,22 @@ public class MainActivity extends Activity {
         legend.setOrientation(LinearLayout.HORIZONTAL);
         legend.setGravity(Gravity.CENTER);
         legend.setPadding(0, px(6), 0, px(6));
-        legend.addView(swatch(Theme.FCST, false), new LinearLayout.LayoutParams(px(18), px(4)));
+        swFcst = swatch(Theme.FCST, false);
+        legend.addView(swFcst, new LinearLayout.LayoutParams(px(18), px(4)));
         tvFcst = legendText(Theme.LEG);
         legend.addView(tvFcst);
-        legend.addView(swatch(Theme.ASTRO, true), new LinearLayout.LayoutParams(px(18), px(4)));
+        swAstro = swatch(Theme.ASTRO, true);
+        legend.addView(swAstro, new LinearLayout.LayoutParams(px(18), px(4)));
         tvAstro = legendText(Theme.LEG);
         legend.addView(tvAstro);
         tvOpzet = legendText(Theme.STN);
         legend.addView(tvOpzet);
         col.addView(legend, new LinearLayout.LayoutParams(-1, -2));
+        tvNote = text(13, Theme.DIM, Typeface.NORMAL);
+        tvNote.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        tvNote.setGravity(Gravity.CENTER);
+        tvNote.setVisibility(View.GONE);
+        col.addView(tvNote, new LinearLayout.LayoutParams(-1, -2));
 
         // Grafiek (tik: zoomen, lang drukken: instellingen)
         chart = new ChartView(this);
@@ -579,6 +595,26 @@ public class MainActivity extends Activity {
         int a = shown.valueAt(WaterData.ASTRONOMISCH, WaterData.NOW_SLOT);
         tvFcst.setText("Verwacht " + (f != WaterData.NO_VALUE ? Format.signed(f) : "?"));
         tvAstro.setText("Astro " + (a != WaterData.NO_VALUE ? Format.signed(a) : "?"));
+        // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
+        boolean hasF = shown.hasSeries(WaterData.VERWACHTING), hasA = shown.hasSeries(WaterData.ASTRONOMISCH);
+        swFcst.setVisibility(hasF ? View.VISIBLE : View.GONE);
+        tvFcst.setVisibility(hasF ? View.VISIBLE : View.GONE);
+        swAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
+        tvAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
+        if (shown.valid && shown.astroFrom != null && station != null) {
+            tvNote.setText("astronomisch getij van " + shown.astroFrom.naam + " ("
+                    + Format.km(Stations.distanceKm(station.lat, station.lon, shown.astroFrom)) + " km)");
+            tvNote.setVisibility(View.VISIBLE);
+        } else if (shown.valid && (!hasA || !hasF || !shown.hasSeries(WaterData.METING))) {
+            StringBuilder sb = new StringBuilder();
+            if (!shown.hasSeries(WaterData.METING)) sb.append("geen metingen");
+            if (!hasF) sb.append(sb.length() > 0 ? ", " : "").append("geen verwachting");
+            if (!hasA) sb.append(sb.length() > 0 ? ", " : "").append("geen astronomisch getij");
+            tvNote.setText(sb + " van Rijkswaterstaat voor dit meetpunt");
+            tvNote.setVisibility(View.VISIBLE);
+        } else {
+            tvNote.setVisibility(View.GONE);
+        }
         int aLast = shown.valueAt(WaterData.ASTRONOMISCH, last);
         tvOpzet.setText(last >= 0 && aLast != WaterData.NO_VALUE
                 ? "opzet " + Format.signed(shown.lastMeasurement - aLast) : "");

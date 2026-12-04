@@ -25,6 +25,8 @@ public final class WaterData {
     public long lastMeasurementTime = 0;
     public int lastMeasurement = NO_VALUE;
     public boolean valid = false;
+    /** Meetpunt waarvan het astronomisch getij komt als het eigen meetpunt het niet levert, of null. */
+    public Stations.Station astroFrom;
 
     public WaterData(long now) {
         reset(now);
@@ -62,6 +64,12 @@ public final class WaterData {
             lastMeasurement = v;
         }
         return true;
+    }
+
+    /** Of er minstens een waarde van deze reeks is. */
+    public boolean hasSeries(int series) {
+        for (int v : values[series]) if (v != NO_VALUE) return true;
+        return false;
     }
 
     public int valueAt(int series, int slot) {
