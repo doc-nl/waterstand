@@ -63,6 +63,10 @@ public final class HostTest {
         check(Stations.nearest(53.17, 5.41).code.equals("harlingen.waddenzee"), "dichtstbij Harlingen");
         check(Stations.distanceKm(51.8133, 4.6901, Stations.find("dordrecht.oudemaas.benedenmerwede")) < 5, "Dordrecht");
         check(Stations.find("bestaatniet") == null, "onbekend meetpunt");
+        check(Stations.nearest(52.2625, 5.474).code.equals("nijkerk.nijkerkernauw"), "Nijkerk: meetpunt met verwachting");
+        check(Stations.find("nijkerk.nuldernauw") != null && !Stations.find("nijkerk.nuldernauw").full(), "Nuldernauw alleen meting");
+        check(Stations.find("ijmuiden.noordersluis.west").has(Stations.T), "noordersluis west is getijstation");
+        check(Stations.ALL.length > 300, "aantal meetpunten");
 
         // Hoek van Holland met agger
         long now = WaterData.parseIsoTime("2026-12-02T14:43:17Z");

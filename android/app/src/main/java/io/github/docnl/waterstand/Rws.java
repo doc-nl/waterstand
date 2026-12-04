@@ -68,7 +68,7 @@ public final class Rws {
         if (auto && !d.hasSeries(WaterData.METING) && !Double.isNaN(lat)) {
             int tries = 0;
             for (Stations.Station other : Stations.byDistance(lat, lon)) {
-                if (other == st || tries >= 3) continue;
+                if (other == st || !other.full() || tries >= 3) continue;
                 if (Stations.distanceKm(lat, lon, other) > Stations.distanceKm(lat, lon, st) + FALLBACK_KM) break;
                 tries++;
                 WaterData o = fetchAll(other.code, now);
@@ -79,9 +79,9 @@ public final class Rws {
                 }
             }
         }
-        if (!d.hasSeries(WaterData.ASTRONOMISCH)) {
+        if (!d.hasSeries(WaterData.ASTRONOMISCH) && st.has(Stations.T)) {
             for (Stations.Station other : Stations.byDistance(st.lat, st.lon)) {
-                if (other == st) continue;
+                if (other == st || !other.has(Stations.A)) continue;
                 if (Stations.distanceKm(st.lat, st.lon, other) > FALLBACK_KM) break;
                 fetchSeries(other.code, WaterData.ASTRONOMISCH, d.gridStart, d.gridEnd(), d);
                 if (d.hasSeries(WaterData.ASTRONOMISCH)) {

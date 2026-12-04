@@ -10,7 +10,7 @@ Android-app die hetzelfde laat zien als het ronde ESP32-scherm: de actuele water
 
 ## Installeren
 
-1. Download `waterstand-1.1.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
+1. Download `waterstand-1.2.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
 2. Tik op het bestand. Android vraagt of je apps van deze bron wilt toestaan: zet dat aan voor je browser of bestandsbeheerder en ga terug.
 3. Tik op **Installeren**. Play Protect kan waarschuwen dat de app onbekend is. Dat klopt: hij komt niet uit de Play Store. Kies **Toch installeren**.
 4. Open **Waterstand** en sta locatie toe (bij benadering is genoeg). Zonder locatie kies je zelf een meetpunt.
@@ -21,7 +21,7 @@ Een nieuwe versie installeer je op dezelfde manier; je instellingen blijven bewa
 
 ## Wat het doet
 
-- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij je locatie, of een meetpunt dat je zelf kiest (tik op de naam bovenaan).
+- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij je locatie, of een meetpunt dat je zelf kiest (tik op de naam bovenaan). De lijst bevat alle 307 meetpunten waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet, ook op meren, rivieren en kanalen. Veel daarvan hebben alleen een meting, zonder verwachting of getij (zoals Nijkerk, Nuldernauw); die staan in de lijst met "alleen meting". Automatisch kiest de app bij voorkeur een meetpunt met verwachting of getij.
 - Toont de laatst gemeten waterstand in cm t.o.v. NAP, met hoe snel het water stijgt of daalt (cm per uur).
 - Toont de verwachting en het astronomisch getij van nu, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
 - Grafiek met **meting** (blauw), **verwachting** (koraalrood) en **astronomisch getij** (grijs, gestippeld). Rechts van de stippellijn is de toekomst.
@@ -53,7 +53,7 @@ De app gebruikt dezelfde aanpak als de firmware, in Java overgezet:
 | `src/rws.cpp`, `rws_parse.h` | `Rws.java`: drie aanvragen (meting, verwachting, astronomisch) bij `ddapi20-waterwebservices.rijkswaterstaat.nl`, 24 uur terug tot 24 uur vooruit |
 | `src/waterdata.cpp` | `WaterData.java`: raster van 10 minuten, hoog- en laagwater, agger, maanfase, springtij, grenzen |
 | `src/astro.cpp` | `Astro.java`: op- en ondergang van zon en maan |
-| `include/stations.h`, `grenzen.h` | `Stations.java`: de 61 meetpunten met alle drie de reeksen, met grenswaarden |
+| `include/stations.h`, `grenzen.h` | `Stations.java`: 307 meetpunten met een gemeten waterhoogte, met grenswaarden (gemaakt met `tools/genereer_stations.py`) |
 | `src/ui.cpp` | `MainActivity.java`, `ChartView.java`, `MoonView.java`, `TideClockView.java`: zelfde kleuren en opbouw |
 
 Er is geen account of API-sleutel nodig. De app gebruikt geen bibliotheken buiten Android zelf en is ongeveer 50 kB groot.

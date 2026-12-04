@@ -17,11 +17,6 @@ final class Format {
         return "0";
     }
 
-    /** "−37" of "12" (zonder plusteken, voor het grote getal). */
-    static String plain(int v) {
-        return v < 0 ? MINUS + (-v) : String.valueOf(v);
-    }
-
     static String clock(long t) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(t * 1000L);

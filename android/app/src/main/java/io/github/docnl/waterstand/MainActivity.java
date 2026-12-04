@@ -580,7 +580,7 @@ public class MainActivity extends Activity {
             tvNum.setText(Format.MINUS);
             tvTrend.setText("");
         } else {
-            tvNum.setText(Format.plain(shown.lastMeasurement));
+            tvNum.setText(Format.signed(shown.lastMeasurement));
             int rate = shown.ratePerHour();
             if (rate == WaterData.NO_VALUE) {
                 tvTrend.setText("");
@@ -605,7 +605,8 @@ public class MainActivity extends Activity {
             tvNote.setText("astronomisch getij van " + shown.astroFrom.naam + " ("
                     + Format.km(Stations.distanceKm(station.lat, station.lon, shown.astroFrom)) + " km)");
             tvNote.setVisibility(View.VISIBLE);
-        } else if (shown.valid && (!hasA || !hasF || !shown.hasSeries(WaterData.METING))) {
+        } else if (shown.valid && station != null && (!shown.hasSeries(WaterData.METING)
+                || (!hasF && station.has(Stations.V)) || (!hasA && station.has(Stations.T)))) {
             StringBuilder sb = new StringBuilder();
             if (!shown.hasSeries(WaterData.METING)) sb.append("geen metingen");
             if (!hasF) sb.append(sb.length() > 0 ? ", " : "").append("geen verwachting");
@@ -781,8 +782,8 @@ public class MainActivity extends Activity {
         }
         for (int i = 0; i < list.size(); ++i) {
             Stations.Station s = list.get(i);
-            items[i + 1] = hasHome() ? s.naam + "  " + Format.DOT + "  " + Format.km(Stations.distanceKm(homeLat, homeLon, s)) + " km"
-                    : s.naam;
+            String km = hasHome() ? "  " + Format.DOT + "  " + Format.km(Stations.distanceKm(homeLat, homeLon, s)) + " km" : "";
+            items[i + 1] = s.naam + km + (s.full() ? "" : "  " + Format.DOT + "  alleen meting");
         }
         AlertDialog picker = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("Meetpunt")
