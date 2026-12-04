@@ -495,6 +495,21 @@ int main(int argc, char **argv) {
     render();
     savePpm("scherm_slepen_vooruit.ppm");
     CHECK(findButton(scr, "verwacht ") != nullptr);
+    // Tijdens het slepen wordt de y-as alleen ruimer (geen verspringende lijnen)
+    {
+      auto *ch = (lv_chart_t *)chart;
+      touch1(cx, cy);
+      int lo = ch->ymin[0], hi = ch->ymax[0];
+      bool steady = true;
+      for (int k = 1; k <= 30; ++k) {
+        touch1(cx + k * 25, cy);
+        if (ch->ymin[0] > lo || ch->ymax[0] < hi) steady = false;
+        lo = ch->ymin[0];
+        hi = ch->ymax[0];
+      }
+      CHECK(steady);
+      ui::touch(0, nullptr, nullptr);
+    }
     // Dubbeltik: terug naar nu
     touch1(cx, cy);
     ui::touch(0, nullptr, nullptr);

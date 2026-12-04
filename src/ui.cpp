@@ -141,7 +141,10 @@ char statusText[96] = "";
 Status statusKind = Status::Info;
 uint32_t toastUntil = 0;
 char toastText[48] = "";
-int rangeLo = -100, rangeHi = 100;
+int rangeLo = -100, rangeHi = 100, rangeStep = 50;
+// Tijdens slepen of knijpen mag het bereik van de y-as alleen ruimer worden, zodat
+// de lijnen niet op en neer springen als een top in of uit beeld schuift.
+bool rangeHold = false;
 int nowIndex = 0;  // index van "nu" binnen de punten van de grafiek
 int chartThin = 1;  // 2: grafiek toont om de 20 minuten een punt (klein scherm)
 
@@ -336,7 +339,8 @@ void renderValue() {
   // Legenda met de waarden van nu, of van de cursor (verborgen zonder gegevens)
   if (shown.valid) lv_obj_clear_flag(legend, LV_OBJ_FLAG_HIDDEN);
   else lv_obj_add_flag(legend, LV_OBJ_FLAG_HIDDEN);
-  int at = cursorLive ? NOW_SLOT : cursorSlot;
+  // Live: hetzelfde tijdstip als het grote getal en de opzet (de laatste meting)
+  int at = cursorLive ? (last >= 0 ? last : NOW_SLOT) : cursorSlot;
   int f = valueAt(VERWACHTING, at);
   int a = valueAt(ASTRONOMISCH, at);
   char v[16];
@@ -461,9 +465,21 @@ void renderChart() {
     if (warnMode > hi) hi = warnMode;
     if (warnMode < lo) lo = warnMode;
   }
-  int step = (hi - lo) > (small ? 150 : 250) ? 100 : 50;  // klein scherm: minder aslabels
-  rangeLo = (int)floor((lo - 10) / (double)step) * step;
-  rangeHi = (int)ceil((hi + 10) / (double)step) * step;
+  int step = rangeHold ? rangeStep : (hi - lo) > (small ? 150 : 250) ? 100 : 50;  // klein scherm: minder aslabels
+  int newLo = (int)floor((lo - 10) / (double)step) * step;
+  int newHi = (int)ceil((hi + 10) / (double)step) * step;
+  if (rangeHold) {
+    if (rangeLo < newLo) newLo = rangeLo;
+    if (rangeHi > newHi) newHi = rangeHi;
+    if ((newHi - newLo) / step > (small ? 6 : 12) && step < 100) {  // te veel rasterlijnen: grover
+      step = 100;
+      newLo = (int)floor(newLo / 100.0) * 100;
+      newHi = (int)ceil(newHi / 100.0) * 100;
+    }
+  }
+  rangeLo = newLo;
+  rangeHi = newHi;
+  rangeStep = step;
   int ticks = (rangeHi - rangeLo) / step + 1;
 
   lv_chart_set_point_count(chart, points);
@@ -1836,6 +1852,7 @@ void setStation(const char *name, double distKm, bool fixedStation) {
   strlcpy(stationNameBuf, name, sizeof(stationNameBuf));
   stationKm = distKm;
   stationFixed = fixedStation;
+  rangeHold = false;
   lv_label_set_text(lblStation, name);
   stationLabelRest();  // een lopende schuifbeweging stoppen
   renderPill();
@@ -1880,6 +1897,10 @@ void touch(int count, const int16_t *xs, const int16_t *ys) {
       if (abs(dx) >= (small ? SWIPE_MIN * 3 / 4 : SWIPE_MIN) && abs(dy) * 2 < abs(dx)) stationStep(dx < 0 ? 1 : -1);
     }
     g.down = false;
+    if (rangeHold) {  // losgelaten: y-as weer passend bij wat in beeld is
+      rangeHold = false;
+      renderChart();
+    }
     return;
   }
   int x = xs[0], y = ys[0];
@@ -1900,6 +1921,7 @@ void touch(int count, const int16_t *xs, const int16_t *ys) {
   g.lastY = y;
   auto update = [] {
     viewCustom = true;
+    rangeHold = true;
     renderChart();
     renderValue();
   };
