@@ -95,8 +95,9 @@ Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of ui
 
 De catalogus van Rijkswaterstaat is enkele megabytes groot, te veel voor de ESP32. Daarom staat een lijst van meetpunten in [`include/stations.h`](include/stations.h): alle 307 meetpunten waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet, ook op meren, rivieren en kanalen. Per meetpunt staat erbij of het ook een verwachting en een astronomisch getij levert.
 
-- **Automatisch** kiest het dichtstbijzijnde meetpunt met een verwachting of getij. Een meetpunt met alleen een meting neemt hij alleen als dat minstens 5 km dichterbij ligt.
-- In de keuzelijst staan meetpunten zonder verwachting met "alleen meting" eronder (zoals Nijkerk, Nuldernauw). Je ziet dan de gemeten lijn, zonder hoog- en laagwater. De lijst toont eerst de 40 dichtstbijzijnde; onderaan haal je er met **Meer meetpunten** steeds 40 bij.
+- Standaard gebruikt de firmware alleen de 155 meetpunten met een verwachting of getij, voor de automatische keuze en in de keuzelijst.
+- Zet je in de instellingen **Alle meetpunten** aan, dan staan ook de meetpunten met alleen een meting in de lijst (zoals Nijkerk, Nuldernauw), met "alleen meting" eronder. Je ziet dan de gemeten lijn, zonder hoog- en laagwater. **Automatisch** neemt zo'n meetpunt alleen als het minstens 5 km dichterbij ligt dan het dichtstbijzijnde meetpunt met verwachting.
+- De lijst toont eerst de 40 dichtstbijzijnde; onderaan haal je er met **Meer meetpunten** steeds 40 bij.
 - Levert een getijstation even geen astronomisch getij (zoals nu bij IJmuiden, noordersluis, west), dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km dat het wel heeft.
 
 De lijst komt uit de bewaarde bestanden in `tools/` (wie er op 4 december 2026 echt een meting had, en welke reeksen erbij geleverd werden). Header opnieuw maken:

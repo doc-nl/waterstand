@@ -65,9 +65,10 @@ lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_SIZE * MOON_SIZE];
 lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr;
-lv_obj_t *swNight, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnLine;
+lv_obj_t *swNight, *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnLine;
 lv_point_t warnLinePts[2];
 bool nightMode = false;
+bool allStations = false;  // ook meetpunten met alleen een meting
 int warnMode = -1;     // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders eigen niveau (cm NAP)
 int16_t rwsLevels[4] = {0, 0, 0, 0};  // licht verhoogd, verhoogd, hoogwater, extreem
 int activeLevel = 0;   // getoond niveau (0 = niets te melden)
@@ -720,6 +721,11 @@ void onWarnStep(lv_event_t *e) {
   if (cb.warnLevelChanged) cb.warnLevelChanged(warnMode);
 }
 
+void onAllToggle(lv_event_t *e) {
+  allStations = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+  if (cb.allStationsChanged) cb.allStationsChanged(allStations);
+}
+
 void onNightToggle(lv_event_t *e) {
   nightMode = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
   if (cb.nightModeChanged) cb.nightModeChanged(nightMode);
@@ -761,7 +767,7 @@ void onPickerBack(lv_event_t *) { closePicker(); }
 constexpr int PICKER_PAGE = 40;  // rijen per keer, zodat de lijst weinig geheugen kost
 uint16_t pickerOrder[AANTAL_STATIONS];
 float pickerDist[AANTAL_STATIONS];
-int pickerShown = 0;
+int pickerShown = 0, pickerCount = 0;  // getoond / in de lijst
 constexpr intptr_t PICK_AUTO = -1, PICK_MORE = -2;
 
 void addPickerRows(int upto);
@@ -806,7 +812,7 @@ lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool se
 // Rijen toevoegen tot en met `upto` meetpunten, met daarna eventueel "Meer meetpunten".
 // Geeft de rij van het gekozen meetpunt als die erbij zat.
 lv_obj_t *addPickerRowsSel(int upto) {
-  if (upto > AANTAL_STATIONS) upto = AANTAL_STATIONS;
+  if (upto > pickerCount) upto = pickerCount;
   lv_obj_t *selRow = nullptr;
   char right[24], km[16];
   for (; pickerShown < upto; ++pickerShown) {
@@ -817,7 +823,7 @@ lv_obj_t *addPickerRowsSel(int upto) {
     lv_obj_t *row = pickerRow(pickerList, STATIONS[i].naam, right, sel, i, !STATIONS[i].full());
     if (sel) selRow = row;
   }
-  if (pickerShown < AANTAL_STATIONS) {
+  if (pickerShown < pickerCount) {
     lv_obj_t *more = lv_btn_create(pickerList);
     styleRoundButton(more, 330, 46, BG);
     lv_obj_set_style_radius(more, 23, 0);
@@ -850,19 +856,22 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_set_scroll_dir(list, LV_DIR_VER);
   lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_OFF);
 
-  // Sorteer op afstand tot de ingestelde locatie
+  // Sorteer op afstand tot de ingestelde locatie. Zonder "Alle meetpunten" alleen de
+  // meetpunten met verwachting of getij (en het gekozen meetpunt).
+  pickerCount = 0;
   for (int i = 0; i < AANTAL_STATIONS; ++i) {
-    pickerOrder[i] = i;
     pickerDist[i] = (float)distanceKm(homeLat, homeLon, STATIONS[i]);
+    if (allStations || STATIONS[i].full() || strcmp(STATIONS[i].code, selectedCode) == 0)
+      pickerOrder[pickerCount++] = i;
   }
-  for (int i = 1; i < AANTAL_STATIONS; ++i)  // invoegsorteren: een paar honderd punten
+  for (int i = 1; i < pickerCount; ++i)  // invoegsorteren: een paar honderd punten
     for (int j = i; j > 0 && pickerDist[pickerOrder[j]] < pickerDist[pickerOrder[j - 1]]; --j) {
       uint16_t t = pickerOrder[j];
       pickerOrder[j] = pickerOrder[j - 1];
       pickerOrder[j - 1] = t;
     }
   int upto = PICKER_PAGE;
-  for (int k = 0; k < AANTAL_STATIONS; ++k)  // het gekozen meetpunt moet erbij staan
+  for (int k = 0; k < pickerCount; ++k)  // het gekozen meetpunt moet erbij staan
     if (strcmp(STATIONS[pickerOrder[k]].code, selectedCode) == 0 && k >= upto) upto = k + 1;
 
   pickerList = list;
@@ -962,23 +971,34 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_style_bg_color(swNight, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
   lv_obj_add_event_cb(swNight, onNightToggle, LV_EVENT_VALUE_CHANGED, nullptr);
 
+  // Alle meetpunten: ook die met alleen een meting (meren, kanalen)
+  lv_obj_t *ak = label(settings, &font_sb16, STN, "Alle meetpunten");
+  lv_obj_set_pos(ak, 92, 420);
+  lv_obj_set_pos(label(settings, &font_m14, DIM, "ook met alleen een meting"), 92, 442);
+  swAll = lv_switch_create(settings);
+  lv_obj_set_size(swAll, 64, 34);
+  lv_obj_set_pos(swAll, 324, 424);
+  lv_obj_set_style_bg_color(swAll, c(BTN), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(swAll, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+  lv_obj_add_event_cb(swAll, onAllToggle, LV_EVENT_VALUE_CHANGED, nullptr);
+
   // Waarschuwing: lijn en melding alleen als het water dit niveau haalt
-  valWarn = stepRow(settings, 420, "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  valWarn = stepRow(settings, 478, "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
   lv_obj_set_style_text_font(valWarn, &font_b22, 0);
   lblWarnSub = label(settings, &font_m14, DIM);
-  lv_obj_align(lblWarnSub, LV_ALIGN_TOP_MID, 0, 478);
+  lv_obj_align(lblWarnSub, LV_ALIGN_TOP_MID, 0, 536);
   renderWarnSetting();
 
   lv_obj_t *done = lv_btn_create(settings);
   styleRoundButton(done, 180, 56, DONE);
   lv_obj_set_style_radius(done, 28, 0);
-  lv_obj_set_pos(done, 150, 514);
+  lv_obj_set_pos(done, 150, 572);
   lv_obj_center(label(done, &font_sb16, TEXT, "Klaar"));
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
   lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
   lv_obj_set_size(pad, 1, 150);
-  lv_obj_set_pos(pad, 0, 570);
+  lv_obj_set_pos(pad, 0, 628);
 }
 
 lv_obj_t *swatch(lv_obj_t *parent, uint32_t color, bool dashed) {
@@ -1152,6 +1172,12 @@ void setNightMode(bool on, int startHour, int endHour) {
   lv_label_set_text_fmt(lblNightSub, "%d:00 tot %d:00 rood en gedimd", startHour, endHour);
   if (on) lv_obj_add_state(swNight, LV_STATE_CHECKED);
   else lv_obj_clear_state(swNight, LV_STATE_CHECKED);
+}
+
+void setAllStations(bool on) {
+  allStations = on;
+  if (on) lv_obj_add_state(swAll, LV_STATE_CHECKED);
+  else lv_obj_clear_state(swAll, LV_STATE_CHECKED);
 }
 
 void setRwsLevels(const int16_t levels[4]) {
