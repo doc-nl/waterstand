@@ -764,19 +764,21 @@ void closePicker() {
 
 void onPickerBack(lv_event_t *) { closePicker(); }
 
-constexpr int PICKER_PAGE = 40;  // rijen per keer, zodat de lijst weinig geheugen kost
+constexpr int PICKER_PAGE = 40;  // rijen per pagina: honderden rijen passen niet in het interne geheugen
 uint16_t pickerOrder[AANTAL_STATIONS];
 float pickerDist[AANTAL_STATIONS];
-int pickerShown = 0, pickerCount = 0;  // getoond / in de lijst
-constexpr intptr_t PICK_AUTO = -1, PICK_MORE = -2;
+int pickerCount = 0;    // meetpunten in de lijst (na het filter)
+int pickerPage = 0;     // getoonde pagina
+int pickerPinned = -1;  // gekozen meetpunt bovenaan als het niet op de eerste pagina staat
+constexpr intptr_t PICK_AUTO = -1, PICK_MORE = -2, PICK_PREV = -3;
 
-void addPickerRows(int upto);
+void fillPickerPage(void *);
 
 void onPickStation(lv_event_t *e) {
   intptr_t idx = (intptr_t)lv_event_get_user_data(e);
-  if (idx == PICK_MORE) {  // volgende meetpunten erbij
-    lv_obj_del_async(lv_event_get_target(e));
-    addPickerRows(pickerShown + PICKER_PAGE);
+  if (idx == PICK_MORE || idx == PICK_PREV) {  // andere pagina; na dit event opnieuw opbouwen
+    pickerPage += idx == PICK_MORE ? 1 : -1;
+    lv_async_call(fillPickerPage, nullptr);
     return;
   }
   const char *code = idx == PICK_AUTO ? "" : STATIONS[idx].code;
@@ -809,31 +811,46 @@ lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool se
   return row;
 }
 
-// Rijen toevoegen tot en met `upto` meetpunten, met daarna eventueel "Meer meetpunten".
-// Geeft de rij van het gekozen meetpunt als die erbij zat.
-lv_obj_t *addPickerRowsSel(int upto) {
-  if (upto > pickerCount) upto = pickerCount;
-  lv_obj_t *selRow = nullptr;
+lv_obj_t *pageButton(const char *text, intptr_t idx) {
+  lv_obj_t *b = lv_btn_create(pickerList);
+  styleRoundButton(b, 330, 46, BG);
+  lv_obj_set_style_radius(b, 23, 0);
+  lv_obj_add_event_cb(b, onPickStation, LV_EVENT_CLICKED, (void *)idx);
+  lv_obj_center(label(b, &font_sb15, MEAS, text));
+  return b;
+}
+
+// Lijst opbouwen voor pickerPage: Automatisch, het vastgezette meetpunt, "Vorige",
+// hooguit PICKER_PAGE meetpunten en "Meer".
+void fillPickerPage(void *) {
+  if (!pickerList) return;
+  lv_obj_clean(pickerList);
+  lv_obj_t *selRow = pickerRow(pickerList, "Automatisch", "dichtstbij", selectedCode[0] == 0, PICK_AUTO);
   char right[24], km[16];
-  for (; pickerShown < upto; ++pickerShown) {
-    int i = pickerOrder[pickerShown];
+  if (pickerPinned >= 0) {
+    fmtKm(pickerDist[pickerPinned], km, sizeof(km));
+    snprintf(right, sizeof(right), "%s km", km);
+    selRow = pickerRow(pickerList, STATIONS[pickerPinned].naam, right, true, pickerPinned,
+                       !STATIONS[pickerPinned].full());
+  }
+  lv_obj_t *first = nullptr;
+  if (pickerPage > 0) first = pageButton("Vorige meetpunten", PICK_PREV);
+  int from = pickerPage * PICKER_PAGE, to = from + PICKER_PAGE;
+  if (to > pickerCount) to = pickerCount;
+  for (int k = from; k < to; ++k) {
+    int i = pickerOrder[k];
+    if (i == pickerPinned) continue;  // staat al bovenaan
     fmtKm(pickerDist[i], km, sizeof(km));
     snprintf(right, sizeof(right), "%s km", km);
     bool sel = strcmp(STATIONS[i].code, selectedCode) == 0;
     lv_obj_t *row = pickerRow(pickerList, STATIONS[i].naam, right, sel, i, !STATIONS[i].full());
     if (sel) selRow = row;
   }
-  if (pickerShown < pickerCount) {
-    lv_obj_t *more = lv_btn_create(pickerList);
-    styleRoundButton(more, 330, 46, BG);
-    lv_obj_set_style_radius(more, 23, 0);
-    lv_obj_add_event_cb(more, onPickStation, LV_EVENT_CLICKED, (void *)PICK_MORE);
-    lv_obj_center(label(more, &font_sb15, MEAS, "Meer meetpunten"));
-  }
-  return selRow;
+  if (to < pickerCount) pageButton("Meer meetpunten", PICK_MORE);
+  lv_obj_update_layout(pickerList);
+  if (pickerPage == 0) lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
+  else lv_obj_scroll_to_view(first, LV_ANIM_OFF);
 }
-
-void addPickerRows(int upto) { addPickerRowsSel(upto); }
 
 void onOpenPicker(lv_event_t *) {
   if (!pickerEnabled || picker) return;
@@ -870,16 +887,14 @@ void onOpenPicker(lv_event_t *) {
       pickerOrder[j] = pickerOrder[j - 1];
       pickerOrder[j - 1] = t;
     }
-  int upto = PICKER_PAGE;
-  for (int k = 0; k < pickerCount; ++k)  // het gekozen meetpunt moet erbij staan
-    if (strcmp(STATIONS[pickerOrder[k]].code, selectedCode) == 0 && k >= upto) upto = k + 1;
+  // Staat het gekozen meetpunt niet op de eerste pagina, dan komt het bovenaan.
+  pickerPinned = -1;
+  for (int k = PICKER_PAGE; k < pickerCount; ++k)
+    if (strcmp(STATIONS[pickerOrder[k]].code, selectedCode) == 0) pickerPinned = pickerOrder[k];
 
   pickerList = list;
-  pickerShown = 0;
-  lv_obj_t *selRow = pickerRow(list, "Automatisch", "dichtstbij", selectedCode[0] == 0, PICK_AUTO);
-  if (lv_obj_t *r = addPickerRowsSel(upto)) selRow = r;
-  lv_obj_update_layout(list);
-  lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
+  pickerPage = 0;
+  fillPickerPage(nullptr);
 
   lv_obj_t *back = lv_btn_create(picker);
   styleRoundButton(back, 180, 52, BTN);
