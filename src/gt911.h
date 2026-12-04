@@ -10,7 +10,9 @@ namespace gt911 {
 // Wire moet al gestart zijn.
 bool begin(int intPin, void (*setReset)(bool high));
 
-// Lees het eerste aanraakpunt. Coordinaten buiten width x height tellen niet.
-bool read(uint16_t &x, uint16_t &y, int width, int height);
+// Lees tot `max` aanraakpunten (de GT911 kent er 5). Geeft het aantal terug;
+// punten buiten width x height tellen niet. Zonder nieuwe meting van de GT911
+// komen de vorige punten terug.
+int readPoints(uint16_t *xs, uint16_t *ys, int max, int width, int height);
 
 }  // namespace gt911

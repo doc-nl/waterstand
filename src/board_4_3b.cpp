@@ -128,7 +128,9 @@ void setBacklight(uint8_t percent) {
   exioSet(EXIO_BACKLIGHT, on);
 }
 
-bool readTouch(uint16_t &x, uint16_t &y) { return gt911::read(x, y, LCD_WIDTH, LCD_HEIGHT); }
+int readTouches(uint16_t *xs, uint16_t *ys, int max) {
+  return gt911::readPoints(xs, ys, max, LCD_WIDTH, LCD_HEIGHT);
+}
 
 }  // namespace board
 

@@ -53,7 +53,7 @@ void drawBitmap(int x1, int y1, int x2, int y2, const void *pixels);
 // Helderheid in procenten. Zonder HW_DIMMING: 0 = uit, anders aan.
 void setBacklight(uint8_t percent);
 
-// Lees de touch. Geeft true en de coordinaten terug als het scherm wordt aangeraakt.
-bool readTouch(uint16_t &x, uint16_t &y);
+// Lees de touch: tot `max` vingers. Geeft het aantal terug (0 = niet aangeraakt).
+int readTouches(uint16_t *xs, uint16_t *ys, int max);
 
 }  // namespace board

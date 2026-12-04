@@ -10,10 +10,10 @@ namespace waterdata {
 
 constexpr int SLOT_SECONDS = 600;  // Rijkswaterstaat levert 10-minutenwaarden
 constexpr int SLOTS_PER_HOUR = 3600 / SLOT_SECONDS;
-constexpr int MAX_HOURS = 24;                          // maximaal venster van de grafiek
-constexpr int FETCH_HOURS_AHEAD = 24;                  // verder vooruit voor hoog- en laagwater
+constexpr int MAX_HOURS = 48;                          // zo ver terug en vooruit is er data
+constexpr int FETCH_HOURS_AHEAD = 48;                  // verwachting en astronomisch getij vooruit
 constexpr int NOW_SLOT = MAX_HOURS * SLOTS_PER_HOUR;  // index van "nu" in het raster
-constexpr int GRID_SLOTS = NOW_SLOT + FETCH_HOURS_AHEAD * SLOTS_PER_HOUR + 1;  // 24 uur terug t/m 24 uur vooruit
+constexpr int GRID_SLOTS = NOW_SLOT + FETCH_HOURS_AHEAD * SLOTS_PER_HOUR + 1;  // 48 uur terug t/m 48 uur vooruit
 constexpr int16_t NO_VALUE = INT16_MAX;                // gelijk aan LV_CHART_POINT_NONE
 
 enum Series { METING = 0, VERWACHTING = 1, ASTRONOMISCH = 2, SERIES_COUNT = 3 };
@@ -93,6 +93,8 @@ struct Exceedance {
   int16_t peak = 0;     // hoogste waarde op of boven het niveau
 };
 Exceedance checkLevel(const Data &d, int level);
+// Hetzelfde voor onder `level` komen (ondergrens); peak is dan de laagste waarde.
+Exceedance checkBelow(const Data &d, int level);
 
 // Trend van de meting: +1 stijgend, -1 dalend, 0 gelijk/onbekend.
 int trend(const Data &d);

@@ -14,49 +14,41 @@ namespace {
 const char *URL =
     "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen";
 
-const char *PROCES_TYPE[waterdata::SERIES_COUNT] = {"meting", "verwachting", "astronomisch"};
+// Leest het antwoord rechtstreeks van de verbinding voor ArduinoJson en telt de
+// bytes voor de seriële log. Wacht zelf op data (tot 20 s stilte), zodat de
+// time-out van Stream er niet toe doet. Geen Stream-subklasse, dus ArduinoJson
+// gebruikt deze read() en readBytes() rechtstreeks.
+struct ClientReader {
+  Client &c;
+  size_t count = 0;
+  explicit ClientReader(Client &client) : c(client) {}
 
-// Buffer voor het hele antwoord (de verwachting is zo'n 55 kB). Groeit in
-// stappen, bij voorkeur in PSRAM. Een String verdubbelt bij het groeien en
-// heeft dan een groot aaneengesloten blok nodig; op de ESP32-C5 mislukte dat
-// en bleef het antwoord steken op 32 kB.
-class Buffer : public Stream {
- public:
-  ~Buffer() { free(data_); }
-  size_t write(uint8_t b) override { return write(&b, 1); }
-  size_t write(const uint8_t *src, size_t n) override {
-    if (len_ + n + 1 > cap_ && !grow(len_ + n + 1)) {
-      failed_ = true;
-      return 0;
+  // Wacht tot er data is; false als de verbinding dicht is of te lang stil blijft.
+  bool waitData() {
+    uint32_t start = millis();
+    while (c.available() <= 0) {
+      if (!c.connected() || millis() - start > 20000) return c.available() > 0;
+      delay(2);
     }
-    memcpy(data_ + len_, src, n);
-    len_ += n;
-    data_[len_] = 0;
-    return n;
-  }
-  int available() override { return 0; }
-  int read() override { return -1; }
-  int peek() override { return -1; }
-  void flush() override {}
-  const char *data() const { return data_ ? data_ : ""; }
-  size_t length() const { return len_; }
-  bool failed() const { return failed_; }
-
- private:
-  bool grow(size_t need) {
-    size_t cap = cap_ ? cap_ : 16 * 1024;
-    while (cap < need) cap += 16 * 1024;
-    void *p = heap_caps_realloc(data_, cap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!p) p = heap_caps_realloc(data_, cap, MALLOC_CAP_8BIT);
-    if (!p) return false;
-    data_ = (char *)p;
-    cap_ = cap;
     return true;
   }
-  char *data_ = nullptr;
-  size_t len_ = 0, cap_ = 0;
-  bool failed_ = false;
+  int read() {
+    uint8_t b;
+    return readBytes((char *)&b, 1) == 1 ? b : -1;
+  }
+  size_t readBytes(char *buf, size_t len) {
+    size_t n = 0;
+    while (n < len && (n == 0 ? waitData() : c.available() > 0)) {
+      int r = c.read((uint8_t *)buf + n, len - n);
+      if (r <= 0) break;
+      n += r;
+    }
+    count += n;
+    return n;
+  }
 };
+
+const char *PROCES_TYPE[waterdata::SERIES_COUNT] = {"meting", "verwachting", "astronomisch"};
 
 bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t to,
                  waterdata::Data &out, String &error) {
@@ -83,6 +75,7 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
 
   HTTPClient http;
   http.setTimeout(20000);
+  http.useHTTP10(true);  // geen chunked encoding, zodat het antwoord als stroom te lezen is
   if (!http.begin(client, URL)) {
     error = "Kan geen verbinding maken";
     return false;
@@ -108,27 +101,19 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   JsonDocument filter;
   buildFilter(filter);
 
-  // Eerst het hele antwoord binnenhalen (writeToStream handelt chunked encoding af).
-  Buffer payload;
-  http.writeToStream(&payload);
-  http.end();
-  if (payload.failed()) {
-    error = String(PROCES_TYPE[series]) + ": te weinig geheugen";
-    Serial.printf("[rws] geheugen vol na %u bytes (vrij %u, grootste blok %u)\n", payload.length(),
-                  heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
-    return false;
-  }
-  if (payload.length() == 0) {
-    error = String(PROCES_TYPE[series]) + ": leeg antwoord";
-    return false;
-  }
-
+  // Direct uit de verbinding lezen in plaats van eerst het hele antwoord in een
+  // String te zetten: bij sommige meetpunten (bijvoorbeeld Delfzijl) is de
+  // verwachting groter dan 64 kB en werd het antwoord afgekapt.
+  // HTTP/1.0 (zie useHTTP10) zorgt dat er geen chunked encoding in de stroom zit.
+  Serial.printf("[rws] %s: HTTP %d, lengte %d\n", PROCES_TYPE[series], status, http.getSize());
+  ClientReader in(*http.getStreamPtr());
   JsonDocument doc;
-  DeserializationError err =
-      deserializeJson(doc, payload.data(), payload.length(), DeserializationOption::Filter(filter));
+  DeserializationError err = deserializeJson(doc, in, DeserializationOption::Filter(filter));
+  http.end();
   if (err) {
     error = String(PROCES_TYPE[series]) + ": JSON " + err.c_str();
-    Serial.printf("[rws] %u bytes, begin: %.120s\n", payload.length(), payload.data());
+    Serial.printf("[rws] %s: %u bytes gelezen, fout %s\n", PROCES_TYPE[series], (unsigned)in.count,
+                  err.c_str());
     return false;
   }
 
