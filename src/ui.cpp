@@ -110,7 +110,7 @@ int rangeLo = -100, rangeHi = 100;
 int nowIndex = 0;  // index van "nu" binnen de punten van de grafiek
 
 // ---- Objecten ----------------------------------------------------------------------
-lv_obj_t *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow;
+lv_obj_t *stationBox, *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow;
 lv_obj_t *legend, *lblFcst, *lblAstro, *lblOpzet;
 lv_obj_t *chart, *futureBg, *nowLine, *dotHalo, *dotCore;
 lv_point_t nowLinePts[2];
@@ -834,6 +834,48 @@ void renderPill() {
     lv_label_set_text(pillSub, stationNameBuf);
 }
 
+// ---- Naam van het meetpunt ------------------------------------------------------------------
+int stationW = 290;  // breedte van het naamvak
+// Rusttoestand: zo breed als het vak, gecentreerd op het ronde scherm, te lange
+// namen afgekapt met "...".
+void stationLabelRest() {
+  lv_anim_del(lblStation, nullptr);
+  lv_label_set_long_mode(lblStation, LV_LABEL_LONG_DOT);
+  lv_obj_set_width(lblStation, stationW);
+  lv_obj_set_style_text_align(lblStation, wide ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_set_pos(lblStation, 0, 0);
+}
+
+void stationScrollX(void *o, int32_t x) { lv_obj_set_x((lv_obj_t *)o, x); }
+void stationScrollDone(lv_anim_t *) { stationLabelRest(); }
+
+// Een keer naar links schuiven tot het eind van de naam, even wachten en terug.
+void onStationTap(lv_event_t *) {
+  if (lv_anim_get(lblStation, stationScrollX)) return;  // schuift al
+  lv_label_set_long_mode(lblStation, LV_LABEL_LONG_CLIP);  // zet de "..." terug naar de tekst
+  lv_point_t sz;
+  lv_txt_get_size(&sz, lv_label_get_text(lblStation), fStation, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+  int over = sz.x - stationW;
+  if (over <= 0) {  // past al
+    stationLabelRest();
+    return;
+  }
+  lv_obj_set_width(lblStation, sz.x);
+  lv_obj_set_style_text_align(lblStation, LV_TEXT_ALIGN_LEFT, 0);
+  lv_anim_t a;
+  lv_anim_init(&a);
+  lv_anim_set_var(&a, lblStation);
+  lv_anim_set_exec_cb(&a, stationScrollX);
+  lv_anim_set_values(&a, 0, -over);
+  lv_anim_set_time(&a, 400 + over * 1000 / 60);  // ongeveer 60 pixels per seconde
+  lv_anim_set_delay(&a, 300);
+  lv_anim_set_playback_delay(&a, 1500);
+  lv_anim_set_playback_time(&a, 400);
+  lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+  lv_anim_set_ready_cb(&a, stationScrollDone);
+  lv_anim_start(&a);
+}
+
 // ---- Meetpunt kiezen -------------------------------------------------------------------------
 void closePicker() {
   if (picker) lv_obj_del(picker);  // lijst alleen in het geheugen zolang hij open is
@@ -1169,22 +1211,30 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
   // Meetpunt en status
-  lblStation = label(scr, fStation, STN, stationName);
-  lv_label_set_long_mode(lblStation, LV_LABEL_LONG_SCROLL_CIRCULAR);
+  // De naam staat stil (te lang: afgekapt met ...). Tikken laat hem een keer
+  // helemaal voorbij schuiven.
+  stationBox = box(scr);
+  lv_obj_add_flag(stationBox, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(stationBox, 8);
+  lv_obj_add_event_cb(stationBox, onStationTap, LV_EVENT_CLICKED, nullptr);
+  lblStation = label(stationBox, fStation, STN, stationName);
   lblStat = label(scr, fSmall, DIM);
+  const lv_coord_t stationH = lv_font_get_line_height(fStation);
   if (wide) {
-    lv_obj_set_width(lblStation, 440);
-    lv_obj_set_pos(lblStation, 24, 12);
+    stationW = 440;
+    lv_obj_set_size(stationBox, stationW, stationH);
+    lv_obj_set_pos(stationBox, 24, 12);
     lv_obj_set_width(lblStat, 440);
     lv_obj_set_pos(lblStat, 24, 46);
   } else {
-    lv_obj_set_width(lblStation, 290);
-    lv_obj_set_style_text_align(lblStation, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(lblStation, LV_ALIGN_TOP_MID, 0, 38);
+    stationW = 290;
+    lv_obj_set_size(stationBox, stationW, stationH);
+    lv_obj_align(stationBox, LV_ALIGN_TOP_MID, 0, 38);
     lv_obj_set_width(lblStat, 320);
     lv_obj_set_style_text_align(lblStat, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(lblStat, LV_ALIGN_TOP_MID, 0, 63);
   }
+  stationLabelRest();
 
   // Groot getal met eenheid en trend
   bigRow = box(scr);
@@ -1371,6 +1421,7 @@ void setStation(const char *name, double distKm, bool fixedStation) {
   stationKm = distKm;
   stationFixed = fixedStation;
   lv_label_set_text(lblStation, name);
+  stationLabelRest();  // een lopende schuifbeweging stoppen
   renderPill();
   shown.reset(clockNow ? clockNow : time(nullptr));
   strlcpy(statusText, "Gegevens ophalen...", sizeof(statusText));

@@ -388,6 +388,23 @@ int main(int argc, char **argv) {
   lv_obj_t *klaar = findButton(settingsObj, "Klaar");
   if (klaar) lv_event_send(klaar, LV_EVENT_CLICKED, nullptr);
 
+  // Naam van het meetpunt staat stil; tikken laat hem een keer voorbij schuiven
+  {
+    lv_obj_t *nameBox = findButton(scr, "Dordrecht Oude Maas");
+    CHECK(nameBox != nullptr);
+    lv_obj_t *nameLbl = nameBox ? lv_obj_get_child(nameBox, 0) : nullptr;
+    CHECK(nameLbl && lv_label_get_long_mode(nameLbl) == LV_LABEL_LONG_DOT);
+    render();
+    CHECK(nameLbl && lv_obj_get_x(nameLbl) == 0);  // schuift niet uit zichzelf
+    if (nameBox) lv_event_send(nameBox, LV_EVENT_CLICKED, nullptr);
+    render();
+    render();
+    savePpm("scherm_naam_schuift.ppm");
+    CHECK(nameLbl && lv_obj_get_x(nameLbl) < 0);
+    for (int i = 0; i < 8; ++i) render();
+    CHECK(nameLbl && lv_obj_get_x(nameLbl) == 0 && lv_label_get_long_mode(nameLbl) == LV_LABEL_LONG_DOT);
+  }
+
   // Waarschuwing: verwachting boven +100 cm
   ui::setStation("Hoek van Holland", 1.5, false);
   ui::showData(d);
@@ -469,24 +486,6 @@ int main(int argc, char **argv) {
   if (klaar2) lv_event_send(klaar2, LV_EVENT_CLICKED, nullptr);
   ui::setHome(51.8133, 4.6901, "");
   // Ver weg gekozen meetpunt (Delfzijl, ruim 150e op afstand): bovenaan in de lijst,
-  // zonder alle rijen ervoor te maken (dat liet het board herstarten).
-  ui::setHome(51.8133, 4.6901, "delfzijl");
-  ui::setAllStations(false);
-  if (lv_obj_t *p3 = findButton(scr, "Meetpunt:")) lv_event_send(p3, LV_EVENT_CLICKED, nullptr);
-  render();
-  savePpm("scherm_meetpunt_ver.ppm");
-  {
-    lv_obj_t *dz = findButton(lv_obj_get_child(scr, -1), "Delfzijl");
-    CHECK(dz != nullptr);
-    lv_obj_t *dl = dz ? lv_obj_get_parent(dz) : nullptr;
-    CHECK(dl && lv_obj_get_index(dz) == 1);                  // direct onder Automatisch
-    CHECK(dl && lv_obj_get_child_cnt(dl) <= 1 + 1 + 40 + 1);  // geen honderden rijen
-    if (lv_obj_t *t = findButton(lv_obj_get_child(scr, -1), "Terug")) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
-  }
-  ui::setHome(51.8133, 4.6901, "");
-  render();
-
-  // Ver weg gekozen meetpunt (Delfzijl, ruim 40e op afstand): bovenaan in de lijst,
   // zonder alle rijen ervoor te maken (dat liet het board herstarten).
   ui::setHome(51.8133, 4.6901, "delfzijl");
   ui::setAllStations(false);
