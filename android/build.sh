@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Bouwt de .apk zonder Gradle of Android Studio, met losse Android-tools.
+# Gebruikt voor de .apk's op GitHub; met Android Studio kun je ook gewoon de map android/ openen.
+#
+#   ./build.sh          bouwt build/waterstand.apk
+#   ./build.sh test     draait alleen de tests van de logica op de pc (Java + test/fixtures)
+#
+# Nodig (Ubuntu/Debian):
+#   sudo apt install openjdk-17-jdk android-sdk-build-tools dalvik-exchange apksigner zipalign
+#   ANDROID_JAR=/pad/naar/android-35/android.jar   (uit de Android SDK: platforms/android-35)
+#   RES_JAR=/pad/naar/android-33/android.jar       (alleen nodig als je aapt2 te oud is voor
+#                                                  android-35; aapt2 29 uit Ubuntu leest t/m 33)
+#
+# Ondertekenen: zet KEYSTORE (en eventueel KEYSTORE_PASS, KEY_ALIAS). Zonder KEYSTORE wordt een
+# eigen sleutel in build/ gemaakt. Een nieuwe sleutel betekent wel dat je de app eerst moet
+# verwijderen voordat een nieuwe versie over een oude heen geïnstalleerd kan worden.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+VERSION_NAME="${VERSION_NAME:-1.0}"
+VERSION_CODE="${VERSION_CODE:-1}"
+MIN_SDK=26
+TARGET_SDK=35
+SRC=app/src/main
+OUT=build
+JSON_JAR="${JSON_JAR:-$OUT/json.jar}"
+
+host_test() {
+  mkdir -p "$OUT/test"
+  if [ ! -f "$JSON_JAR" ]; then
+    curl -sfL -o "$JSON_JAR" https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar
+  fi
+  local J=$SRC/java/io/github/docnl/waterstand
+  javac -nowarn -d "$OUT/test" -cp "$JSON_JAR" \
+    $J/WaterData.java $J/Stations.java $J/Astro.java $J/Rws.java test/HostTest.java
+  java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.HostTest test/fixtures
+}
+
+if [ "${1:-}" = "test" ]; then
+  host_test
+  exit 0
+fi
+
+: "${ANDROID_JAR:?Zet ANDROID_JAR naar platforms/android-$TARGET_SDK/android.jar}"
+AAPT2="${AAPT2:-aapt2}"
+DX="${DX:-dalvik-exchange}"
+ZIPALIGN="${ZIPALIGN:-zipalign}"
+APKSIGNER="${APKSIGNER:-apksigner}"
+
+host_test
+
+rm -rf "$OUT/res" "$OUT/gen" "$OUT/classes" "$OUT"/*.apk "$OUT/classes.dex"
+mkdir -p "$OUT/res" "$OUT/gen" "$OUT/classes"
+
+echo "== resources"
+# Gradle haalt de pakketnaam uit app/build.gradle; aapt2 wil hem in het manifest.
+sed 's#<manifest #<manifest package="io.github.docnl.waterstand" #' "$SRC/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
+"$AAPT2" compile --dir "$SRC/res" -o "$OUT/res/res.zip"
+"$AAPT2" link -I "${RES_JAR:-$ANDROID_JAR}" --manifest "$OUT/AndroidManifest.xml" \
+  --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
+  --java "$OUT/gen" -o "$OUT/unsigned.apk" "$OUT/res/res.zip"
+
+echo "== java"
+javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$OUT/classes" \
+  $(find "$SRC/java" "$OUT/gen" -name '*.java') 2>&1 | grep -v -e '^Picked up' -e 'bootstrap class path' -e 'source value 8' \
+  -e 'target value 8' -e '^warning: \[options\]' -e 'To suppress warnings' -e '^[0-9]* warnings*$' || true
+[ -n "$(find "$OUT/classes" -name MainActivity.class)" ] || { echo "Compileren mislukt"; exit 1; }
+
+echo "== dex"
+"$DX" --dex --min-sdk-version=$MIN_SDK --output="$OUT/classes.dex" "$OUT/classes"
+(cd "$OUT" && zip -q unsigned.apk classes.dex)
+
+echo "== uitlijnen en ondertekenen"
+"$ZIPALIGN" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
+if [ -z "${KEYSTORE:-}" ]; then
+  KEYSTORE="$OUT/eigen-sleutel.jks"
+  KEYSTORE_PASS="${KEYSTORE_PASS:-waterstand}"
+  if [ ! -f "$KEYSTORE" ]; then
+    keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASS" -keypass "$KEYSTORE_PASS" \
+      -alias waterstand -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Waterstand" 2>/dev/null
+  fi
+fi
+"$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass "pass:${KEYSTORE_PASS:-waterstand}" \
+  --ks-key-alias "${KEY_ALIAS:-waterstand}" --min-sdk-version $MIN_SDK \
+  --out "$OUT/waterstand.apk" "$OUT/aligned.apk"
+"$APKSIGNER" verify "$OUT/waterstand.apk"
+rm -f "$OUT/unsigned.apk" "$OUT/aligned.apk"
+echo "Klaar: $OUT/waterstand.apk ($(du -h "$OUT/waterstand.apk" | cut -f1))"

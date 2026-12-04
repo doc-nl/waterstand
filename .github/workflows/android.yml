@@ -1,0 +1,30 @@
+# Controleert dat de Android-app met Gradle (Android Studio) bouwt en dat de tests slagen.
+name: Android
+
+on:
+  push:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Tests van de logica
+        run: ./build.sh test
+      - name: Bouwen met Gradle
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waterstand-debug
+          path: android/app/build/outputs/apk/debug/*.apk
