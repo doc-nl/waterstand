@@ -679,7 +679,7 @@ public class MainActivity extends Activity {
                 int col = src == WaterData.METING ? Theme.MEAS : src == WaterData.VERWACHTING ? Theme.FCST : Theme.LEG;
                 tvTrend.setText(what + " " + t);
                 tvTrend.setTextColor(col);
-                if (src != WaterData.METING) tvNum.setTextColor(col);
+                tvNum.setTextColor(col);  // getal in de kleur van de lijn
             }
         } else if (!shown.valid || last < 0) {
             tvNum.setText(Format.MINUS);

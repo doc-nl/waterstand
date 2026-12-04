@@ -10,7 +10,7 @@ Android-app die hetzelfde laat zien als het ronde ESP32-scherm: de actuele water
 
 ## Installeren
 
-1. Download `waterstand-1.8.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
+1. Download `waterstand-1.9.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
 2. Tik op het bestand. Android vraagt of je apps van deze bron wilt toestaan: zet dat aan voor je browser of bestandsbeheerder en ga terug.
 3. Tik op **Installeren**. Play Protect kan waarschuwen dat de app onbekend is. Dat klopt: hij komt niet uit de Play Store. Kies **Toch installeren**.
 4. Open **Waterstand** en sta locatie toe (bij benadering is genoeg). Zonder locatie kies je zelf een meetpunt.

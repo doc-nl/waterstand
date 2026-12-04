@@ -6,6 +6,7 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"1.9", "Bij schuiven heeft het grote getal de kleur van de lijn: blauw voor gemeten, rood voor verwacht, grijs voor astro."},
         {"1.8", "Schuiven in de grafiek: de lijnen springen niet meer op en neer; de schaal loopt vloeiend mee.",
                 "Verschuif je de grafiek, dan horen het grote getal en de legenda bij het tijdstip onder de cursorlijn (gemeten, anders verwacht), zoals op het grote ESP32-scherm."},
         {"1.7", "Lange meetpuntnaam: tik erop en hij schuift een keer door, zodat je de rest ziet.",
