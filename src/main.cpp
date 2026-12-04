@@ -49,6 +49,8 @@ struct StationChoice {
   bool fixed;
 };
 
+bool allStations = false;  // automatisch mag ook een meetpunt met alleen een meting kiezen
+
 // code: gekozen meetpunt, "" = automatisch (dichtstbijzijnde).
 StationChoice resolveStation(const char *code) {
   StationChoice r{nullptr, nullptr, 0, *code != 0};
@@ -59,7 +61,7 @@ StationChoice resolveStation(const char *code) {
   } else if (*code) {
     r.code = r.name = code;  // code staat niet in de lijst; toch proberen
   } else {
-    const Station *st = waterdata::nearestStation(LOCATION_LAT, LOCATION_LON, &r.km);
+    const Station *st = waterdata::nearestStation(LOCATION_LAT, LOCATION_LON, &r.km, allStations);
     r.code = st->code;
     r.name = st->naam;
   }
@@ -191,6 +193,12 @@ void onNightModeChanged(bool on) {
   prefs.putBool("nacht", on);
 }
 
+void onAllStationsChanged(bool on) {
+  allStations = on;
+  prefs.putBool("alle", on);
+  if (!chosenCode[0]) onStationChanged("");  // automatisch: opnieuw kiezen
+}
+
 void onWarnLevelChanged(int mode) { prefs.putShort("alarm", mode); }
 
 // Grenswaarden van Rijkswaterstaat voor een meetpunt naar de UI.
@@ -266,6 +274,7 @@ void setup() {
   int ahead = constrain(prefs.getUChar("vooruit", DEFAULT_HOURS_AHEAD), 1, waterdata::MAX_HOURS);
   brightness = constrain(prefs.getUChar("helderheid", BACKLIGHT_PERCENT), 10, 100);
   nightMode = prefs.getBool("nacht", false);
+  allStations = prefs.getBool("alle", false);
   int warnMode = prefs.getShort("alarm", -1);  // standaard: grenzen van Rijkswaterstaat
 
   if (!board::begin(brightness)) Serial.println("[scherm] initialisatie mislukt");
@@ -284,10 +293,12 @@ void setup() {
   callbacks.brightnessChanged = onBrightnessChanged;
   callbacks.stationChanged = onStationChanged;
   callbacks.nightModeChanged = onNightModeChanged;
+  callbacks.allStationsChanged = onAllStationsChanged;
   callbacks.warnLevelChanged = onWarnLevelChanged;
   ui::begin(st.name, st.km, st.fixed, back, ahead, brightness, callbacks);
   ui::setHome(LOCATION_LAT, LOCATION_LON, chosenCode);
   ui::setNightMode(nightMode, NIGHT_START_HOUR, NIGHT_END_HOUR);
+  ui::setAllStations(allStations);
   ui::setWarnLevel(warnMode);
   sendRwsLevels(st.code);
   ui::showStatus("Verbinden met wifi...");

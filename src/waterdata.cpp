@@ -111,9 +111,9 @@ double distanceKm(double lat, double lon, const Station &st) {
   return 2 * R * atan2(sqrt(a), sqrt(1 - a));
 }
 
-const Station *nearestStation(double lat, double lon, double *distKm) {
-  // Bij voorkeur een meetpunt met verwachting of astronomisch getij; een kaal meetpunt
-  // (alleen meting) alleen als dat minstens 5 km dichterbij ligt.
+const Station *nearestStation(double lat, double lon, double *distKm, bool includeBare) {
+  // Een meetpunt met verwachting of astronomisch getij; met includeBare een kaal
+  // meetpunt (alleen meting) als dat minstens 5 km dichterbij ligt.
   const Station *full = nullptr, *any = nullptr;
   double fullDist = 1e12, anyDist = 1e12;
   for (int i = 0; i < AANTAL_STATIONS; ++i) {
@@ -127,7 +127,7 @@ const Station *nearestStation(double lat, double lon, double *distKm) {
       full = &STATIONS[i];
     }
   }
-  bool useFull = full && fullDist - anyDist < 5;
+  bool useFull = full && (!includeBare || fullDist - anyDist < 5);
   if (distKm) *distKm = useFull ? fullDist : anyDist;
   return useFull ? full : any;
 }
