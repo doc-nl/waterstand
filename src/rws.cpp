@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <esp_heap_caps.h>
 
 namespace rws {
 
@@ -14,6 +15,48 @@ const char *URL =
     "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen";
 
 const char *PROCES_TYPE[waterdata::SERIES_COUNT] = {"meting", "verwachting", "astronomisch"};
+
+// Buffer voor het hele antwoord (de verwachting is zo'n 55 kB). Groeit in
+// stappen, bij voorkeur in PSRAM. Een String verdubbelt bij het groeien en
+// heeft dan een groot aaneengesloten blok nodig; op de ESP32-C5 mislukte dat
+// en bleef het antwoord steken op 32 kB.
+class Buffer : public Stream {
+ public:
+  ~Buffer() { free(data_); }
+  size_t write(uint8_t b) override { return write(&b, 1); }
+  size_t write(const uint8_t *src, size_t n) override {
+    if (len_ + n + 1 > cap_ && !grow(len_ + n + 1)) {
+      failed_ = true;
+      return 0;
+    }
+    memcpy(data_ + len_, src, n);
+    len_ += n;
+    data_[len_] = 0;
+    return n;
+  }
+  int available() override { return 0; }
+  int read() override { return -1; }
+  int peek() override { return -1; }
+  void flush() override {}
+  const char *data() const { return data_ ? data_ : ""; }
+  size_t length() const { return len_; }
+  bool failed() const { return failed_; }
+
+ private:
+  bool grow(size_t need) {
+    size_t cap = cap_ ? cap_ : 16 * 1024;
+    while (cap < need) cap += 16 * 1024;
+    void *p = heap_caps_realloc(data_, cap, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!p) p = heap_caps_realloc(data_, cap, MALLOC_CAP_8BIT);
+    if (!p) return false;
+    data_ = (char *)p;
+    cap_ = cap;
+    return true;
+  }
+  char *data_ = nullptr;
+  size_t len_ = 0, cap_ = 0;
+  bool failed_ = false;
+};
 
 bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t to,
                  waterdata::Data &out, String &error) {
@@ -60,20 +103,27 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   JsonDocument filter;
   buildFilter(filter);
 
-  // Eerst het hele antwoord binnenhalen (getString handelt chunked encoding af);
-  // grote buffers komen automatisch in PSRAM.
-  String payload = http.getString();
+  // Eerst het hele antwoord binnenhalen (writeToStream handelt chunked encoding af).
+  Buffer payload;
+  http.writeToStream(&payload);
   http.end();
+  if (payload.failed()) {
+    error = String(PROCES_TYPE[series]) + ": te weinig geheugen";
+    Serial.printf("[rws] geheugen vol na %u bytes (vrij %u, grootste blok %u)\n", payload.length(),
+                  heap_caps_get_free_size(MALLOC_CAP_8BIT), heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+    return false;
+  }
   if (payload.length() == 0) {
     error = String(PROCES_TYPE[series]) + ": leeg antwoord";
     return false;
   }
 
   JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, payload, DeserializationOption::Filter(filter));
+  DeserializationError err =
+      deserializeJson(doc, payload.data(), payload.length(), DeserializationOption::Filter(filter));
   if (err) {
     error = String(PROCES_TYPE[series]) + ": JSON " + err.c_str();
-    Serial.printf("[rws] %u bytes, begin: %.120s\n", payload.length(), payload.c_str());
+    Serial.printf("[rws] %u bytes, begin: %.120s\n", payload.length(), payload.data());
     return false;
   }
 

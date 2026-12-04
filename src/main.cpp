@@ -257,6 +257,8 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.println("\nWaterstand ESP32");
+  Serial.printf("[geheugen] intern vrij %u kB, PSRAM %u kB\n", heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024,
+                ESP.getPsramSize() / 1024);
   lock = xSemaphoreCreateMutex();
 
   prefs.begin("waterstand", false);
