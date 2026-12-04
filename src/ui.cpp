@@ -849,6 +849,7 @@ uint16_t pickerOrder[AANTAL_STATIONS];
 float pickerDist[AANTAL_STATIONS];
 int pickerShown = 0;
 int pickerCount = 0;         // meetpunten in de lijst (na het filter)
+int pickerPinned = -1;       // gekozen meetpunt bovenaan als het verder dan de eerste pagina staat
 bool pickerByName = false;   // sorteren op naam in plaats van afstand
 int pickerRowW() { return wide ? 540 : 330; }
 constexpr intptr_t PICK_AUTO = -1, PICK_MORE = -2;
@@ -900,6 +901,7 @@ lv_obj_t *addPickerRowsSel(int upto) {
   char right[24], km[16];
   for (; pickerShown < upto; ++pickerShown) {
     int i = pickerOrder[pickerShown];
+    if (i == pickerPinned) continue;  // staat al bovenaan
     fmtKm(pickerDist[i], km, sizeof(km));
     snprintf(right, sizeof(right), "%s km", km);
     bool sel = strcmp(STATIONS[i].code, selectedCode) == 0;
@@ -941,14 +943,24 @@ void fillPicker() {
       pickerOrder[j] = pickerOrder[j - 1];
       pickerOrder[j - 1] = t;
     }
-  int upto = PICKER_PAGE;
-  for (int k = 0; k < pickerCount; ++k)  // het gekozen meetpunt moet erbij staan
-    if (strcmp(STATIONS[pickerOrder[k]].code, selectedCode) == 0 && k >= upto) upto = k + 1;
+  // Staat het gekozen meetpunt verder dan de eerste pagina, dan komt het bovenaan.
+  // Nooit alle rijen tot aan dat punt maken: honderden rijen passen niet in het
+  // interne geheugen en laten het board herstarten.
+  pickerPinned = -1;
+  for (int k = PICKER_PAGE; k < pickerCount; ++k)
+    if (strcmp(STATIONS[pickerOrder[k]].code, selectedCode) == 0) pickerPinned = pickerOrder[k];
 
   lv_obj_clean(pickerList);
   pickerShown = 0;
   lv_obj_t *selRow = pickerRow(pickerList, "Automatisch", "dichtstbij", selectedCode[0] == 0, PICK_AUTO);
-  if (lv_obj_t *r = addPickerRowsSel(upto)) selRow = r;
+  if (pickerPinned >= 0) {
+    char right[24], km[16];
+    fmtKm(pickerDist[pickerPinned], km, sizeof(km));
+    snprintf(right, sizeof(right), "%s km", km);
+    selRow = pickerRow(pickerList, STATIONS[pickerPinned].naam, right, true, pickerPinned,
+                       !STATIONS[pickerPinned].full());
+  }
+  if (lv_obj_t *r = addPickerRowsSel(PICKER_PAGE)) selRow = r;
   lv_obj_update_layout(pickerList);
   if (pickerByName && selectedCode[0] == 0) lv_obj_scroll_to_y(pickerList, 0, LV_ANIM_OFF);
   else lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
