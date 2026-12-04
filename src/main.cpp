@@ -1,6 +1,6 @@
 // Waterstand ESP32: toont de waterstand van het dichtstbijzijnde
-// Rijkswaterstaat-meetpunt op een Waveshare ESP32-S3-Touch-LCD-2.8C (rond)
-// of ESP32-S3-Touch-LCD-4.3B (breed). Zie board.h.
+// Rijkswaterstaat-meetpunt op een Waveshare ESP32-S3-Touch-LCD-2.8C (rond),
+// ESP32-S3-Touch-LCD-4.3B (breed) of ESP32-C5-Touch-LCD-2.8 (klein). Zie board.h.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -10,8 +10,8 @@
 #include <esp_heap_caps.h>
 #include <lvgl.h>
 
+#include "config.h"  // voor board.h: secrets.h kan SCHERM_DRAAIING zetten
 #include "board.h"
-#include "config.h"
 #include "grenzen.h"
 #include "rws.h"
 #include "ui.h"
@@ -149,6 +149,11 @@ void lvglBegin() {
   dispDrv.ver_res = board::LCD_HEIGHT;
   dispDrv.flush_cb = flushCb;
   dispDrv.draw_buf = &drawBuf;
+  if (board::LCD_ROTATION) {
+    // Draaien in software; LVGL draait de touch-coordinaten mee.
+    dispDrv.sw_rotate = 1;
+    dispDrv.rotated = (lv_disp_rot_t)board::LCD_ROTATION;
+  }
   lv_disp_drv_register(&dispDrv);
 
   lv_indev_drv_init(&indevDrv);

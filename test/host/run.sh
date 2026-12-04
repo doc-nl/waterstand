@@ -26,3 +26,4 @@ c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp "$ROOT/src/ui.cpp" "$RO
   "$BUILD/liblvgl.a" -lm -o "$BUILD/tests"
 "$BUILD/tests" ../fixtures
 SCHERM=breed "$BUILD/tests" ../fixtures  # zelfde tests op het brede 800x480 scherm
+SCHERM=klein "$BUILD/tests" ../fixtures  # en op het kleine 320x240 scherm

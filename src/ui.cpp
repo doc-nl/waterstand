@@ -6,8 +6,13 @@
 //
 // Op een breed scherm (800x480) staan meetpunt, getal, maan en HW/LW in een
 // band bovenaan en loopt de grafiek over de hele breedte eronder. De
-// instellingen staan dan in twee kolommen. Welke opmaak wordt gekozen hangt
-// alleen af van de afmetingen van het LVGL-scherm.
+// instellingen staan dan in twee kolommen.
+//
+// Op een klein liggend scherm (320x240) staat alles compacter: meetpunt en
+// status bovenaan, getal links met HW/LW rechts ervan, een smalle legenda en
+// de grafiek over de hele breedte. De maan is klein (tik voor zon en maan) en
+// de instellingen schuiven verticaal.
+// Welke opmaak wordt gekozen hangt alleen af van de afmetingen van het LVGL-scherm.
 
 #include "ui.h"
 
@@ -39,7 +44,9 @@ const uint32_t GRID = 0x162A38, ZERO = 0x3A5466, BTN = 0x13293A, BTN_PR = 0x1E45
 int CH_L = 82, CH_R = 408, CH_T = 214, CH_B = 370;
 int CH_W = CH_R - CH_L, CH_H = CH_B - CH_T;
 int SCR_W = 480, SCR_H = 480;
-bool wide = false;  // breed rechthoekig scherm
+bool wide = false;   // breed rechthoekig scherm
+bool small = false;  // klein liggend scherm (320x240)
+int hourDy = 7;      // afstand van de uurlabels onder de grafiek
 constexpr int MAX_HOUR_LABELS = 16;
 // Instellingen: twee kolommen op het brede scherm, een op het ronde. De maten in
 // buildSettings zijn die van het ronde scherm (kolom vanaf x = 70, 340 breed).
@@ -48,8 +55,15 @@ int colX[2] = {70, 70}, colDy[2] = {0, 0};
 void setLayout() {
   SCR_W = lv_disp_get_hor_res(nullptr);
   SCR_H = lv_disp_get_ver_res(nullptr);
-  wide = SCR_W > SCR_H + 100;
-  if (wide) {
+  small = SCR_W <= 400 && SCR_H <= 300;
+  wide = !small && SCR_W > SCR_H + 100;
+  if (small) {
+    CH_L = 48;
+    CH_R = SCR_W - 10;
+    CH_T = 124;
+    CH_B = SCR_H - 22;
+    hourDy = 3;
+  } else if (wide) {
     CH_L = 70;
     CH_R = SCR_W - 24;
     CH_T = 176;
@@ -68,7 +82,8 @@ void place(lv_obj_t *o, int col, int x, int y) { lv_obj_set_pos(o, colX[col] + x
 void placeMid(lv_obj_t *o, int col, int y) {
   lv_obj_align(o, LV_ALIGN_TOP_MID, colX[col] + 170 - SCR_W / 2, y + colDy[col]);
 }
-constexpr int MOON_SIZE = 30;
+constexpr int MOON_SIZE = 30;  // grootte van de buffer; op het kleine scherm kleiner getekend
+int moonSize = MOON_SIZE;
 constexpr int WARN_MIN = 50, WARN_FIRST = 200, WARN_MAX = 500;  // waarschuwingsniveau in cm NAP
 
 // Vaste zoomniveaus (uren terug, uren vooruit) voor een korte tik.
@@ -228,7 +243,8 @@ void renderValue() {
       lv_label_set_text(lblTrend, "");
     }
   }
-  if (wide) lv_obj_set_pos(bigRow, 20, 58);
+  if (small) lv_obj_set_pos(bigRow, 6, 40);
+  else if (wide) lv_obj_set_pos(bigRow, 20, 58);
   else lv_obj_align(bigRow, LV_ALIGN_TOP_MID, 0, 72);
 
   // Legenda met de waarden van nu (verborgen zonder gegevens)
@@ -258,7 +274,12 @@ int yFor(int value) { return CH_B - (int)lround((double)(value - rangeLo) * CH_H
 void renderChart() {
   int first = NOW_SLOT - hoursBack * SLOTS_PER_HOUR;
   int count = (hoursBack + hoursAhead) * SLOTS_PER_HOUR + 1;
-  nowIndex = hoursBack * SLOTS_PER_HOUR;
+  // Bij meer punten dan pixels tekent LVGL alleen verticale streepjes (zonder
+  // onze opmaak); dan om de 20 minuten een punt nemen. Komt alleen voor op het
+  // kleine scherm bij een groot venster.
+  int thin = count >= CH_W ? 2 : 1;
+  int points = (count - 1) / thin + 1;
+  nowIndex = hoursBack * SLOTS_PER_HOUR / thin;
   auto xFor = [&](int idx) { return CH_L + (int)lround((double)idx * CH_W / (count - 1)); };
 
   // Bereik van de y-as: stappen van 50 cm (100 bij een groot bereik)
@@ -278,14 +299,21 @@ void renderChart() {
   }
   bool showWarn = activeLevel != 0;
   if (showWarn && activeLevel > hi) hi = activeLevel;
-  int step = (hi - lo) > 250 ? 100 : 50;
+  int step = (hi - lo) > (small ? 150 : 250) ? 100 : 50;  // klein scherm: minder aslabels
   rangeLo = (int)floor((lo - 10) / (double)step) * step;
   rangeHi = (int)ceil((hi + 10) / (double)step) * step;
   int ticks = (rangeHi - rangeLo) / step + 1;
 
-  lv_chart_set_point_count(chart, count);
-  for (int s = 0; s < SERIES_COUNT; ++s)
-    lv_chart_set_ext_y_array(chart, series[s], (lv_coord_t *)&shown.values[s][first]);
+  lv_chart_set_point_count(chart, points);
+  static int16_t thinned[SERIES_COUNT][GRID_SLOTS / 2 + 1];
+  for (int s = 0; s < SERIES_COUNT; ++s) {
+    if (thin == 1) {
+      lv_chart_set_ext_y_array(chart, series[s], (lv_coord_t *)&shown.values[s][first]);
+      continue;
+    }
+    for (int i = 0; i < points; ++i) thinned[s][i] = shown.values[s][first + i * thin];
+    lv_chart_set_ext_y_array(chart, series[s], (lv_coord_t *)thinned[s]);
+  }
   lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, rangeLo, rangeHi);
   if (showWarn) {
     int y = yFor(activeLevel);
@@ -302,7 +330,7 @@ void renderChart() {
   lv_chart_refresh(chart);
 
   // Toekomst iets lichter, stippellijn op "nu"
-  int nowX = xFor(nowIndex);
+  int nowX = xFor(hoursBack * SLOTS_PER_HOUR);
   lv_obj_set_pos(futureBg, nowX, CH_T);
   lv_obj_set_size(futureBg, CH_R - nowX, CH_H);
   nowLinePts[0] = {(lv_coord_t)nowX, (lv_coord_t)(CH_T - 6)};
@@ -325,11 +353,11 @@ void renderChart() {
   // Uurlabels onder de grafiek
   int span = hoursBack + hoursAhead;
   int hourStep = span <= 4 ? 1 : span <= 10 ? 2 : span <= 16 ? 3 : span <= 24 ? 4 : span <= 36 ? 6 : 8;
-  if (wide) {  // meer ruimte: een label per ongeveer 64 pixels
+  if (wide || small) {  // een label per ongeveer 64 (klein: 50) pixels
     const int steps[] = {1, 2, 3, 4, 6, 8, 12};
     for (int st : steps) {
       hourStep = st;
-      if (span / st <= CH_W / 64) break;
+      if (span / st <= CH_W / (small ? 50 : 64)) break;
     }
   }
   time_t start = shown.gridStart + (time_t)first * SLOT_SECONDS;
@@ -344,7 +372,7 @@ void renderChart() {
       if (x < CH_L + 14 || x > CH_R - 14) continue;
       lv_label_set_text_fmt(hourLbl[n], "%02d:00", tmv.tm_hour);
       lv_obj_update_layout(hourLbl[n]);
-      lv_obj_set_pos(hourLbl[n], x - lv_obj_get_width(hourLbl[n]) / 2, CH_B + 7);
+      lv_obj_set_pos(hourLbl[n], x - lv_obj_get_width(hourLbl[n]) / 2, CH_B + hourDy);
       lv_obj_set_pos(hourTick[n], x, CH_B);
       lv_obj_clear_flag(hourLbl[n], LV_OBJ_FLAG_HIDDEN);
       lv_obj_clear_flag(hourTick[n], LV_OBJ_FLAG_HIDDEN);
@@ -448,8 +476,22 @@ void renderTides() {
     snprintf(lw, sizeof(lw), "#6F8494 LW# %s %s", t, v);
   }
   char sep[16];
-  snprintf(sep, sizeof(sep), "  %s  ", DOT);
+  if (small) strlcpy(sep, "\n", sizeof(sep));  // onder elkaar, rechts naast het getal
+  else snprintf(sep, sizeof(sep), "  %s  ", DOT);
   lv_label_set_text_fmt(lblExt, "%s%s%s", hw, (hw[0] && lw[0]) ? sep : "", lw);
+
+  if (small) {
+    lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -10, 44);
+    if (ti.agger && ti.lw2.valid) {
+      fmtClock(ti.lw2.time, t, sizeof(t));
+      lv_label_set_text_fmt(lblAgger, "agger %s %s %s", DOT, ti.lw2.time > ti.lw.time ? "2e" : "1e was", t);
+      lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -10, 82);
+      lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+    } else {
+      lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+    }
+    return;
+  }
 
   if (ti.agger && ti.lw2.valid) {
     fmtClock(ti.lw2.time, t, sizeof(t));
@@ -527,7 +569,8 @@ void drawMoon(lv_obj_t *canvas, int size, double phase) {
 
 void renderMoon(time_t now) {
   double phase = moonPhase(now);
-  drawMoon(moonCanvas, MOON_SIZE, phase);
+  drawMoon(moonCanvas, moonSize, phase);
+  if (small) return;  // geen tekst naast de kleine maan; tik voor alles over zon en maan
   int sn = springNeap(now);
   lv_label_set_text_fmt(lblMoon, "%d%%%s", (int)lround(moonIllumination(phase) * 100),
                         sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "");
@@ -565,10 +608,27 @@ void timeRow(lv_obj_t *parent, int y, const char *what, astro::RiseSet rs) {
   lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y);
 }
 
+// Plaatsen op het scherm "Zon en maan": op het ronde (en brede) scherm in een
+// vak van 480x480, op het kleine scherm compacter op 320x240.
+struct MoonLayout {
+  int page, title, sunY, moonY;
+  int bigX, bigY, big;        // grote maan
+  int txtX, txtW, nameY, pctY;  // naam en percentage onder de maan
+  int clkX, clkY, clk;        // getijklok
+  int stateX, stateY, daysY;  // springtij/doodtij onder de klok (x = midden)
+  int dot1X, dot1Y, dot2X, dot2Y;
+  int hintY;
+};
+const MoonLayout MOON_BIG = {480, 44, 86, 112, 96, 164, 96, 54, 180, 272, 294, 262, 156, 132,
+                             328, 316, 338, 160, 386, 262, 386, 418};
+const MoonLayout MOON_SMALL = {0, -1, 4, 26, 46, 62, 68, 0, 160, 136, 156, 182, 64, 100,
+                               232, 186, 204, 20, 190, 20, 210, 221};
+
 void onOpenMoon(lv_event_t *) {
   if (moonScreen) return;
   time_t now = clockNow ? clockNow : time(nullptr);
   double phase = moonPhase(now);
+  const MoonLayout &L = small ? MOON_SMALL : MOON_BIG;
 
   moonScreen = lv_obj_create(lv_scr_act());
   lv_obj_remove_style_all(moonScreen);
@@ -578,66 +638,67 @@ void onOpenMoon(lv_event_t *) {
   lv_obj_clear_flag(moonScreen, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(moonScreen, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(moonScreen, onCloseMoon, LV_EVENT_CLICKED, nullptr);  // tik ergens: terug
-  // Inhoud in een vak van 480x480 in het midden (op het ronde scherm het hele scherm)
+  // Inhoud in een vak van 480x480 in het midden (op het ronde scherm het hele
+  // scherm); op het kleine scherm het hele scherm.
   lv_obj_t *page = box(moonScreen);
-  lv_obj_set_size(page, 480, 480);
+  lv_obj_set_size(page, L.page ? L.page : SCR_W, L.page ? L.page : SCR_H);
   lv_obj_center(page);
-  lv_obj_align(label(page, &font_b22, TEXT, "Zon en maan"), LV_ALIGN_TOP_MID, 0, 44);
+  if (L.title >= 0) lv_obj_align(label(page, &font_b22, TEXT, "Zon en maan"), LV_ALIGN_TOP_MID, 0, L.title);
 
   // Op- en ondergang (alleen met een bekende locatie)
   astro::RiseSet sun = astro::sun(now, homeLat, homeLon);
   astro::RiseSet mn = astro::moon(now, homeLat, homeLon);
-  timeRow(page, 86, "Zon", sun);
-  timeRow(page, 112, "Maan", mn);
+  timeRow(page, L.sunY, "Zon", sun);
+  timeRow(page, L.moonY, "Maan", mn);
 
   // Maanfase groot, met naam en percentage
-  bigMoonBuf = (lv_color_t *)lv_mem_alloc(BIG_MOON * BIG_MOON * sizeof(lv_color_t));
+  bigMoonBuf = (lv_color_t *)lv_mem_alloc(L.big * L.big * sizeof(lv_color_t));
   if (bigMoonBuf) {
     lv_obj_t *cv = lv_canvas_create(page);
-    lv_canvas_set_buffer(cv, bigMoonBuf, BIG_MOON, BIG_MOON, LV_IMG_CF_TRUE_COLOR);
-    lv_obj_set_pos(cv, 96, 164);
-    drawMoon(cv, BIG_MOON, phase);
+    lv_canvas_set_buffer(cv, bigMoonBuf, L.big, L.big, LV_IMG_CF_TRUE_COLOR);
+    lv_obj_set_pos(cv, L.bigX, L.bigY);
+    drawMoon(cv, L.big, phase);
   }
   lv_obj_t *pn = label(page, &font_sb16, TEXT, astro::phaseName(phase));
-  lv_obj_set_width(pn, 180);
+  lv_obj_set_width(pn, L.txtW);
   lv_obj_set_style_text_align(pn, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_pos(pn, 54, 272);
+  lv_obj_set_pos(pn, L.txtX, L.nameY);
   lv_obj_t *pc = label(page, &font_m14, DIM);
   lv_label_set_text_fmt(pc, "%d%% verlicht", (int)lround(moonIllumination(phase) * 100));
-  lv_obj_set_width(pc, 180);
+  lv_obj_set_width(pc, L.txtW);
   lv_obj_set_style_text_align(pc, LV_TEXT_ALIGN_CENTER, 0);
-  lv_obj_set_pos(pc, 54, 294);
+  lv_obj_set_pos(pc, L.txtX, L.pctY);
 
   // Getijklok: wijzer op de maanfase; nieuwe maan boven, volle maan onder.
   // Gekleurde stukken: springtij (1-4 dagen na nieuwe/volle maan) en doodtij
   // (1-4 dagen na een kwartier).
-  const int CLK = 132;
+  const int CLK = L.clk;
   lv_obj_t *meter = lv_meter_create(page);
   lv_obj_remove_style_all(meter);
   lv_obj_set_size(meter, CLK, CLK);
-  lv_obj_set_pos(meter, 262, 156);
+  lv_obj_set_pos(meter, L.clkX, L.clkY);
   lv_obj_clear_flag(meter, LV_OBJ_FLAG_CLICKABLE);
   lv_meter_scale_t *sc = lv_meter_add_scale(meter);
   lv_meter_set_scale_range(meter, sc, 0, 360, 360, 270);
-  lv_meter_set_scale_ticks(meter, sc, 29, 2, 6, c(ZERO));
+  lv_meter_set_scale_ticks(meter, sc, 29, 2, small ? 4 : 6, c(ZERO));
   const double perDay = 360.0 / 29.530588853;
   for (int k = 0; k < 4; ++k) {
     bool spring = k % 2 == 0;
-    lv_meter_indicator_t *arc = lv_meter_add_arc(meter, sc, 6, c(spring ? MEAS : ASTRO), 0);
+    lv_meter_indicator_t *arc = lv_meter_add_arc(meter, sc, small ? 5 : 6, c(spring ? MEAS : ASTRO), 0);
     int a0 = (int)lround(k * 90 + perDay), a1 = (int)lround(k * 90 + 4 * perDay);
     lv_meter_set_indicator_start_value(meter, arc, a0);
     lv_meter_set_indicator_end_value(meter, arc, a1);
   }
-  lv_meter_indicator_t *needle = lv_meter_add_needle_line(meter, sc, 3, c(TEXT), -14);
+  lv_meter_indicator_t *needle = lv_meter_add_needle_line(meter, sc, 3, c(TEXT), small ? -10 : -14);
   lv_meter_set_indicator_value(meter, needle, (int)lround(phase * 360));
   lv_obj_set_style_bg_color(meter, c(TEXT), LV_PART_INDICATOR);  // middelpunt
   lv_obj_set_style_bg_opa(meter, LV_OPA_COVER, LV_PART_INDICATOR);
-  lv_obj_set_style_size(meter, 10, LV_PART_INDICATOR);
+  lv_obj_set_style_size(meter, small ? 8 : 10, LV_PART_INDICATOR);
   lv_obj_set_style_radius(meter, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
   lv_obj_t *tn = label(page, &font_m14, DIM, "nieuw");
-  lv_obj_align_to(tn, meter, LV_ALIGN_OUT_TOP_MID, 0, -2);
+  lv_obj_align_to(tn, meter, LV_ALIGN_OUT_TOP_MID, 0, small ? 0 : -2);
   lv_obj_t *tv = label(page, &font_m14, DIM, "vol");
-  lv_obj_align_to(tv, meter, LV_ALIGN_OUT_BOTTOM_MID, 0, 2);
+  lv_obj_align_to(tv, meter, LV_ALIGN_OUT_BOTTOM_MID, 0, small ? 0 : 2);
 
   // Uitleg onder de klok
   int sn = springNeap(now);
@@ -655,8 +716,8 @@ void onOpenMoon(lv_event_t *) {
   lv_obj_set_pos(st, 0, 0);
   lv_obj_update_layout(st);
   lv_obj_update_layout(sd);
-  lv_obj_set_pos(st, 328 - lv_obj_get_width(st) / 2, 316);
-  lv_obj_set_pos(sd, 328 - lv_obj_get_width(sd) / 2, 338);
+  lv_obj_set_pos(st, L.stateX - lv_obj_get_width(st) / 2, L.stateY);
+  lv_obj_set_pos(sd, L.stateX - lv_obj_get_width(sd) / 2, L.daysY);
 
   lv_obj_t *hint = label(page, &font_m14, DIM, "springtij");
   lv_obj_t *hint2 = label(page, &font_m14, DIM, "doodtij");
@@ -668,12 +729,14 @@ void onOpenMoon(lv_event_t *) {
   }
   lv_obj_set_style_bg_color(dot1, c(MEAS), 0);
   lv_obj_set_style_bg_color(dot2, c(ASTRO), 0);
-  lv_obj_set_pos(dot1, 160, 386);
-  lv_obj_set_pos(hint, 180, 378);
-  lv_obj_set_pos(dot2, 262, 386);
-  lv_obj_set_pos(hint2, 282, 378);
+  lv_obj_set_pos(dot1, L.dot1X, L.dot1Y);
+  lv_obj_set_pos(hint, L.dot1X + 20, L.dot1Y - 8);
+  lv_obj_set_pos(dot2, L.dot2X, L.dot2Y);
+  lv_obj_set_pos(hint2, L.dot2X + 20, L.dot2Y - 8);
 
-  lv_obj_align(label(page, &font_m14, DIM, "tik om terug te gaan"), LV_ALIGN_TOP_MID, 0, 418);
+  lv_obj_t *back = label(page, &font_m14, DIM, "tik om terug te gaan");
+  if (small) lv_obj_set_pos(back, 104, L.hintY);
+  else lv_obj_align(back, LV_ALIGN_TOP_MID, 0, L.hintY);
 }
 
 // ---- Instellingen ---------------------------------------------------------------------------
@@ -816,15 +879,15 @@ void onPickStation(lv_event_t *e) {
 
 lv_obj_t *pickerRow(lv_obj_t *list, const char *name, const char *right, bool selected, intptr_t idx) {
   lv_obj_t *row = lv_btn_create(list);
-  styleRoundButton(row, 330, LV_SIZE_CONTENT, selected ? DONE : BTN);
-  lv_obj_set_style_min_height(row, 46, 0);
-  lv_obj_set_style_pad_ver(row, 7, 0);
-  lv_obj_set_style_radius(row, 23, 0);
+  styleRoundButton(row, small ? 296 : 330, LV_SIZE_CONTENT, selected ? DONE : BTN);
+  lv_obj_set_style_min_height(row, small ? 40 : 46, 0);
+  lv_obj_set_style_pad_ver(row, small ? 5 : 7, 0);
+  lv_obj_set_style_radius(row, small ? 20 : 23, 0);
   lv_obj_add_event_cb(row, onPickStation, LV_EVENT_CLICKED, (void *)idx);
   lv_obj_t *n = label(row, &font_sb15, TEXT, name);
   lv_label_set_long_mode(n, LV_LABEL_LONG_WRAP);  // lange namen op twee regels
-  lv_obj_set_width(n, 220);
-  lv_obj_align(n, LV_ALIGN_LEFT_MID, 8, 0);
+  lv_obj_set_width(n, small ? 196 : 220);
+  lv_obj_align(n, LV_ALIGN_LEFT_MID, small ? 4 : 8, 0);
   lv_obj_t *r = label(row, &font_m14, selected ? TEXT : DIM, right);
   lv_obj_align(r, LV_ALIGN_RIGHT_MID, -8, 0);
   return row;
@@ -839,11 +902,14 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_set_style_bg_opa(picker, LV_OPA_COVER, 0);
   lv_obj_clear_flag(picker, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(picker, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar de instellingen
-  lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, 44);
+  if (small) lv_obj_align(label(picker, &font_sb18, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, 6);
+  else lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, 44);
 
+  // Klein scherm: lijst over bijna het hele scherm, Terug eronder
+  const int listW = small ? 304 : 346, listH = small ? 158 : 300;
   lv_obj_t *list = box(picker);
-  lv_obj_set_size(list, 346, 300);
-  lv_obj_set_pos(list, (SCR_W - 346) / 2, 84);
+  lv_obj_set_size(list, listW, listH);
+  lv_obj_set_pos(list, (SCR_W - listW) / 2, small ? 34 : 84);
   lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_flex_align(list, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_set_style_pad_row(list, 6, 0);
@@ -880,9 +946,15 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
 
   lv_obj_t *back = lv_btn_create(picker);
-  styleRoundButton(back, 180, 52, BTN);
-  lv_obj_set_style_radius(back, 26, 0);
-  lv_obj_set_pos(back, (SCR_W - 180) / 2, 396);
+  if (small) {
+    styleRoundButton(back, 140, 40, BTN);
+    lv_obj_set_style_radius(back, 20, 0);
+    lv_obj_set_pos(back, (SCR_W - 140) / 2, 196);
+  } else {
+    styleRoundButton(back, 180, 52, BTN);
+    lv_obj_set_style_radius(back, 26, 0);
+    lv_obj_set_pos(back, (SCR_W - 180) / 2, 396);
+  }
   lv_obj_center(label(back, &font_sb16, TEXT, "Terug"));
   lv_obj_add_event_cb(back, onPickerBack, LV_EVENT_CLICKED, nullptr);
 }
@@ -890,30 +962,41 @@ void onOpenPicker(lv_event_t *) {
 // Rij met naam, −, waarde en + (uren terug/vooruit, waarschuwing)
 lv_obj_t *stepRow(lv_obj_t *parent, int col, int y, const char *name, lv_obj_t **btnMin, lv_obj_t **btnMax,
                   lv_event_cb_t cbFn, intptr_t minusData, intptr_t plusData) {
+  // Klein scherm: smallere rij en kleinere knoppen; y is dan de echte positie.
+  const int bs = small ? 42 : 52;
   lv_obj_t *row = box(parent);
-  place(row, col, 70, y);
-  lv_obj_set_size(row, 340, 52);
+  if (small) lv_obj_set_pos(row, 12, y);
+  else place(row, col, 70, y);
+  lv_obj_set_size(row, small ? 296 : 340, bs);
   lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
   lv_obj_t *k = label(row, &font_sb16, STN, name);
-  lv_obj_set_width(k, 104);
+  lv_obj_set_width(k, small ? 96 : 104);
   *btnMin = lv_btn_create(row);
-  styleRoundButton(*btnMin, 52, 52, BTN);
+  styleRoundButton(*btnMin, bs, bs, BTN);
   lv_obj_center(label(*btnMin, &font_b24, TEXT, MINUS));
   lv_obj_add_event_cb(*btnMin, cbFn, LV_EVENT_CLICKED, (void *)minusData);
-  lv_obj_t *v = label(row, &font_b24, TEXT);
-  lv_obj_set_width(v, 80);
+  lv_obj_t *v = label(row, small ? &font_b22 : &font_b24, TEXT);
+  lv_obj_set_width(v, small ? 76 : 80);
   lv_obj_set_style_text_align(v, LV_TEXT_ALIGN_CENTER, 0);
   *btnMax = lv_btn_create(row);
-  styleRoundButton(*btnMax, 52, 52, BTN);
+  styleRoundButton(*btnMax, bs, bs, BTN);
   lv_obj_center(label(*btnMax, &font_b24, TEXT, "+"));
   lv_obj_add_event_cb(*btnMax, cbFn, LV_EVENT_CLICKED, (void *)plusData);
   return v;
 }
 
+// Verticale posities in de instellingen: rond/breed en klein scherm.
+struct SettingsLayout {
+  int title, back, ahead, pill, brightLbl, bright, night, nightSub, sw, warn, warnSub, done;
+};
+const SettingsLayout SET_ROUND = {52, 96, 158, 226, 298, 330, 362, 384, 366, 420, 478, 514};
+const SettingsLayout SET_SMALL = {8, 40, 88, 138, 196, 222, 244, 264, 246, 292, 338, 384};
+
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
-  // Rond scherm: de instellingen schuiven verticaal. Breed scherm: twee kolommen,
-  // links venster en meetpunt, rechts helderheid, nachtmodus en alarm.
+  // Rond en klein scherm: de instellingen schuiven verticaal. Breed scherm: twee
+  // kolommen, links venster en meetpunt, rechts helderheid, nachtmodus en alarm.
+  const SettingsLayout &Y = small ? SET_SMALL : SET_ROUND;
   settings = lv_obj_create(scr);
   lv_obj_remove_style_all(settings);
   lv_obj_set_size(settings, SCR_W, SCR_H);
@@ -923,33 +1006,38 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_scrollbar_mode(settings, LV_SCROLLBAR_MODE_OFF);
   lv_obj_add_flag(settings, LV_OBJ_FLAG_HIDDEN);
 
-  lv_obj_align(label(settings, &font_b22, TEXT, "Instellingen"), LV_ALIGN_TOP_MID, 0, wide ? 28 : 52);
+  lv_obj_align(label(settings, small ? &font_sb18 : &font_b22, TEXT, "Instellingen"), LV_ALIGN_TOP_MID, 0,
+               wide ? 28 : Y.title);
 
-  valBack = stepRow(settings, 0, 96, "Terug", &btnMinus[0], &btnPlus[0], onStep, 0, 1);
-  valAhead = stepRow(settings, 0, 158, "Vooruit", &btnMinus[1], &btnPlus[1], onStep, 2, 3);
+  valBack = stepRow(settings, 0, Y.back, "Terug", &btnMinus[0], &btnPlus[0], onStep, 0, 1);
+  valAhead = stepRow(settings, 0, Y.ahead, "Vooruit", &btnMinus[1], &btnPlus[1], onStep, 2, 3);
 
   // Meetpunt: tik om te kiezen (als setHome is aangeroepen)
   lv_obj_t *pill = lv_btn_create(settings);
-  styleRoundButton(pill, 340, 56, BTN);
+  styleRoundButton(pill, small ? 296 : 340, 56, BTN);
   lv_obj_set_style_radius(pill, 28, 0);
-  place(pill, 0, 70, 226);
+  if (small) lv_obj_set_pos(pill, 12, Y.pill);
+  else place(pill, 0, 70, Y.pill);
   lv_obj_set_style_pad_all(pill, 0, 0);
   lv_obj_add_event_cb(pill, onOpenPicker, LV_EVENT_CLICKED, nullptr);
   pillTitle = label(pill, &font_sb16, TEXT);
   lv_obj_align(pillTitle, LV_ALIGN_TOP_MID, 0, 8);
   pillSub = label(pill, &font_m14, GEAR);
   lv_label_set_long_mode(pillSub, LV_LABEL_LONG_SCROLL_CIRCULAR);
-  lv_obj_set_width(pillSub, 290);
+  lv_obj_set_width(pillSub, small ? 260 : 290);
   lv_obj_set_style_text_align(pillSub, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(pillSub, LV_ALIGN_TOP_MID, 0, 30);
   strlcpy(stationNameBuf, stationName, sizeof(stationNameBuf));
   stationFixed = fixedStation;
   renderPill();
 
-  placeMid(label(settings, &font_sb15, STN, "Helderheid"), 1, 298);
+  lv_obj_t *bl = label(settings, &font_sb15, STN, "Helderheid");
+  if (small) lv_obj_align(bl, LV_ALIGN_TOP_MID, 0, Y.brightLbl);
+  else placeMid(bl, 1, Y.brightLbl);
   slBright = lv_slider_create(settings);
   lv_obj_set_size(slBright, 260, 8);
-  place(slBright, 1, 110, 330);
+  if (small) lv_obj_set_pos(slBright, (SCR_W - 260) / 2, Y.bright);
+  else place(slBright, 1, 110, Y.bright);
   lv_slider_set_range(slBright, 10, 100);
   lv_slider_set_value(slBright, brightness, LV_ANIM_OFF);
   lv_obj_set_style_bg_color(slBright, c(BTN), LV_PART_MAIN);
@@ -960,34 +1048,52 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
 
   // Nachtmodus: scherm uit 's nachts, aan bij een tik
   lv_obj_t *nk = label(settings, &font_sb16, STN, "Nachtmodus");
-  place(nk, 1, 92, 362);
   lblNightSub = label(settings, &font_m14, DIM, "23:00 tot 7:00 rood en gedimd");
-  place(lblNightSub, 1, 92, 384);
   swNight = lv_switch_create(settings);
-  lv_obj_set_size(swNight, 64, 34);
-  place(swNight, 1, 324, 366);
+  if (small) {
+    lv_obj_set_pos(nk, 16, Y.night);
+    lv_obj_set_pos(lblNightSub, 16, Y.nightSub);
+    lv_obj_set_size(swNight, 56, 30);
+    lv_obj_set_pos(swNight, SCR_W - 16 - 56, Y.sw);
+  } else {
+    place(nk, 1, 92, Y.night);
+    place(lblNightSub, 1, 92, Y.nightSub);
+    lv_obj_set_size(swNight, 64, 34);
+    place(swNight, 1, 324, Y.sw);
+  }
   lv_obj_set_style_bg_color(swNight, c(BTN), LV_PART_MAIN);
   lv_obj_set_style_bg_color(swNight, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
   lv_obj_add_event_cb(swNight, onNightToggle, LV_EVENT_VALUE_CHANGED, nullptr);
 
   // Waarschuwing: lijn en melding alleen als het water dit niveau haalt
-  valWarn = stepRow(settings, 1, 420, "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  valWarn = stepRow(settings, 1, Y.warn, "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
   lv_obj_set_style_text_font(valWarn, &font_b22, 0);
   lblWarnSub = label(settings, &font_m14, DIM);
-  placeMid(lblWarnSub, 1, 478);
+  if (small) {
+    lv_obj_set_width(lblWarnSub, SCR_W - 20);
+    lv_obj_set_style_text_align(lblWarnSub, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(lblWarnSub, LV_ALIGN_TOP_MID, 0, Y.warnSub);
+  } else {
+    placeMid(lblWarnSub, 1, Y.warnSub);
+  }
   renderWarnSetting();
 
   lv_obj_t *done = lv_btn_create(settings);
-  styleRoundButton(done, 180, 56, DONE);
-  lv_obj_set_style_radius(done, 28, 0);
+  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
+  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
   lv_obj_center(label(done, &font_sb16, TEXT, "Klaar"));
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
   if (wide) {
     lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -40);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
+  } else if (small) {
+    lv_obj_set_pos(done, (SCR_W - 150) / 2, Y.done);
+    lv_obj_t *pad = box(settings);  // een beetje ruimte onder Klaar
+    lv_obj_set_size(pad, 1, 16);
+    lv_obj_set_pos(pad, 0, Y.done + 46);
   } else {
-    lv_obj_set_pos(done, 150, 514);
+    lv_obj_set_pos(done, 150, Y.done);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
     lv_obj_set_pos(pad, 0, 570);
@@ -1025,10 +1131,16 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_clear_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
   // Meetpunt en status
-  lblStation = label(scr, &font_sb18, STN, stationName);
+  lblStation = label(scr, small ? &font_sb16 : &font_sb18, STN, stationName);
   lv_label_set_long_mode(lblStation, LV_LABEL_LONG_SCROLL_CIRCULAR);
   lblStat = label(scr, &font_m14, DIM);
-  if (wide) {
+  if (small) {
+    lv_obj_set_width(lblStation, SCR_W - 98);
+    lv_obj_set_pos(lblStation, 10, 5);
+    lv_label_set_long_mode(lblStat, LV_LABEL_LONG_SCROLL_CIRCULAR);
+    lv_obj_set_width(lblStat, SCR_W - 20);
+    lv_obj_set_pos(lblStat, 10, 25);
+  } else if (wide) {
     lv_obj_set_width(lblStation, 420);
     lv_obj_set_pos(lblStation, 24, 14);
     lv_obj_set_width(lblStat, 420);
@@ -1047,41 +1159,46 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_size(bigRow, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(bigRow, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(bigRow, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_set_style_pad_column(bigRow, 12, 0);
-  lblNum = label(bigRow, &font_xb86, TEXT, MINUS);
-  lv_obj_set_style_text_letter_space(lblNum, -2, 0);
+  lv_obj_set_style_pad_column(bigRow, small ? 6 : 12, 0);
+  lblNum = label(bigRow, small ? &font_xb48 : &font_xb86, TEXT, MINUS);
+  lv_obj_set_style_text_letter_space(lblNum, small ? -1 : -2, 0);
   lv_obj_t *unitCol = box(bigRow);
   lv_obj_set_size(unitCol, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(unitCol, LV_FLEX_FLOW_COLUMN);
-  lv_obj_set_style_pad_row(unitCol, 2, 0);
-  label(unitCol, &font_sb16, STN, "cm NAP");
-  lblTrend = label(unitCol, &font_sb16, UP);
+  lv_obj_set_style_pad_row(unitCol, small ? 0 : 2, 0);
+  label(unitCol, small ? &font_m14 : &font_sb16, STN, "cm NAP");
+  lblTrend = label(unitCol, small ? &font_m14 : &font_sb16, UP);
 
   // Maan links van het getal
+  moonSize = small ? 20 : MOON_SIZE;
   moonCanvas = lv_canvas_create(scr);
-  lv_canvas_set_buffer(moonCanvas, moonBuf, MOON_SIZE, MOON_SIZE, LV_IMG_CF_TRUE_COLOR);
-  if (wide) lv_obj_set_pos(moonCanvas, SCR_W - 210, 14);
+  lv_canvas_set_buffer(moonCanvas, moonBuf, moonSize, moonSize, LV_IMG_CF_TRUE_COLOR);
+  if (small) lv_obj_set_pos(moonCanvas, SCR_W - 80, 4);
+  else if (wide) lv_obj_set_pos(moonCanvas, SCR_W - 210, 14);
   else lv_obj_set_pos(moonCanvas, 52, 104);
   lv_obj_add_flag(moonCanvas, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_ext_click_area(moonCanvas, 24);
+  lv_obj_set_ext_click_area(moonCanvas, small ? 10 : 24);
   lv_obj_add_event_cb(moonCanvas, onOpenMoon, LV_EVENT_CLICKED, nullptr);
   lblMoon = label(scr, &font_m14, DIM);
   lv_obj_set_style_text_align(lblMoon, wide ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
+  if (small) lv_obj_add_flag(lblMoon, LV_OBJ_FLAG_HIDDEN);
 
   // Legenda met actuele waarden
   legend = box(scr);
   lv_obj_set_size(legend, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(legend, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(legend, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-  lv_obj_set_style_pad_column(legend, 6, 0);
+  lv_obj_set_style_pad_column(legend, small ? 4 : 6, 0);
+  const lv_font_t *legFont = small ? &font_m14 : &font_sb15;
   swatch(legend, FCST, false);
-  lblFcst = label(legend, &font_sb15, LEG);
-  lv_obj_set_style_pad_right(lblFcst, 10, 0);
+  lblFcst = label(legend, legFont, LEG);
+  lv_obj_set_style_pad_right(lblFcst, small ? 6 : 10, 0);
   swatch(legend, ASTRO, true);
-  lblAstro = label(legend, &font_sb15, LEG);
-  lv_obj_set_style_pad_right(lblAstro, 10, 0);
-  lblOpzet = label(legend, &font_sb15, STN);
-  if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 118);
+  lblAstro = label(legend, legFont, LEG);
+  lv_obj_set_style_pad_right(lblAstro, small ? 6 : 10, 0);
+  lblOpzet = label(legend, legFont, STN);
+  if (small) lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 101);
+  else if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 118);
   else lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 178);
 
   // Grafiek
@@ -1149,14 +1266,16 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   }
 
   // Hoog- en laagwater
-  lblExt = label(scr, &font_sb16, LEG);
+  lblExt = label(scr, small ? &font_sb15 : &font_sb16, LEG);
   lv_label_set_recolor(lblExt, true);
+  if (small) lv_obj_set_style_text_align(lblExt, LV_TEXT_ALIGN_RIGHT, 0);
   lblAgger = label(scr, &font_m14, DIM);
 
   // Tandwiel
   lv_obj_t *gear = lv_btn_create(scr);
-  lv_obj_set_size(gear, 48, 40);
-  if (wide) lv_obj_set_pos(gear, SCR_W - 64, 6);
+  lv_obj_set_size(gear, 48, small ? 30 : 40);
+  if (small) lv_obj_set_pos(gear, SCR_W - 52, 0);
+  else if (wide) lv_obj_set_pos(gear, SCR_W - 64, 6);
   else lv_obj_set_pos(gear, 216, 432);
   lv_obj_set_style_bg_opa(gear, LV_OPA_TRANSP, 0);
   lv_obj_set_style_shadow_width(gear, 0, 0);

@@ -235,7 +235,7 @@ static Data loadFixture(const std::string &dir, const char *station, time_t now)
 }
 
 // ---- Schermafdruk ---------------------------------------------------------------
-// Schermmaat: 480x480 (rond) of met SCHERM=breed 800x480.
+// Schermmaat: 480x480 (rond), met SCHERM=breed 800x480 of met SCHERM=klein 320x240.
 static int W = 480, H = 480;
 static const char *prefix = "";
 static uint16_t fb[800 * 480];
@@ -274,6 +274,10 @@ int main(int argc, char **argv) {
   if (const char *m = getenv("SCHERM"); m && strcmp(m, "breed") == 0) {
     W = 800;
     prefix = "breed_";
+  } else if (m && strcmp(m, "klein") == 0) {
+    W = 320;
+    H = 240;
+    prefix = "klein_";
   }
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
