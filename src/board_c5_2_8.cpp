@@ -51,6 +51,7 @@ void exioSet(uint8_t pin, bool high) {
 // ---- CST3530 touch (I2C 0x58, registers van 32 bits) -----------------------
 constexpr uint8_t TOUCH_ADDR = 0x58;
 constexpr uint32_t TOUCH_REG_DATA = 0xD0070000;
+constexpr uint32_t TOUCH_REG_NEXT = 0xD0070900;  // tweede vinger en verder, 5 bytes per vinger
 constexpr uint32_t TOUCH_REG_END = 0xD00002AB;
 bool touchOk = false;
 
@@ -175,18 +176,28 @@ void setBacklight(uint8_t percent) {
   exioWrite(EXIO_REG_PWM, (uint8_t)(percent * 255 / 100));
 }
 
-bool readTouch(uint16_t &x, uint16_t &y) {
-  if (!touchOk) return false;
-  uint8_t buf[9];
-  if (!touchRead(TOUCH_REG_DATA, buf, sizeof(buf))) return false;
+int readTouches(uint16_t *xs, uint16_t *ys, int max) {
+  if (!touchOk || max <= 0) return 0;
+  // Eerste vinger in bytes 4-8; de volgende komen uit TOUCH_REG_NEXT.
+  uint8_t buf[9 + 5];
+  if (!touchRead(TOUCH_REG_DATA, buf, 9)) return 0;
   int points = buf[3] & 0x0F;
+  if (points == 0 || points > 5 || (buf[8] & 0xF0) == 0) {
+    touchEnd();
+    return 0;
+  }
+  if (points > max) points = max;
+  if (points > 2) points = 2;
+  if (points == 2 && !touchRead(TOUCH_REG_NEXT, buf + 9, 5)) points = 1;
   touchEnd();
-  if (points == 0 || points > 5 || (buf[8] & 0xF0) == 0) return false;
-  uint16_t tx = ((buf[7] & 0x0F) << 8) | buf[4];
-  uint16_t ty = ((buf[7] & 0xF0) << 4) | buf[5];
-  x = tx < LCD_WIDTH ? tx : LCD_WIDTH - 1;
-  y = ty < LCD_HEIGHT ? ty : LCD_HEIGHT - 1;
-  return true;
+  for (int i = 0; i < points; ++i) {
+    const uint8_t *p = buf + i * 5;
+    uint16_t tx = ((p[7] & 0x0F) << 8) | p[4];
+    uint16_t ty = ((p[7] & 0xF0) << 4) | p[5];
+    xs[i] = tx < LCD_WIDTH ? tx : LCD_WIDTH - 1;
+    ys[i] = ty < LCD_HEIGHT ? ty : LCD_HEIGHT - 1;
+  }
+  return points;
 }
 
 }  // namespace board

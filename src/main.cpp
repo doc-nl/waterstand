@@ -126,6 +126,19 @@ void touchCb(lv_indev_drv_t *, lv_indev_data_t *data) {
   uint16_t xs[2] = {0, 0}, ys[2] = {0, 0};
   int n = board::readTouches(xs, ys, 2);
   int16_t sx[2] = {(int16_t)xs[0], (int16_t)xs[1]}, sy[2] = {(int16_t)ys[0], (int16_t)ys[1]};
+  for (int i = 0; i < n && i < 2; ++i) {
+    // Gedraaid scherm (C5): de UI krijgt dezelfde coördinaten als LVGL na zijn draaiing
+    int rot = board::LCD_ROTATION;
+    if (rot == 2 || rot == 3) {
+      sx[i] = board::LCD_WIDTH - sx[i] - 1;
+      sy[i] = board::LCD_HEIGHT - sy[i] - 1;
+    }
+    if (rot == 1 || rot == 3) {
+      int16_t t = sy[i];
+      sy[i] = sx[i];
+      sx[i] = board::LCD_HEIGHT - t - 1;
+    }
+  }
   ui::touch(n, sx, sy);  // slepen, knijpen en vegen; LVGL krijgt de eerste vinger
   bool pressed = n > 0;
   uint16_t x = xs[0], y = ys[0];
