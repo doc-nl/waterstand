@@ -255,19 +255,24 @@ static Data loadFixture(const std::string &dir, const char *station, time_t now)
 }
 
 // ---- Schermafdruk ---------------------------------------------------------------
-static uint16_t fb[480 * 480];
+// Schermmaat: 480x480 (rond) of met SCHERM=breed 800x480.
+static int W = 480, H = 480;
+static const char *prefix = "";
+static uint16_t fb[800 * 480];
 static bool night = false;
 static void flush(lv_disp_drv_t *drv, const lv_area_t *a, lv_color_t *px) {
   if (night) ui::nightColors(px, (uint32_t)(a->x2 - a->x1 + 1) * (a->y2 - a->y1 + 1));
   for (int y = a->y1; y <= a->y2; ++y)
-    for (int x = a->x1; x <= a->x2; ++x) fb[y * 480 + x] = (px++)->full;
+    for (int x = a->x1; x <= a->x2; ++x) fb[y * W + x] = (px++)->full;
   lv_disp_flush_ready(drv);
 }
 
-static void savePpm(const char *path) {
+static void savePpm(const char *name) {
+  char path[128];
+  snprintf(path, sizeof(path), "%s%s", prefix, name);
   FILE *f = fopen(path, "wb");
-  fprintf(f, "P6\n480 480\n255\n");
-  for (int i = 0; i < 480 * 480; ++i) {
+  fprintf(f, "P6\n%d %d\n255\n", W, H);
+  for (int i = 0; i < W * H; ++i) {
     uint16_t c = fb[i];
     unsigned char rgb[3] = {(unsigned char)(((c >> 11) & 0x1F) * 255 / 31),
                             (unsigned char)(((c >> 5) & 0x3F) * 255 / 63),
@@ -286,6 +291,10 @@ static void render() {
 
 int main(int argc, char **argv) {
   std::string fixtures = argc > 1 ? argv[1] : "../fixtures";
+  if (const char *m = getenv("SCHERM"); m && strcmp(m, "breed") == 0) {
+    W = 800;
+    prefix = "breed_";
+  }
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
 
@@ -306,12 +315,12 @@ int main(int argc, char **argv) {
 
   lv_init();
   static lv_disp_draw_buf_t buf;
-  static lv_color_t pixels[480 * 48];
-  lv_disp_draw_buf_init(&buf, pixels, nullptr, 480 * 48);
+  static lv_color_t pixels[800 * 48];
+  lv_disp_draw_buf_init(&buf, pixels, nullptr, W * 48);
   static lv_disp_drv_t drv;
   lv_disp_drv_init(&drv);
-  drv.hor_res = 480;
-  drv.ver_res = 480;
+  drv.hor_res = W;
+  drv.ver_res = H;
   drv.flush_cb = flush;
   drv.draw_buf = &buf;
   lv_disp_drv_register(&drv);
@@ -466,14 +475,20 @@ int main(int argc, char **argv) {
   CHECK(plist && before == 1 + 40 + 1 && lv_obj_get_child_cnt(plist) == 1 + 1 + 40 + 1);
   CHECK(findButton(lv_obj_get_child(scr, -1), "Vorige meetpunten") != nullptr);
   savePpm("scherm_meetpunt_meer.ppm");
+  // Op naam sorteren: de lijst begint met de A
+  lv_obj_t *sortBtn = findButton(lv_obj_get_child(scr, -1), "Op naam");
+  CHECK(sortBtn != nullptr);
+  if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);
+  render();
+  CHECK(findButton(lv_obj_get_child(scr, -1), "Op afstand") != nullptr);
+  savePpm("scherm_meetpunt_naam.ppm");
+  if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);  // terug naar afstand
   lv_obj_t *terug = findButton(lv_obj_get_child(scr, -1), "Terug");
   if (terug) lv_event_send(terug, LV_EVENT_CLICKED, nullptr);
   lv_obj_t *klaar2 = findButton(lv_obj_get_parent(pill2), "Klaar");
   if (klaar2) lv_event_send(klaar2, LV_EVENT_CLICKED, nullptr);
   ui::setHome(51.8133, 4.6901, "");
-  render();
-
-  // Ver weg gekozen meetpunt (Delfzijl, ruim 40e op afstand): bovenaan in de lijst,
+  // Ver weg gekozen meetpunt (Delfzijl, ruim 150e op afstand): bovenaan in de lijst,
   // zonder alle rijen ervoor te maken (dat liet het board herstarten).
   ui::setHome(51.8133, 4.6901, "delfzijl");
   ui::setAllStations(false);
