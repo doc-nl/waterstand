@@ -1,4 +1,5 @@
-// Gebruikersinterface (LVGL 8) voor het ronde 480x480 scherm.
+// Gebruikersinterface (LVGL 8) voor het ronde 480x480 scherm en het brede
+// 800x480 scherm (de opmaak volgt uit de afmetingen van het LVGL-scherm).
 // Ontwerp: zie de mockup "Waterstand rond scherm" (fonts, kleuren en maten in ui.cpp).
 #pragma once
 
@@ -35,6 +36,9 @@ void setRwsLevels(const int16_t levels[4]);
 
 // Zet pixels om naar rood (nachtmodus); aanroepen in de flush van het scherm.
 void nightColors(lv_color_t *px, uint32_t n);
+
+// Maakt pixels donkerder (percent 0-100), voor schermen zonder dimbare verlichting.
+void dimColors(lv_color_t *px, uint32_t n, int percent);
 
 // Ander meetpunt tonen (na een keuze). Wist de getoonde gegevens tot er nieuwe zijn.
 void setStation(const char *name, double distanceKm, bool fixedStation);

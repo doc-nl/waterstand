@@ -1,5 +1,6 @@
 // Waterstand ESP32: toont de waterstand van het dichtstbijzijnde
-// Rijkswaterstaat-meetpunt op de Waveshare ESP32-S3-Touch-LCD-2.8C.
+// Rijkswaterstaat-meetpunt op een Waveshare ESP32-S3-Touch-LCD-2.8C (rond)
+// of ESP32-S3-Touch-LCD-4.3B (breed). Zie board.h.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -71,9 +72,12 @@ lv_disp_drv_t dispDrv;
 lv_indev_drv_t indevDrv;
 
 bool dimmed_();
+int swLevel = 100;  // helderheid in software (boards zonder dimbare verlichting)
 
 void flushCb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *pixels) {
-  if (dimmed_()) ui::nightColors(pixels, (uint32_t)(area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1));
+  uint32_t n = (uint32_t)(area->x2 - area->x1 + 1) * (area->y2 - area->y1 + 1);
+  if (dimmed_()) ui::nightColors(pixels, n);
+  if (swLevel < 100) ui::dimColors(pixels, n, swLevel);
   board::drawBitmap(area->x1, area->y1, area->x2, area->y2, pixels);
   lv_disp_flush_ready(drv);
 }
@@ -96,11 +100,21 @@ bool isNight() {
 
 bool dimmed_() { return dimmed; }
 
+// Helderheid zetten: met de verlichting, of (zonder dimbare verlichting) door
+// de kleuren donkerder te maken en alles opnieuw te tekenen.
+void setLight(int percent) {
+  board::setBacklight(percent);
+  if (board::HW_DIMMING || percent == swLevel) return;
+  swLevel = percent;
+  lv_obj_invalidate(lv_scr_act());
+  lv_obj_invalidate(lv_layer_top());
+}
+
 void updateBacklight() {
   bool dim = isNight() && millis() - lastTouchMs > NIGHT_WAKE_SECONDS * 1000UL;
   if (dim != dimmed) {
     dimmed = dim;
-    board::setBacklight(dim ? NIGHT_BRIGHTNESS : brightness);
+    setLight(dim ? NIGHT_BRIGHTNESS : brightness);
     lv_obj_invalidate(lv_scr_act());  // alles opnieuw tekenen in de nieuwe kleuren
     lv_obj_invalidate(lv_layer_top());
   }
@@ -124,7 +138,7 @@ void touchCb(lv_indev_drv_t *, lv_indev_data_t *data) {
 
 void lvglBegin() {
   lv_init();
-  const size_t lines = 48;
+  const size_t lines = 48 * 480 / board::LCD_WIDTH;  // ongeveer 45 kB, ook op het brede scherm
   const size_t bytes = board::LCD_WIDTH * lines * sizeof(lv_color_t);
   void *buf = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   if (!buf) buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
@@ -189,7 +203,7 @@ void sendRwsLevels(const char *code) {
 
 void onBrightnessChanged(int percent) {
   brightness = percent;
-  board::setBacklight(percent);
+  setLight(percent);
   prefs.putUChar("helderheid", percent);
 }
 
@@ -249,6 +263,7 @@ void setup() {
 
   if (!board::begin(brightness)) Serial.println("[scherm] initialisatie mislukt");
   lvglBegin();
+  setLight(brightness);
 
   // Meetpunt: keuze op het scherm (bewaard), anders STATION_CODE, anders het dichtstbijzijnde
   if (prefs.isKey("meetpunt")) prefs.getString("meetpunt", chosenCode, sizeof(chosenCode));

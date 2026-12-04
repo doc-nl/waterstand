@@ -25,3 +25,4 @@ done
 c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp "$ROOT/src/ui.cpp" "$ROOT/src/waterdata.cpp" "$ROOT/src/astro.cpp" "$BUILD"/fonts/*.o \
   "$BUILD/liblvgl.a" -lm -o "$BUILD/tests"
 "$BUILD/tests" ../fixtures
+SCHERM=breed "$BUILD/tests" ../fixtures  # zelfde tests op het brede 800x480 scherm

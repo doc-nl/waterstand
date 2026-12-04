@@ -1,4 +1,6 @@
+// Waveshare ESP32-S3-Touch-LCD-2.8C: rond 480x480 (ST7701S), GT911 touch, TCA9554 IO-expander.
 #include "board.h"
+#if defined(BOARD_WAVESHARE_2_8C)
 
 #include <Arduino.h>
 #include <Wire.h>
@@ -7,6 +9,7 @@
 #include "esp_lcd_panel_ops.h"
 #include "esp_idf_version.h"
 #include "esp_lcd_panel_rgb.h"
+#include "gt911.h"
 
 namespace board {
 namespace {
@@ -176,48 +179,6 @@ bool rgbPanelInit() {
   return true;
 }
 
-// ---- GT911 touch ---------------------------------------------------------------
-uint8_t touchAddr = 0;
-
-bool gt911Probe(uint8_t addr) {
-  Wire.beginTransmission(addr);
-  return Wire.endTransmission() == 0;
-}
-
-void gt911Init() {
-  // Reset met INT laag selecteert I2C-adres 0x5D.
-  pinMode(PIN_TOUCH_INT, OUTPUT);
-  digitalWrite(PIN_TOUCH_INT, LOW);
-  exioSet(EXIO_TOUCH_RESET, false);
-  delay(20);
-  exioSet(EXIO_TOUCH_RESET, true);
-  delay(60);
-  pinMode(PIN_TOUCH_INT, INPUT);
-  delay(50);
-
-  if (gt911Probe(0x5D)) touchAddr = 0x5D;
-  else if (gt911Probe(0x14)) touchAddr = 0x14;
-  Serial.printf("[touch] GT911 %s (0x%02X)\n", touchAddr ? "gevonden" : "niet gevonden", touchAddr);
-}
-
-bool gt911Read(uint16_t reg, uint8_t *buf, size_t len) {
-  Wire.beginTransmission(touchAddr);
-  Wire.write(reg >> 8);
-  Wire.write(reg & 0xFF);
-  if (Wire.endTransmission(false) != 0) return false;
-  if (Wire.requestFrom(touchAddr, (uint8_t)len) != len) return false;
-  for (size_t i = 0; i < len; ++i) buf[i] = Wire.read();
-  return true;
-}
-
-void gt911Write(uint16_t reg, uint8_t value) {
-  Wire.beginTransmission(touchAddr);
-  Wire.write(reg >> 8);
-  Wire.write(reg & 0xFF);
-  Wire.write(value);
-  Wire.endTransmission();
-}
-
 }  // namespace
 
 bool begin(uint8_t backlightPercent) {
@@ -232,7 +193,7 @@ bool begin(uint8_t backlightPercent) {
 
   st7701sInit();
   bool ok = rgbPanelInit();
-  gt911Init();
+  gt911::begin(PIN_TOUCH_INT, [](bool high) { exioSet(EXIO_TOUCH_RESET, high); });
 
   setBacklight(backlightPercent);
   return ok;
@@ -248,36 +209,8 @@ void setBacklight(uint8_t percent) {
   ledcWrite(PIN_BACKLIGHT, (uint32_t)percent * 1023 / 100);
 }
 
-bool readTouch(uint16_t &x, uint16_t &y) {
-  if (!touchAddr) return false;
-  static bool lastTouched = false;
-  static uint16_t lastX = 0, lastY = 0;
-
-  uint8_t status = 0;
-  if (!gt911Read(0x814E, &status, 1)) return false;
-  if (!(status & 0x80)) {  // nog geen nieuwe meting: vorige toestand aanhouden
-    x = lastX;
-    y = lastY;
-    return lastTouched;
-  }
-
-  bool touched = false;
-  uint8_t points = status & 0x0F;
-  if (points > 0 && points <= 5) {
-    uint8_t p[4];
-    if (gt911Read(0x8150, p, 4)) {
-      x = p[0] | (p[1] << 8);
-      y = p[2] | (p[3] << 8);
-      touched = x < LCD_WIDTH && y < LCD_HEIGHT;
-    }
-  }
-  gt911Write(0x814E, 0);  // buffer vrijgeven
-  lastTouched = touched;
-  if (touched) {
-    lastX = x;
-    lastY = y;
-  }
-  return touched;
-}
+bool readTouch(uint16_t &x, uint16_t &y) { return gt911::read(x, y, LCD_WIDTH, LCD_HEIGHT); }
 
 }  // namespace board
+
+#endif  // BOARD_WAVESHARE_2_8C

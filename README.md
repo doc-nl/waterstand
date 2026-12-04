@@ -2,11 +2,15 @@
 
 *[English below](#english)*
 
-Firmware voor een rond ESP32-S3 touchscherm dat de actuele waterstand toont van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van het verleden en de verwachting.
+Firmware voor een ESP32-S3 touchscherm (rond of breed) dat de actuele waterstand toont van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van het verleden en de verwachting.
 
 ![Voorbeeld van het scherm met gegevens van Hoek van Holland](docs/scherm.png)
 
 *Schermafdruk uit de pc-simulatie met echte gegevens van Hoek van Holland (2 december 2026). Onderaan staat een agger: een dubbel laagwater.*
+
+![Hetzelfde op het brede 4,3 inch scherm](docs/scherm_breed.png)
+
+*Op het brede scherm (800×480) loopt de grafiek over de hele breedte.*
 
 ## Wat het doet
 
@@ -24,14 +28,18 @@ Firmware voor een rond ESP32-S3 touchscherm dat de actuele waterstand toont van 
 
 ## Hardware
 
-| Onderdeel | Details |
-|---|---|
-| Board | [Waveshare ESP32-S3-Touch-LCD-2.8C](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2.8C) |
-| Scherm | rond, 2,8 inch, 480×480, ST7701S, capacitieve touch (GT911) |
-| Geheugen | 16 MB flash, 8 MB PSRAM |
-| Verbinding | wifi 2,4 GHz |
+De firmware werkt op twee boards van Waveshare. Je kiest het board met de PlatformIO-environment (zie *Flashen*).
 
-Verder heb je alleen een USB-C-kabel nodig.
+| | Rond | Breed |
+|---|---|---|
+| Board | [ESP32-S3-Touch-LCD-2.8C](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2.8C) | [ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) |
+| Scherm | rond, 2,8 inch, 480×480, ST7701S | 4,3 inch, 800×480, ST7262 |
+| Touch | GT911 | GT911 |
+| IO-expander | TCA9554 | CH422G |
+| Helderheid | dimbaar (PWM) | verlichting alleen aan/uit; dimmen gebeurt in software |
+| Environment | `waveshare-2_8c` (standaard) | `waveshare-4_3b` |
+
+Beide hebben 16 MB flash, 8 MB PSRAM en wifi 2,4 GHz. Verder heb je alleen een USB-C-kabel nodig.
 
 ## Installatie
 
@@ -64,14 +72,15 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 ### 3. Flashen
 
 1. Sluit het board aan met USB-C.
-2. Klik in de blauwe balk onderaan VS Code op **→ (Upload)**, of draai `pio run -t upload`.
-3. Lukt uploaden niet? Houd de **BOOT**-knop ingedrukt, druk kort op **RESET** en laat BOOT los. Probeer dan opnieuw.
-4. Via **Serial Monitor** (stekkertje in de blauwe balk, 115200 baud) zie je welk meetpunt gekozen is en of het ophalen lukt.
+2. Kies het board: klik in de blauwe balk onderaan VS Code op de environment (`env:waveshare-2_8c`) en kies `env:waveshare-4_3b` als je het brede 4,3 inch scherm hebt.
+3. Klik in de blauwe balk op **→ (Upload)**, of draai `pio run -e waveshare-2_8c -t upload` (rond) of `pio run -e waveshare-4_3b -t upload` (breed).
+4. Lukt uploaden niet? Houd de **BOOT**-knop ingedrukt, druk kort op **RESET** en laat BOOT los. Probeer dan opnieuw.
+5. Via **Serial Monitor** (stekkertje in de blauwe balk, 115200 baud) zie je welk meetpunt gekozen is en of het ophalen lukt.
 
 ## Bediening
 
 - **Kort tikken op de grafiek**: wisselt tussen 3, 6, 12 en 24 uur terug en vooruit. Het nieuwe venster staat even in de statusregel.
-- **Lang drukken op de grafiek** of tikken op het **tandwiel** onderaan: opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 24), en de helderheid van het scherm. Tik op **Klaar** om op te slaan.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel** (onderaan, op het brede scherm rechtsboven): opent de instellingen. Daar stel je met − en + zelf het aantal uren terug en vooruit in (1 tot 24), en de helderheid van het scherm. Tik op **Klaar** om op te slaan.
 - **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst van alle meetpunten, gesorteerd op afstand tot je locatie. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
 - **Tik op de maan**: opent *Zon en maan* met zon op/onder, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij (1 tot 4 dagen na een kwartier). Onder de maan op het hoofdscherm staat "springtij" of "doodtij" als het zover is.
 - **Nachtmodus** (in de instellingen): tussen 23:00 en 7:00 wordt alles rood en gedimd, zodat het scherm je ogen 's nachts niet verblindt. Een tik geeft 30 seconden de gewone kleuren. De tijden en de nachthelderheid staan in `include/config.h`.
@@ -80,6 +89,10 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 - Bij een probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
 
 ![Het instellingenscherm](docs/instellingen.png) ![Zon en maan](docs/maan.png)
+
+Op het brede scherm staan de instellingen in twee kolommen, zonder schuiven:
+
+![Instellingen op het brede scherm](docs/instellingen_breed.png)
 
 ## Hoe het werkt
 
@@ -105,12 +118,15 @@ python3 tools/genereer_stations.py
 
 ```
 src/main.cpp         opstarten, wifi, tijd, ophaaltaak
-src/board.*          scherm (ST7701S + RGB), touch (GT911), IO-expander (TCA9554)
+src/board.h          wat de firmware van het board gebruikt (scherm, touch, verlichting)
+src/board_2_8c.cpp   rond 2.8C: ST7701S + RGB, IO-expander TCA9554
+src/board_4_3b.cpp   breed 4.3B: ST7262 RGB, IO-expander CH422G
+src/gt911.*          touchcontroller (beide boards)
 src/rws.*            aanvragen bij Rijkswaterstaat
 src/rws_parse.h      JSON-antwoord verwerken
 src/waterdata.*      tijdraster, tijd parsen, dichtstbijzijnde meetpunt
 src/astro.*          zon en maan op/onder, naam van de maanfase
-src/ui.*             scherm met LVGL 8
+src/ui.*             scherm met LVGL 8 (opmaak voor rond en breed)
 src/fonts/           lettertypen (Montserrat), gemaakt met tools/genereer_fonts.sh
 include/config.h     instellingen met standaardwaarden
 include/stations.h   gegenereerde lijst met meetpunten
@@ -126,11 +142,16 @@ De logica (tijd, raster, meetpunt kiezen, JSON verwerken, hoog- en laagwater, ma
 LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh
 ```
 
-Dit schrijft ook schermafdrukken (`.ppm`) naar `test/host/`.
+Dit schrijft ook schermafdrukken (`.ppm`) naar `test/host/`, voor het ronde scherm en (met voorvoegsel `breed_`) voor het brede scherm.
+
+### Een ander board toevoegen
+
+Maak `src/board_<naam>.cpp` met de functies uit `src/board.h`, voeg in `board.h` de schermmaat toe en maak in `platformio.ini` een environment die `-DBOARD_WAVESHARE_<NAAM>` zet. De opmaak van het scherm volgt uit de breedte en hoogte: is het scherm duidelijk breder dan hoog, dan krijg je de brede opmaak.
 
 ## Aannames en beperkingen
 
-- De pinnen en de initialisatie van het scherm komen uit de Waveshare wiki en de demo-code van Waveshare voor dit board.
+- De pinnen en de initialisatie van het scherm komen uit de Waveshare wiki en de demo-code van Waveshare (2.8C) en uit de boardconfiguratie van [ESP32_Display_Panel](https://github.com/esp-arduino-libs/ESP32_Display_Panel) (4.3B).
+- Op de 4.3B kan de achtergrondverlichting alleen aan of uit. Helderheid en de nachtstand worden daar gemaakt door de kleuren donkerder te maken; zwart blijft dan iets lichter dan op het ronde scherm.
 - De verbinding met Rijkswaterstaat gebruikt HTTPS zonder certificaatcontrole. Het gaat om openbare data zonder inloggegevens, en zo blijft de firmware werken als Rijkswaterstaat van certificaat wisselt.
 - Alle waarden zijn in cm t.o.v. NAP. Meetpunten zonder NAP-reeksen (bijvoorbeeld op meren) worden niet ondersteund.
 
@@ -144,15 +165,15 @@ Dit project is niet verbonden aan Rijkswaterstaat of Waveshare.
 
 ## English
 
-Firmware for a round ESP32-S3 touch display that shows the current water level of the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of the measured level, the forecast and the astronomical tide. It also shows the next high and low water (including the double low water, *agger*, that occurs on parts of the Dutch coast), the surge relative to the astronomical tide and the moon phase. Tap the graph to cycle between 3, 6, 12 and 24 hours back and ahead; long-press it or tap the gear for settings (1 to 24 hours back and ahead, brightness).
+Firmware for an ESP32-S3 touch display (round or wide) that shows the current water level of the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of the measured level, the forecast and the astronomical tide. It also shows the next high and low water (including the double low water, *agger*, that occurs on parts of the Dutch coast), the surge relative to the astronomical tide and the moon phase. Tap the graph to cycle between 3, 6, 12 and 24 hours back and ahead; long-press it or tap the gear for settings (1 to 24 hours back and ahead, brightness).
 
-**Hardware:** Waveshare ESP32-S3-Touch-LCD-2.8C (round, 480×480, ST7701S, GT911 touch).
+**Hardware:** Waveshare ESP32-S3-Touch-LCD-2.8C (round, 480×480, ST7701S, GT911 touch; PlatformIO environment `waveshare-2_8c`, the default) or Waveshare ESP32-S3-Touch-LCD-4.3B (800×480, ST7262, GT911 touch, CH422G expander; environment `waveshare-4_3b`). On the 4.3B the backlight is on/off only, so brightness is done in software. The wide screen gets its own layout with a full-width graph.
 
 **Quick start:**
 
 1. Install VS Code with the PlatformIO IDE extension and open this folder.
 2. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi and location (decimal degrees). Optionally set `STATION_CODE` to one of the codes in `include/stations.h`.
-3. Connect the board and click Upload (`pio run -t upload`).
+3. Connect the board, pick the environment for your board in the PlatformIO status bar and click Upload (`pio run -e waveshare-4_3b -t upload` for the 4.3B).
 
 **Data:** the public Rijkswaterstaat Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`), no API key needed. The built-in station list contains the 61 gauges that provide measurement, forecast and astronomical tide relative to NAP; regenerate it with `python3 tools/genereer_stations.py`.
 
