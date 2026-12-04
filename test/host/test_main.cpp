@@ -83,7 +83,9 @@ static void testStations() {
   // Ver van een volledig meetpunt: het kale meetpunt zelf (minstens 5 km dichterbij)
   const Station *aadorp = findStation("aadorp");
   CHECK(aadorp && !aadorp->full());
-  s = nearestStation(aadorp->lat, aadorp->lon, &km);
+  s = nearestStation(aadorp->lat, aadorp->lon, &km);  // standaard: alleen volledige meetpunten
+  CHECK(s && s->full() && km > 5);
+  s = nearestStation(aadorp->lat, aadorp->lon, &km, true);  // "Alle meetpunten" aan
   CHECK(s == aadorp && km < 0.1);
   CHECK(AANTAL_STATIONS > 300);
   // Buur met astronomisch getij voor IJmuiden, noordersluis, west
@@ -380,7 +382,7 @@ int main(int argc, char **argv) {
   // Instellingen omlaag geschoven: nachtmodus en waarschuwing
   lv_obj_t *settingsObj = lv_obj_get_parent(pill);
   ui::setNightMode(true, 23, 7);
-  lv_obj_scroll_to_y(settingsObj, 200, LV_ANIM_OFF);
+  lv_obj_scroll_to_y(settingsObj, 260, LV_ANIM_OFF);
   render();
   savePpm("scherm_instellingen_onder.ppm");
   lv_obj_t *klaar = findButton(settingsObj, "Klaar");
@@ -430,18 +432,17 @@ int main(int argc, char **argv) {
 
   // Lijst op afstand vanaf Nijkerk, met "alleen meting" en "Meer meetpunten"
   ui::setHome(52.2629, 5.4754, "");
+  ui::setAllStations(false);
+  lv_obj_t *pill1 = findButton(scr, "Meetpunt:");
+  if (pill1) lv_event_send(pill1, LV_EVENT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_meetpunt_standaard.ppm");
+  CHECK(findButton(lv_obj_get_child(scr, -1), "Nijkerk, Nuldernauw") == nullptr);
+  CHECK(findButton(lv_obj_get_child(scr, -1), "Nijkerk, Nijkerkernauw") != nullptr);
+  if (lv_obj_t *t = findButton(lv_obj_get_child(scr, -1), "Terug")) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
+  ui::setAllStations(true);
   lv_obj_t *pill2 = findButton(scr, "Meetpunt:");
   if (pill2) lv_event_send(pill2, LV_EVENT_CLICKED, nullptr);
-  render();
-  // Standaard zonder meetpunten met alleen een meting: die staan achter de schakelaar
-  lv_obj_t *pick = lv_obj_get_child(scr, -1);
-  CHECK(findButton(pick, "Werkendam, Happen") == nullptr);
-  lv_obj_t *swAll = findType(pick, &lv_switch_class);
-  CHECK(swAll != nullptr);
-  if (swAll) {
-    lv_obj_add_state(swAll, LV_STATE_CHECKED);
-    lv_event_send(swAll, LV_EVENT_VALUE_CHANGED, nullptr);
-  }
   render();
   savePpm("scherm_meetpunt_nijkerk.ppm");
   lv_obj_t *more = findButton(lv_obj_get_child(scr, -1), "Meer meetpunten");
@@ -460,10 +461,6 @@ int main(int argc, char **argv) {
   CHECK(findButton(lv_obj_get_child(scr, -1), "Op afstand") != nullptr);
   savePpm("scherm_meetpunt_naam.ppm");
   if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);  // terug naar afstand
-  if (swAll) {
-    lv_obj_clear_state(swAll, LV_STATE_CHECKED);
-    lv_event_send(swAll, LV_EVENT_VALUE_CHANGED, nullptr);
-  }
   lv_obj_t *terug = findButton(lv_obj_get_child(scr, -1), "Terug");
   if (terug) lv_event_send(terug, LV_EVENT_CLICKED, nullptr);
   lv_obj_t *klaar2 = findButton(lv_obj_get_parent(pill2), "Klaar");

@@ -121,9 +121,10 @@ lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
 lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
-lv_obj_t *swNight, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnLine;
+lv_obj_t *swNight, *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnLine;
 lv_point_t warnLinePts[2];
 bool nightMode = false;
+bool allStations = false;  // ook meetpunten met alleen een meting
 int warnMode = -1;     // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders eigen niveau (cm NAP)
 int16_t rwsLevels[4] = {0, 0, 0, 0};  // licht verhoogd, verhoogd, hoogwater, extreem
 int activeLevel = 0;   // getoond niveau (0 = niets te melden)
@@ -799,6 +800,11 @@ void onWarnStep(lv_event_t *e) {
   if (cb.warnLevelChanged) cb.warnLevelChanged(warnMode);
 }
 
+void onAllToggle(lv_event_t *e) {
+  allStations = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+  if (cb.allStationsChanged) cb.allStationsChanged(allStations);
+}
+
 void onNightToggle(lv_event_t *e) {
   nightMode = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
   if (cb.nightModeChanged) cb.nightModeChanged(nightMode);
@@ -844,7 +850,6 @@ float pickerDist[AANTAL_STATIONS];
 int pickerShown = 0;
 int pickerCount = 0;         // meetpunten in de lijst (na het filter)
 bool pickerByName = false;   // sorteren op naam in plaats van afstand
-bool pickerAll = false;      // ook meetpunten met alleen een meting tonen
 int pickerRowW() { return wide ? 540 : 330; }
 constexpr intptr_t PICK_AUTO = -1, PICK_MORE = -2;
 
@@ -926,8 +931,8 @@ void fillPicker() {
   pickerCount = 0;
   for (int i = 0; i < AANTAL_STATIONS; ++i) {
     pickerDist[i] = (float)distanceKm(homeLat, homeLon, STATIONS[i]);
-    // Alleen-meting-punten alleen met de schakelaar aan (het gekozen punt altijd)
-    if (pickerAll || STATIONS[i].full() || strcmp(STATIONS[i].code, selectedCode) == 0)
+    // Zonder "Alle meetpunten" alleen punten met verwachting of getij (het gekozen punt altijd)
+    if (allStations || STATIONS[i].full() || strcmp(STATIONS[i].code, selectedCode) == 0)
       pickerOrder[pickerCount++] = i;
   }
   for (int i = 1; i < pickerCount; ++i)  // invoegsorteren: een paar honderd punten
@@ -955,10 +960,6 @@ void onPickerSort(lv_event_t *) {
   fillPicker();
 }
 
-void onPickerAll(lv_event_t *e) {
-  pickerAll = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
-  fillPicker();
-}
 
 void onOpenPicker(lv_event_t *) {
   if (!pickerEnabled || picker) return;
@@ -971,7 +972,7 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_add_flag(picker, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar de instellingen
   lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, wide ? 16 : 40);
 
-  // Bovenaan: sorteren (op afstand of naam) en meetpunten met alleen een meting
+  // Bovenaan: sorteren op afstand of op naam
   const int rowW = pickerRowW(), x0 = (SCR_W - rowW) / 2, yCtl = wide ? 56 : 76;
   lv_obj_t *sort = lv_btn_create(picker);
   styleRoundButton(sort, wide ? 170 : 132, 38, BTN);
@@ -980,15 +981,6 @@ void onOpenPicker(lv_event_t *) {
   pickerSortLbl = label(sort, fUnit, TEXT);
   lv_obj_center(pickerSortLbl);
   lv_obj_add_event_cb(sort, onPickerSort, LV_EVENT_CLICKED, nullptr);
-  lv_obj_t *sw = lv_switch_create(picker);
-  lv_obj_set_size(sw, 56, 30);
-  lv_obj_set_pos(sw, x0 + rowW - 56, yCtl + 4);
-  lv_obj_set_style_bg_color(sw, c(BTN), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(sw, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
-  if (pickerAll) lv_obj_add_state(sw, LV_STATE_CHECKED);
-  lv_obj_add_event_cb(sw, onPickerAll, LV_EVENT_VALUE_CHANGED, nullptr);
-  lv_obj_t *swl = label(picker, fSmall, STN, "alleen meting");
-  lv_obj_align_to(swl, sw, LV_ALIGN_OUT_LEFT_MID, -10, 0);
 
   lv_obj_t *list = box(picker);
   const int yList = yCtl + 48, yBack = wide ? 412 : 396;
@@ -1047,16 +1039,16 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_scrollbar_mode(settings, LV_SCROLLBAR_MODE_OFF);
   lv_obj_add_flag(settings, LV_OBJ_FLAG_HIDDEN);
 
-  lv_obj_align(label(settings, &font_b22, TEXT, "Instellingen"), LV_ALIGN_TOP_MID, 0, wide ? 28 : 52);
+  lv_obj_align(label(settings, &font_b22, TEXT, "Instellingen"), LV_ALIGN_TOP_MID, 0, wide ? 20 : 52);
 
-  valBack = stepRow(settings, 0, Y(96, 92), "Terug", &btnMinus[0], &btnPlus[0], onStep, 0, 1);
-  valAhead = stepRow(settings, 0, Y(158, 162), "Vooruit", &btnMinus[1], &btnPlus[1], onStep, 2, 3);
+  valBack = stepRow(settings, 0, Y(96, 76), "Terug", &btnMinus[0], &btnPlus[0], onStep, 0, 1);
+  valAhead = stepRow(settings, 0, Y(158, 142), "Vooruit", &btnMinus[1], &btnPlus[1], onStep, 2, 3);
 
   // Meetpunt: tik om te kiezen (als setHome is aangeroepen)
   lv_obj_t *pill = lv_btn_create(settings);
   styleRoundButton(pill, 340, Y(56, 66), BTN);
   lv_obj_set_style_radius(pill, Y(28, 33), 0);
-  place(pill, 0, 70, Y(226, 240));
+  place(pill, 0, 70, Y(226, 212));
   lv_obj_set_style_pad_all(pill, 0, 0);
   lv_obj_add_event_cb(pill, onOpenPicker, LV_EVENT_CLICKED, nullptr);
   pillTitle = label(pill, fUnit, TEXT);
@@ -1070,10 +1062,10 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   stationFixed = fixedStation;
   renderPill();
 
-  placeMid(label(settings, fLegend, STN, "Helderheid"), 1, Y(298, 88));
+  placeMid(label(settings, fLegend, STN, "Helderheid"), 1, Y(298, 74));
   slBright = lv_slider_create(settings);
   lv_obj_set_size(slBright, 260, 8);
-  place(slBright, 1, 110, Y(330, 128));
+  place(slBright, 1, 110, Y(330, 114));
   lv_slider_set_range(slBright, 10, 100);
   lv_slider_set_value(slBright, brightness, LV_ANIM_OFF);
   lv_obj_set_style_bg_color(slBright, c(BTN), LV_PART_MAIN);
@@ -1084,18 +1076,29 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
 
   // Nachtmodus: scherm uit 's nachts, aan bij een tik
   lv_obj_t *nk = label(settings, fUnit, STN, "Nachtmodus");
-  place(nk, 1, 92, Y(362, 168));
+  place(nk, 1, 92, Y(362, 150));
   lblNightSub = label(settings, fSmall, DIM, "23:00 tot 7:00 rood en gedimd");
-  place(lblNightSub, 1, 92, Y(384, 200));
+  place(lblNightSub, 1, 92, Y(384, 182));
   swNight = lv_switch_create(settings);
   lv_obj_set_size(swNight, 64, 34);
-  place(swNight, 1, 324, Y(366, 168));
+  place(swNight, 1, 324, Y(366, 150));
   lv_obj_set_style_bg_color(swNight, c(BTN), LV_PART_MAIN);
   lv_obj_set_style_bg_color(swNight, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
   lv_obj_add_event_cb(swNight, onNightToggle, LV_EVENT_VALUE_CHANGED, nullptr);
 
+  // Alle meetpunten: ook die met alleen een meting (meren, kanalen). Breed: onder het meetpunt.
+  lv_obj_t *ak = label(settings, fUnit, STN, "Alle meetpunten");
+  place(ak, wide ? 0 : 1, 92, Y(420, 300));
+  place(label(settings, fSmall, DIM, "ook met alleen een meting"), wide ? 0 : 1, 92, Y(442, 332));
+  swAll = lv_switch_create(settings);
+  lv_obj_set_size(swAll, 64, 34);
+  place(swAll, wide ? 0 : 1, 324, Y(424, 302));
+  lv_obj_set_style_bg_color(swAll, c(BTN), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(swAll, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+  lv_obj_add_event_cb(swAll, onAllToggle, LV_EVENT_VALUE_CHANGED, nullptr);
+
   // Waarschuwing: lijn en melding alleen als het water dit niveau haalt
-  valWarn = stepRow(settings, 1, Y(420, 240), "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  valWarn = stepRow(settings, 1, Y(478, 222), "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
   lv_obj_set_style_text_font(valWarn, &font_b22, 0);
   lblWarnSub = label(settings, fSmall, DIM);
   if (wide) {  // smalle kolom: op twee regels
@@ -1103,7 +1106,7 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
     lv_obj_set_width(lblWarnSub, 340);
     lv_obj_set_style_text_align(lblWarnSub, LV_TEXT_ALIGN_CENTER, 0);
   }
-  placeMid(lblWarnSub, 1, Y(478, 302));
+  placeMid(lblWarnSub, 1, Y(536, 284));
   renderWarnSetting();
 
   lv_obj_t *done = lv_btn_create(settings);
@@ -1113,13 +1116,13 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
   if (wide) {
-    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -36);
+    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -22);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else {
-    lv_obj_set_pos(done, 150, 514);
+    lv_obj_set_pos(done, 150, 572);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
-    lv_obj_set_pos(pad, 0, 570);
+    lv_obj_set_pos(pad, 0, 628);
   }
 }
 
@@ -1305,6 +1308,12 @@ void setNightMode(bool on, int startHour, int endHour) {
   lv_label_set_text_fmt(lblNightSub, "%d:00 tot %d:00 rood en gedimd", startHour, endHour);
   if (on) lv_obj_add_state(swNight, LV_STATE_CHECKED);
   else lv_obj_clear_state(swNight, LV_STATE_CHECKED);
+}
+
+void setAllStations(bool on) {
+  allStations = on;
+  if (on) lv_obj_add_state(swAll, LV_STATE_CHECKED);
+  else lv_obj_clear_state(swAll, LV_STATE_CHECKED);
 }
 
 void setRwsLevels(const int16_t levels[4]) {

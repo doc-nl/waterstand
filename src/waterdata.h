@@ -45,9 +45,9 @@ void formatIsoTime(time_t t, char *buf, int len);
 double distanceKm(double lat, double lon, const Station &st);
 
 // Dichtstbijzijnde meetpunt bij een locatie (decimale graden) voor de automatische
-// keuze: bij voorkeur een meetpunt met verwachting of astronomisch getij, een kaal
-// meetpunt (alleen meting) alleen als dat minstens 5 km dichterbij ligt.
-const Station *nearestStation(double lat, double lon, double *distanceKm = nullptr);
+// keuze: een meetpunt met verwachting of astronomisch getij. Met includeBare mag ook
+// een kaal meetpunt (alleen meting) winnen, als dat minstens 5 km dichterbij ligt.
+const Station *nearestStation(double lat, double lon, double *distanceKm = nullptr, bool includeBare = false);
 
 // Dichtstbijzijnde ander meetpunt met `flag` (StationFlags) binnen maxKm, of nullptr.
 const Station *nearestWith(const Station &from, uint8_t flag, double maxKm);

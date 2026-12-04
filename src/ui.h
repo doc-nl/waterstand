@@ -15,6 +15,7 @@ struct Callbacks {
   void (*brightnessChanged)(int percent) = nullptr;                // helderheid gewijzigd
   void (*stationChanged)(const char *code) = nullptr;              // meetpunt gekozen ("" = automatisch)
   void (*nightModeChanged)(bool on) = nullptr;                     // nachtmodus aan/uit
+  void (*allStationsChanged)(bool on) = nullptr;                   // ook meetpunten met alleen een meting
   void (*warnLevelChanged)(int mode) = nullptr;                    // waarschuwing (-1 = RWS, 0 = uit, cm NAP)
 };
 
@@ -28,6 +29,7 @@ void setHome(double lat, double lon, const char *selectedCode);
 
 // Beginwaarden van de instellingen (na begin aanroepen).
 void setNightMode(bool on, int startHour, int endHour);
+void setAllStations(bool on);  // ook meetpunten met alleen een meting in de lijst
 void setWarnLevel(int mode);  // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders cm NAP
 
 // Grenswaarden van Rijkswaterstaat voor het huidige meetpunt (licht verhoogd,
