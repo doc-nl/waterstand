@@ -13,15 +13,18 @@ namespace {
 const char *URL =
     "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen";
 
-// Telt de gelezen bytes, voor de seriële log.
+// Telt de gelezen bytes, voor de seriële log. Geen Stream-subklasse, dus
+// ArduinoJson gebruikt deze read() en readBytes() rechtstreeks.
 struct CountingStream {
   Stream &s;
   size_t count = 0;
   explicit CountingStream(Stream &stream) : s(stream) {}
+  // Stream::read() wacht niet op data; readBytes wacht tot de time-out.
   int read() {
-    int c = s.read();
-    if (c >= 0) ++count;
-    return c;
+    char c;
+    if (s.readBytes(&c, 1) != 1) return -1;
+    ++count;
+    return (uint8_t)c;
   }
   size_t readBytes(char *buf, size_t len) {
     size_t n = s.readBytes(buf, len);
