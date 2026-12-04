@@ -10,6 +10,8 @@
 
 namespace ui {
 
+constexpr int16_t NO_LEVEL = INT16_MIN;  // geen grens
+
 struct Callbacks {
   void (*windowChanged)(int hoursBack, int hoursAhead) = nullptr;  // grafiekvenster gewijzigd
   void (*brightnessChanged)(int percent) = nullptr;                // helderheid gewijzigd
@@ -32,9 +34,10 @@ void setNightMode(bool on, int startHour, int endHour);
 void setAllStations(bool on);  // ook meetpunten met alleen een meting in de lijst
 void setWarnLevel(int mode);  // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders cm NAP
 
-// Grenswaarden van Rijkswaterstaat voor het huidige meetpunt (licht verhoogd,
-// verhoogd, hoogwater, extreem; 0 = geen), of nullptr.
-void setRwsLevels(const int16_t levels[4]);
+// Grenswaarden van Rijkswaterstaat voor het huidige meetpunt: bovengrenzen (licht
+// verhoogd, verhoogd, hoogwater, extreem) en een ondergrens (verlaagd), elk NO_LEVEL
+// als die er niet is. upper = nullptr: geen grenzen.
+void setRwsLevels(const int16_t upper[4], int16_t low = NO_LEVEL);
 
 // Zet pixels om naar rood (nachtmodus); aanroepen in de flush van het scherm.
 void nightColors(lv_color_t *px, uint32_t n);
@@ -45,11 +48,18 @@ void dimColors(lv_color_t *px, uint32_t n, int percent);
 // Ander meetpunt tonen (na een keuze). Wist de getoonde gegevens tot er nieuwe zijn.
 void setStation(const char *name, double distanceKm, bool fixedStation);
 
+// Code van het getoonde meetpunt (ook bij automatisch), voor vegen naar het volgende.
+void setStationCode(const char *code);
+
+// Ruwe aanrakingen (0, 1 of 2 vingers), bij elke uitlezing van het touchscreen,
+// voordat LVGL de eerste vinger verwerkt. Voor slepen, knijpen en vegen.
+void touch(int count, const int16_t *xs, const int16_t *ys);
+
 // Statusregel onder de naam van het meetpunt (verbinden, fouten).
 enum class Status { Info, Warning, Error };
 void showStatus(const char *text, Status kind = Status::Info);
 
-// Venster van de grafiek aanpassen (uren terug en vooruit, 1-24).
+// Standaardvenster van de grafiek (uren terug en vooruit, 1-24).
 void setWindow(int hoursBack, int hoursAhead);
 
 // Nieuwe gegevens tonen (de UI bewaart een eigen kopie).

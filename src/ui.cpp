@@ -2,7 +2,10 @@
 //   meetpunt en status bovenaan, groot getal met trend, legenda met actuele
 //   verwachting/astro/opzet, grafiek (x 82-408, y 214-370), eerstvolgend HW/LW
 //   onderaan en een tandwiel voor de instellingen.
-// Bediening: tik op de grafiek = volgend zoomniveau, lang drukken = zelf instellen.
+// Bediening van de grafiek: tik = volgend vast zoomniveau, dubbeltik of de knop "Nu" =
+// terug naar nu, slepen = terug of vooruit in de tijd (het grote getal toont dan de
+// stand op dat moment), knijpen met twee vingers = traploos zoomen, lang drukken =
+// instellingen. Veeg over naam of getal = volgend of vorig meetpunt op afstand.
 //
 // Op een breed scherm (800x480) staan meetpunt, getal, maan en HW/LW in een
 // band bovenaan en loopt de grafiek over de hele breedte eronder. De
@@ -13,6 +16,7 @@
 
 #include <lvgl.h>
 #include <math.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -90,11 +94,16 @@ void placeMid(lv_obj_t *o, int col, int y) {
   lv_obj_align(o, LV_ALIGN_TOP_MID, colX[col] + 170 - SCR_W / 2, y + colDy[col]);
 }
 constexpr int MOON_MAX = 44;  // grootste maan op het hoofdscherm (breed)
-constexpr int WARN_MIN = 50, WARN_FIRST = 200, WARN_MAX = 500;  // waarschuwingsniveau in cm NAP
+// Alarm: WARN_OFF, WARN_RWS of een eigen niveau (veelvoud van 10 cm NAP, nooit 0 of -1).
+constexpr int WARN_OFF = 0, WARN_RWS = -1;
+bool isCustom(int mode) { return mode != WARN_OFF && mode != WARN_RWS; }
 
 // Vaste zoomniveaus (uren terug, uren vooruit) voor een korte tik.
 const int PRESETS[][2] = {{3, 3}, {6, 6}, {12, 12}, {24, 24}};
 constexpr int PRESET_COUNT = sizeof(PRESETS) / sizeof(PRESETS[0]);
+constexpr int WINDOW_MAX = 24;                      // uren terug of vooruit in de instellingen
+constexpr double MIN_SPAN = 1, MAX_SPAN = 48;       // zoomen: zichtbare uren
+constexpr int SWIPE_MIN = 80;                       // pixels voor een veeg naar een ander meetpunt
 
 // ---- Toestand ----------------------------------------------------------------------
 Data shown;
@@ -109,11 +118,19 @@ char toastText[48] = "";
 int rangeLo = -100, rangeHi = 100;
 int nowIndex = 0;  // index van "nu" binnen de punten van de grafiek
 
+// Zichtbaar venster: begin en lengte in uren ten opzichte van nu. Zonder slepen of
+// zoomen volgt het hoursBack/hoursAhead (viewCustom = false).
+double viewStart = -6, viewSpan = 12;
+bool viewCustom = false;
+int viewFirst = 0, viewCount = 2;  // slots van de grafiek (na afronden)
+int cursorSlot = NOW_SLOT;         // tijdstip van het grote getal
+bool cursorLive = true;            // grote getal = actuele meting
+
 // ---- Objecten ----------------------------------------------------------------------
 lv_obj_t *stationBox, *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow;
 lv_obj_t *legend, *lblFcst, *lblAstro, *lblOpzet;
-lv_obj_t *chart, *futureBg, *nowLine, *dotHalo, *dotCore;
-lv_point_t nowLinePts[2];
+lv_obj_t *chart, *futureBg, *nowLine, *dotHalo, *dotCore, *cursorLine, *btnNow;
+lv_point_t nowLinePts[2], cursorLinePts[2];
 lv_chart_series_t *series[SERIES_COUNT];
 lv_obj_t *hourLbl[MAX_HOUR_LABELS], *hourTick[MAX_HOUR_LABELS];
 lv_obj_t *lblExt, *lblAgger;
@@ -121,21 +138,31 @@ lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
 lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
-lv_obj_t *swNight, *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnLine;
-lv_point_t warnLinePts[2];
+lv_obj_t *swNight, *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
+// Lijnen in de grafiek: grenzen van Rijkswaterstaat (ondergrens + 4 bovengrenzen) of
+// het eigen niveau, met een klein label.
+constexpr int LEVEL_LINES = 5;
+lv_obj_t *levelLine[LEVEL_LINES], *levelLbl[LEVEL_LINES];
+lv_point_t levelPts[LEVEL_LINES][2];
 bool nightMode = false;
 bool allStations = false;  // ook meetpunten met alleen een meting
 int warnMode = -1;     // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders eigen niveau (cm NAP)
-int16_t rwsLevels[4] = {0, 0, 0, 0};  // licht verhoogd, verhoogd, hoogwater, extreem
-int activeLevel = 0;   // getoond niveau (0 = niets te melden)
+int customLevel = 200;  // laatst gekozen eigen niveau
+int16_t rwsLevels[4] = {NO_LEVEL, NO_LEVEL, NO_LEVEL, NO_LEVEL};  // licht verhoogd, verhoogd, hoogwater, extreem
+int16_t rwsLow = NO_LEVEL;  // ondergrens (verlaagde waterstand)
+int activeLevel = 0;   // getoond niveau (geldig als hasActive)
+bool hasActive = false;
+bool activeLow = false;  // het water komt onder de ondergrens
 int activeClass = -1;  // klasse van Rijkswaterstaat, of -1 voor een eigen niveau
 const char *const CLASS_NAMES[4] = {"Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater"};
 const uint32_t CLASS_COLORS[4] = {0xF6C04F, 0xFF9F43, 0xFF7A6B, 0xFF5A5A};
-uint32_t warnColor() { return activeClass >= 0 ? CLASS_COLORS[activeClass] : 0xFF7A6B; }
+const uint32_t LOW_COLOR = 0x7CC8FF;
+uint32_t warnColor() { return activeLow ? LOW_COLOR : activeClass >= 0 ? CLASS_COLORS[activeClass] : 0xFF7A6B; }
 Exceedance warn;
 double homeLat = 0, homeLon = 0;
 bool pickerEnabled = false;
 char selectedCode[48] = "";
+char currentCode[48] = "";  // getoonde meetpunt (ook bij automatisch)
 char stationNameBuf[64] = "";
 bool stationFixed = false;
 lv_obj_t *settings, *valBack, *valAhead, *btnMinus[2], *btnPlus[2], *slBright;
@@ -200,15 +227,17 @@ void renderStat() {
   } else if (statusKind != Status::Info || !shown.valid || shown.lastMeasurement == NO_VALUE) {
     strlcpy(buf, statusText[0] ? statusText : (shown.valid ? "geen actuele meting" : ""), sizeof(buf));
     color = statusKind == Status::Error ? ERR : statusKind == Status::Warning ? WARN : DIM;
-  } else if (activeLevel) {
+  } else if (hasActive) {
     char lvl[12], pk[12], t[8], what[32];
     fmtSigned(lvl, sizeof(lvl), activeLevel);
     fmtSigned(pk, sizeof(pk), warn.peak);
     fmtClock(warn.time, t, sizeof(t));
-    if (activeClass >= 0) strlcpy(what, CLASS_NAMES[activeClass], sizeof(what));
+    const char *mm = activeLow ? "min" : "max";
+    if (activeLow) strlcpy(what, "Verlaagde waterstand", sizeof(what));
+    else if (activeClass >= 0) strlcpy(what, CLASS_NAMES[activeClass], sizeof(what));
     else snprintf(what, sizeof(what), "Boven %s", lvl);
-    if (warn.active) snprintf(buf, sizeof(buf), "%s %s max %s", what, DOT, pk);
-    else snprintf(buf, sizeof(buf), "%s om %s %s max %s", what, t, DOT, pk);
+    if (warn.active) snprintf(buf, sizeof(buf), "%s %s %s %s", what, DOT, mm, pk);
+    else snprintf(buf, sizeof(buf), "%s om %s %s %s %s", what, t, DOT, mm, pk);
     color = warnColor();
   } else {
     char t[8];
@@ -232,10 +261,32 @@ void renderStat() {
 }
 
 // ---- Groot getal, trend en legenda --------------------------------------------------
+// Zonder slepen: de laatste meting met trend. Na slepen: de stand op het tijdstip
+// van de cursor (meting, anders verwachting, anders astronomisch), met dat tijdstip.
 void renderValue() {
   char buf[24];
   int last = lastSlot();
-  if (!shown.valid || last < 0) {
+  lv_obj_set_style_text_color(lblNum, c(TEXT), 0);
+  if (!cursorLive && shown.valid) {
+    Series src = METING;
+    int v = valueAt(METING, cursorSlot);
+    if (v == NO_VALUE) v = valueAt(src = VERWACHTING, cursorSlot);
+    if (v == NO_VALUE) v = valueAt(src = ASTRONOMISCH, cursorSlot);
+    char t[8];
+    fmtClock(shown.gridStart + (time_t)cursorSlot * SLOT_SECONDS, t, sizeof(t));
+    if (v == NO_VALUE) {
+      lv_label_set_text(lblNum, MINUS);
+      lv_label_set_text_fmt(lblTrend, "geen data %s", t);
+      lv_obj_set_style_text_color(lblTrend, c(DIM), 0);
+    } else {
+      fmtSigned(buf, sizeof(buf), v);
+      lv_label_set_text(lblNum, buf);
+      const char *what = src == METING ? "gemeten" : src == VERWACHTING ? "verwacht" : "astro";
+      lv_label_set_text_fmt(lblTrend, "%s %s", what, t);
+      lv_obj_set_style_text_color(lblTrend, c(src == METING ? MEAS : src == VERWACHTING ? FCST : LEG), 0);
+      if (src != METING) lv_obj_set_style_text_color(lblNum, c(src == VERWACHTING ? FCST : LEG), 0);
+    }
+  } else if (!shown.valid || last < 0) {
     lv_label_set_text(lblNum, MINUS);
     lv_label_set_text(lblTrend, "");
   } else {
@@ -254,11 +305,12 @@ void renderValue() {
   if (wide) lv_obj_set_pos(bigRow, 20, 70);
   else lv_obj_align(bigRow, LV_ALIGN_TOP_MID, 0, 72);
 
-  // Legenda met de waarden van nu (verborgen zonder gegevens)
+  // Legenda met de waarden van nu, of van de cursor (verborgen zonder gegevens)
   if (shown.valid) lv_obj_clear_flag(legend, LV_OBJ_FLAG_HIDDEN);
   else lv_obj_add_flag(legend, LV_OBJ_FLAG_HIDDEN);
-  int f = valueAt(VERWACHTING, NOW_SLOT);
-  int a = valueAt(ASTRONOMISCH, NOW_SLOT);
+  int at = cursorLive ? NOW_SLOT : cursorSlot;
+  int f = valueAt(VERWACHTING, at);
+  int a = valueAt(ASTRONOMISCH, at);
   char v[16];
   if (f != NO_VALUE) fmtSigned(v, sizeof(v), f);
   else strlcpy(v, "?", sizeof(v));
@@ -273,9 +325,11 @@ void renderValue() {
       if (shown.hasSeries(k == 0 ? VERWACHTING : ASTRONOMISCH)) lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
       else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
     }
-  int aLast = valueAt(ASTRONOMISCH, last);
-  if (last >= 0 && aLast != NO_VALUE) {
-    fmtSigned(v, sizeof(v), shown.lastMeasurement - aLast);
+  int mSlot = cursorLive ? last : cursorSlot;
+  int m = cursorLive ? (last >= 0 ? shown.lastMeasurement : NO_VALUE) : valueAt(METING, cursorSlot);
+  int aLast = valueAt(ASTRONOMISCH, mSlot);
+  if (m != NO_VALUE && aLast != NO_VALUE) {
+    fmtSigned(v, sizeof(v), m - aLast);
     lv_label_set_text_fmt(lblOpzet, "opzet %s", v);
   } else if (shown.valid && !shown.hasSeries(VERWACHTING) && !shown.hasSeries(ASTRONOMISCH)) {
     lv_label_set_text(lblOpzet, "alleen meting, geen verwachting");
@@ -287,11 +341,67 @@ void renderValue() {
 // ---- Grafiek -------------------------------------------------------------------------
 int yFor(int value) { return CH_B - (int)lround((double)(value - rangeLo) * CH_H / (rangeHi - rangeLo)); }
 
+// Standaardvenster (uit hoursBack/hoursAhead) en de plek van de cursor daarin.
+double cursorFrac() { return (double)hoursBack / (hoursBack + hoursAhead); }
+void defaultView() {
+  viewStart = -hoursBack;
+  viewSpan = hoursBack + hoursAhead;
+  viewCustom = false;
+}
+void clampView() {
+  if (viewSpan < MIN_SPAN) viewSpan = MIN_SPAN;
+  if (viewSpan > MAX_SPAN) viewSpan = MAX_SPAN;
+  if (viewStart < -MAX_HOURS) viewStart = -MAX_HOURS;
+  if (viewStart + viewSpan > FETCH_HOURS_AHEAD) viewStart = FETCH_HOURS_AHEAD - viewSpan;
+}
+
+// Lijn met label op `value` (cm NAP); dim = grens die (nog) niet gehaald wordt.
+void showLevelLine(int i, int value, uint32_t color, bool dim, const char *text) {
+  int y = yFor(value);
+  lv_obj_set_style_line_color(levelLine[i], c(color), 0);
+  lv_obj_set_style_line_opa(levelLine[i], dim ? LV_OPA_60 : LV_OPA_COVER, 0);
+  levelPts[i][0] = {(lv_coord_t)CH_L, (lv_coord_t)y};
+  levelPts[i][1] = {(lv_coord_t)CH_R, (lv_coord_t)y};
+  lv_line_set_points(levelLine[i], levelPts[i], 2);
+  lv_obj_clear_flag(levelLine[i], LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_style_text_color(levelLbl[i], c(color), 0);
+  lv_label_set_text(levelLbl[i], text);
+  lv_obj_update_layout(levelLbl[i]);
+  int h = lv_obj_get_height(levelLbl[i]);
+  lv_obj_set_pos(levelLbl[i], CH_R - lv_obj_get_width(levelLbl[i]) - 4, y - h - 1 < CH_T ? y + 2 : y - h - 1);
+  lv_obj_clear_flag(levelLbl[i], LV_OBJ_FLAG_HIDDEN);
+}
+
 void renderChart() {
-  int first = NOW_SLOT - hoursBack * SLOTS_PER_HOUR;
-  int count = (hoursBack + hoursAhead) * SLOTS_PER_HOUR + 1;
-  nowIndex = hoursBack * SLOTS_PER_HOUR;
+  if (!viewCustom) defaultView();
+  clampView();
+  int first = NOW_SLOT + (int)lround(viewStart * SLOTS_PER_HOUR);
+  int count = (int)lround(viewSpan * SLOTS_PER_HOUR) + 1;
+  if (first < 0) first = 0;
+  if (first + count > GRID_SLOTS) first = GRID_SLOTS - count;
+  viewFirst = first;
+  viewCount = count;
+  nowIndex = NOW_SLOT - first;
   auto xFor = [&](int idx) { return CH_L + (int)lround((double)idx * CH_W / (count - 1)); };
+
+  // Cursor: vaste plek in het venster (waar "nu" in het standaardvenster staat)
+  int ci = (int)lround(cursorFrac() * (count - 1));
+  cursorSlot = first + ci;
+  bool live = !viewCustom || (cursorSlot >= NOW_SLOT - 1 && cursorSlot <= NOW_SLOT + 1);
+  if (live != cursorLive) {
+    cursorLive = live;
+  }
+  if (!cursorLive) {
+    int x = xFor(ci);
+    cursorLinePts[0] = {(lv_coord_t)x, (lv_coord_t)(CH_T - 6)};
+    cursorLinePts[1] = {(lv_coord_t)x, (lv_coord_t)CH_B};
+    lv_line_set_points(cursorLine, cursorLinePts, 2);
+    lv_obj_clear_flag(cursorLine, LV_OBJ_FLAG_HIDDEN);
+  } else {
+    lv_obj_add_flag(cursorLine, LV_OBJ_FLAG_HIDDEN);
+  }
+  if (viewCustom) lv_obj_clear_flag(btnNow, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(btnNow, LV_OBJ_FLAG_HIDDEN);
 
   // Bereik van de y-as: stappen van 50 cm (100 bij een groot bereik)
   int lo = INT16_MAX, hi = INT16_MIN;
@@ -308,8 +418,15 @@ void renderChart() {
     lo = -100;
     hi = 100;
   }
-  bool showWarn = activeLevel != 0;
-  if (showWarn && activeLevel > hi) hi = activeLevel;
+  // Een gehaalde grens en een eigen niveau altijd in beeld
+  if (hasActive) {
+    if (activeLevel > hi) hi = activeLevel;
+    if (activeLevel < lo) lo = activeLevel;
+  }
+  if (isCustom(warnMode)) {
+    if (warnMode > hi) hi = warnMode;
+    if (warnMode < lo) lo = warnMode;
+  }
   int step = (hi - lo) > 250 ? 100 : 50;
   rangeLo = (int)floor((lo - 10) / (double)step) * step;
   rangeHi = (int)ceil((hi + 10) / (double)step) * step;
@@ -319,32 +436,67 @@ void renderChart() {
   for (int s = 0; s < SERIES_COUNT; ++s)
     lv_chart_set_ext_y_array(chart, series[s], (lv_coord_t *)&shown.values[s][first]);
   lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, rangeLo, rangeHi);
-  if (showWarn) {
-    int y = yFor(activeLevel);
-    lv_obj_set_style_line_color(warnLine, c(warnColor()), 0);
-    warnLinePts[0] = {(lv_coord_t)CH_L, (lv_coord_t)y};
-    warnLinePts[1] = {(lv_coord_t)CH_R, (lv_coord_t)y};
-    lv_line_set_points(warnLine, warnLinePts, 2);
-    lv_obj_clear_flag(warnLine, LV_OBJ_FLAG_HIDDEN);
-  } else {
-    lv_obj_add_flag(warnLine, LV_OBJ_FLAG_HIDDEN);
+
+  // Grenslijnen: het eigen niveau, of de grenzen van Rijkswaterstaat die binnen het
+  // bereik vallen (de gehaalde grens is er altijd bij).
+  int nLines = 0;
+  char txt[40], v[12];
+  auto inRange = [&](int lv) { return lv != NO_LEVEL && lv > rangeLo && lv < rangeHi; };
+  if (isCustom(warnMode)) {
+    fmtSigned(v, sizeof(v), warnMode);
+    snprintf(txt, sizeof(txt), "alarm %s", v);
+    showLevelLine(nLines++, warnMode, hasActive ? warnColor() : WARN, !hasActive, txt);
+  } else if (warnMode == WARN_RWS) {
+    static const char *const SHORT[4] = {"licht verhoogd", "verhoogd", "hoogwater", "extreem"};
+    for (int k = 0; k < 4 && nLines < LEVEL_LINES; ++k) {
+      if (!inRange(rwsLevels[k])) continue;
+      fmtSigned(v, sizeof(v), rwsLevels[k]);
+      snprintf(txt, sizeof(txt), "%s %s", SHORT[k], v);
+      bool on = hasActive && !activeLow && activeClass == k;
+      showLevelLine(nLines++, rwsLevels[k], CLASS_COLORS[k], !on, txt);
+    }
+    if (inRange(rwsLow) && nLines < LEVEL_LINES) {
+      fmtSigned(v, sizeof(v), rwsLow);
+      snprintf(txt, sizeof(txt), "verlaagd %s", v);
+      showLevelLine(nLines++, rwsLow, LOW_COLOR, !(hasActive && activeLow), txt);
+    }
+  }
+  for (int i = nLines; i < LEVEL_LINES; ++i) {
+    lv_obj_add_flag(levelLine[i], LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(levelLbl[i], LV_OBJ_FLAG_HIDDEN);
   }
   lv_chart_set_axis_tick(chart, LV_CHART_AXIS_PRIMARY_Y, 8, 0, ticks, 1, true, 60);
   lv_chart_set_div_line_count(chart, ticks, 0);
   lv_chart_refresh(chart);
 
-  // Toekomst iets lichter, stippellijn op "nu"
-  int nowX = xFor(nowIndex);
-  lv_obj_set_pos(futureBg, nowX, CH_T);
-  lv_obj_set_size(futureBg, CH_R - nowX, CH_H);
-  nowLinePts[0] = {(lv_coord_t)nowX, (lv_coord_t)(CH_T - 6)};
-  nowLinePts[1] = {(lv_coord_t)nowX, (lv_coord_t)CH_B};
-  lv_line_set_points(nowLine, nowLinePts, 2);
+  // Toekomst iets lichter, stippellijn op "nu" (als nu in beeld is)
+  int nowX = nowIndex < 0 ? CH_L : nowIndex > count - 1 ? CH_R : xFor(nowIndex);
+  if (nowX < CH_R) {
+    lv_obj_set_pos(futureBg, nowX, CH_T);
+    lv_obj_set_size(futureBg, CH_R - nowX, CH_H);
+    lv_obj_clear_flag(futureBg, LV_OBJ_FLAG_HIDDEN);
+  } else {
+    lv_obj_add_flag(futureBg, LV_OBJ_FLAG_HIDDEN);
+  }
+  if (nowIndex >= 0 && nowIndex <= count - 1) {
+    nowLinePts[0] = {(lv_coord_t)nowX, (lv_coord_t)(CH_T - 6)};
+    nowLinePts[1] = {(lv_coord_t)nowX, (lv_coord_t)CH_B};
+    lv_line_set_points(nowLine, nowLinePts, 2);
+    lv_obj_clear_flag(nowLine, LV_OBJ_FLAG_HIDDEN);
+  } else {
+    lv_obj_add_flag(nowLine, LV_OBJ_FLAG_HIDDEN);
+  }
 
-  // Punt op de laatste meting
-  int last = lastSlot();
-  if (shown.valid && last >= first && last < first + count) {
-    int x = xFor(last - first), y = yFor(shown.lastMeasurement);
+  // Punt op de laatste meting, of op de cursor na slepen
+  int dotSlot = lastSlot(), dotVal = shown.lastMeasurement;
+  if (!cursorLive) {
+    dotSlot = cursorSlot;
+    dotVal = valueAt(METING, cursorSlot);
+    if (dotVal == NO_VALUE) dotVal = valueAt(VERWACHTING, cursorSlot);
+    if (dotVal == NO_VALUE) dotVal = valueAt(ASTRONOMISCH, cursorSlot);
+  }
+  if (shown.valid && dotSlot >= first && dotSlot < first + count && dotVal != NO_VALUE) {
+    int x = xFor(dotSlot - first), y = yFor(dotVal);
     lv_obj_set_pos(dotHalo, x - 9, y - 9);
     lv_obj_set_pos(dotCore, x - 5, y - 5);
     lv_obj_clear_flag(dotHalo, LV_OBJ_FLAG_HIDDEN);
@@ -355,7 +507,7 @@ void renderChart() {
   }
 
   // Uurlabels onder de grafiek
-  int span = hoursBack + hoursAhead;
+  int span = (int)lround(viewSpan);
   int hourStep = span <= 4 ? 1 : span <= 10 ? 2 : span <= 16 ? 3 : span <= 24 ? 4 : span <= 36 ? 6 : 8;
   if (wide) {  // meer ruimte: een label per ongeveer 64 pixels
     const int steps[] = {1, 2, 3, 4, 6, 8, 12};
@@ -400,8 +552,11 @@ void onChartDraw(lv_event_t *e) {
     ld->opa = LV_OPA_COVER;
     ld->round_start = 1;
     ld->round_end = 1;
-    bool aboveWarn = activeLevel && dsc->p1 && dsc->p2 && LV_MIN(dsc->p1->y, dsc->p2->y) < yFor(activeLevel);
-    if (aboveWarn && ser != series[ASTRONOMISCH]) ld->color = c(warnColor());
+    bool beyond = hasActive && dsc->p1 && dsc->p2 &&
+                  (activeLow ? LV_MAX(dsc->p1->y, dsc->p2->y) > yFor(activeLevel)
+                             : LV_MIN(dsc->p1->y, dsc->p2->y) < yFor(activeLevel));
+    // De lijnopmaak wordt per lijnstuk hergebruikt: kleur dus altijd zetten
+    ld->color = beyond && ser != series[ASTRONOMISCH] ? c(warnColor()) : ser->color;
     if (ser == series[METING]) {
       ld->width = 4;
       // Vervaagd vlak onder de meting
@@ -509,23 +664,36 @@ void renderTides() {
 // Hoogste niveau dat de meting of de verwachting haalt.
 void evalWarning() {
   warn = Exceedance();
+  hasActive = false;
+  activeLow = false;
   activeLevel = 0;
   activeClass = -1;
-  if (warnMode > 0) {
+  if (isCustom(warnMode)) {
     Exceedance e = checkLevel(shown, warnMode);
     if (e.active || e.expected) {
       warn = e;
       activeLevel = warnMode;
+      hasActive = true;
     }
-  } else if (warnMode < 0) {
+  } else if (warnMode == WARN_RWS) {
     for (int k = 3; k >= 0; --k) {
-      if (!rwsLevels[k]) continue;
+      if (rwsLevels[k] == NO_LEVEL) continue;
       Exceedance e = checkLevel(shown, rwsLevels[k]);
       if (e.active || e.expected) {
         warn = e;
         activeLevel = rwsLevels[k];
         activeClass = k;
+        hasActive = true;
         break;
+      }
+    }
+    if (!hasActive && rwsLow != NO_LEVEL) {
+      Exceedance e = checkBelow(shown, rwsLow);
+      if (e.active || e.expected) {
+        warn = e;
+        activeLevel = rwsLow;
+        activeLow = true;
+        hasActive = true;
       }
     }
   }
@@ -716,16 +884,18 @@ void renderSettings() {
   for (int i = 0; i < 2; ++i) {
     if (vals[i] <= 1) lv_obj_add_state(btnMinus[i], LV_STATE_DISABLED);
     else lv_obj_clear_state(btnMinus[i], LV_STATE_DISABLED);
-    if (vals[i] >= MAX_HOURS) lv_obj_add_state(btnPlus[i], LV_STATE_DISABLED);
+    if (vals[i] >= WINDOW_MAX) lv_obj_add_state(btnPlus[i], LV_STATE_DISABLED);
     else lv_obj_clear_state(btnPlus[i], LV_STATE_DISABLED);
   }
 }
 
 void applyWindow(int back, int ahead) {
-  hoursBack = back < 1 ? 1 : back > MAX_HOURS ? MAX_HOURS : back;
-  hoursAhead = ahead < 1 ? 1 : ahead > MAX_HOURS ? MAX_HOURS : ahead;
+  hoursBack = back < 1 ? 1 : back > WINDOW_MAX ? WINDOW_MAX : back;
+  hoursAhead = ahead < 1 ? 1 : ahead > WINDOW_MAX ? WINDOW_MAX : ahead;
+  viewCustom = false;
   renderSettings();
   renderChart();
+  renderValue();
 }
 
 void toast(const char *text) {
@@ -734,7 +904,29 @@ void toast(const char *text) {
   renderStat();
 }
 
-void onShortClick(lv_event_t *) {
+// ---- Bediening van de grafiek ------------------------------------------------------------
+// Toestand van een aanraking (zie touch()): slepen of knijpen in de grafiek, of vegen
+// over naam en getal. `moved` laat LVGL-tikken die bij zo'n beweging horen negeren.
+enum class Gesture { None, Chart, Pinch, PinchDone, Swipe };
+struct {
+  bool down = false;
+  bool moved = false;
+  Gesture kind = Gesture::None;
+  int16_t x0 = 0, y0 = 0, lastX = 0, lastY = 0;
+  double start = 0, span = 0;  // venster bij het begin
+  double dist0 = 0, focusT = 0, focusFrac = 0;
+} g;
+lv_timer_t *tapTimer = nullptr;
+
+void backToNow() {
+  viewCustom = false;
+  renderChart();
+  renderValue();
+}
+
+void onNowButton(lv_event_t *) { backToNow(); }
+
+void nextPreset() {
   int next = 0;
   for (int i = 0; i < PRESET_COUNT; ++i)
     if (PRESETS[i][0] == hoursBack && PRESETS[i][1] == hoursAhead) next = (i + 1) % PRESET_COUNT;
@@ -745,7 +937,37 @@ void onShortClick(lv_event_t *) {
   if (cb.windowChanged) cb.windowChanged(hoursBack, hoursAhead);
 }
 
+void onSingleTap(lv_timer_t *) {
+  tapTimer = nullptr;
+  nextPreset();
+}
+
+// Tik: na 300 ms het volgende vaste zoomniveau; een tweede tik binnen die tijd
+// (dubbeltik) gaat terug naar nu.
+void onShortClick(lv_event_t *) {
+  if (g.moved) return;
+  if (tapTimer) {
+    lv_timer_del(tapTimer);
+    tapTimer = nullptr;
+    backToNow();
+    return;
+  }
+  tapTimer = lv_timer_create(onSingleTap, 300, nullptr);
+  lv_timer_set_repeat_count(tapTimer, 1);
+}
+
+void onChartLongPress(lv_event_t *e);
+
+void onOpenSettings(lv_event_t *);
+void onChartLongPress(lv_event_t *e) {
+  if (!g.moved) onOpenSettings(e);
+}
+
 void onOpenSettings(lv_event_t *) {
+  if (tapTimer) {
+    lv_timer_del(tapTimer);
+    tapTimer = nullptr;
+  }
   renderSettings();
   lv_obj_scroll_to_y(settings, 0, LV_ANIM_OFF);
   lv_obj_clear_flag(settings, LV_OBJ_FLAG_HIDDEN);
@@ -767,37 +989,60 @@ void onStep(lv_event_t *e) {
   else applyWindow(hoursBack, hoursAhead + d);
 }
 
+// Alarm: Uit, RWS (grenzen van Rijkswaterstaat) of Eigen (niveau met - en +).
+constexpr int CUSTOM_MIN = -500, CUSTOM_MAX = 6000;
+
 void renderWarnSetting() {
-  if (warnMode == 0) {
-    lv_label_set_text(valWarn, "uit");
-  } else if (warnMode < 0) {
-    lv_label_set_text(valWarn, "RWS");
-  } else {
-    char v[16];
-    fmtSigned(v, sizeof(v), warnMode);
-    lv_label_set_text(valWarn, v);
+  int sel = warnMode == 0 ? 0 : warnMode == WARN_RWS ? 1 : 2;
+  for (int i = 0; i < 3; ++i) {
+    lv_obj_set_style_bg_color(warnSeg[i], c(i == sel ? DONE : BTN), 0);
+    if (i == sel) lv_obj_add_state(warnSeg[i], LV_STATE_CHECKED);
+    else lv_obj_clear_state(warnSeg[i], LV_STATE_CHECKED);
   }
-  lv_label_set_text(lblWarnSub, warnMode < 0 ? "grenzen van Rijkswaterstaat voor dit meetpunt"
-                                : warnMode > 0 ? "eigen grens in cm NAP" : "geen waarschuwing");
-  if (warnMode == 0) lv_obj_add_state(btnWarn[0], LV_STATE_DISABLED);
-  else lv_obj_clear_state(btnWarn[0], LV_STATE_DISABLED);
-  if (warnMode >= WARN_MAX) lv_obj_add_state(btnWarn[1], LV_STATE_DISABLED);
-  else lv_obj_clear_state(btnWarn[1], LV_STATE_DISABLED);
+  char v[16];
+  fmtSigned(v, sizeof(v), isCustom(warnMode) ? warnMode : customLevel);
+  lv_label_set_text(valWarn, v);
+  bool custom = isCustom(warnMode);
+  lv_obj_set_style_opa(warnRow, custom ? LV_OPA_COVER : LV_OPA_40, 0);
+  for (int i = 0; i < 2; ++i) {
+    bool end = i == 0 ? customLevel <= CUSTOM_MIN : customLevel >= CUSTOM_MAX;
+    if (!custom || end) lv_obj_add_state(btnWarn[i], LV_STATE_DISABLED);
+    else lv_obj_clear_state(btnWarn[i], LV_STATE_DISABLED);
+  }
+  bool hasRws = rwsLow != NO_LEVEL;
+  for (int k = 0; k < 4; ++k) hasRws |= rwsLevels[k] != NO_LEVEL;
+  lv_label_set_text(lblWarnSub, warnMode == WARN_RWS ? (hasRws ? "grenzen van Rijkswaterstaat voor dit meetpunt (boven en onder)"
+                                                       : "dit meetpunt heeft geen grenzen van Rijkswaterstaat")
+                                : isCustom(warnMode) ? "eigen grens in cm NAP, lijn in de grafiek" : "geen waarschuwing");
 }
 
 void refreshWarning();
 
-void onWarnStep(lv_event_t *e) {
-  bool up = (intptr_t)lv_event_get_user_data(e);
-  // Volgorde: uit, RWS, 50 ... 500 cm
-  if (warnMode == 0) warnMode = up ? -1 : 0;
-  else if (warnMode < 0) warnMode = up ? WARN_FIRST : 0;
-  else warnMode += up ? 10 : -10;
-  if (warnMode > 0 && warnMode < WARN_MIN) warnMode = -1;
-  if (warnMode > WARN_MAX) warnMode = WARN_MAX;
+void setWarnModeUi(int mode) {
+  warnMode = mode;
+  if (isCustom(mode)) customLevel = mode;
   renderWarnSetting();
   refreshWarning();
   if (cb.warnLevelChanged) cb.warnLevelChanged(warnMode);
+}
+
+void onWarnSeg(lv_event_t *e) {
+  intptr_t i = (intptr_t)lv_event_get_user_data(e);
+  if (i == 2 && !isCustom(warnMode) && customLevel == 200 && shown.valid && shown.lastMeasurement != NO_VALUE) {
+    // Eerste keer eigen niveau: iets boven de huidige stand
+    customLevel = (int)floor(shown.lastMeasurement / 10.0) * 10 + 50;
+  }
+  setWarnModeUi(i == 0 ? 0 : i == 1 ? -1 : customLevel == 0 ? 10 : customLevel);
+}
+
+void onWarnStep(lv_event_t *e) {
+  if (!isCustom(warnMode)) return;
+  bool up = (intptr_t)lv_event_get_user_data(e);
+  int lvl = warnMode + (up ? 10 : -10);
+  if (lvl == 0) lvl = up ? 10 : -10;  // 0 betekent "uit"
+  if (lvl < CUSTOM_MIN) lvl = CUSTOM_MIN;
+  if (lvl > CUSTOM_MAX) lvl = CUSTOM_MAX;
+  setWarnModeUi(lvl);
 }
 
 void onAllToggle(lv_event_t *e) {
@@ -851,6 +1096,7 @@ void stationScrollDone(lv_anim_t *) { stationLabelRest(); }
 
 // Een keer naar links schuiven tot het eind van de naam, even wachten en terug.
 void onStationTap(lv_event_t *) {
+  if (g.moved) return;  // was een veeg naar een ander meetpunt
   if (lv_anim_get(lblStation, stationScrollX)) return;  // schuift al
   lv_label_set_long_mode(lblStation, LV_LABEL_LONG_CLIP);  // zet de "..." terug naar de tekst
   lv_point_t sz;
@@ -988,7 +1234,7 @@ bool pickerBefore(int a, int b) {
 
 // Lijst sorteren en filteren en de eerste pagina tonen. Zonder "Alle meetpunten"
 // alleen meetpunten met verwachting of getij (het gekozen meetpunt altijd).
-void fillPicker() {
+void sortStations() {
   pickerCount = 0;
   for (int i = 0; i < AANTAL_STATIONS; ++i) {
     pickerDist[i] = (float)distanceKm(homeLat, homeLon, STATIONS[i]);
@@ -1001,6 +1247,10 @@ void fillPicker() {
       pickerOrder[j] = pickerOrder[j - 1];
       pickerOrder[j - 1] = t;
     }
+}
+
+void fillPicker() {
+  sortStations();
   // Staat het gekozen meetpunt niet op de eerste pagina, dan komt het bovenaan.
   pickerPinned = -1;
   for (int k = PICKER_PAGE; k < pickerCount; ++k)
@@ -1013,6 +1263,28 @@ void fillPicker() {
 void onPickerSort(lv_event_t *) {
   pickerByName = !pickerByName;
   fillPicker();
+}
+
+// Veeg over naam of getal: het volgende (dir = +1, verder weg) of vorige meetpunt
+// in de lijst op afstand. Het gekozen meetpunt staat daarna vast.
+void stationStep(int dir) {
+  if (!pickerEnabled || !currentCode[0]) return;
+  bool byName = pickerByName;
+  pickerByName = false;
+  sortStations();
+  pickerByName = byName;
+  int at = -1;
+  for (int k = 0; k < pickerCount; ++k)
+    if (strcmp(STATIONS[pickerOrder[k]].code, currentCode) == 0) at = k;
+  int to = at < 0 ? 0 : at + dir;
+  if (to < 0 || to >= pickerCount) {
+    toast(dir > 0 ? "Geen verder meetpunt" : "Dit is het dichtstbijzijnde meetpunt");
+    return;
+  }
+  const char *code = STATIONS[pickerOrder[to]].code;
+  strlcpy(selectedCode, code, sizeof(selectedCode));
+  strlcpy(currentCode, code, sizeof(currentCode));
+  if (cb.stationChanged) cb.stationChanged(code);
 }
 
 void onOpenPicker(lv_event_t *) {
@@ -1151,16 +1423,33 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_style_bg_color(swAll, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
   lv_obj_add_event_cb(swAll, onAllToggle, LV_EVENT_VALUE_CHANGED, nullptr);
 
-  // Waarschuwing: lijn en melding alleen als het water dit niveau haalt
-  valWarn = stepRow(settings, 1, Y(478, 222), "Alarm", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
-  lv_obj_set_style_text_font(valWarn, &font_b22, 0);
-  lblWarnSub = label(settings, fSmall, DIM);
-  if (wide) {  // smalle kolom: op twee regels
-    lv_label_set_long_mode(lblWarnSub, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(lblWarnSub, 340);
-    lv_obj_set_style_text_align(lblWarnSub, LV_TEXT_ALIGN_CENTER, 0);
+  // Alarm: Uit / RWS / Eigen, met daaronder het eigen niveau (- en +)
+  lv_obj_t *seg = box(settings);
+  place(seg, 1, 70, Y(478, 222));
+  lv_obj_set_size(seg, 340, 48);
+  lv_obj_set_flex_flow(seg, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(seg, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_t *ak2 = label(seg, fUnit, STN, "Alarm");
+  lv_obj_set_width(ak2, 76);
+  const char *const SEG[3] = {"Uit", "RWS", "Eigen"};
+  for (int i = 0; i < 3; ++i) {
+    warnSeg[i] = lv_btn_create(seg);
+    styleRoundButton(warnSeg[i], 84, 44, BTN);
+    lv_obj_set_style_bg_color(warnSeg[i], c(DONE), LV_STATE_CHECKED);
+    lv_obj_set_style_radius(warnSeg[i], 22, 0);
+    lv_obj_center(label(warnSeg[i], fUnit, TEXT, SEG[i]));
+    lv_obj_add_event_cb(warnSeg[i], onWarnSeg, LV_EVENT_CLICKED, (void *)(intptr_t)i);
   }
-  placeMid(lblWarnSub, 1, Y(536, 284));
+  valWarn = stepRow(settings, 1, Y(534, 278), "Niveau", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  warnRow = lv_obj_get_parent(valWarn);
+  lv_obj_set_style_text_font(valWarn, &font_b22, 0);
+  for (int i = 0; i < 2; ++i)  // ingedrukt houden: snel verder
+    lv_obj_add_event_cb(btnWarn[i], onWarnStep, LV_EVENT_LONG_PRESSED_REPEAT, (void *)(intptr_t)i);
+  lblWarnSub = label(settings, fSmall, DIM);
+  lv_label_set_long_mode(lblWarnSub, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(lblWarnSub, 340);
+  lv_obj_set_style_text_align(lblWarnSub, LV_TEXT_ALIGN_CENTER, 0);
+  placeMid(lblWarnSub, 1, Y(594, 340));
   renderWarnSetting();
 
   lv_obj_t *done = lv_btn_create(settings);
@@ -1173,10 +1462,10 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
     lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -22);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else {
-    lv_obj_set_pos(done, 150, 572);
+    lv_obj_set_pos(done, 150, 650);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
-    lv_obj_set_pos(pad, 0, 628);
+    lv_obj_set_pos(pad, 0, 706);
   }
 }
 
@@ -1299,7 +1588,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_add_event_cb(chart, onChartDraw, LV_EVENT_DRAW_PART_BEGIN, nullptr);
   lv_obj_add_flag(chart, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(chart, onShortClick, LV_EVENT_SHORT_CLICKED, nullptr);
-  lv_obj_add_event_cb(chart, onOpenSettings, LV_EVENT_LONG_PRESSED, nullptr);
+  lv_obj_add_event_cb(chart, onChartLongPress, LV_EVENT_LONG_PRESSED, nullptr);
   lv_obj_set_ext_click_area(chart, 20);
 
   // Volgorde = tekenvolgorde: astronomisch onder, meting boven
@@ -1315,13 +1604,36 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_line_dash_gap(nowLine, 3, 0);
   lv_obj_clear_flag(nowLine, LV_OBJ_FLAG_CLICKABLE);
 
-  warnLine = lv_line_create(scr);
-  lv_obj_set_style_line_color(warnLine, c(ERR), 0);
-  lv_obj_set_style_line_width(warnLine, 2, 0);
-  lv_obj_set_style_line_dash_width(warnLine, 6, 0);
-  lv_obj_set_style_line_dash_gap(warnLine, 4, 0);
-  lv_obj_clear_flag(warnLine, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(warnLine, LV_OBJ_FLAG_HIDDEN);
+  for (int i = 0; i < LEVEL_LINES; ++i) {
+    levelLine[i] = lv_line_create(scr);
+    lv_obj_set_style_line_width(levelLine[i], 2, 0);
+    lv_obj_set_style_line_dash_width(levelLine[i], 6, 0);
+    lv_obj_set_style_line_dash_gap(levelLine[i], 4, 0);
+    lv_obj_clear_flag(levelLine[i], LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(levelLine[i], LV_OBJ_FLAG_HIDDEN);
+    levelLbl[i] = label(scr, fSmall, WARN);
+    lv_obj_add_flag(levelLbl[i], LV_OBJ_FLAG_HIDDEN);
+  }
+
+  // Cursor na slepen: tijdstip van het grote getal
+  cursorLine = lv_line_create(scr);
+  lv_obj_set_style_line_color(cursorLine, c(TEXT), 0);
+  lv_obj_set_style_line_opa(cursorLine, LV_OPA_80, 0);
+  lv_obj_set_style_line_width(cursorLine, 2, 0);
+  lv_obj_clear_flag(cursorLine, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_flag(cursorLine, LV_OBJ_FLAG_HIDDEN);
+
+  // Knop "Nu" zodra het venster versleept of gezoomd is
+  btnNow = lv_btn_create(scr);
+  styleRoundButton(btnNow, wide ? 84 : 64, wide ? 40 : 32, BTN);
+  lv_obj_set_style_radius(btnNow, wide ? 20 : 16, 0);
+  lv_obj_set_style_border_color(btnNow, c(MEAS), 0);
+  lv_obj_set_style_border_width(btnNow, 1, 0);
+  lv_obj_center(label(btnNow, fUnit, TEXT, "Nu"));
+  if (wide) lv_obj_set_pos(btnNow, CH_L + 8, CH_T + 6);
+  else lv_obj_align(btnNow, LV_ALIGN_TOP_MID, 0, CH_T + 4);
+  lv_obj_add_event_cb(btnNow, onNowButton, LV_EVENT_CLICKED, nullptr);
+  lv_obj_add_flag(btnNow, LV_OBJ_FLAG_HIDDEN);
 
   dotHalo = box(scr);
   lv_obj_set_size(dotHalo, 18, 18);
@@ -1378,8 +1690,10 @@ void setAllStations(bool on) {
   else lv_obj_clear_state(swAll, LV_STATE_CHECKED);
 }
 
-void setRwsLevels(const int16_t levels[4]) {
-  for (int k = 0; k < 4; ++k) rwsLevels[k] = levels ? levels[k] : 0;
+void setRwsLevels(const int16_t upper[4], int16_t low) {
+  for (int k = 0; k < 4; ++k) rwsLevels[k] = upper ? upper[k] : NO_LEVEL;
+  rwsLow = upper ? low : NO_LEVEL;
+  renderWarnSetting();
   refreshWarning();
 }
 
@@ -1404,6 +1718,7 @@ void dimColors(lv_color_t *px, uint32_t n, int percent) {
 
 void setWarnLevel(int cm) {
   warnMode = cm;
+  if (isCustom(cm)) customLevel = cm;
   renderWarnSetting();
   refreshWarning();
 }
@@ -1423,6 +1738,7 @@ void setStation(const char *name, double distKm, bool fixedStation) {
   lv_label_set_text(lblStation, name);
   stationLabelRest();  // een lopende schuifbeweging stoppen
   renderPill();
+  viewCustom = false;
   shown.reset(clockNow ? clockNow : time(nullptr));
   strlcpy(statusText, "Gegevens ophalen...", sizeof(statusText));
   statusKind = Status::Info;
@@ -1451,6 +1767,76 @@ void showData(const Data &data) {
   renderTides();
   renderMoon(data.fetchedAt);
   renderStat();
+}
+
+void setStationCode(const char *code) { strlcpy(currentCode, code ? code : "", sizeof(currentCode)); }
+
+void touch(int count, const int16_t *xs, const int16_t *ys) {
+  bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen;
+  if (count <= 0) {
+    if (g.down && g.kind == Gesture::Swipe) {
+      int dx = g.lastX - g.x0, dy = g.lastY - g.y0;
+      if (abs(dx) >= SWIPE_MIN && abs(dy) * 2 < abs(dx)) stationStep(dx < 0 ? 1 : -1);
+    }
+    g.down = false;
+    return;
+  }
+  int x = xs[0], y = ys[0];
+  if (!g.down) {  // nieuwe aanraking: waar begint hij?
+    g.down = true;
+    g.moved = false;
+    g.x0 = x;
+    g.y0 = y;
+    g.start = viewStart;
+    g.span = viewSpan;
+    bool inChart = x >= CH_L - 30 && x <= CH_R + 20 && y >= CH_T - 20 && y <= CH_B + 30;
+    bool inTop = wide ? (x < SCR_W - 300 && y < 190) : (x >= 60 && x < 420 && y >= 20 && y < 175);
+    g.kind = !mainVisible ? Gesture::None : inChart ? Gesture::Chart : inTop ? Gesture::Swipe : Gesture::None;
+  }
+  g.lastX = x;
+  g.lastY = y;
+  auto update = [] {
+    viewCustom = true;
+    renderChart();
+    renderValue();
+  };
+  switch (g.kind) {
+    case Gesture::Swipe:
+      if (abs(x - g.x0) > 12) g.moved = true;
+      break;
+    case Gesture::Chart:
+    case Gesture::Pinch:
+      if (count >= 2) {  // knijpen: zoomen rond het punt tussen de vingers
+        double dist = hypot(xs[1] - xs[0], ys[1] - ys[0]);
+        if (g.kind != Gesture::Pinch) {
+          g.kind = Gesture::Pinch;
+          g.moved = true;
+          g.dist0 = dist < 20 ? 20 : dist;
+          g.span = viewSpan;
+          double f = ((xs[0] + xs[1]) / 2.0 - CH_L) / CH_W;
+          g.focusFrac = f < 0 ? 0 : f > 1 ? 1 : f;
+          g.focusT = viewStart + g.focusFrac * viewSpan;
+        } else {
+          viewSpan = g.span * g.dist0 / (dist < 1 ? 1 : dist);
+          if (viewSpan < MIN_SPAN) viewSpan = MIN_SPAN;
+          if (viewSpan > MAX_SPAN) viewSpan = MAX_SPAN;
+          viewStart = g.focusT - g.focusFrac * viewSpan;
+          update();
+        }
+      } else if (g.kind == Gesture::Pinch) {
+        g.kind = Gesture::PinchDone;  // een vinger los: niet ineens gaan slepen
+      } else {  // slepen: terug of vooruit in de tijd
+        int dx = x - g.x0;
+        if (!g.moved && abs(dx) > 12) g.moved = true;
+        if (g.moved) {
+          viewStart = g.start - dx * viewSpan / CH_W;
+          update();
+        }
+      }
+      break;
+    default:
+      break;
+  }
 }
 
 void tick(time_t now) {

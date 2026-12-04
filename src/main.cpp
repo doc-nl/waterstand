@@ -123,8 +123,12 @@ void updateBacklight() {
 }
 
 void touchCb(lv_indev_drv_t *, lv_indev_data_t *data) {
-  uint16_t x, y;
-  bool pressed = board::readTouch(x, y);
+  uint16_t xs[2] = {0, 0}, ys[2] = {0, 0};
+  int n = board::readTouches(xs, ys, 2);
+  int16_t sx[2] = {(int16_t)xs[0], (int16_t)xs[1]}, sy[2] = {(int16_t)ys[0], (int16_t)ys[1]};
+  ui::touch(n, sx, sy);  // slepen, knijpen en vegen; LVGL krijgt de eerste vinger
+  bool pressed = n > 0;
+  uint16_t x = xs[0], y = ys[0];
   if (pressed) {
     lastTouchMs = millis();
     if (dimmed) updateBacklight();  // tik: even de gewone kleuren
@@ -198,11 +202,12 @@ void onWarnLevelChanged(int mode) { prefs.putShort("alarm", mode); }
 
 // Grenswaarden van Rijkswaterstaat voor een meetpunt naar de UI.
 void sendRwsLevels(const char *code) {
+  ui::setStationCode(code);
   for (int i = 0; i < AANTAL_GRENZEN; ++i) {
     if (strcmp(GRENZEN[i].code, code) == 0) {
       const Grenzen &g = GRENZEN[i];
       int16_t l[4] = {g.lichtVerhoogd, g.verhoogd, g.hoogwater, g.extreem};
-      ui::setRwsLevels(l);
+      ui::setRwsLevels(l, g.verlaagd);
       return;
     }
   }

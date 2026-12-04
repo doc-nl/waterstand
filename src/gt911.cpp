@@ -50,36 +50,50 @@ bool begin(int intPin, void (*setReset)(bool high)) {
   return addr != 0;
 }
 
-bool read(uint16_t &x, uint16_t &y, int width, int height) {
-  if (!addr) return false;
-  static bool lastTouched = false;
-  static uint16_t lastX = 0, lastY = 0;
+int readPoints(uint16_t *xs, uint16_t *ys, int max, int width, int height) {
+  if (!addr) return 0;
+  constexpr int KEEP = 2;
+  static int lastCount = 0;
+  static uint16_t lastX[KEEP], lastY[KEEP];
+  if (max > KEEP) max = KEEP;
 
   uint8_t status = 0;
-  if (!readReg(0x814E, &status, 1)) return false;
+  if (!readReg(0x814E, &status, 1)) return 0;
   if (!(status & 0x80)) {  // nog geen nieuwe meting: vorige toestand aanhouden
-    x = lastX;
-    y = lastY;
-    return lastTouched;
+    int n = lastCount < max ? lastCount : max;
+    for (int i = 0; i < n; ++i) {
+      xs[i] = lastX[i];
+      ys[i] = lastY[i];
+    }
+    return n;
   }
 
-  bool touched = false;
+  int count = 0;
   uint8_t points = status & 0x0F;
   if (points > 0 && points <= 5) {
-    uint8_t p[4];
-    if (readReg(0x8150, p, 4)) {
-      x = p[0] | (p[1] << 8);
-      y = p[2] | (p[3] << 8);
-      touched = x < width && y < height;
+    // Per punt 8 bytes vanaf 0x814F: id, x (2), y (2), grootte (2), reserve
+    uint8_t p[8 * KEEP];
+    int want = points < KEEP ? points : KEEP;
+    if (readReg(0x814F, p, 8 * want)) {
+      for (int i = 0; i < want; ++i) {
+        uint16_t x = p[8 * i + 1] | (p[8 * i + 2] << 8);
+        uint16_t y = p[8 * i + 3] | (p[8 * i + 4] << 8);
+        if (x < width && y < height) {
+          lastX[count] = x;
+          lastY[count] = y;
+          ++count;
+        }
+      }
     }
   }
   writeReg(0x814E, 0);  // buffer vrijgeven
-  lastTouched = touched;
-  if (touched) {
-    lastX = x;
-    lastY = y;
+  lastCount = count;
+  int n = count < max ? count : max;
+  for (int i = 0; i < n; ++i) {
+    xs[i] = lastX[i];
+    ys[i] = lastY[i];
   }
-  return touched;
+  return n;
 }
 
 }  // namespace gt911

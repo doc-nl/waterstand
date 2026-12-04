@@ -197,8 +197,9 @@ TideInfo nextTides(const Data &d, time_t now) {
   // Kies de reeks: verwachting als die genoeg waarden heeft, anders astronomisch.
   const int16_t *v = d.values[VERWACHTING];
   int filled = 0;
-  for (int i = NOW_SLOT; i < GRID_SLOTS; ++i) filled += v[i] != NO_VALUE;
-  if (filled < (GRID_SLOTS - NOW_SLOT) / 2) v = d.values[ASTRONOMISCH];
+  const int window = 24 * SLOTS_PER_HOUR;  // de komende 24 uur
+  for (int i = NOW_SLOT; i < NOW_SLOT + window && i < GRID_SLOTS; ++i) filled += v[i] != NO_VALUE;
+  if (filled < window / 2) v = d.values[ASTRONOMISCH];
 
   int lo = INT16_MAX, hi = INT16_MIN;
   for (int i = 0; i < GRID_SLOTS; ++i) {
@@ -334,6 +335,29 @@ Exceedance checkLevel(const Data &d, int level) {
     if (!e.active && !e.expected) e.time = d.gridStart + (time_t)i * SLOT_SECONDS;
     e.expected = true;
     if (v > e.peak) e.peak = v;
+  }
+  return e;
+}
+
+Exceedance checkBelow(const Data &d, int level) {
+  Exceedance e;
+  if (!d.valid) return e;
+  if (d.lastMeasurement != NO_VALUE && d.lastMeasurement <= level) {
+    e.active = true;
+    e.time = d.lastMeasurementTime;
+    e.peak = d.lastMeasurement;
+  }
+  long start = d.lastMeasurement != NO_VALUE
+                   ? (long)((d.lastMeasurementTime - d.gridStart + SLOT_SECONDS / 2) / SLOT_SECONDS)
+                   : NOW_SLOT;
+  if (start < 0) start = 0;
+  for (long i = start; i < GRID_SLOTS; ++i) {
+    int16_t v = d.values[VERWACHTING][i];
+    if (v == NO_VALUE || v > level) continue;
+    if (!e.active && !e.expected) e.time = d.gridStart + (time_t)i * SLOT_SECONDS;
+    if (!e.active && !e.expected) e.peak = v;
+    e.expected = true;
+    if (v < e.peak) e.peak = v;
   }
   return e;
 }

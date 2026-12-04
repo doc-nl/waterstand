@@ -415,13 +415,132 @@ int main(int argc, char **argv) {
   render();
   savePpm("scherm_waarschuwing.ppm");
   // Grenzen van Rijkswaterstaat (hier verlaagd zodat de verwachting ze haalt)
-  const int16_t testLevels[4] = {100, 130, 0, 0};
-  ui::setRwsLevels(testLevels);
+  CHECK(findButton(scr, "alarm +100") != nullptr);  // eigen grens als lijn met label
+  const int16_t testLevels[4] = {100, 130, ui::NO_LEVEL, ui::NO_LEVEL};
+  ui::setRwsLevels(testLevels, -80);
   ui::setWarnLevel(-1);
   render();
   savePpm("scherm_alarm_rws.ppm");
+  CHECK(findButton(scr, "Verhoogde waterstand") != nullptr);
+  // Alleen een ondergrens die de verwachting haalt: verlaagde waterstand
+  const int16_t noUpper[4] = {ui::NO_LEVEL, ui::NO_LEVEL, ui::NO_LEVEL, ui::NO_LEVEL};
+  ui::setRwsLevels(noUpper, -30);
+  render();
+  savePpm("scherm_alarm_laag.ppm");
+  CHECK(findButton(scr, "Verlaagde waterstand") != nullptr);
+  CHECK(findButton(scr, "verlaagd ") != nullptr);
+  // Een eigen grens die het water niet haalt staat toch als lijn in de grafiek
   ui::setRwsLevels(nullptr);
+  ui::setWarnLevel(300);
+  render();
+  savePpm("scherm_alarm_eigen.ppm");
+  CHECK(findButton(scr, "alarm +300") != nullptr);
+
+  // Alarm in de instellingen: Uit / RWS / Eigen
+  {
+    lv_event_send(chart, LV_EVENT_LONG_PRESSED, nullptr);
+    lv_obj_t *settingsW = lv_obj_get_parent(findButton(scr, "Meetpunt:"));
+    lv_obj_t *rws = findButton(settingsW, "RWS");
+    lv_obj_t *own = findButton(settingsW, "Eigen");
+    CHECK(rws && own);
+    if (rws) lv_event_send(rws, LV_EVENT_CLICKED, nullptr);
+    render();
+    CHECK(rws && lv_obj_has_state(rws, LV_STATE_CHECKED));
+    if (own) lv_event_send(own, LV_EVENT_CLICKED, nullptr);  // terug naar het laatste eigen niveau
+    render();
+    CHECK(own && lv_obj_has_state(own, LV_STATE_CHECKED));
+    CHECK(findButton(settingsW, "+300") != nullptr);
+    if (rws) lv_event_send(rws, LV_EVENT_CLICKED, nullptr);
+    lv_obj_scroll_to_y(settingsW, 300, LV_ANIM_OFF);
+    render();
+    savePpm("scherm_instellingen_alarm.ppm");
+    lv_obj_scroll_to_y(settingsW, 0, LV_ANIM_OFF);
+    if (lv_obj_t *k = findButton(settingsW, "Klaar")) lv_event_send(k, LV_EVENT_CLICKED, nullptr);
+  }
   ui::setWarnLevel(0);
+
+  // Slepen in de grafiek: het grote getal volgt het tijdstip
+  {
+    auto touch1 = [](int x, int y) {
+      int16_t xs[1] = {(int16_t)x}, ys[1] = {(int16_t)y};
+      ui::touch(1, xs, ys);
+    };
+    auto isShown = [&](const char *text) {
+      lv_obj_t *o = findButton(scr, text);
+      return o && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN);
+    };
+    const int cx = W / 2, cy = 300;
+    touch1(cx, cy);
+    touch1(cx + 60, cy);
+    touch1(cx + 160, cy);  // naar rechts: terug in de tijd
+    ui::touch(0, nullptr, nullptr);
+    render();
+    savePpm("scherm_slepen_terug.ppm");
+    CHECK(isShown("Nu"));
+    CHECK(findButton(scr, "gemeten ") != nullptr);
+    lv_event_send(chart, LV_EVENT_SHORT_CLICKED, nullptr);  // hoort bij het slepen: niets doen
+    render();
+    CHECK(isShown("Nu"));
+    touch1(cx, cy);
+    touch1(cx - 200, cy);
+    touch1(cx - 420, cy);  // naar links: vooruit
+    ui::touch(0, nullptr, nullptr);
+    render();
+    savePpm("scherm_slepen_vooruit.ppm");
+    CHECK(findButton(scr, "verwacht ") != nullptr);
+    // Dubbeltik: terug naar nu
+    touch1(cx, cy);
+    ui::touch(0, nullptr, nullptr);
+    lv_event_send(chart, LV_EVENT_SHORT_CLICKED, nullptr);
+    touch1(cx, cy);
+    ui::touch(0, nullptr, nullptr);
+    lv_event_send(chart, LV_EVENT_SHORT_CLICKED, nullptr);
+    render();
+    CHECK(!isShown("Nu"));
+    CHECK(findButton(scr, "gemeten ") == nullptr && findButton(scr, "verwacht ") == nullptr);
+    // Knijpen: inzoomen rond het midden
+    int16_t px[2] = {(int16_t)(cx - 40), (int16_t)(cx + 40)}, py[2] = {cy, cy};
+    ui::touch(2, px, py);
+    px[0] = cx - 120;
+    px[1] = cx + 120;
+    ui::touch(2, px, py);
+    ui::touch(0, nullptr, nullptr);
+    render();
+    savePpm("scherm_zoom_in.ppm");
+    CHECK(isShown("Nu"));
+    lv_obj_t *nowBtn = findButton(scr, "Nu");
+    if (nowBtn) lv_event_send(nowBtn, LV_EVENT_CLICKED, nullptr);
+    render();
+    CHECK(!isShown("Nu"));
+    // Uitzoomen tot 48 uur
+    px[0] = cx - 150;
+    px[1] = cx + 150;
+    ui::touch(2, px, py);
+    px[0] = cx - 10;
+    px[1] = cx + 10;
+    ui::touch(2, px, py);
+    ui::touch(0, nullptr, nullptr);
+    render();
+    savePpm("scherm_zoom_uit.ppm");
+    if (nowBtn) lv_event_send(nowBtn, LV_EVENT_CLICKED, nullptr);
+
+    // Vegen over naam en getal: volgend meetpunt op afstand
+    ui::setHome(51.8133, 4.6901, "");
+    ui::setStationCode("dordrecht.oudemaas.benedenmerwede");
+    strcpy(pickedCode, "-");
+    touch1(350, 110);
+    touch1(250, 112);
+    touch1(180, 115);
+    ui::touch(0, nullptr, nullptr);
+    CHECK(strcmp(pickedCode, "-") != 0 && strcmp(pickedCode, "dordrecht.oudemaas.benedenmerwede") != 0);
+    printf("  veeg vanaf Dordrecht: %s\n", pickedCode);
+    // Terug vegen: weer Dordrecht
+    touch1(180, 110);
+    touch1(350, 112);
+    ui::touch(0, nullptr, nullptr);
+    CHECK(strcmp(pickedCode, "dordrecht.oudemaas.benedenmerwede") == 0);
+    render();
+  }
 
   // Grootste zoomniveau
   ui::setWindow(24, 24);
