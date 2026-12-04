@@ -470,6 +470,22 @@ int main(int argc, char **argv) {
   lv_obj_t *klaar2 = findButton(lv_obj_get_parent(pill2), "Klaar");
   if (klaar2) lv_event_send(klaar2, LV_EVENT_CLICKED, nullptr);
   ui::setHome(51.8133, 4.6901, "");
+  // Ver weg gekozen meetpunt (Delfzijl, ruim 150e op afstand): bovenaan in de lijst,
+  // zonder alle rijen ervoor te maken (dat liet het board herstarten).
+  ui::setHome(51.8133, 4.6901, "delfzijl");
+  ui::setAllStations(false);
+  if (lv_obj_t *p3 = findButton(scr, "Meetpunt:")) lv_event_send(p3, LV_EVENT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_meetpunt_ver.ppm");
+  {
+    lv_obj_t *dz = findButton(lv_obj_get_child(scr, -1), "Delfzijl");
+    CHECK(dz != nullptr);
+    lv_obj_t *dl = dz ? lv_obj_get_parent(dz) : nullptr;
+    CHECK(dl && lv_obj_get_index(dz) == 1);                  // direct onder Automatisch
+    CHECK(dl && lv_obj_get_child_cnt(dl) <= 1 + 1 + 40 + 1);  // geen honderden rijen
+    if (lv_obj_t *t = findButton(lv_obj_get_child(scr, -1), "Terug")) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
+  }
+  ui::setHome(51.8133, 4.6901, "");
   render();
 
   // Tik op de maan: zon en maan
