@@ -770,7 +770,18 @@ public class MainActivity extends Activity {
 
     private void pickStation() {
         final List<Stations.Station> list = new ArrayList<>(Arrays.asList(Stations.ALL));
-        if (hasHome()) {
+        // Sorteren op afstand (standaard, als de locatie bekend is) of op naam
+        final boolean byName = !hasHome() || prefs.getBoolean("sortByName", false);
+        if (byName) {
+            final java.text.Collator col = java.text.Collator.getInstance(new java.util.Locale("nl", "NL"));
+            col.setStrength(java.text.Collator.PRIMARY);
+            java.util.Collections.sort(list, new Comparator<Stations.Station>() {
+                @Override
+                public int compare(Stations.Station a, Stations.Station b) {
+                    return col.compare(sortName(a.naam), sortName(b.naam));
+                }
+            });
+        } else {
             sortByDistance(list);
         }
         final String[] items = new String[list.size() + 1];
@@ -785,8 +796,18 @@ public class MainActivity extends Activity {
             String km = hasHome() ? "  " + Format.DOT + "  " + Format.km(Stations.distanceKm(homeLat, homeLon, s)) + " km" : "";
             items[i + 1] = s.naam + km + (s.full() ? "" : "  " + Format.DOT + "  alleen meting");
         }
-        AlertDialog picker = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Meetpunt")
+        AlertDialog.Builder pb = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(byName ? "Meetpunt (op naam)" : "Meetpunt (op afstand)");
+        if (hasHome()) {
+            pb.setNeutralButton(byName ? "Op afstand" : "Op naam", new DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(DialogInterface d, int which) {
+                    prefs.edit().putBoolean("sortByName", !byName).apply();
+                    pickStation();
+                }
+            });
+        }
+        AlertDialog picker = pb
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -808,6 +829,11 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Annuleren", null)
                 .create();
         showStyled(picker);
+    }
+
+    /** "'s-Hertogenbosch" sorteert onder de H. */
+    private static String sortName(String naam) {
+        return naam.startsWith("'s-") ? naam.substring(3) : naam;
     }
 
     private void sortByDistance(List<Stations.Station> list) {
@@ -964,7 +990,7 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(px(20));
         d.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(bg, px(16), px(24), px(16), px(24)));
         d.show();
-        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE}) {
+        for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button b = d.getButton(which);
             if (b != null) b.setTextColor(Theme.MEAS);
         }
