@@ -451,7 +451,9 @@ int main(int argc, char **argv) {
   uint32_t before = plist ? lv_obj_get_child_cnt(plist) : 0;
   if (more) lv_event_send(more, LV_EVENT_CLICKED, nullptr);
   render();
-  CHECK(plist && lv_obj_get_child_cnt(plist) == before + 40);  // 40 erbij, knop opnieuw onderaan
+  // Volgende pagina: Automatisch, Vorige, 40 meetpunten, Meer (nooit honderden rijen)
+  CHECK(plist && before == 1 + 40 + 1 && lv_obj_get_child_cnt(plist) == 1 + 1 + 40 + 1);
+  CHECK(findButton(lv_obj_get_child(scr, -1), "Vorige meetpunten") != nullptr);
   savePpm("scherm_meetpunt_meer.ppm");
   // Op naam sorteren: de lijst begint met de A
   lv_obj_t *sortBtn = findButton(lv_obj_get_child(scr, -1), "Op naam");
@@ -467,6 +469,24 @@ int main(int argc, char **argv) {
   if (klaar2) lv_event_send(klaar2, LV_EVENT_CLICKED, nullptr);
   ui::setHome(51.8133, 4.6901, "");
   // Ver weg gekozen meetpunt (Delfzijl, ruim 150e op afstand): bovenaan in de lijst,
+  // zonder alle rijen ervoor te maken (dat liet het board herstarten).
+  ui::setHome(51.8133, 4.6901, "delfzijl");
+  ui::setAllStations(false);
+  if (lv_obj_t *p3 = findButton(scr, "Meetpunt:")) lv_event_send(p3, LV_EVENT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_meetpunt_ver.ppm");
+  {
+    lv_obj_t *dz = findButton(lv_obj_get_child(scr, -1), "Delfzijl");
+    CHECK(dz != nullptr);
+    lv_obj_t *dl = dz ? lv_obj_get_parent(dz) : nullptr;
+    CHECK(dl && lv_obj_get_index(dz) == 1);                  // direct onder Automatisch
+    CHECK(dl && lv_obj_get_child_cnt(dl) <= 1 + 1 + 40 + 1);  // geen honderden rijen
+    if (lv_obj_t *t = findButton(lv_obj_get_child(scr, -1), "Terug")) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
+  }
+  ui::setHome(51.8133, 4.6901, "");
+  render();
+
+  // Ver weg gekozen meetpunt (Delfzijl, ruim 40e op afstand): bovenaan in de lijst,
   // zonder alle rijen ervoor te maken (dat liet het board herstarten).
   ui::setHome(51.8133, 4.6901, "delfzijl");
   ui::setAllStations(false);
