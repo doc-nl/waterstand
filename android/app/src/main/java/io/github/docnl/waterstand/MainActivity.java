@@ -530,6 +530,11 @@ public class MainActivity extends Activity {
             public void onLongPress() {
                 openSettings();
             }
+
+            @Override
+            public void onViewChanged() {
+                if (tvNum != null) renderValue();
+            }
         });
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, 0, 1f);
         clp.topMargin = px(4);
@@ -649,9 +654,34 @@ public class MainActivity extends Activity {
         renderStatus();
     }
 
+    /**
+     * Groot getal, trend en legenda. Zonder schuiven: de laatste meting met trend. Is de
+     * grafiek verschoven of gezoomd, dan de stand op het tijdstip van de cursor (meting,
+     * anders verwachting, anders astronomisch) met dat tijdstip, zoals op het 4.3B-scherm.
+     */
     private void renderValue() {
         int last = shown.lastSlot();
-        if (!shown.valid || last < 0) {
+        int cursor = chart != null && shown.valid ? chart.cursorSlot() : -1;
+        tvNum.setTextColor(Theme.TEXT);
+        if (cursor >= 0) {
+            int src = WaterData.METING;
+            int v = shown.valueAt(src, cursor);
+            if (v == WaterData.NO_VALUE) v = shown.valueAt(src = WaterData.VERWACHTING, cursor);
+            if (v == WaterData.NO_VALUE) v = shown.valueAt(src = WaterData.ASTRONOMISCH, cursor);
+            String t = cursorLabel(cursor);
+            if (v == WaterData.NO_VALUE) {
+                tvNum.setText(Format.MINUS);
+                tvTrend.setText("geen data " + t);
+                tvTrend.setTextColor(Theme.DIM);
+            } else {
+                tvNum.setText(Format.signed(v));
+                String what = src == WaterData.METING ? "gemeten" : src == WaterData.VERWACHTING ? "verwacht" : "astro";
+                int col = src == WaterData.METING ? Theme.MEAS : src == WaterData.VERWACHTING ? Theme.FCST : Theme.LEG;
+                tvTrend.setText(what + " " + t);
+                tvTrend.setTextColor(col);
+                if (src != WaterData.METING) tvNum.setTextColor(col);
+            }
+        } else if (!shown.valid || last < 0) {
             tvNum.setText(Format.MINUS);
             tvTrend.setText("");
         } else {
@@ -667,7 +697,7 @@ public class MainActivity extends Activity {
         }
         legend.setVisibility(shown.valid ? View.VISIBLE : View.INVISIBLE);
         // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal (de laatste meting)
-        int at = last >= 0 ? last : WaterData.NOW_SLOT;
+        int at = cursor >= 0 ? cursor : last >= 0 ? last : WaterData.NOW_SLOT;
         int f = shown.valueAt(WaterData.VERWACHTING, at);
         int a = shown.valueAt(WaterData.ASTRONOMISCH, at);
         tvFcst.setText("Verwacht " + (f != WaterData.NO_VALUE ? Format.signed(f) : "?"));
@@ -693,9 +723,23 @@ public class MainActivity extends Activity {
         } else {
             tvNote.setVisibility(View.GONE);
         }
-        int aLast = shown.valueAt(WaterData.ASTRONOMISCH, last);
-        tvOpzet.setText(last >= 0 && aLast != WaterData.NO_VALUE
-                ? "opzet " + Format.signed(shown.lastMeasurement - aLast) : "");
+        int mSlot = cursor >= 0 ? cursor : last;
+        int m = cursor >= 0 ? shown.valueAt(WaterData.METING, cursor) : last >= 0 ? shown.lastMeasurement : WaterData.NO_VALUE;
+        int aLast = shown.valueAt(WaterData.ASTRONOMISCH, mSlot);
+        tvOpzet.setText(m != WaterData.NO_VALUE && aLast != WaterData.NO_VALUE
+                ? "opzet " + Format.signed(m - aLast) : "");
+    }
+
+    /** Tijdstip van de cursor, met dag als het niet vandaag is ("za 14:20"). */
+    private String cursorLabel(int slot) {
+        long t = shown.timeOf(slot);
+        String clock = Format.clock(t);
+        java.util.Calendar a = java.util.Calendar.getInstance(), b = java.util.Calendar.getInstance();
+        a.setTimeInMillis(t * 1000L);
+        b.setTimeInMillis(nowMs());
+        if (a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR)) return clock;
+        String[] days = {"zo", "ma", "di", "wo", "do", "vr", "za"};
+        return days[a.get(java.util.Calendar.DAY_OF_WEEK) - 1] + " " + clock;
     }
 
     // Actieve grens (hoogste die gehaald wordt) en de klasse ervan

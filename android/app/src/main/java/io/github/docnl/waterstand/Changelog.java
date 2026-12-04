@@ -6,6 +6,8 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"1.8", "Schuiven in de grafiek: de lijnen springen niet meer op en neer; de schaal loopt vloeiend mee.",
+                "Verschuif je de grafiek, dan horen het grote getal en de legenda bij het tijdstip onder de cursorlijn (gemeten, anders verwacht), zoals op het grote ESP32-scherm."},
         {"1.7", "Lange meetpuntnaam: tik erop en hij schuift een keer door, zodat je de rest ziet.",
                 "Meetpunt kiezen: lang drukken op de naam of tik op de regel eronder."},
         {"1.6", "Grafiek: knijp met twee vingers om traploos te zoomen (1 tot 48 uur), sleep met een vinger om terug of vooruit te kijken.",
