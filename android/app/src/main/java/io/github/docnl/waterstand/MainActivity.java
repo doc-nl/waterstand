@@ -342,6 +342,51 @@ public class MainActivity extends Activity {
 
     // ---- Opbouw van het scherm --------------------------------------------------------------
 
+    private Runnable nameScroll;
+
+    /**
+     * Laat een afgekapte meetpuntnaam één keer doorschuiven; false als de naam al past.
+     * Met een eigen Handler-lus, zodat het ook werkt als animaties in Android uit staan.
+     */
+    boolean scrollNameOnce() {
+        if (nameScroll != null) return true;
+        final TextView t = tvStation;
+        CharSequence txt = t.getText();
+        float avail = t.getWidth() - t.getPaddingLeft() - t.getPaddingRight();
+        final int over = (int) Math.ceil(t.getPaint().measureText(txt, 0, txt.length()) - avail);
+        if (avail <= 0 || over <= 0) return false;
+        t.setEllipsize(null);
+        t.setHorizontallyScrolling(true);
+        t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        t.scrollTo(0, 0);
+        // heen met ongeveer 60 dp per seconde, 1,5 s stil, dan terug naar het begin
+        final long move = Math.max(1200, (long) (over / getResources().getDisplayMetrics().density / 60f * 1000));
+        final long hold = 1500, start = android.os.SystemClock.uptimeMillis() + 400;
+        nameScroll = new Runnable() {
+            @Override
+            public void run() {
+                long e = android.os.SystemClock.uptimeMillis() - start;
+                int x;
+                if (e <= 0) x = 0;
+                else if (e < move) x = (int) (over * e / move);
+                else if (e < move + hold) x = over;
+                else if (e < 2 * move + hold) x = (int) (over * (2 * move + hold - e) / move);
+                else {
+                    t.scrollTo(0, 0);
+                    t.setHorizontallyScrolling(false);
+                    t.setGravity(Gravity.CENTER);
+                    t.setEllipsize(TextUtils.TruncateAt.END);
+                    nameScroll = null;
+                    return;
+                }
+                t.scrollTo(x, 0);
+                handler.postDelayed(this, 16);
+            }
+        };
+        handler.post(nameScroll);
+        return true;
+    }
+
     private TextView text(float sp, int color, int style) {
         TextView t = new TextView(this);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
@@ -392,7 +437,21 @@ public class MainActivity extends Activity {
                 pickStation();
             }
         };
-        tvStation.setOnClickListener(pick);
+        // Tik op de naam: is die afgekapt, dan schuift hij één keer door om de rest te tonen;
+        // anders (en bij lang drukken of tik op de statusregel) meetpunt kiezen
+        tvStation.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (!scrollNameOnce()) pickStation();
+            }
+        });
+        tvStation.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                pickStation();
+                return true;
+            }
+        });
         tvStatus.setOnClickListener(pick);
 
         // Maan, groot getal, eenheid en trend

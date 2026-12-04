@@ -10,7 +10,7 @@ Android-app die hetzelfde laat zien als het ronde ESP32-scherm: de actuele water
 
 ## Installeren
 
-1. Download `waterstand-1.6.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
+1. Download `waterstand-1.7.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
 2. Tik op het bestand. Android vraagt of je apps van deze bron wilt toestaan: zet dat aan voor je browser of bestandsbeheerder en ga terug.
 3. Tik op **Installeren**. Play Protect kan waarschuwen dat de app onbekend is. Dat klopt: hij komt niet uit de Play Store. Kies **Toch installeren**.
 4. Open **Waterstand** en sta locatie toe (bij benadering is genoeg). Zonder locatie kies je zelf een meetpunt.
@@ -37,7 +37,8 @@ Een nieuwe versie installeer je op dezelfde manier; je instellingen blijven bewa
 - **Tik op de grafiek**: wisselt tussen 3, 6, 12 en 24 uur terug en vooruit.
 - **Knijp met twee vingers** om traploos te zoomen (1 tot 48 uur zichtbaar) en **sleep met een vinger** om terug of vooruit te kijken (tot 48 uur). **Dubbeltik**, of tik op de knop "↺ nu" die dan verschijnt, om terug te gaan naar nu.
 - **Lang drukken op de grafiek** of het **tandwiel**: instellingen. Daar stel je met − en + het aantal uren terug en vooruit in (1 tot 24), het alarm, en of het scherm aan moet blijven (handig als vaste waterstandsklok aan de lader).
-- **Tik op de naam of de statusregel**: meetpunt kiezen, op afstand of op naam (knop onderaan de lijst). **Automatisch** kiest steeds het dichtstbijzijnde. Welke gegevens elk meetpunt heeft, staat in [docs/meetpunten.md](docs/meetpunten.md).
+- **Tik op de statusregel, of druk lang op de naam**: meetpunt kiezen, op afstand of op naam (knop onderaan de lijst). **Automatisch** kiest steeds het dichtstbijzijnde. Welke gegevens elk meetpunt heeft, staat in [docs/meetpunten.md](docs/meetpunten.md).
+- **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door zodat je de rest ziet. Past hij wel, dan kies je een meetpunt.
 - **Tik op de maan**: zon en maan. Tik nog een keer (of terug) om terug te gaan.
 - **Pijltje rond**: nu verversen.
 

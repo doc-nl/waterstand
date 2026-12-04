@@ -6,6 +6,8 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"1.7", "Lange meetpuntnaam: tik erop en hij schuift een keer door, zodat je de rest ziet.",
+                "Meetpunt kiezen: lang drukken op de naam of tik op de regel eronder."},
         {"1.6", "Grafiek: knijp met twee vingers om traploos te zoomen (1 tot 48 uur), sleep met een vinger om terug of vooruit te kijken.",
                 "Dubbeltik of de knop \u21BA nu brengt je terug naar nu.",
                 "De app haalt nu 48 uur terug en vooruit op; middernacht staat als dag in de grafiek."},
