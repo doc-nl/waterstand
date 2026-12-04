@@ -13,6 +13,23 @@ namespace {
 const char *URL =
     "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen";
 
+// Telt de gelezen bytes, voor de seriële log.
+struct CountingStream {
+  Stream &s;
+  size_t count = 0;
+  explicit CountingStream(Stream &stream) : s(stream) {}
+  int read() {
+    int c = s.read();
+    if (c >= 0) ++count;
+    return c;
+  }
+  size_t readBytes(char *buf, size_t len) {
+    size_t n = s.readBytes(buf, len);
+    count += n;
+    return n;
+  }
+};
+
 const char *PROCES_TYPE[waterdata::SERIES_COUNT] = {"meting", "verwachting", "astronomisch"};
 
 bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t to,
@@ -40,6 +57,7 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
 
   HTTPClient http;
   http.setTimeout(20000);
+  http.useHTTP10(true);  // geen chunked encoding, zodat het antwoord als stroom te lezen is
   if (!http.begin(client, URL)) {
     error = "Kan geen verbinding maken";
     return false;
@@ -65,20 +83,18 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   JsonDocument filter;
   buildFilter(filter);
 
-  // Eerst het hele antwoord binnenhalen (getString handelt chunked encoding af);
-  // grote buffers komen automatisch in PSRAM.
-  String payload = http.getString();
-  http.end();
-  if (payload.length() == 0) {
-    error = String(PROCES_TYPE[series]) + ": leeg antwoord";
-    return false;
-  }
-
+  // Direct uit de verbinding lezen in plaats van eerst het hele antwoord in een
+  // String te zetten: bij sommige meetpunten (bijvoorbeeld Delfzijl) is de
+  // verwachting groter dan 64 kB en werd het antwoord afgekapt.
+  // HTTP/1.0 (zie useHTTP10) zorgt dat er geen chunked encoding in de stroom zit.
+  CountingStream in(http.getStream());
   JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, payload, DeserializationOption::Filter(filter));
+  DeserializationError err = deserializeJson(doc, in, DeserializationOption::Filter(filter));
+  http.end();
   if (err) {
     error = String(PROCES_TYPE[series]) + ": JSON " + err.c_str();
-    Serial.printf("[rws] %u bytes, begin: %.120s\n", payload.length(), payload.c_str());
+    Serial.printf("[rws] %s: %u bytes gelezen, fout %s\n", PROCES_TYPE[series], (unsigned)in.count,
+                  err.c_str());
     return false;
   }
 
