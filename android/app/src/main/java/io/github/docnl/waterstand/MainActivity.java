@@ -459,19 +459,17 @@ public class MainActivity extends Activity {
         tvNote.setVisibility(View.GONE);
         col.addView(tvNote, new LinearLayout.LayoutParams(-1, -2));
 
-        // Grafiek (tik: zoomen, lang drukken: instellingen)
+        // Grafiek: knijpen/slepen/dubbeltik regelt ChartView zelf; tik = vaste zoomstand, lang = instellingen
         chart = new ChartView(this);
-        chart.setOnClickListener(new View.OnClickListener() {
+        chart.setListener(new ChartView.Listener() {
             @Override
-            public void onClick(View v) {
+            public void onTap() {
                 nextPreset();
             }
-        });
-        chart.setOnLongClickListener(new View.OnLongClickListener() {
+
             @Override
-            public boolean onLongClick(View v) {
+            public void onLongPress() {
                 openSettings();
-                return true;
             }
         });
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, 0, 1f);
@@ -783,6 +781,7 @@ public class MainActivity extends Activity {
             }
         }
         setWindow(PRESETS[next][0], PRESETS[next][1]);
+        chart.resetView();
         showToast(hoursBack + " uur terug " + Format.DOT + " " + hoursAhead + " uur vooruit");
     }
 
@@ -955,7 +954,7 @@ public class MainActivity extends Activity {
         box.addView(bareInfo);
 
         TextView about = text(12, Theme.DIM, Typeface.NORMAL);
-        about.setText("Tik op de grafiek om te zoomen, op de maan voor zon en maan.");
+        about.setText("Grafiek: knijp met twee vingers om te zoomen, sleep om terug of vooruit te kijken, dubbeltik om terug te gaan naar nu. Tik op de maan voor zon en maan.");
         about.setPadding(0, px(16), 0, 0);
         box.addView(about);
 

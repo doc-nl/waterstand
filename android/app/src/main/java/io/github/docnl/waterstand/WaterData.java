@@ -11,8 +11,8 @@ import java.util.List;
 public final class WaterData {
     public static final int SLOT_SECONDS = 600;
     public static final int SLOTS_PER_HOUR = 3600 / SLOT_SECONDS;
-    public static final int MAX_HOURS = 24;
-    public static final int FETCH_HOURS_AHEAD = 24;
+    public static final int MAX_HOURS = 48;
+    public static final int FETCH_HOURS_AHEAD = 48;
     public static final int NOW_SLOT = MAX_HOURS * SLOTS_PER_HOUR;
     public static final int GRID_SLOTS = NOW_SLOT + FETCH_HOURS_AHEAD * SLOTS_PER_HOUR + 1;
     public static final int NO_VALUE = Integer.MIN_VALUE;
@@ -190,8 +190,10 @@ public final class WaterData {
         TideInfo info = new TideInfo();
         int[] v = values[VERWACHTING];
         int filled = 0;
-        for (int i = NOW_SLOT; i < GRID_SLOTS; ++i) if (v[i] != NO_VALUE) filled++;
-        if (filled < (GRID_SLOTS - NOW_SLOT) / 2) v = values[ASTRONOMISCH];
+        // Verwachting alleen gebruiken als die de komende 24 uur grotendeels dekt (zoals op de firmware)
+        final int window = Math.min(GRID_SLOTS - NOW_SLOT, 24 * SLOTS_PER_HOUR);
+        for (int i = NOW_SLOT; i < NOW_SLOT + window; ++i) if (v[i] != NO_VALUE) filled++;
+        if (filled < window / 2) v = values[ASTRONOMISCH];
 
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE + 1;
         for (int x : v) {

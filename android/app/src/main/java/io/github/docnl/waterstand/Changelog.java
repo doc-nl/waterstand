@@ -6,6 +6,9 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"1.6", "Grafiek: knijp met twee vingers om traploos te zoomen (1 tot 48 uur), sleep met een vinger om terug of vooruit te kijken.",
+                "Dubbeltik of de knop \u21BA nu brengt je terug naar nu.",
+                "De app haalt nu 48 uur terug en vooruit op; middernacht staat als dag in de grafiek."},
         {"1.5", "Versie, maker en licentie onderaan de instellingen.",
                 "Knop \"Wat is er nieuw\" met deze lijst.",
                 "Verwacht en Astro in de legenda horen nu bij het tijdstip van de meting, net als de opzet."},

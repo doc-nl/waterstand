@@ -7,7 +7,11 @@ import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
+import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 
 import java.util.Calendar;
@@ -16,10 +20,30 @@ import java.util.TimeZone;
 /**
  * Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood) en
  * astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
+ *
+ * Bediening: knijpen = traploos zoomen (1 tot 48 uur), slepen = terug of vooruit in de tijd,
+ * dubbeltik of de knop "nu" = terug naar het standaardvenster rond nu, tik = volgende
+ * vaste zoomstand, lang drukken = instellingen (die twee via {@link Listener}).
  */
 public class ChartView extends View {
+    /** Tik en lang drukken gaan naar de activity. */
+    public interface Listener {
+        void onTap();
+
+        void onLongPress();
+    }
+
+    public static final float MIN_SPAN_H = 1f, MAX_SPAN_H = 48f;
+
     private WaterData data;
     private int hoursBack = 6, hoursAhead = 6;
+    /** Zichtbaar venster in uren t.o.v. nu (negatief = verleden). */
+    private float viewFrom = -6, viewTo = 6;
+    private Listener listener;
+    private final GestureDetector gestures;
+    private final ScaleGestureDetector scaler;
+    private final RectF nowButton = new RectF();
+    private float plotLeft, plotW;
     private int warnLevel = 0;  // 0 = geen lijn
     private int warnColor = Theme.ERR;
 
@@ -42,6 +66,121 @@ public class ChartView extends View {
         line.setStrokeCap(Paint.Cap.ROUND);
         line.setStrokeJoin(Paint.Join.ROUND);
         setContentDescription("Grafiek van de waterstand");
+
+        gestures = new GestureDetector(ctx, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDown(MotionEvent e) {
+                return true;
+            }
+
+            @Override
+            public boolean onSingleTapConfirmed(MotionEvent e) {
+                if (isMoved() && nowButton.contains(e.getX(), e.getY())) {
+                    resetView();
+                } else if (listener != null) {
+                    listener.onTap();
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onDoubleTap(MotionEvent e) {
+                resetView();
+                return true;
+            }
+
+            @Override
+            public void onLongPress(MotionEvent e) {
+                if (!scaler.isInProgress() && listener != null) listener.onLongPress();
+            }
+
+            @Override
+            public boolean onScroll(MotionEvent e1, MotionEvent e2, float dx, float dy) {
+                if (scaler.isInProgress() || plotW <= 0) return false;
+                panBy(dx * (viewTo - viewFrom) / plotW);
+                return true;
+            }
+        });
+        scaler = new ScaleGestureDetector(ctx, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override
+            public boolean onScale(ScaleGestureDetector d) {
+                if (plotW <= 0) return false;
+                float focus = viewFrom + (d.getFocusX() - plotLeft) / plotW * (viewTo - viewFrom);
+                zoomBy(d.getScaleFactor(), focus);
+                return true;
+            }
+        });
+    }
+
+    public void setListener(Listener l) {
+        listener = l;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN && getParent() != null)
+            getParent().requestDisallowInterceptTouchEvent(true);
+        scaler.onTouchEvent(e);
+        gestures.onTouchEvent(e);
+        return true;
+    }
+
+    /** Hoeveel uur terug en vooruit er gegevens zijn. */
+    private static float dataBackH() {
+        return WaterData.NOW_SLOT / (float) WaterData.SLOTS_PER_HOUR;
+    }
+
+    private static float dataAheadH() {
+        return (WaterData.GRID_SLOTS - 1 - WaterData.NOW_SLOT) / (float) WaterData.SLOTS_PER_HOUR;
+    }
+
+    /** Zoomt met factor `scale` (groter = inzoomen) rond het tijdstip `focus` (uren t.o.v. nu). */
+    public void zoomBy(float scale, float focus) {
+        if (scale <= 0) return;
+        float span = viewTo - viewFrom;
+        float newSpan = Math.max(MIN_SPAN_H, Math.min(MAX_SPAN_H, span / scale));
+        float k = newSpan / span;
+        setView(focus - (focus - viewFrom) * k, focus + (viewTo - focus) * k);
+    }
+
+    /** Schuift het venster `hours` uur op (positief = later). */
+    public void panBy(float hours) {
+        setView(viewFrom + hours, viewTo + hours);
+    }
+
+    private void setView(float from, float to) {
+        float span = to - from;
+        if (from < -dataBackH()) {
+            from = -dataBackH();
+            to = from + span;
+        }
+        if (to > dataAheadH()) {
+            to = dataAheadH();
+            from = Math.max(-dataBackH(), to - span);
+        }
+        viewFrom = from;
+        viewTo = to;
+        invalidate();
+    }
+
+    /** Terug naar het standaardvenster uit de instellingen. */
+    public void resetView() {
+        viewFrom = -hoursBack;
+        viewTo = hoursAhead;
+        invalidate();
+    }
+
+    /** Wijkt het venster af van de standaard (geschoven of gezoomd)? */
+    public boolean isMoved() {
+        return Math.abs(viewFrom + hoursBack) > 0.05f || Math.abs(viewTo - hoursAhead) > 0.05f;
+    }
+
+    public float viewFrom() {
+        return viewFrom;
+    }
+
+    public float viewTo() {
+        return viewTo;
     }
 
     public void setData(WaterData d) {
@@ -49,10 +188,12 @@ public class ChartView extends View {
         invalidate();
     }
 
+    /** Standaardvenster; zet het zichtbare venster alleen terug als de standaard verandert. */
     public void setWindow(int back, int ahead) {
+        if (back == hoursBack && ahead == hoursAhead) return;
         hoursBack = back;
         hoursAhead = ahead;
-        invalidate();
+        resetView();
     }
 
     public void setWarn(int level, int color) {
@@ -63,9 +204,12 @@ public class ChartView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        final int first = WaterData.NOW_SLOT - hoursBack * WaterData.SLOTS_PER_HOUR;
-        final int count = (hoursBack + hoursAhead) * WaterData.SLOTS_PER_HOUR + 1;
-        final int nowIndex = hoursBack * WaterData.SLOTS_PER_HOUR;
+        // Zichtbare slots: één extra aan beide kanten, zodat de lijn tot de rand doorloopt
+        final int sph = WaterData.SLOTS_PER_HOUR;
+        final int first = Math.max(0, (int) Math.floor(WaterData.NOW_SLOT + viewFrom * sph));
+        final int lastSlot = Math.min(WaterData.GRID_SLOTS - 1, (int) Math.ceil(WaterData.NOW_SLOT + viewTo * sph));
+        final int count = lastSlot - first + 1;
+        final int nowIndex = WaterData.NOW_SLOT - first;
         final boolean valid = data != null && data.valid;
 
         // Bereik van de y-as: stappen van 50 cm (100 bij een groot bereik)
@@ -93,6 +237,13 @@ public class ChartView extends View {
         final float left = labelW, right = getWidth() - 8 * dp;
         final float top = 8 * dp, bottom = getHeight() - label.getTextSize() - 14 * dp;
         final float w = right - left, h = bottom - top;
+        plotLeft = left;
+        plotW = w;
+        // x van slot-index i (t.o.v. first)
+        final float x0 = left + ((first - WaterData.NOW_SLOT) / (float) sph - viewFrom) * w / (viewTo - viewFrom);
+        final float dx = w / ((viewTo - viewFrom) * sph);
+        xStart = x0;
+        xStep = dx;
 
         // Rasterlijnen en labels links
         label.setTextAlign(Paint.Align.RIGHT);
@@ -105,10 +256,12 @@ public class ChartView extends View {
         }
 
         // Toekomst iets lichter
-        float nowX = left + (float) nowIndex * w / (count - 1);
+        float nowX = x0 + nowIndex * dx;
         fill.setShader(null);
         fill.setColor(0x0AFFFFFF);
-        canvas.drawRect(nowX, top, right, bottom, fill);
+        if (nowX < right) canvas.drawRect(Math.max(left, nowX), top, right, bottom, fill);
+        canvas.save();
+        canvas.clipRect(left, top - 10 * dp, right, bottom);
 
         if (valid) {
             // Grenslijn
@@ -133,10 +286,13 @@ public class ChartView extends View {
             // Verwachting: verleden dunner en doorschijnend, toekomst vol
             line.setColor((Theme.FCST & 0x00FFFFFF) | 0x5A000000);
             line.setStrokeWidth(2 * dp);
-            drawSeries(canvas, WaterData.VERWACHTING, first, 0, nowIndex, count, rangeLo, rangeHi, left, top, w, h);
+            final int nowI = Math.max(0, Math.min(count - 1, nowIndex));
+            if (nowIndex > 0)
+                drawSeries(canvas, WaterData.VERWACHTING, first, 0, nowI, count, rangeLo, rangeHi, left, top, w, h);
             line.setColor(Theme.FCST);
             line.setStrokeWidth(3 * dp);
-            drawSeries(canvas, WaterData.VERWACHTING, first, nowIndex, count - 1, count, rangeLo, rangeHi, left, top, w, h);
+            if (nowIndex < count - 1)
+                drawSeries(canvas, WaterData.VERWACHTING, first, nowI, count - 1, count, rangeLo, rangeHi, left, top, w, h);
 
             // Meting met vervaagd vlak
             fill.setShader(new LinearGradient(0, top, 0, bottom, (Theme.MEAS & 0x00FFFFFF) | 0x5A000000,
@@ -153,7 +309,8 @@ public class ChartView extends View {
                 canvas.clipRect(left, top - 4 * dp, right, yFor(warnLevel, rangeLo, rangeHi, top, h));
                 line.setColor(warnColor);
                 line.setStrokeWidth(3 * dp);
-                drawSeries(canvas, WaterData.VERWACHTING, first, nowIndex, count - 1, count, rangeLo, rangeHi, left, top, w, h);
+                if (nowIndex < count - 1)
+                    drawSeries(canvas, WaterData.VERWACHTING, first, Math.max(0, nowIndex), count - 1, count, rangeLo, rangeHi, left, top, w, h);
                 line.setStrokeWidth(4 * dp);
                 drawSeries(canvas, WaterData.METING, first, 0, count - 1, count, rangeLo, rangeHi, left, top, w, h);
                 canvas.restore();
@@ -165,14 +322,14 @@ public class ChartView extends View {
         line.setStrokeWidth(Math.max(1, dp));
         line.setStrokeCap(Paint.Cap.BUTT);
         line.setPathEffect(new DashPathEffect(new float[] {2 * dp, 3 * dp}, 0));
-        canvas.drawLine(nowX, top - 4 * dp, nowX, bottom, line);
+        if (nowX >= left && nowX <= right) canvas.drawLine(nowX, top - 4 * dp, nowX, bottom, line);
         line.setPathEffect(null);
 
         // Punt op de laatste meting
         if (valid) {
             int last = data.lastSlot();
             if (last >= first && last < first + count) {
-                float x = left + (float) (last - first) * w / (count - 1);
+                float x = x0 + (last - first) * dx;
                 float y = yFor(data.lastMeasurement, rangeLo, rangeHi, top, h);
                 dot.setColor((Theme.MEAS & 0x00FFFFFF) | 0x40000000);
                 canvas.drawCircle(x, y, 9 * dp, dot);
@@ -180,20 +337,23 @@ public class ChartView extends View {
                 canvas.drawCircle(x, y, 5 * dp, dot);
             }
         }
+        canvas.restore();
 
         // Uurlabels onder de grafiek
         if (valid) {
             // Kleinste stap (in uren) waarbij de labels elkaar niet raken
-            float perHour = w / (hoursBack + hoursAhead);
+            float perHour = w / (viewTo - viewFrom);
             float need = label.measureText("00:00") * 1.6f;
-            int hourStep = 12;
-            for (int st : new int[] {1, 2, 3, 4, 6, 8, 12}) {
+            int hourStep = 24;
+            for (int st : new int[] {1, 2, 3, 4, 6, 8, 12, 24}) {
                 if (st * perHour >= need) {
                     hourStep = st;
                     break;
                 }
             }
-            long start = data.timeOf(first), end = start + (long) (count - 1) * WaterData.SLOT_SECONDS;
+            long nowT = data.timeOf(WaterData.NOW_SLOT);
+            long start = nowT + (long) (viewFrom * 3600), end = nowT + (long) (viewTo * 3600);
+            boolean showDay = viewTo - viewFrom > 20 || viewFrom < -12 || viewTo > 12;
             Calendar cal = Calendar.getInstance(TimeZone.getDefault());
             label.setTextAlign(Paint.Align.CENTER);
             grid.setColor(Theme.ZERO);
@@ -204,11 +364,32 @@ public class ChartView extends View {
                 float x = left + (float) (t - start) * w / (end - start);
                 if (x < left + 14 * dp || x > right - 14 * dp) continue;
                 canvas.drawLine(x, bottom, x, bottom + 5 * dp, grid);
-                canvas.drawText(String.format(java.util.Locale.ROOT, "%02d:00", hour), x,
-                        bottom + 8 * dp - fm.ascent, label);
+                String txt = hour == 0 && showDay ? DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1] + " "
+                        + cal.get(Calendar.DAY_OF_MONTH) : String.format(java.util.Locale.ROOT, "%02d:00", hour);
+                canvas.drawText(txt, x, bottom + 8 * dp - fm.ascent, label);
             }
         }
+
+        // Knop "nu" zodra het venster verschoven of gezoomd is
+        if (isMoved()) {
+            String txt = "\u21BA nu";
+            label.setTextAlign(Paint.Align.CENTER);
+            float tw = label.measureText(txt);
+            float bh = label.getTextSize() + 14 * dp, bw = tw + 24 * dp;
+            nowButton.set(right - bw - 4 * dp, top + 4 * dp, right - 4 * dp, top + 4 * dp + bh);
+            fill.setShader(null);
+            fill.setColor(0xE0142838);
+            canvas.drawRoundRect(nowButton, bh / 2, bh / 2, fill);
+            label.setColor(Theme.MEAS);
+            canvas.drawText(txt, nowButton.centerX(), nowButton.centerY() - (fm.ascent + fm.descent) / 2, label);
+            label.setColor(Theme.DIM);
+        } else {
+            nowButton.setEmpty();
+        }
     }
+
+    private static final String[] DAYS = {"zo", "ma", "di", "wo", "do", "vr", "za"};
+    private float xStart, xStep;
 
     private static float yFor(int value, int lo, int hi, float top, float h) {
         return top + h - (float) (value - lo) * h / (hi - lo);
@@ -224,7 +405,7 @@ public class ChartView extends View {
                 pen = false;
                 continue;
             }
-            float x = left + (float) i * w / (count - 1), y = yFor(v, lo, hi, top, h);
+            float x = xStart + i * xStep, y = yFor(v, lo, hi, top, h);
             if (pen) path.lineTo(x, y);
             else path.moveTo(x, y);
             pen = true;
@@ -239,7 +420,7 @@ public class ChartView extends View {
         boolean open = false;
         for (int i = 0; i < count; ++i) {
             int v = data.values[WaterData.METING][first + i];
-            float x = left + (float) i * w / (count - 1);
+            float x = xStart + i * xStep;
             if (v == WaterData.NO_VALUE) {
                 if (open) {
                     path.lineTo(lastX, bottom);
