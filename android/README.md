@@ -10,7 +10,7 @@ Android-app die hetzelfde laat zien als het ronde ESP32-scherm: de actuele water
 
 ## Installeren
 
-1. Download `waterstand-1.3.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
+1. Download `waterstand-1.4.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
 2. Tik op het bestand. Android vraagt of je apps van deze bron wilt toestaan: zet dat aan voor je browser of bestandsbeheerder en ga terug.
 3. Tik op **Installeren**. Play Protect kan waarschuwen dat de app onbekend is. Dat klopt: hij komt niet uit de Play Store. Kies **Toch installeren**.
 4. Open **Waterstand** en sta locatie toe (bij benadering is genoeg). Zonder locatie kies je zelf een meetpunt.
@@ -21,7 +21,7 @@ Een nieuwe versie installeer je op dezelfde manier; je instellingen blijven bewa
 
 ## Wat het doet
 
-- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij je locatie, of een meetpunt dat je zelf kiest (tik op de naam bovenaan). De lijst bevat alle 307 meetpunten waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet, ook op meren, rivieren en kanalen. Veel daarvan hebben alleen een meting, zonder verwachting of getij (zoals Nijkerk, Nuldernauw); die staan in de lijst met "alleen meting". Automatisch kiest de app bij voorkeur een meetpunt met verwachting of getij.
+- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij je locatie, of een meetpunt dat je zelf kiest (tik op de naam bovenaan). De lijst toont standaard de 155 meetpunten met een verwachting of astronomisch getij. Met de schakelaar **Meetpunten met alleen een meting** in de instellingen komen er 152 bij op meren, rivieren en kanalen (zoals Nijkerk, Nuldernauw), samen 307: alle meetpunten waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet. Automatisch kiest de app een meetpunt met verwachting of getij; staat de schakelaar aan, dan mag het ook een meetpunt met alleen een meting zijn als dat duidelijk dichterbij ligt (meer dan 5 km).
 - Toont de laatst gemeten waterstand in cm t.o.v. NAP, met hoe snel het water stijgt of daalt (cm per uur).
 - Toont de verwachting en het astronomisch getij van nu, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
 - Grafiek met **meting** (blauw), **verwachting** (koraalrood) en **astronomisch getij** (grijs, gestippeld). Rechts van de stippellijn is de toekomst.

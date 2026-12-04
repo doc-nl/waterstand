@@ -64,6 +64,8 @@ public final class HostTest {
         check(Stations.distanceKm(51.8133, 4.6901, Stations.find("dordrecht.oudemaas.benedenmerwede")) < 5, "Dordrecht");
         check(Stations.find("bestaatniet") == null, "onbekend meetpunt");
         check(Stations.nearest(52.2625, 5.474).code.equals("nijkerk.nijkerkernauw"), "Nijkerk: meetpunt met verwachting");
+        check(Stations.nearest(51.4446, 5.7, false).full(), "zonder kale meetpunten altijd een vol meetpunt");
+        check(!Stations.nearest(51.4446, 5.7, true).full(), "met kale meetpunten mag een sluis bij Helmond");
         check(Stations.find("nijkerk.nuldernauw") != null && !Stations.find("nijkerk.nuldernauw").full(), "Nuldernauw alleen meting");
         check(Stations.find("ijmuiden.noordersluis.west").has(Stations.T), "noordersluis west is getijstation");
         check(Stations.ALL.length > 300, "aantal meetpunten");

@@ -171,15 +171,20 @@ public class MainActivity extends Activity {
         return prefs.getString("station", "").isEmpty();
     }
 
+    /** Ook meetpunten met alleen een meting (meren, kanalen, sluizen) tonen. Standaard uit. */
+    private boolean showBare() {
+        return prefs.getBoolean("bare", false);
+    }
+
     private boolean hasHome() {
         return !Double.isNaN(homeLat);
     }
 
     /** Kiest het meetpunt: vast gekozen, of het dichtstbijzijnde bij de bekende locatie. */
     private void chooseStation() {
-        Stations.Station st = autoStation() ? (hasHome() ? Stations.nearest(homeLat, homeLon) : null)
+        Stations.Station st = autoStation() ? (hasHome() ? Stations.nearest(homeLat, homeLon, showBare()) : null)
                 : Stations.find(prefs.getString("station", ""));
-        if (st == null && !autoStation() && hasHome()) st = Stations.nearest(homeLat, homeLon);
+        if (st == null && !autoStation() && hasHome()) st = Stations.nearest(homeLat, homeLon, showBare());
         // Automatisch gekozen meetpunt zonder metingen is al vervangen door een buur: die houden
         if (autoStation() && st != null && st == autoReplaced && station != null) st = station;
         boolean changed = st != station;
@@ -769,7 +774,10 @@ public class MainActivity extends Activity {
     // ---- Meetpunt kiezen --------------------------------------------------------------------
 
     private void pickStation() {
-        final List<Stations.Station> list = new ArrayList<>(Arrays.asList(Stations.ALL));
+        final List<Stations.Station> list = new ArrayList<>();
+        for (Stations.Station s : Stations.ALL) {
+            if (s.full() || showBare() || s == station) list.add(s);
+        }
         // Sorteren op afstand (standaard, als de locatie bekend is) of op naam
         final boolean byName = !hasHome() || prefs.getBoolean("sortByName", false);
         if (byName) {
@@ -786,7 +794,7 @@ public class MainActivity extends Activity {
         }
         final String[] items = new String[list.size() + 1];
         if (hasHome()) {
-            Stations.Station n = Stations.nearest(homeLat, homeLon);
+            Stations.Station n = Stations.nearest(homeLat, homeLon, showBare());
             items[0] = "Automatisch: dichtstbijzijnde (" + n.naam + ")";
         } else {
             items[0] = "Automatisch: dichtstbijzijnde (locatie nodig)";
@@ -918,6 +926,19 @@ public class MainActivity extends Activity {
         keepInfo.setText("Handig als vaste waterstandsklok aan de lader");
         box.addView(keepInfo);
 
+        final Switch bare = new Switch(this);
+        bare.setText("Meetpunten met alleen een meting");
+        bare.setTextColor(Theme.STN);
+        bare.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        bare.setChecked(showBare());
+        bare.setPadding(0, px(16), 0, px(4));
+        box.addView(bare, new LinearLayout.LayoutParams(-1, -2));
+        int nBare = 0;
+        for (Stations.Station s : Stations.ALL) if (!s.full()) nBare++;
+        TextView bareInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        bareInfo.setText(nBare + " extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij");
+        box.addView(bareInfo);
+
         TextView about = text(12, Theme.DIM, Typeface.NORMAL);
         about.setText("Gegevens: Rijkswaterstaat Waterwebservices. Tik op de grafiek om te zoomen, op de maan voor zon en maan.");
         about.setPadding(0, px(16), 0, 0);
@@ -971,6 +992,14 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 dialog.dismiss();
                 pickStation();
+            }
+        });
+        bare.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("bare", on).apply();
+                chooseStation();
+                refresh.run();
             }
         });
         keepOn.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {

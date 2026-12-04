@@ -379,10 +379,11 @@ public final class Stations {
     }
 
     /**
-     * Dichtstbijzijnde meetpunt voor de automatische keuze: een meetpunt met verwachting of
-     * astronomisch getij, of een kaal meetpunt (alleen meting) als dat minstens 5 km dichterbij ligt.
+     * Dichtstbijzijnde meetpunt voor de automatische keuze. Zonder kale meetpunten (alleen
+     * meting) altijd een meetpunt met verwachting of astronomisch getij; met kale meetpunten
+     * mag een kaal meetpunt het worden als het minstens 5 km dichterbij ligt.
      */
-    public static Station nearest(double lat, double lon) {
+    public static Station nearest(double lat, double lon, boolean includeBare) {
         Station full = null, any = null;
         double fullDist = Double.MAX_VALUE, anyDist = Double.MAX_VALUE;
         for (Station s : ALL) {
@@ -396,6 +397,12 @@ public final class Stations {
                 full = s;
             }
         }
+        if (!includeBare) return full;
         return full != null && fullDist - anyDist < 5 ? full : any;
+    }
+
+    /** Zonder kale meetpunten. */
+    public static Station nearest(double lat, double lon) {
+        return nearest(lat, lon, false);
     }
 }
