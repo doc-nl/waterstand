@@ -7,6 +7,7 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var showPlanner = false
 
     var body: some View {
         GeometryReader { geo in
@@ -46,6 +47,7 @@ struct ContentView: View {
                 .preferredColorScheme(.dark)
         }
         .fullScreenCover(isPresented: $model.showMoon) { MoonScreen().environmentObject(model) }
+        .fullScreenCover(isPresented: $showPlanner) { VaarplannerView() }
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
@@ -293,6 +295,14 @@ struct ContentView: View {
                     .frame(width: 56, height: 44)
             }
             .accessibilityLabel("Verversen")
+            Button {
+                showPlanner = true
+            } label: {
+                Image(systemName: "sailboat.fill")
+                    .font(.system(size: 22))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel("Vaarplanner")
             Button {
                 model.showSettings = true
             } label: {
