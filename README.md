@@ -93,9 +93,13 @@ Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of ui
 
 ### Meetpunten
 
-De catalogus van Rijkswaterstaat is enkele megabytes groot, te veel voor de ESP32. Daarom staat een lijst van meetpunten in [`include/stations.h`](include/stations.h). Die lijst bevat alleen meetpunten die alle drie de reeksen leveren (nu 61, langs de kust, in Zeeland, de Waddenzee en het benedenrivierengebied). De firmware kiest daaruit het punt dat hemelsbreed het dichtst bij je locatie ligt.
+De catalogus van Rijkswaterstaat is enkele megabytes groot, te veel voor de ESP32. Daarom staat een lijst van meetpunten in [`include/stations.h`](include/stations.h): alle 307 meetpunten waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet, ook op meren, rivieren en kanalen. Per meetpunt staat erbij of het ook een verwachting en een astronomisch getij levert.
 
-Lijst bijwerken:
+- **Automatisch** kiest het dichtstbijzijnde meetpunt met een verwachting of getij. Een meetpunt met alleen een meting neemt hij alleen als dat minstens 5 km dichterbij ligt.
+- In de keuzelijst staan meetpunten zonder verwachting met "alleen meting" eronder (zoals Nijkerk, Nuldernauw). Je ziet dan de gemeten lijn, zonder hoog- en laagwater. De lijst toont eerst de 40 dichtstbijzijnde; onderaan haal je er met **Meer meetpunten** steeds 40 bij.
+- Levert een getijstation even geen astronomisch getij (zoals nu bij IJmuiden, noordersluis, west), dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km dat het wel heeft.
+
+De lijst komt uit de bewaarde bestanden in `tools/` (wie er op 4 december 2026 echt een meting had, en welke reeksen erbij geleverd werden). Header opnieuw maken:
 
 ```sh
 python3 tools/genereer_stations.py
@@ -132,7 +136,7 @@ Dit schrijft ook schermafdrukken (`.ppm`) naar `test/host/`.
 
 - De pinnen en de initialisatie van het scherm komen uit de Waveshare wiki en de demo-code van Waveshare voor dit board.
 - De verbinding met Rijkswaterstaat gebruikt HTTPS zonder certificaatcontrole. Het gaat om openbare data zonder inloggegevens, en zo blijft de firmware werken als Rijkswaterstaat van certificaat wisselt.
-- Alle waarden zijn in cm t.o.v. NAP. Meetpunten zonder NAP-reeksen (bijvoorbeeld op meren) worden niet ondersteund.
+- Alle waarden zijn in cm t.o.v. NAP. Meetpunten zonder waterhoogte t.o.v. NAP worden niet ondersteund.
 
 ## Licentie
 
@@ -154,6 +158,6 @@ Firmware for a round ESP32-S3 touch display that shows the current water level o
 2. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi and location (decimal degrees). Optionally set `STATION_CODE` to one of the codes in `include/stations.h`.
 3. Connect the board and click Upload (`pio run -t upload`).
 
-**Data:** the public Rijkswaterstaat Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`), no API key needed. The built-in station list contains the 61 gauges that provide measurement, forecast and astronomical tide relative to NAP; regenerate it with `python3 tools/genereer_stations.py`.
+**Data:** the public Rijkswaterstaat Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`), no API key needed. The built-in station list contains all 307 gauges that measure water level relative to NAP, with flags for which also provide a forecast and astronomical tide; regenerate it with `python3 tools/genereer_stations.py`.
 
 Not affiliated with Rijkswaterstaat or Waveshare. License: GPL-3.0.

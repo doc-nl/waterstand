@@ -1,66 +1,32 @@
 #!/usr/bin/env python3
-"""Genereer include/stations.h met alle Rijkswaterstaat-meetpunten die een
-gemeten waterstand, een verwachting en een astronomisch getij (t.o.v. NAP)
-hebben.
+"""Genereer include/stations.h uit de bewaarde meetpuntenlijsten.
 
-Gebruik:
-    python3 tools/genereer_stations.py            # haalt de catalogus online op
-    python3 tools/genereer_stations.py lijst.json # gebruikt een eerder bewaarde lijst
+    python3 tools/genereer_stations.py
 
-De catalogus van Rijkswaterstaat is enkele megabytes groot en te zwaar om op
-de ESP32 te verwerken. Daarom maken we de lijst vooraf en bouwen we hem in de
-firmware in. Draai dit script opnieuw als er meetpunten bijkomen of verdwijnen.
+Invoer (in tools/):
+  stations_2026-12-04.json      alle meetpunten waar Rijkswaterstaat op 4 december 2026
+                                een waterhoogte t.o.v. NAP mat (meting in de laatste 6 uur),
+                                met per meetpunt of de verwachting (v) en het astronomisch
+                                getij (a) toen ook geleverd werden.
+                                Velden: [code, naam, lat, lon, "va"]
+  stations_alle_drie_2026-12-02.json
+                                de 61 meetpunten die volgens de catalogus meting, verwachting
+                                en astronomisch getij hebben. Die blijven er altijd in, ook als
+                                een reeks even niet geleverd wordt, en gelden als getijstation.
+
+De lijst is gemaakt door de catalogus (METADATASERVICES/OphalenCatalogus) op te halen,
+alle locaties met WATHTE/NAP/OW-meting te nemen en per locatie de laatste 6 uur meting en
+de komende 24 uur verwachting en astronomisch getij op te vragen. De catalogus is enkele
+megabytes groot, te veel voor de ESP32; daarom zit de lijst in de firmware.
 
 Alleen de standaardbibliotheek van Python is nodig.
 """
 import json
-import sys
 import unicodedata
-import urllib.request
 from pathlib import Path
 
-CATALOGUS_URL = (
-    "https://ddapi20-waterwebservices.rijkswaterstaat.nl"
-    "/METADATASERVICES/OphalenCatalogus"
-)
-UITVOER = Path(__file__).resolve().parent.parent / "include" / "stations.h"
-
-
-def haal_catalogus():
-    body = json.dumps({
-        "CatalogusFilter": {
-            "Grootheden": True, "Eenheden": True, "Compartimenten": True,
-            "Hoedanigheden": True, "ProcesTypes": True,
-        }
-    }).encode()
-    req = urllib.request.Request(
-        CATALOGUS_URL, data=body, headers={"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return json.load(r)
-
-
-def stations_uit_catalogus(cat):
-    # Zoek de metadata-id's voor WATHTE t.o.v. NAP per procestype.
-    gezocht = {}
-    for m in cat["AquoMetadataLijst"]:
-        if (m.get("Grootheid", {}).get("Code") == "WATHTE"
-                and m.get("Hoedanigheid", {}).get("Code") == "NAP"
-                and m.get("Compartiment", {}).get("Code") == "OW"
-                and m.get("ProcesType") in ("meting", "verwachting", "astronomisch")):
-            gezocht[m["AquoMetadata_MessageID"]] = m["ProcesType"]
-
-    per_locatie = {}
-    for k in cat["AquoMetadataLocatieLijst"]:
-        pt = gezocht.get(k["AquoMetaData_MessageID"])
-        if pt:
-            per_locatie.setdefault(k["Locatie_MessageID"], set()).add(pt)
-
-    stations = []
-    for loc in cat["LocatieLijst"]:
-        if len(per_locatie.get(loc["Locatie_MessageID"], ())) == 3:
-            stations.append([loc["Code"], loc["Naam"], loc["Lat"], loc["Lon"]])
-    return stations
+TOOLS = Path(__file__).resolve().parent
+UITVOER = TOOLS.parent / "include" / "stations.h"
 
 
 def ascii(tekst):
@@ -68,25 +34,54 @@ def ascii(tekst):
     return unicodedata.normalize("NFKD", tekst).encode("ascii", "ignore").decode()
 
 
-def schrijf_header(stations):
-    stations = sorted(stations, key=lambda s: s[0])
+def main():
+    actief = json.loads((TOOLS / "stations_2026-12-04.json").read_text())
+    drie = json.loads((TOOLS / "stations_alle_drie_2026-12-02.json").read_text())
+
+    getij = {s[0] for s in drie}
+    rijen = {s[0]: list(s) for s in actief}
+    for code, naam, lat, lon in drie:
+        if code not in rijen:
+            rijen[code] = [code, naam, lat, lon, "va"]
+
     regels = [
         "// Automatisch gegenereerd door tools/genereer_stations.py. Niet met de hand aanpassen.",
-        "// Meetpunten met meting, verwachting en astronomisch getij (WATHTE t.o.v. NAP).",
+        f"// Meetpunten met een gemeten waterhoogte t.o.v. NAP ({len(rijen)} stuks), met welke",
+        "// andere reeksen ze leveren.",
         "#pragma once",
+        "",
+        "#include <stdint.h>",
+        "",
+        "enum StationFlags : uint8_t {",
+        "  ST_VERWACHTING = 1,   // levert een verwachting",
+        "  ST_ASTRONOMISCH = 2,  // levert een astronomisch getij",
+        "  ST_GETIJ = 4,         // getijstation: ontbrekend astronomisch getij mag van een buur komen",
+        "};",
         "",
         "struct Station {",
         "  const char *code;",
         "  const char *naam;",
         "  float lat;",
         "  float lon;",
+        "  uint8_t flags;",
+        "  // Meer dan alleen een meting: geschikt als automatisch gekozen meetpunt.",
+        "  bool full() const { return flags & (ST_VERWACHTING | ST_ASTRONOMISCH); }",
         "};",
         "",
         "static const Station STATIONS[] = {",
     ]
-    for code, naam, lat, lon in stations:
+    for code in sorted(rijen):
+        _, naam, lat, lon, f = rijen[code]
+        vlag = []
+        if "v" in f:
+            vlag.append("ST_VERWACHTING")
+        if "a" in f:
+            vlag.append("ST_ASTRONOMISCH")
+        if code in getij or "a" in f:
+            vlag.append("ST_GETIJ")
+        flags = " | ".join(vlag) if vlag else "0"
         naam = ascii(naam).replace('"', "'")
-        regels.append(f'  {{"{code}", "{naam}", {lat:.6f}f, {lon:.6f}f}},')
+        regels.append(f'  {{"{code}", "{naam}", {lat:.6f}f, {lon:.6f}f, {flags}}},')
     regels += [
         "};",
         "",
@@ -94,17 +89,7 @@ def schrijf_header(stations):
         "",
     ]
     UITVOER.write_text("\n".join(regels))
-    print(f"{len(stations)} meetpunten geschreven naar {UITVOER}")
-
-
-def main():
-    if len(sys.argv) > 1:
-        stations = json.loads(Path(sys.argv[1]).read_text())
-    else:
-        stations = stations_uit_catalogus(haal_catalogus())
-    if not stations:
-        sys.exit("Geen meetpunten gevonden; is de API veranderd?")
-    schrijf_header(stations)
+    print(f"{len(rijen)} meetpunten geschreven naar {UITVOER}")
 
 
 if __name__ == "__main__":

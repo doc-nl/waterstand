@@ -43,6 +43,7 @@ void Data::reset(time_t now) {
   lastMeasurementTime = 0;
   lastMeasurement = NO_VALUE;
   valid = false;
+  astroFrom = nullptr;
 }
 
 bool Data::put(Series s, time_t t, double value) {
@@ -111,17 +112,44 @@ double distanceKm(double lat, double lon, const Station &st) {
 }
 
 const Station *nearestStation(double lat, double lon, double *distKm) {
-  const Station *best = nullptr;
-  double bestDist = 1e12;
+  // Bij voorkeur een meetpunt met verwachting of astronomisch getij; een kaal meetpunt
+  // (alleen meting) alleen als dat minstens 5 km dichterbij ligt.
+  const Station *full = nullptr, *any = nullptr;
+  double fullDist = 1e12, anyDist = 1e12;
   for (int i = 0; i < AANTAL_STATIONS; ++i) {
     double dist = distanceKm(lat, lon, STATIONS[i]);
-    if (dist < bestDist) {
+    if (dist < anyDist) {
+      anyDist = dist;
+      any = &STATIONS[i];
+    }
+    if (STATIONS[i].full() && dist < fullDist) {
+      fullDist = dist;
+      full = &STATIONS[i];
+    }
+  }
+  bool useFull = full && fullDist - anyDist < 5;
+  if (distKm) *distKm = useFull ? fullDist : anyDist;
+  return useFull ? full : any;
+}
+
+const Station *nearestWith(const Station &from, uint8_t flag, double maxKm) {
+  const Station *best = nullptr;
+  double bestDist = maxKm;
+  for (int i = 0; i < AANTAL_STATIONS; ++i) {
+    if (&STATIONS[i] == &from || !(STATIONS[i].flags & flag)) continue;
+    double dist = distanceKm(from.lat, from.lon, STATIONS[i]);
+    if (dist <= bestDist) {
       bestDist = dist;
       best = &STATIONS[i];
     }
   }
-  if (distKm) *distKm = bestDist;
   return best;
+}
+
+bool Data::hasSeries(Series s) const {
+  for (int i = 0; i < GRID_SLOTS; ++i)
+    if (values[s][i] != NO_VALUE) return true;
+  return false;
 }
 
 const Station *findStation(const char *code) {
