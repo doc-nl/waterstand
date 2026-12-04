@@ -146,7 +146,7 @@ struct ContentView: View {
 
     /// Groot getal en trend. Zonder schuiven: de laatste meting met trend. Is de grafiek
     /// verschoven of gezoomd, dan de stand op het tijdstip van de cursor (meting, anders
-    /// verwachting, anders astronomisch) met dat tijdstip, zoals op het 4.3B-scherm.
+    /// verwachting, anders astronomisch) met dat tijdstip, in de kleur van die lijn.
     private var valueInfo: ValueInfo {
         let d = model.shown
         var r = ValueInfo()
@@ -166,7 +166,7 @@ struct ContentView: View {
                 let col = src == WaterData.meting ? Theme.meas : src == WaterData.verwachting ? Theme.fcst : Theme.leg
                 r.trend = "\(what) \(t)"
                 r.trendColor = col
-                if src != WaterData.meting { r.numberColor = col }
+                r.numberColor = col  // in de kleur van de lijn: blauw gemeten, rood verwacht, grijs astro
             }
         } else if d.valid && d.lastSlot >= 0 {
             r.number = Format.signed(d.lastMeasurement)
