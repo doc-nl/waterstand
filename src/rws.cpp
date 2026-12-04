@@ -89,6 +89,11 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   }
   http.addHeader("Content-Type", "application/json");
   int status = http.POST(body);
+  if (status == 204) {  // geen gegevens in deze periode (bijvoorbeeld geen verwachting)
+    http.end();
+    Serial.printf("[rws] %s: geen gegevens\n", PROCES_TYPE[series]);
+    return true;
+  }
   if (status != 200) {
     error = String(PROCES_TYPE[series]) + ": HTTP " + String(status);
     if (status > 0) {
@@ -138,9 +143,24 @@ bool fetchAll(const char *stationCode, time_t now, waterdata::Data &out, String 
   out.reset(now);
   time_t gridEnd = out.gridStart + (time_t)(waterdata::GRID_SLOTS - 1) * waterdata::SLOT_SECONDS;
 
+  // Veel meetpunten (meren, rivieren, kanalen) hebben alleen een meting; een lege
+  // verwachting of astronomisch getij is dan geen fout.
   if (!fetchSeries(stationCode, waterdata::METING, out.gridStart, now, out, error)) return false;
   if (!fetchSeries(stationCode, waterdata::VERWACHTING, out.gridStart, gridEnd, out, error)) return false;
   if (!fetchSeries(stationCode, waterdata::ASTRONOMISCH, out.gridStart, gridEnd, out, error)) return false;
+
+  // Getijstation zonder astronomisch getij: neem dat van een buur binnen 15 km.
+  const Station *st = waterdata::findStation(stationCode);
+  if (st && (st->flags & ST_GETIJ) && !out.hasSeries(waterdata::ASTRONOMISCH)) {
+    if (const Station *buur = waterdata::nearestWith(*st, ST_ASTRONOMISCH, 15)) {
+      String ignored;
+      if (fetchSeries(buur->code, waterdata::ASTRONOMISCH, out.gridStart, gridEnd, out, ignored) &&
+          out.hasSeries(waterdata::ASTRONOMISCH)) {
+        out.astroFrom = buur;
+        Serial.printf("[rws] astronomisch getij van %s\n", buur->naam);
+      }
+    }
+  }
   out.valid = true;
   return true;
 }

@@ -26,10 +26,13 @@ struct Data {
   time_t lastMeasurementTime = 0;
   int16_t lastMeasurement = NO_VALUE;
   bool valid = false;
+  const Station *astroFrom = nullptr;  // astronomisch getij van een ander meetpunt, of nullptr
 
   void reset(time_t now);
   // Zet een waarde op het juiste slot. Geeft false als het tijdstip buiten het raster valt.
   bool put(Series s, time_t t, double value);
+  // Bevat de reeks minstens een waarde?
+  bool hasSeries(Series s) const;
 };
 
 // "2026-12-02T12:40:00.000+01:00" -> UTC epoch. Geeft false bij een ongeldig formaat.
@@ -41,8 +44,13 @@ void formatIsoTime(time_t t, char *buf, int len);
 // Afstand hemelsbreed in km van een locatie (decimale graden) tot een meetpunt.
 double distanceKm(double lat, double lon, const Station &st);
 
-// Dichtstbijzijnde meetpunt bij een locatie (decimale graden).
+// Dichtstbijzijnde meetpunt bij een locatie (decimale graden) voor de automatische
+// keuze: bij voorkeur een meetpunt met verwachting of astronomisch getij, een kaal
+// meetpunt (alleen meting) alleen als dat minstens 5 km dichterbij ligt.
 const Station *nearestStation(double lat, double lon, double *distanceKm = nullptr);
+
+// Dichtstbijzijnde ander meetpunt met `flag` (StationFlags) binnen maxKm, of nullptr.
+const Station *nearestWith(const Station &from, uint8_t flag, double maxKm);
 
 // Meetpunt op code, of nullptr.
 const Station *findStation(const char *code);

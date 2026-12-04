@@ -73,6 +73,24 @@ static void testStations() {
   CHECK(findStation("") == nullptr);
   const Station *dd = findStation("dordrecht.oudemaas.benedenmerwede");
   if (dd) CHECK(distanceKm(51.8133, 4.6901, *dd) < 5);
+  s = nearestStation(51.8133, 4.6901, &km);  // Dordrecht
+  CHECK(s && strcmp(s->code, "dordrecht.oudemaas.benedenmerwede") == 0);
+  // Nijkerk: Nuldernauw heeft alleen een meting, Nijkerkernauw ook een verwachting
+  const Station *nul = findStation("nijkerk.nuldernauw");
+  CHECK(nul && !nul->full());
+  s = nearestStation(52.2629, 5.4754, &km);
+  CHECK(s && strcmp(s->code, "nijkerk.nijkerkernauw") == 0);
+  // Ver van een volledig meetpunt: het kale meetpunt zelf (minstens 5 km dichterbij)
+  const Station *aadorp = findStation("aadorp");
+  CHECK(aadorp && !aadorp->full());
+  s = nearestStation(aadorp->lat, aadorp->lon, &km);
+  CHECK(s == aadorp && km < 0.1);
+  CHECK(AANTAL_STATIONS > 300);
+  // Buur met astronomisch getij voor IJmuiden, noordersluis, west
+  const Station *ijm = findStation("ijmuiden.noordersluis.west");
+  const Station *buur = ijm ? nearestWith(*ijm, ST_ASTRONOMISCH, 15) : nullptr;
+  CHECK(buur && (buur->flags & ST_ASTRONOMISCH) && distanceKm(ijm->lat, ijm->lon, *buur) < 15);
+  if (buur) printf("  astro voor IJmuiden noordersluis west: %s\n", buur->naam);
 }
 
 static void fmtLocal(time_t t, char *buf, size_t len) {
@@ -355,11 +373,11 @@ int main(int argc, char **argv) {
   if (pill) lv_event_send(pill, LV_EVENT_CLICKED, nullptr);
   render();
   savePpm("scherm_meetpunt.ppm");
-  lv_obj_t *row = pill ? findButton(lv_obj_get_child(scr, -1), "Hoek van Holland") : nullptr;
+  lv_obj_t *row = pill ? findButton(lv_obj_get_child(scr, -1), "Dordrecht Oude Maas") : nullptr;
   CHECK(row != nullptr);
   if (row) lv_event_send(row, LV_EVENT_CLICKED, nullptr);
-  CHECK(strcmp(pickedCode, "hoekvanholland") == 0);
-  ui::setStation("Hoek van Holland", 41.2, true);
+  CHECK(strcmp(pickedCode, "dordrecht.oudemaas.benedenmerwede") == 0);
+  ui::setStation("Dordrecht Oude Maas, Beneden Merwede", 1.5, true);
   render();
   savePpm("scherm_instellingen_vast.ppm");
 
@@ -400,6 +418,40 @@ int main(int argc, char **argv) {
   savePpm("scherm_nacht.ppm");
   night = false;
   lv_obj_invalidate(scr);
+
+  // Meetpunt met alleen een meting (Nijkerk, Nuldernauw)
+  {
+    static Data m;
+    m = d;
+    for (int i = 0; i < GRID_SLOTS; ++i) m.values[VERWACHTING][i] = m.values[ASTRONOMISCH][i] = NO_VALUE;
+    ui::setStation("Nijkerk, Nuldernauw", 3.2, true);
+    ui::showData(m);
+    render();
+    savePpm("scherm_alleen_meting.ppm");
+    ui::setStation("Hoek van Holland", 1.5, false);
+    ui::showData(d);
+  }
+
+  // Lijst op afstand vanaf Nijkerk, met "alleen meting" en "Meer meetpunten"
+  ui::setHome(52.2629, 5.4754, "");
+  lv_obj_t *pill2 = findButton(scr, "Meetpunt:");
+  if (pill2) lv_event_send(pill2, LV_EVENT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_meetpunt_nijkerk.ppm");
+  lv_obj_t *more = findButton(lv_obj_get_child(scr, -1), "Meer meetpunten");
+  CHECK(more != nullptr);
+  lv_obj_t *plist = more ? lv_obj_get_parent(more) : nullptr;
+  uint32_t before = plist ? lv_obj_get_child_cnt(plist) : 0;
+  if (more) lv_event_send(more, LV_EVENT_CLICKED, nullptr);
+  render();
+  CHECK(plist && lv_obj_get_child_cnt(plist) == before + 40);  // 40 erbij, knop opnieuw onderaan
+  savePpm("scherm_meetpunt_meer.ppm");
+  lv_obj_t *terug = findButton(lv_obj_get_child(scr, -1), "Terug");
+  if (terug) lv_event_send(terug, LV_EVENT_CLICKED, nullptr);
+  lv_obj_t *klaar2 = findButton(lv_obj_get_parent(pill2), "Klaar");
+  if (klaar2) lv_event_send(klaar2, LV_EVENT_CLICKED, nullptr);
+  ui::setHome(51.8133, 4.6901, "");
+  render();
 
   // Tik op de maan: zon en maan
   lv_obj_t *moon = findType(scr, &lv_canvas_class);
