@@ -5,12 +5,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
 import android.location.LocationListener;
@@ -172,6 +174,17 @@ public class MainActivity extends Activity {
     }
 
     /** Ook meetpunten met alleen een meting (meren, kanalen, sluizen) tonen. Standaard uit. */
+    static final String MAKER = "Marc Elvery";
+    static final String REPO_URL = "https://github.com/doc-nl/waterstand-esp32";
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
     private boolean showBare() {
         return prefs.getBoolean("bare", false);
     }
@@ -596,8 +609,10 @@ public class MainActivity extends Activity {
             }
         }
         legend.setVisibility(shown.valid ? View.VISIBLE : View.INVISIBLE);
-        int f = shown.valueAt(WaterData.VERWACHTING, WaterData.NOW_SLOT);
-        int a = shown.valueAt(WaterData.ASTRONOMISCH, WaterData.NOW_SLOT);
+        // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal (de laatste meting)
+        int at = last >= 0 ? last : WaterData.NOW_SLOT;
+        int f = shown.valueAt(WaterData.VERWACHTING, at);
+        int a = shown.valueAt(WaterData.ASTRONOMISCH, at);
         tvFcst.setText("Verwacht " + (f != WaterData.NO_VALUE ? Format.signed(f) : "?"));
         tvAstro.setText("Astro " + (a != WaterData.NO_VALUE ? Format.signed(a) : "?"));
         // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
@@ -940,9 +955,26 @@ public class MainActivity extends Activity {
         box.addView(bareInfo);
 
         TextView about = text(12, Theme.DIM, Typeface.NORMAL);
-        about.setText("Gegevens: Rijkswaterstaat Waterwebservices. Tik op de grafiek om te zoomen, op de maan voor zon en maan.");
+        about.setText("Tik op de grafiek om te zoomen, op de maan voor zon en maan.");
         about.setPadding(0, px(16), 0, 0);
         box.addView(about);
+
+        TextView credits = text(12, Theme.DIM, Typeface.NORMAL);
+        credits.setText("Waterstand " + versionName() + "\n" + "Gemaakt door " + MAKER + ", met Claude (Claude Opus 5.5, Anthropic)\n"
+                + "Vrije software onder de GPL-3.0-licentie\n"
+                + "Gegevens: Rijkswaterstaat Waterwebservices\n"
+                + REPO_URL.replace("https://", ""));
+        credits.setPadding(0, px(12), 0, 0);
+        credits.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL)));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        box.addView(credits);
 
         final Runnable refresh = new Runnable() {
             @Override
@@ -986,6 +1018,12 @@ public class MainActivity extends Activity {
                 .setTitle("Instellingen")
                 .setView(scroll)
                 .setPositiveButton("Klaar", null)
+                .setNeutralButton("Wat is er nieuw", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        showChangelog();
+                    }
+                })
                 .create();
         pill.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1010,6 +1048,24 @@ public class MainActivity extends Activity {
             }
         });
         showStyled(dialog);
+    }
+
+    private void showChangelog() {
+        TextView t = text(14, Theme.STN, Typeface.NORMAL);
+        t.setText(Changelog.text());
+        t.setPadding(px(24), px(8), px(24), px(8));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(t);
+        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Wat is er nieuw")
+                .setView(sv)
+                .setPositiveButton("Sluiten", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        openSettings();
+                    }
+                })
+                .create());
     }
 
     /** Dialoog in de kleuren van de app: donkerblauw vlak met ronde hoeken, blauwe knoppen. */
