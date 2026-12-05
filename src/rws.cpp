@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <esp_heap_caps.h>
 
 namespace rws {
 
@@ -46,6 +47,21 @@ struct ClientReader {
     return n;
   }
 };
+
+// ArduinoJson in PSRAM: een verwachting van 48 uur zijn honderden kleine stukjes
+// geheugen. In intern RAM blijft er dan te weinig over voor de TLS-versleuteling
+// ("esp-aes: Failed to allocate memory") en breekt de verbinding halverwege af.
+struct PsramAllocator : ArduinoJson::Allocator {
+  void *allocate(size_t n) override {
+    void *p = heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return p ? p : malloc(n);
+  }
+  void deallocate(void *p) override { heap_caps_free(p); }
+  void *reallocate(void *p, size_t n) override {
+    void *q = heap_caps_realloc(p, n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    return q ? q : realloc(p, n);
+  }
+} psram;
 
 const char *PROCES_TYPE[waterdata::SERIES_COUNT] = {"meting", "verwachting", "astronomisch"};
 
@@ -97,7 +113,7 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   }
 
   // Alleen de velden bewaren die we nodig hebben; dat scheelt veel geheugen.
-  JsonDocument filter;
+  JsonDocument filter(&psram);
   buildFilter(filter);
 
   // Direct uit de verbinding lezen in plaats van eerst het hele antwoord in een
@@ -105,8 +121,10 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   // verwachting groter dan 64 kB en werd het antwoord afgekapt.
   // HTTP/1.0 (zie useHTTP10) zorgt dat er geen chunked encoding in de stroom zit.
   Serial.printf("[rws] %s: HTTP %d, lengte %d\n", PROCES_TYPE[series], status, http.getSize());
+  Serial.printf("[rws] vrij intern %u, grootste blok %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
   ClientReader in(*http.getStreamPtr());
-  JsonDocument doc;
+  JsonDocument doc(&psram);
   DeserializationError err = deserializeJson(doc, in, DeserializationOption::Filter(filter));
   http.end();
   if (err) {
