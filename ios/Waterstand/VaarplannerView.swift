@@ -115,7 +115,7 @@ struct VaarplannerView: View {
                     answerCard
 
                     if !vm.trips.isEmpty {
-                        Text("Vaartijd per vertrektijd")
+                        Text("Vaartijd per vertrektijd (knijp om te zoomen)")
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(Theme.leg)
                         PlannerChart(trips: vm.trips, selected: $vm.selected)
@@ -126,6 +126,8 @@ struct VaarplannerView: View {
                     if let trip = vm.selectedTrip { tripDetail(trip) }
 
                     Text("Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo. "
+                         + "Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten "
+                         + "of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. "
                          + "Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.")
                         .font(.system(size: 12))
                         .foregroundColor(Theme.dim)
@@ -238,6 +240,12 @@ struct VaarplannerView: View {
                 Divider().background(Theme.grid)
             }
             bridgeLine(trip)
+            if let d = vm.data,
+               let w = Vaarplanner.wantijAt(d, vm.direction == .toKil ? trip.depart : trip.arrive) {
+                Text(w)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.dim)
+            }
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14).fill(Theme.panel))
@@ -256,23 +264,35 @@ struct VaarplannerView: View {
 }
 
 /// Grafiek: vertrektijd (horizontaal) tegen vaartijd (verticaal), gekleurd naar beoordeling,
-/// met de nacht grijs. Tik of sleep om een vertrektijd te kiezen.
+/// met de nacht grijs. Tik of sleep om een vertrektijd te kiezen; knijp om te zoomen (6 tot 48 uur).
+/// Sleep je tegen de rand van een ingezoomde grafiek, dan schuift het venster mee.
 struct PlannerChart: View {
     let trips: [Vaarplanner.Trip]
     @Binding var selected: Int?
+
+    @State private var spanH = Double(Vaarplanner.horizonHours)
+    @State private var startOffset = 0  // seconden vanaf de eerste vertrektijd
+    @State private var lastMagnification = 1.0
+
+    static let minSpanH = 6.0
 
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width, h = geo.size.height
             let left: CGFloat = 34, bottom: CGFloat = 22
             let pw = w - left - 4, ph = h - bottom - 6
-            let t0 = trips.first!.depart, t1 = max(trips.last!.depart, t0 + 600)
-            let mins = trips.map(\.minutes)
+            let first = trips.first!.depart, lastT = max(trips.last!.depart, first + 600)
+            let fullSpan = lastT - first
+            let span = min(fullSpan, Int(spanH * 3600))
+            let t0 = first + max(0, min(startOffset, fullSpan - span)), t1 = t0 + max(600, span)
+            let visible = trips.filter { $0.depart >= t0 - 600 && $0.depart <= t1 + 600 }
+            let mins = (visible.isEmpty ? trips : visible).map(\.minutes)
             let lo = Double(max(0, (mins.min()! - 10) / 10 * 10)), hi = Double((mins.max()! + 19) / 10 * 10)
             let x = { (t: Int) -> CGFloat in left + CGFloat(Double(t - t0) / Double(t1 - t0)) * pw }
             let y = { (m: Int) -> CGFloat in 6 + ph - CGFloat((Double(m) - lo) / max(1, hi - lo)) * ph }
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, _ in
+                    ctx.clip(to: Path(CGRect(x: left, y: 0, width: pw, height: h)))
                     // nacht
                     var day = t0 - 86400
                     while day < t1 + 86400 {
@@ -299,8 +319,8 @@ struct PlannerChart: View {
                         m += 10
                     }
                     // lijn
-                    for i in 1..<max(1, trips.count) {
-                        let a = trips[i - 1], b = trips[i]
+                    for i in 1..<max(1, visible.count) {
+                        let a = visible[i - 1], b = visible[i]
                         if b.depart - a.depart > 600 { continue }
                         var p = Path()
                         p.move(to: CGPoint(x: x(a.depart), y: y(a.minutes)))
@@ -308,7 +328,7 @@ struct PlannerChart: View {
                         ctx.stroke(p, with: .color(PlannerFormat.color(max(a.rating, b.rating))), lineWidth: 3)
                     }
                     // gekozen vertrek
-                    if let s = selected, let tr = trips.first(where: { $0.depart == s }) {
+                    if let s = selected, let tr = trips.first(where: { $0.depart == s }), s >= t0, s <= t1 {
                         var p = Path()
                         p.move(to: CGPoint(x: x(s), y: 6))
                         p.addLine(to: CGPoint(x: x(s), y: 6 + ph))
@@ -324,9 +344,9 @@ struct PlannerChart: View {
                         .foregroundColor(Theme.dim)
                         .position(x: 16, y: y(m))
                 }
-                // labels tijd: middernacht en 12 uur
+                // labels tijd
                 ForEach(ticks(t0, t1), id: \.self) { t in
-                    Text(PlannerFormat.tick(t))
+                    Text(PlannerFormat.tick(t, every: tickStep(t1 - t0)))
                         .font(.system(size: 10))
                         .foregroundColor(Theme.dim)
                         .position(x: x(t), y: h - 8)
@@ -334,19 +354,42 @@ struct PlannerChart: View {
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { g in
-                let f = Double((g.location.x - left) / pw)
+                // tegen de rand slepen schuift een ingezoomd venster mee
+                let edge: CGFloat = 16
+                if span < fullSpan {
+                    let step = max(600, span / 40)
+                    if g.location.x < left + edge { startOffset = max(0, (t0 - first) - step) }
+                    if g.location.x > left + pw - edge { startOffset = min(fullSpan - span, (t0 - first) + step) }
+                }
+                let f = Double(max(0, min(pw, g.location.x - left)) / pw)
                 let t = t0 + Int(f * Double(t1 - t0))
                 if let best = trips.min(by: { abs($0.depart - t) < abs($1.depart - t) }) { selected = best.depart }
-            })
+            }.simultaneously(with: MagnifyGesture().onChanged { v in
+                let factor = Double(v.magnification) / lastMagnification
+                lastMagnification = Double(v.magnification)
+                let maxH = Double(fullSpan) / 3600
+                let newSpanH = max(min(PlannerChart.minSpanH, maxH), min(maxH, Double(span) / 3600 / factor))
+                // zoom rond de gekozen vertrektijd, anders rond het midden
+                let focus = selected ?? (t0 + span / 2)
+                let k = newSpanH * 3600 / Double(max(1, span))
+                let newStart = focus - Int(Double(focus - t0) * k)
+                spanH = newSpanH
+                startOffset = max(0, min(fullSpan - Int(newSpanH * 3600), newStart - first))
+            }.onEnded { _ in lastMagnification = 1 }))
         }
+    }
+
+    private func tickStep(_ span: Int) -> Int {
+        span > 30 * 3600 ? 12 : span > 14 * 3600 ? 6 : span > 7 * 3600 ? 3 : 1
     }
 
     private func ticks(_ t0: Int, _ t1: Int) -> [Int] {
         let cal = Calendar.current
+        let step = tickStep(t1 - t0)
         var d = cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(t0)))
         var out: [Int] = []
         while Int(d.timeIntervalSince1970) <= t1 {
-            for h in [0, 12] {
+            for h in stride(from: 0, to: 24, by: step) {
                 let t = Int(d.timeIntervalSince1970) + h * 3600
                 if t >= t0 && t <= t1 { out.append(t) }
             }
@@ -410,8 +453,11 @@ enum PlannerFormat {
         m % 60 == 0 ? "\(m / 60)u" : "\(m / 60):\(String(format: "%02d", m % 60))"
     }
 
-    static func tick(_ t: Int) -> String {
-        Format.clock(t) == "00:00" ? Format.weekday(t) : "12"
+    /// Middernacht als weekdag, anders het uur ("12" of "15:00" bij uurstappen).
+    static func tick(_ t: Int, every: Int) -> String {
+        let c = Format.clock(t)
+        if c == "00:00" { return Format.weekday(t) }
+        return every >= 6 ? String(c.prefix(2)) : c
     }
 
     static func dec(_ v: Double) -> String {

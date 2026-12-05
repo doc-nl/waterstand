@@ -19,13 +19,27 @@ enum Vaarplanner {
     }
 
     /// Trajecten van Dordrecht naar de Kilmonding. Lengtes zijn schattingen van de kaart.
+    /// Het korte stukje Wantij vanaf de Prins Clausbrug telt niet mee (zie `wantijAt`).
     static let route: [Segment] = [
-        Segment(name: "Wantij", km: 0.5, station: nil, ebbTo: 300, ebbSignDefault: 1),
         Segment(name: "Beneden-Merwede", km: 1.0, station: "pape", ebbTo: 270, ebbSignDefault: 1),
         Segment(name: "Oude Maas", km: 4.0, station: "DORD", ebbTo: 235, ebbSignDefault: -1),
         Segment(name: "Dordtsche Kil", km: 9.0, station: "SGRA", ebbTo: 180, ebbSignDefault: -1),
     ]
     static let stationCodes = ["pape", "DORD", "SGRA"]
+
+    /// Hoe ver de planner vooruit kijkt (vertrektijden).
+    static let horizonHours = 48
+
+    /// Stroom op het Wantij bij de Prins Clausbrug, geschat: het Wantij volgt het getij van de
+    /// Beneden-Merwede (eb: water loopt het Wantij uit, vloed: het Wantij in).
+    static func wantijAt(_ data: Input, _ t: Int) -> String? {
+        guard let s = data.current["pape"], let v = s.value(at: t) else { return nil }
+        let ebb = v * s.ebbSign(default: 1)
+        if abs(ebb) < 0.05 { return "Wantij bij de Prins Clausbrug: stil water (kentering, geschat)" }
+        return ebb > 0
+            ? "Wantij bij de Prins Clausbrug: eb, het water loopt naar de Merwede (geschat)"
+            : "Wantij bij de Prins Clausbrug: vloed, het water loopt het Wantij in (geschat)"
+    }
     static var routeKm: Double { route.reduce(0) { $0 + $1.km } }
 
     /// Plaats voor wind en zon: midden op de route.
@@ -231,7 +245,7 @@ enum Vaarplanner {
     static func trips(_ data: Input, _ s: Settings, _ dir: Direction, from: Int) -> [Trip] {
         var out: [Trip] = []
         var t = (from + 599) / 600 * 600
-        let end = from + 6 * 86400
+        let end = from + horizonHours * 3600
         while t < end {
             if let tr = trip(data, s, dir, depart: t) { out.append(tr) } else if !out.isEmpty { break }
             t += 600
@@ -244,8 +258,9 @@ enum Vaarplanner {
     private static func rate(_ tr: inout Trip, _ fastest: Int, _ data: Input, _ s: Settings) {
         var r = Rating.good
         var w: [String] = []
-        let ratio = Double(tr.minutes) / Double(max(1, fastest))
-        if ratio > 1.3 { r = .poor } else if ratio > 1.1 { r = .fair }
+        // Beoordeling op extra vaartijd t.o.v. de snelste tocht in de komende 48 uur
+        let extra = tr.minutes - fastest
+        if extra > 45 { r = .poor } else if extra > 20 { r = .fair }
 
         if tr.legs.contains(where: \.tooStrong) {
             r = .poor
@@ -272,8 +287,7 @@ enum Vaarplanner {
         let darkStart = sun1.rise > 0 && sun1.set > 0 && (tr.depart < sun1.rise || tr.depart > sun1.set)
         let darkEnd = sun2.rise > 0 && sun2.set > 0 && (tr.arrive < sun2.rise || tr.arrive > sun2.set)
         if darkStart || darkEnd {
-            tr.dark = true
-            r = max(r, .fair)
+            tr.dark = true  // de nacht staat grijs in de grafiek; geen slechtere kleur
             w.append("Deels in het donker")
         }
         tr.rating = r
