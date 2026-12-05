@@ -124,9 +124,6 @@ constexpr int MOON_MAX = 44;  // grootste maan op het hoofdscherm (breed)
 constexpr int WARN_OFF = 0, WARN_RWS = -1;
 bool isCustom(int mode) { return mode != WARN_OFF && mode != WARN_RWS; }
 
-// Vaste zoomniveaus (uren terug, uren vooruit) voor een korte tik.
-const int PRESETS[][2] = {{3, 3}, {6, 6}, {12, 12}, {24, 24}};
-constexpr int PRESET_COUNT = sizeof(PRESETS) / sizeof(PRESETS[0]);
 constexpr int WINDOW_MAX = 24;                      // uren terug of vooruit in de instellingen
 constexpr double MIN_SPAN = 1, MAX_SPAN = 48;       // zoomen: zichtbare uren
 constexpr int SWIPE_MIN = 80;                       // pixels voor een veeg naar een ander meetpunt
@@ -167,18 +164,20 @@ lv_obj_t *chart, *futureBg, *nowLine, *dotHalo, *dotCore, *cursorLine, *btnNow;
 lv_point_t nowLinePts[2], cursorLinePts[2];
 lv_chart_series_t *series[SERIES_COUNT];
 lv_obj_t *hourLbl[MAX_HOUR_LABELS], *hourTick[MAX_HOUR_LABELS];
+lv_obj_t *edgeLbl[2];  // links en rechts onder de grafiek: hoe ver die reikt ("-12 uur")
 lv_obj_t *lblExt, *lblAgger;
 lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
 lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
-lv_obj_t *swNight, *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
+lv_obj_t *nightSeg[3], *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
 // Lijnen in de grafiek: grenzen van Rijkswaterstaat (ondergrens + 4 bovengrenzen) of
 // het eigen niveau, met een klein label.
 constexpr int LEVEL_LINES = 5;
 lv_obj_t *levelLine[LEVEL_LINES], *levelLbl[LEVEL_LINES];
 lv_point_t levelPts[LEVEL_LINES][2];
-bool nightMode = false;
+int nightMode = NIGHT_OFF;
+char nightInfo[64] = "";
 bool allStations = false;  // ook meetpunten met alleen een meting
 int warnMode = -1;     // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders eigen niveau (cm NAP)
 int customLevel = 200;  // laatst gekozen eigen niveau
@@ -375,6 +374,20 @@ void renderValue() {
 }
 
 // ---- Grafiek -------------------------------------------------------------------------
+// "-12 uur", "+1,5 dag", "nu": tijd ten opzichte van nu voor de randen van de grafiek.
+void fmtReach(double hours, char *buf, size_t len) {
+  int h = (int)lround(hours);
+  if (h == 0) {
+    strlcpy(buf, "nu", len);
+  } else if (abs(h) < 24) {
+    snprintf(buf, len, "%+d uur", h);
+  } else {
+    int tenths = (int)lround(hours * 10 / 24);  // dagen in tienden
+    if (tenths % 10 == 0) snprintf(buf, len, "%+d %s", tenths / 10, abs(tenths) == 10 ? "dag" : "dagen");
+    else snprintf(buf, len, "%s%d,%d dag", tenths < 0 ? "-" : "+", abs(tenths) / 10, abs(tenths) % 10);
+  }
+}
+
 int yFor(int value) { return CH_B - (int)lround((double)(value - rangeLo) * CH_H / (rangeHi - rangeLo)); }
 
 // Standaardvenster (uit hoursBack/hoursAhead) en de plek van de cursor daarin.
@@ -586,6 +599,17 @@ void renderChart() {
       if (span / st <= CH_W / (small ? 50 : 64)) break;
     }
   }
+  // Schaal aan de zijkanten: hoe ver de grafiek terug en vooruit reikt
+  int edgeRoom[2];
+  for (int k = 0; k < 2; ++k) {
+    char txt[24];
+    fmtReach(k == 0 ? viewStart : viewStart + viewSpan, txt, sizeof(txt));
+    lv_label_set_text(edgeLbl[k], txt);
+    lv_obj_update_layout(edgeLbl[k]);
+    int w = lv_obj_get_width(edgeLbl[k]);
+    lv_obj_set_pos(edgeLbl[k], k == 0 ? CH_L - 4 : CH_R - w + 4, CH_B + hourDy);
+    edgeRoom[k] = w + 22;  // geen uurlabel er vlak naast
+  }
   time_t start = shown.gridStart + (time_t)first * SLOT_SECONDS;
   time_t end = start + (time_t)(count - 1) * SLOT_SECONDS;
   int n = 0;
@@ -595,7 +619,7 @@ void renderChart() {
       localtime_r(&t, &tmv);
       if (tmv.tm_hour % hourStep) continue;
       int x = CH_L + (int)lround((double)(t - start) * CH_W / (end - start));
-      if (x < CH_L + 14 || x > CH_R - 14) continue;
+      if (x < CH_L + edgeRoom[0] || x > CH_R - edgeRoom[1]) continue;
       lv_label_set_text_fmt(hourLbl[n], "%02d:00", tmv.tm_hour);
       lv_obj_update_layout(hourLbl[n]);
       lv_obj_set_pos(hourLbl[n], x - lv_obj_get_width(hourLbl[n]) / 2, CH_B + hourDy);
@@ -1033,24 +1057,9 @@ void backToNow() {
 
 void onNowButton(lv_event_t *) { backToNow(); }
 
-void nextPreset() {
-  int next = 0;
-  for (int i = 0; i < PRESET_COUNT; ++i)
-    if (PRESETS[i][0] == hoursBack && PRESETS[i][1] == hoursAhead) next = (i + 1) % PRESET_COUNT;
-  applyWindow(PRESETS[next][0], PRESETS[next][1]);
-  char buf[48];
-  snprintf(buf, sizeof(buf), "%d uur terug %s %d uur vooruit", hoursBack, DOT, hoursAhead);
-  toast(buf);
-  if (cb.windowChanged) cb.windowChanged(hoursBack, hoursAhead);
-}
+void onSingleTap(lv_timer_t *) { tapTimer = nullptr; }
 
-void onSingleTap(lv_timer_t *) {
-  tapTimer = nullptr;
-  nextPreset();
-}
-
-// Tik: na 300 ms het volgende vaste zoomniveau; een tweede tik binnen die tijd
-// (dubbeltik) gaat terug naar nu.
+// Een enkele tik doet niets; een tweede tik binnen 300 ms (dubbeltik) gaat terug naar nu.
 void onShortClick(lv_event_t *) {
   if (g.moved) return;
   if (tapTimer) {
@@ -1157,8 +1166,23 @@ void onAllToggle(lv_event_t *e) {
   if (cb.allStationsChanged) cb.allStationsChanged(allStations);
 }
 
-void onNightToggle(lv_event_t *e) {
-  nightMode = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+void renderNightSetting() {
+  for (int i = 0; i < 3; ++i) {
+    lv_obj_set_style_bg_color(nightSeg[i], c(i == nightMode ? DONE : BTN), 0);
+    if (i == nightMode) lv_obj_add_state(nightSeg[i], LV_STATE_CHECKED);
+    else lv_obj_clear_state(nightSeg[i], LV_STATE_CHECKED);
+  }
+  char buf[96];
+  if (nightMode == NIGHT_ON) strlcpy(buf, "altijd rood en gedimd", sizeof(buf));
+  else if (nightMode == NIGHT_AUTO && nightInfo[0]) snprintf(buf, sizeof(buf), "%s (zon onder/op)", nightInfo);
+  else if (nightMode == NIGHT_AUTO) strlcpy(buf, "van zonsondergang tot zonsopgang", sizeof(buf));
+  else strlcpy(buf, "gewone kleuren", sizeof(buf));
+  lv_label_set_text(lblNightSub, buf);
+}
+
+void onNightSeg(lv_event_t *e) {
+  nightMode = (int)(intptr_t)lv_event_get_user_data(e);
+  renderNightSetting();
   if (cb.nightModeChanged) cb.nightModeChanged(nightMode);
 }
 
@@ -1513,26 +1537,38 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_style_bg_color(slBright, c(MEAS), LV_PART_KNOB);
   lv_obj_add_event_cb(slBright, onBrightness, LV_EVENT_VALUE_CHANGED, nullptr);
 
-  // Nachtmodus: scherm uit 's nachts, aan bij een tik
-  lv_obj_t *nk = label(settings, fUnit, STN, "Nachtmodus");
-  place(nk, 1, 92, Y(362, 150, 244));
-  lblNightSub = label(settings, fSmall, DIM, "23:00 tot 7:00 rood en gedimd");
-  place(lblNightSub, 1, 92, Y(384, 182, 278));
-  swNight = lv_switch_create(settings);
-  lv_obj_set_size(swNight, small ? 56 : 64, small ? 30 : 34);
-  if (small) lv_obj_set_pos(swNight, SCR_W - 16 - 56, 244);
-  else place(swNight, 1, 324, Y(366, 150));
-  lv_obj_set_style_bg_color(swNight, c(BTN), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(swNight, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
-  lv_obj_add_event_cb(swNight, onNightToggle, LV_EVENT_VALUE_CHANGED, nullptr);
+  // Nachtmodus: Uit / Aan / Auto (van zonsondergang tot zonsopgang); rood en gedimd,
+  // een tik geeft even de gewone kleuren
+  lv_obj_t *nseg = box(settings);
+  place(nseg, 1, 70, Y(346, 140, 244));
+  lv_obj_set_size(nseg, small ? 296 : 340, small ? 42 : 48);
+  lv_obj_set_flex_flow(nseg, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(nseg, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_t *nk = label(nseg, fUnit, STN, "Nacht");
+  lv_obj_set_width(nk, small ? 64 : 76);
+  const char *const NSEG[3] = {"Uit", "Aan", "Auto"};
+  for (int i = 0; i < 3; ++i) {
+    nightSeg[i] = lv_btn_create(nseg);
+    styleRoundButton(nightSeg[i], small ? 72 : 84, small ? 38 : 44, BTN);
+    lv_obj_set_style_bg_color(nightSeg[i], c(DONE), LV_STATE_CHECKED);
+    lv_obj_set_style_radius(nightSeg[i], small ? 19 : 22, 0);
+    lv_obj_center(label(nightSeg[i], fUnit, TEXT, NSEG[i]));
+    lv_obj_add_event_cb(nightSeg[i], onNightSeg, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+  }
+  lblNightSub = label(settings, fSmall, DIM);
+  lv_label_set_long_mode(lblNightSub, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(lblNightSub, small ? SCR_W - 20 : 340);
+  lv_obj_set_style_text_align(lblNightSub, LV_TEXT_ALIGN_CENTER, 0);
+  placeMid(lblNightSub, 1, Y(396, 192, 292));
+  renderNightSetting();
 
   // Alle meetpunten: ook die met alleen een meting (meren, kanalen). Breed: onder het meetpunt.
   lv_obj_t *ak = label(settings, fUnit, STN, "Alle meetpunten");
-  place(ak, wide ? 0 : 1, 92, Y(420, 300, 304));
-  place(label(settings, fSmall, DIM, "ook met alleen een meting"), wide ? 0 : 1, 92, Y(442, 332, 326));
+  place(ak, wide ? 0 : 1, 92, Y(420, 300, 330));
+  place(label(settings, fSmall, DIM, "ook met alleen een meting"), wide ? 0 : 1, 92, Y(442, 332, 352));
   swAll = lv_switch_create(settings);
   lv_obj_set_size(swAll, small ? 56 : 64, small ? 30 : 34);
-  if (small) lv_obj_set_pos(swAll, SCR_W - 16 - 56, 306);
+  if (small) lv_obj_set_pos(swAll, SCR_W - 16 - 56, 332);
   else place(swAll, wide ? 0 : 1, 324, Y(424, 302));
   lv_obj_set_style_bg_color(swAll, c(BTN), LV_PART_MAIN);
   lv_obj_set_style_bg_color(swAll, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
@@ -1540,7 +1576,7 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
 
   // Alarm: Uit / RWS / Eigen, met daaronder het eigen niveau (- en +)
   lv_obj_t *seg = box(settings);
-  place(seg, 1, 70, Y(478, 222, 352));
+  place(seg, 1, 70, Y(478, 222, 382));
   lv_obj_set_size(seg, small ? 296 : 340, small ? 42 : 48);
   lv_obj_set_flex_flow(seg, LV_FLEX_FLOW_ROW);
   lv_obj_set_flex_align(seg, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -1555,7 +1591,7 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
     lv_obj_center(label(warnSeg[i], fUnit, TEXT, SEG[i]));
     lv_obj_add_event_cb(warnSeg[i], onWarnSeg, LV_EVENT_CLICKED, (void *)(intptr_t)i);
   }
-  valWarn = stepRow(settings, 1, Y(534, 278, 404), "Niveau", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  valWarn = stepRow(settings, 1, Y(534, 278, 434), "Niveau", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
   warnRow = lv_obj_get_parent(valWarn);
   lv_obj_set_style_text_font(valWarn, &font_b22, 0);
   for (int i = 0; i < 2; ++i)  // ingedrukt houden: snel verder
@@ -1564,7 +1600,7 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_label_set_long_mode(lblWarnSub, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(lblWarnSub, small ? SCR_W - 20 : 340);
   lv_obj_set_style_text_align(lblWarnSub, LV_TEXT_ALIGN_CENTER, 0);
-  placeMid(lblWarnSub, 1, Y(594, 340, 456));
+  placeMid(lblWarnSub, 1, Y(594, 340, 486));
   renderWarnSetting();
 
   lv_obj_t *done = lv_btn_create(settings);
@@ -1577,10 +1613,10 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
     lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -22);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else if (small) {
-    lv_obj_set_pos(done, (SCR_W - 150) / 2, 506);
+    lv_obj_set_pos(done, (SCR_W - 150) / 2, 536);
     lv_obj_t *pad = box(settings);  // een beetje ruimte onder Klaar
     lv_obj_set_size(pad, 1, 16);
-    lv_obj_set_pos(pad, 0, 506 + 46);
+    lv_obj_set_pos(pad, 0, 536 + 46);
   } else {
     lv_obj_set_pos(done, 150, 650);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
@@ -1776,6 +1812,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_bg_color(dotCore, c(TEXT), 0);
   lv_obj_set_style_bg_opa(dotCore, LV_OPA_COVER, 0);
 
+  for (int k = 0; k < 2; ++k) edgeLbl[k] = label(scr, fSmall, LEG);
   for (int i = 0; i < MAX_HOUR_LABELS; ++i) {
     hourLbl[i] = label(scr, fSmall, DIM);
     hourTick[i] = box(scr);
@@ -1809,11 +1846,14 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   renderStat();
 }
 
-void setNightMode(bool on, int startHour, int endHour) {
-  nightMode = on;
-  lv_label_set_text_fmt(lblNightSub, "%d:00 tot %d:00 rood en gedimd", startHour, endHour);
-  if (on) lv_obj_add_state(swNight, LV_STATE_CHECKED);
-  else lv_obj_clear_state(swNight, LV_STATE_CHECKED);
+void setNightMode(int mode) {
+  nightMode = mode < NIGHT_OFF || mode > NIGHT_AUTO ? NIGHT_OFF : mode;
+  renderNightSetting();
+}
+
+void setNightInfo(const char *autoText) {
+  strlcpy(nightInfo, autoText ? autoText : "", sizeof(nightInfo));
+  renderNightSetting();
 }
 
 void setAllStations(bool on) {
