@@ -25,8 +25,12 @@ struct ContentView: View {
                     }
                 } else {
                     VStack(spacing: 0) {
-                        header
-                        bigRow(numberSize: max(48, min(86, geo.size.height * 0.13)))
+                        VStack(spacing: 0) {
+                            header
+                            bigRow(numberSize: max(48, min(86, geo.size.height * 0.13)))
+                        }
+                        .contentShape(Rectangle())
+                        .simultaneousGesture(stationSwipe)
                         legend
                         ChartView()
                             .padding(.top, 4)
@@ -39,15 +43,21 @@ struct ContentView: View {
                     .padding(.bottom, 4)
                 }
             }
+            .nightFilter(model.nightActive)
         }
-        .sheet(isPresented: $model.showSettings) { SettingsView().environmentObject(model) }
+        .sheet(isPresented: $model.showSettings) {
+            SettingsView().environmentObject(model).nightFilter(model.nightActive)
+        }
         .sheet(isPresented: $model.showPicker) {
             NavigationStack { StationPickerView() }
                 .environmentObject(model)
                 .preferredColorScheme(.dark)
+                .nightFilter(model.nightActive)
         }
-        .fullScreenCover(isPresented: $model.showMoon) { MoonScreen().environmentObject(model) }
-        .fullScreenCover(isPresented: $showPlanner) { VaarplannerView() }
+        .fullScreenCover(isPresented: $model.showMoon) {
+            MoonScreen().environmentObject(model).nightFilter(model.nightActive)
+        }
+        .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
@@ -57,14 +67,27 @@ struct ContentView: View {
     private func info(height: CGFloat, landscape: Bool) -> some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            header
-            bigRow(numberSize: max(48, min(86, height * 0.2)))
+            VStack(spacing: 0) {
+                header
+                bigRow(numberSize: max(48, min(86, height * 0.2)))
+            }
+            .contentShape(Rectangle())
+            .simultaneousGesture(stationSwipe)
             legend
             tides
             buttons
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
+    }
+
+    /// Veeg over naam of getal: naar links het volgende (verder weg), naar rechts het vorige meetpunt.
+    private var stationSwipe: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onEnded { v in
+                let dx = v.translation.width, dy = v.translation.height
+                if abs(dx) >= 80 && abs(dy) * 2 < abs(dx) { model.stationStep(dx < 0 ? 1 : -1) }
+            }
     }
 
     // MARK: - Meetpunt en status
@@ -402,4 +425,20 @@ struct StationName: View {
         }
         return true
     }
+}
+
+/// Nachtmodus: alles in rood en gedimd, zoals de nachtstand van de ESP32-schermen.
+struct NightFilter: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        // Altijd dezelfde modifiers (alleen andere waarden), zodat de toestand van de views blijft
+        content
+            .grayscale(on ? 1 : 0)
+            .colorMultiply(on ? Color(red: 0.8, green: 0.1, blue: 0.06) : .white)
+    }
+}
+
+extension View {
+    func nightFilter(_ on: Bool) -> some View { modifier(NightFilter(on: on)) }
 }

@@ -11,8 +11,8 @@ final class AppModel: NSObject, ObservableObject {
 
     private static let refreshS = 5 * 60  // Rijkswaterstaat meet elke 10 minuten
     private static let retryS = 60
-    static let presets = [(3, 3), (6, 6), (12, 12), (24, 24)]
     static let maxHours = 24
+    static let defaultHours = 12
     static let minSpanH = 1.0, maxSpanH = 48.0
 
     enum Kind { case info, warning, error }
@@ -26,9 +26,15 @@ final class AppModel: NSObject, ObservableObject {
     private var autoReplaced: Stations.Station?  // dichtstbijzijnde meetpunt dat geen metingen gaf
     @Published private(set) var homeLat = Double.nan
     @Published private(set) var homeLon = Double.nan
-    @Published private(set) var hoursBack = 6
-    @Published private(set) var hoursAhead = 6
-    @Published private(set) var warnMode = -1  // -1 = grenzen van RWS, 0 = uit, anders eigen niveau
+    @Published private(set) var hoursBack = 12
+    @Published private(set) var hoursAhead = 12
+    /// Alarm: -1 = grenzen van Rijkswaterstaat, 0 = uit, anders een eigen niveau (cm NAP).
+    @Published private(set) var warnMode = -1
+    /// Laatst gekozen eigen niveau (blijft bewaard als je even naar RWS of Uit gaat).
+    @Published private(set) var customLevel = 200
+    /// Nachtmodus: 0 = uit, 1 = aan, 2 = automatisch (volgt het donkere thema van de telefoon).
+    @Published private(set) var nightMode = 0
+    @Published private(set) var systemDark = false
     @Published private(set) var statusText = ""
     @Published private(set) var statusKind = Kind.info
     @Published private(set) var toast: String?
@@ -39,8 +45,10 @@ final class AppModel: NSObject, ObservableObject {
     @Published private(set) var now = AppModel.nowS()
 
     /// Zichtbaar venster in uren t.o.v. nu (negatief = verleden).
-    @Published private(set) var viewFrom = -6.0
-    @Published private(set) var viewTo = 6.0
+    @Published private(set) var viewFrom = -12.0
+    @Published private(set) var viewTo = 12.0
+    /// Door de gebruiker geplaatste cursorlijn, in uren t.o.v. nu; nil = geen.
+    @Published private(set) var cursorT: Double?
 
     @Published var showSettings = false
     @Published var showPicker = false
@@ -52,9 +60,13 @@ final class AppModel: NSObject, ObservableObject {
 
     override init() {
         super.init()
-        hoursBack = AppModel.clampHours(defaults.object(forKey: "back") as? Int ?? 6)
-        hoursAhead = AppModel.clampHours(defaults.object(forKey: "ahead") as? Int ?? 6)
-        warnMode = defaults.object(forKey: "warn") as? Int ?? -1
+        // Nieuwe sleutels (versie 1.2): de oude keuzes van de tik-zoomstanden vervallen.
+        hoursBack = AppModel.clampHours(defaults.object(forKey: "back2") as? Int ?? AppModel.defaultHours)
+        hoursAhead = AppModel.clampHours(defaults.object(forKey: "ahead2") as? Int ?? AppModel.defaultHours)
+        warnMode = defaults.object(forKey: "warn") as? Int ?? AppModel.warnRws
+        customLevel = defaults.object(forKey: "warnCustom") as? Int ?? (AppModel.isCustom(warnMode) ? warnMode : 200)
+        nightMode = max(0, min(2, defaults.integer(forKey: "night")))
+        systemDark = AppModel.readSystemDark()
         if defaults.object(forKey: "lat") != nil {
             homeLat = defaults.double(forKey: "lat")
             homeLon = defaults.double(forKey: "lon")
@@ -83,6 +95,7 @@ final class AppModel: NSObject, ObservableObject {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
         }
+        refreshSystemDark()
         if hasLocationPermission { updateLocation() }
     }
 
@@ -93,6 +106,7 @@ final class AppModel: NSObject, ObservableObject {
 
     private func tick() {
         now = AppModel.nowS()
+        refreshSystemDark()
         let wait = shown.valid && statusKind != .error ? AppModel.refreshS : AppModel.retryS
         if !fetching && station != nil && now - lastFetch >= wait { fetch() }
     }
@@ -153,6 +167,7 @@ final class AppModel: NSObject, ObservableObject {
         let changed = st !== station
         station = st
         if changed {
+            cursorT = nil
             fetchGeneration += 1
             shown = WaterData(now: AppModel.nowS())
             dataVersion += 1
@@ -269,73 +284,167 @@ final class AppModel: NSObject, ObservableObject {
         }
     }
 
-    // MARK: - Grenzen
+    // MARK: - Grenzen en alarm
+
+    static let warnOff = 0, warnRws = -1
+    static let customMin = -500, customMax = 6000
+
+    static func isCustom(_ mode: Int) -> Bool { mode != warnOff && mode != warnRws }
+
+    /// Grenzen van Rijkswaterstaat voor het huidige meetpunt.
+    var rwsLevels: Grenzen.Levels? { Grenzen.levels(station?.code) }
 
     struct Warning {
-        var level = 0  // 0 = geen
-        var cls = -1   // klasse van Rijkswaterstaat, of -1 voor een eigen niveau
+        var level = 0       // gehaalde grens (alleen geldig als active)
+        var active = false
+        var cls = -1        // klasse van Rijkswaterstaat (0..3), of -1
+        var low = false     // ondergrens: verlaagde waterstand
         var exceedance = WaterData.Exceedance()
 
-        var color: Color { cls >= 0 ? Theme.classColors[cls] : Theme.err }
+        var color: Color { low ? Theme.low : cls >= 0 ? Theme.classColors[cls] : Theme.err }
     }
 
-    /// Actieve grens (de hoogste die gehaald wordt) en de klasse ervan.
+    /// Hoogste grens die de meting of de verwachting haalt; anders de ondergrens.
     var warning: Warning {
         var w = Warning()
-        if shown.valid && warnMode > 0 {
+        guard shown.valid else { return w }
+        if AppModel.isCustom(warnMode) {
             let e = shown.checkLevel(warnMode)
             if e.active || e.expected {
                 w.exceedance = e
                 w.level = warnMode
+                w.active = true
             }
-        } else if shown.valid && warnMode < 0, let g = station?.grenzen {
-            for k in stride(from: 3, through: 0, by: -1) where g[k] != 0 {
-                let e = shown.checkLevel(g[k])
+        } else if warnMode == AppModel.warnRws, let g = rwsLevels {
+            for k in stride(from: 3, through: 0, by: -1) {
+                guard let lv = g.upper[k] else { continue }
+                let e = shown.checkLevel(lv)
                 if e.active || e.expected {
                     w.exceedance = e
-                    w.level = g[k]
+                    w.level = lv
                     w.cls = k
-                    break
+                    w.active = true
+                    return w
+                }
+            }
+            if let lv = g.low {
+                let e = shown.checkBelow(lv)
+                if e.active || e.expected {
+                    w.exceedance = e
+                    w.level = lv
+                    w.low = true
+                    w.active = true
                 }
             }
         }
         return w
     }
 
-    private static let warnMin = 50, warnFirst = 200, warnMax = 500, warnStep = 10
-
-    var warnLabel: String {
-        if warnMode < 0 { return "RWS" }
-        if warnMode == 0 { return "uit" }
-        return Format.signed(warnMode)
+    /// Lijn in de grafiek voor een grens.
+    struct LevelLine: Equatable {
+        let value: Int
+        let color: Color
+        let dim: Bool
+        let text: String
+        /// Altijd in beeld (eigen niveau), of alleen als hij binnen het bereik valt.
+        let always: Bool
     }
+
+    /// Het eigen niveau, of de grenzen van Rijkswaterstaat (de grafiek toont die alleen als
+    /// ze binnen het bereik vallen).
+    var levelLines: [LevelLine] {
+        let w = warning
+        if AppModel.isCustom(warnMode) {
+            return [LevelLine(value: warnMode, color: w.active ? w.color : Theme.warn, dim: !w.active,
+                              text: "alarm \(Format.signed(warnMode))", always: true)]
+        }
+        guard warnMode == AppModel.warnRws, let g = rwsLevels else { return [] }
+        let names = ["licht verhoogd", "verhoogd", "hoogwater", "extreem"]
+        var lines: [LevelLine] = []
+        for k in 0..<4 {
+            guard let lv = g.upper[k] else { continue }
+            let on = w.active && !w.low && w.cls == k
+            lines.append(LevelLine(value: lv, color: Theme.classColors[k], dim: !on,
+                                   text: "\(names[k]) \(Format.signed(lv))", always: false))
+        }
+        if let lv = g.low {
+            lines.append(LevelLine(value: lv, color: Theme.low, dim: !(w.active && w.low),
+                                   text: "verlaagd \(Format.signed(lv))", always: false))
+        }
+        return lines
+    }
+
+    /// Alarm kiezen: 0 = uit, 1 = grenzen van Rijkswaterstaat, 2 = eigen niveau.
+    func setWarnKind(_ kind: Int) {
+        if kind == 2 && !AppModel.isCustom(warnMode) && defaults.object(forKey: "warnCustom") == nil,
+           shown.valid, shown.lastMeasurement != WaterData.noValue {
+            // Eerste keer eigen niveau: iets boven de huidige stand
+            customLevel = Int((Double(shown.lastMeasurement) / 10).rounded(.down)) * 10 + 50
+            if customLevel == 0 || customLevel == -1 { customLevel = 10 }
+        }
+        setWarnMode(kind == 0 ? AppModel.warnOff : kind == 1 ? AppModel.warnRws : customLevel)
+    }
+
+    var warnKind: Int { warnMode == AppModel.warnOff ? 0 : warnMode == AppModel.warnRws ? 1 : 2 }
+
+    /// Eigen niveau 10 cm hoger of lager.
+    func stepCustom(_ dir: Int) {
+        guard AppModel.isCustom(warnMode) else { return }
+        var lvl = warnMode + dir * 10
+        if lvl == 0 { lvl = dir > 0 ? 10 : -10 }  // 0 betekent "uit"
+        setWarnMode(max(AppModel.customMin, min(AppModel.customMax, lvl)))
+    }
+
+    private func setWarnMode(_ mode: Int) {
+        warnMode = mode
+        defaults.set(mode, forKey: "warn")
+        if AppModel.isCustom(mode) {
+            customLevel = mode
+            defaults.set(mode, forKey: "warnCustom")
+        }
+    }
+
+    var warnLabel: String { Format.signed(customLevel) }
 
     var warnSub: String {
-        if warnMode < 0 {
-            guard let g = station?.grenzen else { return "Grenzen van Rijkswaterstaat (niet voor dit meetpunt)" }
-            var s = "Grenzen van Rijkswaterstaat:"
-            for k in 0..<4 where g[k] != 0 { s += (k == 0 ? " " : " / ") + Format.signed(g[k]) }
-            return s
+        switch warnKind {
+        case 1:
+            guard let g = rwsLevels else { return "Rijkswaterstaat heeft geen grenzen voor dit meetpunt" }
+            var parts: [String] = []
+            if let lv = g.low { parts.append("onder \(Format.signed(lv))") }
+            let up = g.upper.compactMap { $0 }.map { Format.signed($0) }
+            if !up.isEmpty { parts.append("boven " + up.joined(separator: " / ")) }
+            return "Grenzen van Rijkswaterstaat: " + parts.joined(separator: ", ")
+        case 2: return "Eigen grens in cm NAP, als lijn in de grafiek"
+        default: return "Geen waarschuwing"
         }
-        if warnMode == 0 { return "Geen waarschuwing" }
-        return "Melding als het water \(Format.signed(warnMode)) cm NAP haalt"
     }
 
-    /// Volgorde met − en +: uit, eigen niveau 50..500, RWS.
-    func stepWarn(_ dir: Int) {
-        var v: Int
-        if warnMode < 0 {
-            v = dir < 0 ? AppModel.warnMax : -1
-        } else if warnMode == 0 {
-            v = dir > 0 ? AppModel.warnFirst : 0
-        } else {
-            v = warnMode + dir * AppModel.warnStep
-            if v < AppModel.warnMin { v = 0 }
-            if v > AppModel.warnMax { v = -1 }
-        }
-        warnMode = v
-        defaults.set(v, forKey: "warn")
+    // MARK: - Nachtmodus
+
+    func setNightMode(_ mode: Int) {
+        nightMode = max(0, min(2, mode))
+        defaults.set(nightMode, forKey: "night")
     }
+
+    /// Scherm nu rood en gedimd?
+    var nightActive: Bool { nightMode == 1 || (nightMode == 2 && systemDark) }
+
+    private func refreshSystemDark() {
+        let d = AppModel.readSystemDark()
+        if d != systemDark { systemDark = d }
+    }
+
+    /// Donker thema van de telefoon. De app zelf staat altijd op donker, dus niet via de
+    /// omgeving van SwiftUI maar via het scherm.
+    private static func readSystemDark() -> Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        if let screen = scenes.first?.screen { return screen.traitCollection.userInterfaceStyle == .dark }
+        return UITraitCollection.current.userInterfaceStyle == .dark
+    }
+
+    /// Het donkere thema is veranderd (melding van het scherm).
+    func systemAppearanceChanged() { refreshSystemDark() }
 
     // MARK: - Status
 
@@ -347,12 +456,14 @@ final class AppModel: NSObject, ObservableObject {
             return (text, color)
         }
         let w = warning
-        if w.level != 0 {
-            let what = w.cls >= 0 ? Theme.classNames[w.cls] : "Boven " + Format.signed(w.level)
+        if w.active {
+            let what = w.low ? "Verlaagde waterstand"
+                : w.cls >= 0 ? Theme.classNames[w.cls] : "Boven " + Format.signed(w.level)
             let d = Format.dot
             let peak = Format.signed(w.exceedance.peak)
-            let text = w.exceedance.active ? "\(what) \(d) max \(peak)"
-                : "\(what) om \(Format.clock(w.exceedance.time)) \(d) max \(peak)"
+            let mm = w.low ? "min" : "max"
+            let text = w.exceedance.active ? "\(what) \(d) \(mm) \(peak)"
+                : "\(what) om \(Format.clock(w.exceedance.time)) \(d) \(mm) \(peak)"
             return (text, w.color)
         }
         let t = Format.clock(shown.lastMeasurementTime)
@@ -371,26 +482,21 @@ final class AppModel: NSObject, ObservableObject {
     func setWindow(_ back: Int, _ ahead: Int) {
         hoursBack = AppModel.clampHours(back)
         hoursAhead = AppModel.clampHours(ahead)
-        defaults.set(hoursBack, forKey: "back")
-        defaults.set(hoursAhead, forKey: "ahead")
+        defaults.set(hoursBack, forKey: "back2")
+        defaults.set(hoursAhead, forKey: "ahead2")
         resetView()
-    }
-
-    /// Tik op de grafiek: volgende vaste zoomstand.
-    func nextPreset() {
-        var next = 0
-        for (i, p) in AppModel.presets.enumerated() where p.0 == hoursBack && p.1 == hoursAhead {
-            next = (i + 1) % AppModel.presets.count
-            break
-        }
-        setWindow(AppModel.presets[next].0, AppModel.presets[next].1)
-        showToast("\(hoursBack) uur terug \(Format.dot) \(hoursAhead) uur vooruit")
     }
 
     private static var dataBackH: Double { Double(WaterData.nowSlot) / Double(WaterData.slotsPerHour) }
 
     private static var dataAheadH: Double {
         Double(WaterData.gridSlots - 1 - WaterData.nowSlot) / Double(WaterData.slotsPerHour)
+    }
+
+    /// Zet het zichtbare venster (na zoomen of schuiven met twee vingers).
+    func setViewWindow(from: Double, span: Double) {
+        let sp = max(AppModel.minSpanH, min(AppModel.maxSpanH, span))
+        setView(from, from + sp)
     }
 
     /// Zoomt met factor `scale` (groter = inzoomen) rond het tijdstip `focus` (uren t.o.v. nu).
@@ -422,25 +528,66 @@ final class AppModel: NSObject, ObservableObject {
         viewTo = to
     }
 
-    /// Terug naar het standaardvenster uit de instellingen.
+    /// Terug naar het standaardvenster uit de instellingen, cursor weg.
     func resetView() {
         viewFrom = -Double(hoursBack)
         viewTo = Double(hoursAhead)
+        cursorT = nil
     }
+
+    /// Cursorlijn op een tijdstip (uren t.o.v. nu), binnen het venster.
+    func setCursor(_ hours: Double) {
+        cursorT = max(viewFrom, min(viewTo, hours))
+    }
+
+    /// Knop "Nu" tonen: venster verschoven/gezoomd of cursor geplaatst.
+    var showNow: Bool { isMoved || cursorT != nil }
 
     /// Wijkt het venster af van de standaard (geschoven of gezoomd)?
     var isMoved: Bool {
         abs(viewFrom + Double(hoursBack)) > 0.05 || abs(viewTo - Double(hoursAhead)) > 0.05
     }
 
-    /// Slot onder de cursor: vaste plek in het venster, waar "nu" in het standaardvenster staat
-    /// (zoals op het 4.3B-scherm). -1 als het venster niet verschoven is (dan geldt nu).
-    var cursorSlot: Int {
-        guard isMoved, shown.valid else { return -1 }
-        let frac = Double(hoursBack) / Double(hoursBack + hoursAhead)
-        let h = viewFrom + frac * (viewTo - viewFrom)
+    /// Slot van de cursorlijn: door de gebruiker geplaatst (binnen het venster), of bij een
+    /// verschoven venster op de plek waar "nu" in het standaardvenster staat. -1 als er geen
+    /// cursor is of hij op nu staat (dan geldt de actuele meting).
+    var cursorLineSlot: Int {
+        guard shown.valid else { return -1 }
+        let h: Double
+        if let c = cursorT {
+            h = max(viewFrom, min(viewTo, c))
+        } else if isMoved {
+            let frac = Double(hoursBack) / Double(hoursBack + hoursAhead)
+            h = viewFrom + frac * (viewTo - viewFrom)
+        } else {
+            return -1
+        }
         let slot = Int((Double(WaterData.nowSlot) + h * Double(WaterData.slotsPerHour)).rounded())
         return max(0, min(WaterData.gridSlots - 1, slot))
+    }
+
+    /// Slot waar het grote getal bij hoort, of -1 voor de actuele meting (ook als de cursor
+    /// binnen 10 minuten van nu staat).
+    var cursorSlot: Int {
+        let s = cursorLineSlot
+        if s < 0 || abs(s - WaterData.nowSlot) <= 1 { return -1 }
+        return s
+    }
+
+    // MARK: - Ander meetpunt
+
+    /// Veeg over naam of getal: het volgende (dir = +1, verder weg) of vorige meetpunt in de
+    /// lijst op afstand. Het gekozen meetpunt staat daarna vast.
+    func stationStep(_ dir: Int) {
+        guard let st = station, hasHome else { return }
+        let list = Stations.byDistance(homeLat, homeLon).filter { $0.full || showBare || $0 === st }
+        guard let at = list.firstIndex(where: { $0 === st }) else { return }
+        let to = at + dir
+        guard to >= 0 && to < list.count else {
+            showToast(dir > 0 ? "Geen verder meetpunt" : "Dit is het dichtstbijzijnde meetpunt")
+            return
+        }
+        select(list[to])
     }
 
     /// Tijdstip van de cursor, met dag als het niet vandaag is ("za 14:20").

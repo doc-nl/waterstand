@@ -37,13 +37,20 @@ struct SettingsView: View {
                     StepperRow(name: "Uren vooruit", value: "\(model.hoursAhead)") {
                         model.setWindow(model.hoursBack, model.hoursAhead + $0)
                     }
-                    StepperRow(name: "Alarm", value: model.warnLabel) { model.stepWarn($0) }
-                    Text(model.warnSub)
-                        .font(.system(size: 13))
-                        .foregroundColor(Theme.dim)
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 4)
+                    SegmentRow(name: "Alarm", options: ["Uit", "RWS", "Eigen"], selected: model.warnKind) {
+                        model.setWarnKind($0)
+                    }
+                    if model.warnKind == 2 {
+                        StepperRow(name: "Eigen grens", value: model.warnLabel) { model.stepCustom($0) }
+                    }
+                    centered(model.warnSub)
+
+                    SegmentRow(name: "Nachtmodus", options: ["Uit", "Aan", "Auto"], selected: model.nightMode) {
+                        model.setNightMode($0)
+                    }
+                    centered(model.nightMode == 1 ? "Altijd rood en gedimd"
+                             : model.nightMode == 2 ? "Rood en gedimd als je telefoon op donker staat"
+                             : "Gewone kleuren")
 
                     Toggle(isOn: Binding(get: { model.keepOn }, set: { model.keepOn = $0 })) {
                         Text("Scherm aan laten").font(.system(size: 16)).foregroundColor(Theme.stn)
@@ -59,7 +66,7 @@ struct SettingsView: View {
                     .padding(.bottom, 4)
                     small("\(Stations.all.filter { !$0.full }.count) extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij")
 
-                    small("Grafiek: knijp met twee vingers om te zoomen, sleep om terug of vooruit te kijken, dubbeltik om terug te gaan naar nu. Tik op de maan voor zon en maan.")
+                    small("Grafiek: sleep met één vinger de lijn naar een tijdstip, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of \u{21BA} Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan.")
                         .padding(.top, 16)
 
                     NavigationLink {
@@ -101,6 +108,16 @@ struct SettingsView: View {
         .preferredColorScheme(.dark)
     }
 
+    private func centered(_ s: String) -> some View {
+        Text(s)
+            .font(.system(size: 13))
+            .foregroundColor(Theme.dim)
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 6)
+    }
+
     private func small(_ s: String) -> some View {
         Text(s)
             .font(.system(size: 13))
@@ -138,6 +155,37 @@ struct StepperRow: View {
                 .background(Circle().fill(Theme.btn))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Rij "naam  [Uit | RWS | Eigen]".
+struct SegmentRow: View {
+    let name: String
+    let options: [String]
+    let selected: Int
+    let choose: (Int) -> Void
+
+    var body: some View {
+        HStack {
+            Text(name).font(.system(size: 16)).foregroundColor(Theme.stn)
+            Spacer()
+            HStack(spacing: 6) {
+                ForEach(options.indices, id: \.self) { i in
+                    Button {
+                        choose(i)
+                    } label: {
+                        Text(options[i])
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundColor(Theme.text)
+                            .frame(width: 64, height: 40)
+                            .background(Capsule().fill(i == selected ? Color(hex: 0x0A6E9C) : Theme.btn))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(i == selected ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.top, 16)
     }
 }
 

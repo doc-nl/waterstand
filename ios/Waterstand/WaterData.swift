@@ -319,6 +319,34 @@ final class WaterData {
         return e
     }
 
+    /// Eerste moment vanaf de laatste meting waarop meting of verwachting op of onder `level`
+    /// komt (verlaagde waterstand); peak is dan het laagste punt.
+    func checkBelow(_ level: Int) -> Exceedance {
+        var e = Exceedance()
+        if !valid { return e }
+        if lastMeasurement != WaterData.noValue && lastMeasurement <= level {
+            e.active = true
+            e.time = lastMeasurementTime
+            e.peak = lastMeasurement
+        }
+        var start = lastMeasurement != WaterData.noValue
+            ? (lastMeasurementTime - gridStart + WaterData.slotSeconds / 2) / WaterData.slotSeconds : WaterData.nowSlot
+        if start < 0 { start = 0 }
+        if start < WaterData.gridSlots {
+            for i in start..<WaterData.gridSlots {
+                let v = values[WaterData.verwachting][i]
+                if v == WaterData.noValue || v > level { continue }
+                if !e.active && !e.expected {
+                    e.time = timeOf(i)
+                    e.peak = v
+                }
+                e.expected = true
+                if v < e.peak { e.peak = v }
+            }
+        }
+        return e
+    }
+
     /// Verandering in cm per uur van de meting, of noValue.
     func ratePerHour() -> Int {
         let last = lastSlot
