@@ -255,7 +255,7 @@ struct VaarplannerView: View {
         var s = "Prins Hendrikbrug om \(PlannerFormat.clock(trip.bridgeTime)): "
         s += trip.bridgeOpen ? "draait op afroep" : "draait niet"
         if let c = trip.bridgeClearance {
-            s += ", doorvaarthoogte dicht ca. " + String(format: "%.1f", c).replacingOccurrences(of: ".", with: ",") + " m"
+            s += ", doorvaarthoogte dicht (indicatief) ca. " + String(format: "%.1f", c).replacingOccurrences(of: ".", with: ",") + " m"
         }
         return Text(s)
             .font(.system(size: 13))
