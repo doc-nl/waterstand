@@ -463,7 +463,7 @@ final class AppModel: NSObject, ObservableObject {
             let peak = Format.signed(w.exceedance.peak)
             let mm = w.low ? "min" : "max"
             let text = w.exceedance.active ? "\(what) \(d) \(mm) \(peak)"
-                : "\(what) om \(Format.clock(w.exceedance.time)) \(d) \(mm) \(peak)"
+                : "\(what) om \(dayClock(w.exceedance.time)) \(d) \(mm) \(peak)"
             return (text, w.color)
         }
         let t = Format.clock(shown.lastMeasurementTime)
@@ -591,8 +591,10 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     /// Tijdstip van de cursor, met dag als het niet vandaag is ("za 14:20").
-    func cursorLabel(_ slot: Int) -> String {
-        let t = shown.timeOf(slot)
+    func cursorLabel(_ slot: Int) -> String { dayClock(shown.timeOf(slot)) }
+
+    /// Tijd, met dag als het niet vandaag is ("za 14:20").
+    func dayClock(_ t: Int) -> String {
         let clock = Format.clock(t)
         let cal = Calendar.current
         if cal.isDate(Date(timeIntervalSince1970: TimeInterval(t)), inSameDayAs: Date()) { return clock }
