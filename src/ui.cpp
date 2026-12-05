@@ -98,9 +98,6 @@ constexpr int MOON_MAX = 44;  // grootste maan op het hoofdscherm (breed)
 constexpr int WARN_OFF = 0, WARN_RWS = -1;
 bool isCustom(int mode) { return mode != WARN_OFF && mode != WARN_RWS; }
 
-// Vaste zoomniveaus (uren terug, uren vooruit) voor een korte tik.
-const int PRESETS[][2] = {{3, 3}, {6, 6}, {12, 12}, {24, 24}};
-constexpr int PRESET_COUNT = sizeof(PRESETS) / sizeof(PRESETS[0]);
 constexpr int WINDOW_MAX = 24;                      // uren terug of vooruit in de instellingen
 constexpr double MIN_SPAN = 1, MAX_SPAN = 48;       // zoomen: zichtbare uren
 constexpr int SWIPE_MIN = 80;                       // pixels voor een veeg naar een ander meetpunt
@@ -140,6 +137,7 @@ lv_obj_t *chart, *futureBg, *nowLine, *dotHalo, *dotCore, *cursorLine, *btnNow;
 lv_point_t nowLinePts[2], cursorLinePts[2];
 lv_chart_series_t *series[SERIES_COUNT];
 lv_obj_t *hourLbl[MAX_HOUR_LABELS], *hourTick[MAX_HOUR_LABELS];
+lv_obj_t *edgeLbl[2];  // links en rechts onder de grafiek: hoe ver die reikt ("-12 uur")
 lv_obj_t *lblExt, *lblAgger;
 lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
@@ -347,6 +345,20 @@ void renderValue() {
 }
 
 // ---- Grafiek -------------------------------------------------------------------------
+// "-12 uur", "+1,5 dag", "nu": tijd ten opzichte van nu voor de randen van de grafiek.
+void fmtReach(double hours, char *buf, size_t len) {
+  int h = (int)lround(hours);
+  if (h == 0) {
+    strlcpy(buf, "nu", len);
+  } else if (abs(h) < 24) {
+    snprintf(buf, len, "%+d uur", h);
+  } else {
+    int tenths = (int)lround(hours * 10 / 24);  // dagen in tienden
+    if (tenths % 10 == 0) snprintf(buf, len, "%+d %s", tenths / 10, abs(tenths) == 10 ? "dag" : "dagen");
+    else snprintf(buf, len, "%s%d,%d dag", tenths < 0 ? "-" : "+", abs(tenths) / 10, abs(tenths) % 10);
+  }
+}
+
 int yFor(int value) { return CH_B - (int)lround((double)(value - rangeLo) * CH_H / (rangeHi - rangeLo)); }
 
 // Standaardvenster (uit hoursBack/hoursAhead) en de plek van de cursor daarin.
@@ -545,6 +557,17 @@ void renderChart() {
       if (span / st <= CH_W / 64) break;
     }
   }
+  // Schaal aan de zijkanten: hoe ver de grafiek terug en vooruit reikt
+  int edgeRoom[2];
+  for (int k = 0; k < 2; ++k) {
+    char txt[24];
+    fmtReach(k == 0 ? viewStart : viewStart + viewSpan, txt, sizeof(txt));
+    lv_label_set_text(edgeLbl[k], txt);
+    lv_obj_update_layout(edgeLbl[k]);
+    int w = lv_obj_get_width(edgeLbl[k]);
+    lv_obj_set_pos(edgeLbl[k], k == 0 ? CH_L - 4 : CH_R - w + 4, CH_B + 7);
+    edgeRoom[k] = w + 22;  // geen uurlabel er vlak naast
+  }
   time_t start = shown.gridStart + (time_t)first * SLOT_SECONDS;
   time_t end = start + (time_t)(count - 1) * SLOT_SECONDS;
   int n = 0;
@@ -554,7 +577,7 @@ void renderChart() {
       localtime_r(&t, &tmv);
       if (tmv.tm_hour % hourStep) continue;
       int x = CH_L + (int)lround((double)(t - start) * CH_W / (end - start));
-      if (x < CH_L + 14 || x > CH_R - 14) continue;
+      if (x < CH_L + edgeRoom[0] || x > CH_R - edgeRoom[1]) continue;
       lv_label_set_text_fmt(hourLbl[n], "%02d:00", tmv.tm_hour);
       lv_obj_update_layout(hourLbl[n]);
       lv_obj_set_pos(hourLbl[n], x - lv_obj_get_width(hourLbl[n]) / 2, CH_B + 7);
@@ -957,24 +980,9 @@ void backToNow() {
 
 void onNowButton(lv_event_t *) { backToNow(); }
 
-void nextPreset() {
-  int next = 0;
-  for (int i = 0; i < PRESET_COUNT; ++i)
-    if (PRESETS[i][0] == hoursBack && PRESETS[i][1] == hoursAhead) next = (i + 1) % PRESET_COUNT;
-  applyWindow(PRESETS[next][0], PRESETS[next][1]);
-  char buf[48];
-  snprintf(buf, sizeof(buf), "%d uur terug %s %d uur vooruit", hoursBack, DOT, hoursAhead);
-  toast(buf);
-  if (cb.windowChanged) cb.windowChanged(hoursBack, hoursAhead);
-}
+void onSingleTap(lv_timer_t *) { tapTimer = nullptr; }
 
-void onSingleTap(lv_timer_t *) {
-  tapTimer = nullptr;
-  nextPreset();
-}
-
-// Tik: na 300 ms het volgende vaste zoomniveau; een tweede tik binnen die tijd
-// (dubbeltik) gaat terug naar nu.
+// Een enkele tik doet niets; een tweede tik binnen 300 ms (dubbeltik) gaat terug naar nu.
 void onShortClick(lv_event_t *) {
   if (g.moved) return;
   if (tapTimer) {
@@ -1677,6 +1685,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_bg_color(dotCore, c(TEXT), 0);
   lv_obj_set_style_bg_opa(dotCore, LV_OPA_COVER, 0);
 
+  for (int k = 0; k < 2; ++k) edgeLbl[k] = label(scr, fSmall, LEG);
   for (int i = 0; i < MAX_HOUR_LABELS; ++i) {
     hourLbl[i] = label(scr, fSmall, DIM);
     hourTick[i] = box(scr);

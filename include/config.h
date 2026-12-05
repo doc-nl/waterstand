@@ -37,10 +37,10 @@
 // Standaardvenster van de grafiek in uren (1-24). Aan te passen via het scherm;
 // de laatste keuze wordt onthouden.
 #ifndef DEFAULT_HOURS_BACK
-#define DEFAULT_HOURS_BACK 6
+#define DEFAULT_HOURS_BACK 12
 #endif
 #ifndef DEFAULT_HOURS_AHEAD
-#define DEFAULT_HOURS_AHEAD 6
+#define DEFAULT_HOURS_AHEAD 12
 #endif
 
 // Nachtmodus (aan of uit te zetten in de instellingen op het scherm): tussen deze

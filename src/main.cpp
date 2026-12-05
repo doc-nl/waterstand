@@ -165,8 +165,8 @@ void lvglBegin() {
 
 // ---- Instellingen bewaren ------------------------------------------------------------
 void onWindowChanged(int back, int ahead) {
-  prefs.putUChar("terug", back);
-  prefs.putUChar("vooruit", ahead);
+  prefs.putUChar("terug2", back);
+  prefs.putUChar("vooruit2", ahead);
 }
 
 char chosenCode[48];  // blijft geldig zolang stationCode ernaar kan wijzen
@@ -268,8 +268,9 @@ void setup() {
   lock = xSemaphoreCreateMutex();
 
   prefs.begin("waterstand", false);
-  int back = constrain(prefs.getUChar("terug", DEFAULT_HOURS_BACK), 1, waterdata::MAX_HOURS);
-  int ahead = constrain(prefs.getUChar("vooruit", DEFAULT_HOURS_AHEAD), 1, waterdata::MAX_HOURS);
+  // Nieuwe sleutels (dec 2026): oude keuzes, ook van de vroegere tik-zoomstanden, vervallen.
+  int back = constrain(prefs.getUChar("terug2", DEFAULT_HOURS_BACK), 1, waterdata::MAX_HOURS);
+  int ahead = constrain(prefs.getUChar("vooruit2", DEFAULT_HOURS_AHEAD), 1, waterdata::MAX_HOURS);
   brightness = constrain(prefs.getUChar("helderheid", BACKLIGHT_PERCENT), 10, 100);
   nightMode = prefs.getBool("nacht", false);
   allStations = prefs.getBool("alle", false);
