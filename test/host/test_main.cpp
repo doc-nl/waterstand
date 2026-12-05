@@ -1,3 +1,4 @@
+#include <functional>
 // Tests op de pc: tijd parsen, raster vullen, meetpunt kiezen, JSON verwerken
 // en een schermafdruk van de UI maken met echte gegevens van Rijkswaterstaat.
 #include <lvgl.h>
@@ -463,7 +464,7 @@ int main(int argc, char **argv) {
   }
   ui::setWarnLevel(0);
 
-  // Slepen in de grafiek: het grote getal volgt het tijdstip
+  // Eén vinger in de grafiek: de cursorlijn volgt de vinger, het grote getal het tijdstip
   {
     auto touch1 = [](int x, int y) {
       int16_t xs[1] = {(int16_t)x}, ys[1] = {(int16_t)y};
@@ -478,8 +479,8 @@ int main(int argc, char **argv) {
     auto sx = [&](int v) { return klein ? v * W / 800 : v; };
     const int cx = W / 2, cy = klein ? 170 : 300;
     touch1(cx, cy);
-    touch1(cx + sx(60), cy);
-    touch1(cx + sx(160), cy);  // naar rechts: terug in de tijd
+    touch1(cx - sx(60), cy);
+    touch1(cx - sx(160), cy);  // naar links: terug in de tijd
     ui::touch(0, nullptr, nullptr);
     render();
     savePpm("scherm_slepen_terug.ppm");
@@ -489,20 +490,37 @@ int main(int argc, char **argv) {
     render();
     CHECK(isShown("Nu"));
     touch1(cx, cy);
-    touch1(cx - sx(200), cy);
-    touch1(cx - sx(420), cy);  // naar links: vooruit
+    touch1(cx + sx(200), cy);
+    touch1(W - 2, cy);  // helemaal naar rechts: het eind van de grafiek
     ui::touch(0, nullptr, nullptr);
     render();
     savePpm("scherm_slepen_vooruit.ppm");
     CHECK(findButton(scr, "verwacht ") != nullptr);
-    // Tijdens het slepen wordt de y-as alleen ruimer (geen verspringende lijnen)
+    {  // de cursorlijn (verticaal, boven de grafiek uitstekend) staat aan de rechterrand
+      bool atEdge = false;
+      std::function<void(lv_obj_t *)> scan = [&](lv_obj_t *o) {
+        if (lv_obj_check_type(o, &lv_line_class) && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) {
+          auto *ln = (lv_line_t *)o;
+          if (ln->point_num == 2 && ln->point_array[0].x == ln->point_array[1].x &&
+              ln->point_array[0].x >= W - 80)
+            atEdge = true;
+        }
+        for (uint32_t i = 0; i < lv_obj_get_child_cnt(o); ++i) scan(lv_obj_get_child(o, i));
+      };
+      scan(scr);
+      CHECK(atEdge);
+    }
+    // Twee vingers samen: de grafiek schuift; de y-as wordt dan alleen ruimer
     {
       auto *ch = (lv_chart_t *)chart;
-      touch1(cx, cy);
+      int16_t qx[2] = {(int16_t)(cx - 50), (int16_t)(cx + 50)}, qy[2] = {cy, cy};
+      ui::touch(2, qx, qy);
       int lo = ch->ymin[0], hi = ch->ymax[0];
       bool steady = true;
       for (int k = 1; k <= 30; ++k) {
-        touch1(cx + k * 25, cy);
+        qx[0] = cx - 50 + k * 10;
+        qx[1] = cx + 50 + k * 10;
+        ui::touch(2, qx, qy);
         if (ch->ymin[0] > lo || ch->ymax[0] < hi) steady = false;
         lo = ch->ymin[0];
         hi = ch->ymax[0];

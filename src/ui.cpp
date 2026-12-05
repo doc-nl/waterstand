@@ -155,6 +155,10 @@ bool viewCustom = false;
 int viewFirst = 0, viewCount = 2;  // slots van de grafiek (na afronden)
 int cursorSlot = NOW_SLOT;         // tijdstip van het grote getal
 bool cursorLive = true;            // grote getal = actuele meting
+// Met één vinger schuift de gebruiker de cursorlijn zelf over de grafiek (tot aan de
+// randen); cursorT is dan het tijdstip in uren ten opzichte van nu.
+bool cursorSet = false;
+double cursorT = 0;
 
 // ---- Objecten ----------------------------------------------------------------------
 lv_obj_t *stationBox, *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow;
@@ -314,7 +318,7 @@ void renderValue() {
       const char *what = src == METING ? "gemeten" : src == VERWACHTING ? "verwacht" : "astro";
       lv_label_set_text_fmt(lblTrend, "%s %s", what, t);
       lv_obj_set_style_text_color(lblTrend, c(src == METING ? MEAS : src == VERWACHTING ? FCST : LEG), 0);
-      if (src != METING) lv_obj_set_style_text_color(lblNum, c(src == VERWACHTING ? FCST : LEG), 0);
+      lv_obj_set_style_text_color(lblNum, c(src == METING ? MEAS : src == VERWACHTING ? FCST : LEG), 0);
     }
   } else if (!shown.valid || last < 0) {
     lv_label_set_text(lblNum, MINUS);
@@ -422,10 +426,19 @@ void renderChart() {
   nowIndex = NOW_SLOT - first;
   auto xFor = [&](int idx) { return CH_L + (int)lround((double)idx * CH_W / (count - 1)); };
 
-  // Cursor: vaste plek in het venster (waar "nu" in het standaardvenster staat)
-  int ci = (int)lround(cursorFrac() * (count - 1));
+  // Cursor: door de gebruiker geplaatst, of op een vaste plek in het venster (waar
+  // "nu" in het standaardvenster staat)
+  int ci;
+  if (cursorSet) {
+    ci = NOW_SLOT + (int)lround(cursorT * SLOTS_PER_HOUR) - first;
+    if (ci < 0) ci = 0;
+    if (ci > count - 1) ci = count - 1;
+  } else {
+    ci = (int)lround(cursorFrac() * (count - 1));
+  }
   cursorSlot = first + ci;
-  bool live = !viewCustom || (cursorSlot >= NOW_SLOT - 1 && cursorSlot <= NOW_SLOT + 1);
+  bool nearNow = cursorSlot >= NOW_SLOT - 1 && cursorSlot <= NOW_SLOT + 1;
+  bool live = cursorSet ? nearNow : (!viewCustom || nearNow);
   if (live != cursorLive) {
     cursorLive = live;
   }
@@ -438,7 +451,7 @@ void renderChart() {
   } else {
     lv_obj_add_flag(cursorLine, LV_OBJ_FLAG_HIDDEN);
   }
-  if (viewCustom) lv_obj_clear_flag(btnNow, LV_OBJ_FLAG_HIDDEN);
+  if (viewCustom || cursorSet) lv_obj_clear_flag(btnNow, LV_OBJ_FLAG_HIDDEN);
   else lv_obj_add_flag(btnNow, LV_OBJ_FLAG_HIDDEN);
 
   // Bereik van de y-as: stappen van 50 cm (100 bij een groot bereik)
@@ -985,6 +998,7 @@ void applyWindow(int back, int ahead) {
   hoursBack = back < 1 ? 1 : back > WINDOW_MAX ? WINDOW_MAX : back;
   hoursAhead = ahead < 1 ? 1 : ahead > WINDOW_MAX ? WINDOW_MAX : ahead;
   viewCustom = false;
+  cursorSet = false;
   renderSettings();
   renderChart();
   renderValue();
@@ -1012,6 +1026,7 @@ lv_timer_t *tapTimer = nullptr;
 
 void backToNow() {
   viewCustom = false;
+  cursorSet = false;
   renderChart();
   renderValue();
 }
@@ -1857,6 +1872,7 @@ void setStation(const char *name, double distKm, bool fixedStation) {
   stationLabelRest();  // een lopende schuifbeweging stoppen
   renderPill();
   viewCustom = false;
+  cursorSet = false;
   shown.reset(clockNow ? clockNow : time(nullptr));
   strlcpy(statusText, "Gegevens ophalen...", sizeof(statusText));
   statusKind = Status::Info;
@@ -1945,17 +1961,24 @@ void touch(int count, const int16_t *xs, const int16_t *ys) {
           viewSpan = g.span * g.dist0 / (dist < 1 ? 1 : dist);
           if (viewSpan < MIN_SPAN) viewSpan = MIN_SPAN;
           if (viewSpan > MAX_SPAN) viewSpan = MAX_SPAN;
-          viewStart = g.focusT - g.focusFrac * viewSpan;
+          // Het tijdstip onder het midden van de vingers blijft onder dat midden:
+          // zo zoomt en schuift de grafiek met twee vingers tegelijk.
+          double f = ((xs[0] + xs[1]) / 2.0 - CH_L) / CH_W;
+          viewStart = g.focusT - f * viewSpan;
           update();
         }
       } else if (g.kind == Gesture::Pinch) {
         g.kind = Gesture::PinchDone;  // een vinger los: niet ineens gaan slepen
-      } else {  // slepen: terug of vooruit in de tijd
+      } else {  // één vinger: de cursorlijn naar de vinger verplaatsen
         int dx = x - g.x0;
         if (!g.moved && abs(dx) > 12) g.moved = true;
         if (g.moved) {
-          viewStart = g.start - dx * viewSpan / CH_W;
-          update();
+          double f = (double)(x - CH_L) / CH_W;
+          f = f < 0 ? 0 : f > 1 ? 1 : f;
+          cursorT = viewStart + f * viewSpan;
+          cursorSet = true;
+          renderChart();
+          renderValue();
         }
       }
       break;
