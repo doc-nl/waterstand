@@ -330,6 +330,34 @@ public final class WaterData {
         return e;
     }
 
+    /**
+     * Eerste moment vanaf de laatste meting waarop meting of verwachting op of onder `level`
+     * komt (verlaagde waterstand); peak is dan het laagste punt.
+     */
+    public Exceedance checkBelow(int level) {
+        Exceedance e = new Exceedance();
+        if (!valid) return e;
+        if (lastMeasurement != NO_VALUE && lastMeasurement <= level) {
+            e.active = true;
+            e.time = lastMeasurementTime;
+            e.peak = lastMeasurement;
+        }
+        long start = lastMeasurement != NO_VALUE
+                ? (lastMeasurementTime - gridStart + SLOT_SECONDS / 2) / SLOT_SECONDS : NOW_SLOT;
+        if (start < 0) start = 0;
+        for (int i = (int) start; i < GRID_SLOTS; ++i) {
+            int v = values[VERWACHTING][i];
+            if (v == NO_VALUE || v > level) continue;
+            if (!e.active && !e.expected) {
+                e.time = timeOf(i);
+                e.peak = v;
+            }
+            e.expected = true;
+            if (v < e.peak) e.peak = v;
+        }
+        return e;
+    }
+
     /** Verandering in cm per uur van de meting, of NO_VALUE. */
     public int ratePerHour() {
         int last = lastSlot();

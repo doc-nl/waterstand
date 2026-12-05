@@ -70,11 +70,23 @@ public final class HostTest {
         check(Stations.find("ijmuiden.noordersluis.west").has(Stations.T), "noordersluis west is getijstation");
         check(Stations.ALL.length > 300, "aantal meetpunten");
 
+        // Grenzen (vijf, met ondergrens) en schaal onder de grafiek
+        check(Grenzen.of("hoekvanholland") != null && Grenzen.of("hoekvanholland")[0] == -92, "grenzen HvH verlaagd");
+        check(Grenzen.of("bestaatniet") == null, "geen grenzen");
+        check(Format.reach(-12f).equals("\u221212 uur"), "reach -12: " + Format.reach(-12f));
+        check(Format.reach(36f).equals("+1,5 dag"), "reach 36: " + Format.reach(36f));
+        check(Format.reach(48f).equals("+2 dagen"), "reach 48");
+        check(Format.reach(24f).equals("+1 dag"), "reach 24");
+        check(Format.reach(0.2f).equals("nu"), "reach nu");
+
         // Hoek van Holland met agger
         long now = WaterData.parseIsoTime("2026-12-02T14:43:17Z");
         WaterData d = load(fixtures, "hoekvanholland", now);
         check(d.lastMeasurement == -37, "laatste meting -37: " + d.lastMeasurement);
         check(d.ratePerHour() > 0, "stijgend");
+        WaterData.Exceedance low = d.checkBelow(-45);
+        check(low.expected && low.peak == -50, "verlaagd onder -45: piek " + low.peak);
+        check(!d.checkBelow(-92).expected && !d.checkBelow(-92).active, "niet onder -92");
         WaterData.TideInfo ti = d.nextTides(now);
         System.out.println("  HvH: HW " + clock(ti.hw.time) + " " + ti.hw.value + "  LW " + clock(ti.lw.time) + " "
                 + ti.lw.value + "  agger " + ti.agger + " " + clock(ti.lw2.time));

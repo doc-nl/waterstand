@@ -6,6 +6,12 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"2.0", "Grafiek zoals op het grote ESP32-scherm en iOS: sleep met een vinger de cursorlijn (tot aan de randen), het grote getal loopt mee. Knijp of schuif met twee vingers. Dubbeltik of \u21BA Nu brengt je terug; een gewone tik doet niets meer.",
+                "Start op 12 uur terug en 12 uur vooruit; links en rechts onder de grafiek staat hoe ver hij reikt (\"\u221212 uur\", \"+1,5 dag\").",
+                "Alarm Uit / RWS / Eigen. Met RWS gelden alle vijf de grenzen van Rijkswaterstaat, ook verlaagde waterstand; een lijn verschijnt als die binnen de grafiek valt.",
+                "Statusregel: tijd van de meting met de melding erachter, met dag (\"21:00 \u00b7 Verlaagde waterstand om zo 18:20\").",
+                "Veeg over de naam of het getal voor het volgende of vorige meetpunt.",
+                "Nachtmodus Uit / Aan / Auto: alles rood en gedimd; Auto volgt het donkere thema van je telefoon."},
         {"1.9", "Bij schuiven heeft het grote getal de kleur van de lijn: blauw voor gemeten, rood voor verwacht, grijs voor astro."},
         {"1.8", "Schuiven in de grafiek: de lijnen springen niet meer op en neer; de schaal loopt vloeiend mee.",
                 "Verschuif je de grafiek, dan horen het grote getal en de legenda bij het tijdstip onder de cursorlijn (gemeten, anders verwacht), zoals op het grote ESP32-scherm."},

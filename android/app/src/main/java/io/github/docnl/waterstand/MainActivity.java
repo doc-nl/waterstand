@@ -54,8 +54,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final long REFRESH_MS = 5 * 60 * 1000L;  // Rijkswaterstaat meet elke 10 minuten
     private static final long RETRY_MS = 60 * 1000L;
-    private static final int[][] PRESETS = {{3, 3}, {6, 6}, {12, 12}, {24, 24}};
-    private static final int MAX_HOURS = 24;
+    private static final int MAX_HOURS = 24, DEFAULT_HOURS = 12;
 
     private enum Kind { INFO, WARNING, ERROR }
 
@@ -74,7 +73,7 @@ public class MainActivity extends Activity {
     private Stations.Station station;
     private Stations.Station autoReplaced;  // dichtstbijzijnde meetpunt dat geen metingen gaf
     private double homeLat = Double.NaN, homeLon = Double.NaN;
-    private int hoursBack, hoursAhead, warnMode;
+    private int hoursBack, hoursAhead, warnMode, customLevel, nightMode;
     private String statusText = "";
     private Kind statusKind = Kind.INFO;
     private String toast;
@@ -101,9 +100,12 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         dp = getResources().getDisplayMetrics().density;
         prefs = getSharedPreferences("waterstand", MODE_PRIVATE);
-        hoursBack = clampHours(prefs.getInt("back", 6));
-        hoursAhead = clampHours(prefs.getInt("ahead", 6));
-        warnMode = prefs.getInt("warn", -1);
+        // Nieuwe sleutels (versie 2.0): de oude keuzes van de tik-zoomstanden vervallen
+        hoursBack = clampHours(prefs.getInt("back2", DEFAULT_HOURS));
+        hoursAhead = clampHours(prefs.getInt("ahead2", DEFAULT_HOURS));
+        warnMode = prefs.getInt("warn", WARN_RWS);
+        customLevel = prefs.getInt("warnCustom", isCustom(warnMode) ? warnMode : 200);
+        nightMode = Math.max(0, Math.min(2, prefs.getInt("night", 0)));
         if (prefs.contains("lat")) {
             homeLat = Double.longBitsToDouble(prefs.getLong("lat", 0));
             homeLon = Double.longBitsToDouble(prefs.getLong("lon", 0));
@@ -413,7 +415,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        LinearLayout col = new LinearLayout(this);
+        LinearLayout col = new SwipeColumn();
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(px(12), px(12), px(12), px(4));
@@ -522,11 +524,6 @@ public class MainActivity extends Activity {
         chart = new ChartView(this);
         chart.setListener(new ChartView.Listener() {
             @Override
-            public void onTap() {
-                nextPreset();
-            }
-
-            @Override
             public void onLongPress() {
                 openSettings();
             }
@@ -581,6 +578,94 @@ public class MainActivity extends Activity {
             root.addView(row, new FrameLayout.LayoutParams(-1, -1));
         }
         setContentView(root);
+        applyNight(getWindow().getDecorView());
+    }
+
+    /**
+     * Kolom met naam, status en getal: een horizontale veeg over dat bovenste deel (boven de
+     * legenda) kiest het volgende (naar links) of vorige meetpunt op afstand.
+     */
+    private final class SwipeColumn extends LinearLayout {
+        private float downX, downY;
+        private boolean tracking, swiping;
+
+        SwipeColumn() {
+            super(MainActivity.this);
+        }
+
+        private boolean inHeader(float y) {
+            return legend == null || y < legend.getTop();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(android.view.MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    tracking = inHeader(downY);
+                    swiping = false;
+                    break;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (tracking && !swiping) {
+                        float dx = e.getX() - downX, dy = e.getY() - downY;
+                        if (Math.abs(dx) > 30 * dp && Math.abs(dy) * 2 < Math.abs(dx)) swiping = true;
+                    }
+                    break;
+                default:
+                    break;
+            }
+            return swiping;
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent e) {
+            // Hier komen ook aanrakingen die geen kind opving (bijv. op het getal)
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) return tracking;
+            if (!tracking) return false;
+            if (!swiping && e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE) {
+                float dx = e.getX() - downX, dy = e.getY() - downY;
+                if (Math.abs(dx) > 30 * dp && Math.abs(dy) * 2 < Math.abs(dx)) swiping = true;
+            }
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP && swiping) {
+                float dx = e.getX() - downX, dy = e.getY() - downY;
+                if (Math.abs(dx) >= 80 * dp && Math.abs(dy) * 2 < Math.abs(dx)) stationStep(dx < 0 ? 1 : -1);
+                swiping = false;
+                tracking = false;
+            } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL
+                    || e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                swiping = false;
+                tracking = false;
+            }
+            return true;
+        }
+    }
+
+    /**
+     * Volgende (dir = +1, verder weg) of vorige meetpunt in de lijst op afstand. Het gekozen
+     * meetpunt staat daarna vast.
+     */
+    void stationStep(int dir) {
+        if (station == null || !hasHome()) {
+            showToast("Locatie onbekend: kies een meetpunt in de lijst");
+            return;
+        }
+        List<Stations.Station> list = new ArrayList<>();
+        for (Stations.Station s : Stations.byDistance(homeLat, homeLon)) {
+            if (s.full() || showBare() || s == station) list.add(s);
+        }
+        int at = list.indexOf(station);
+        if (at < 0) return;
+        int to = at + dir;
+        if (to < 0 || to >= list.size()) {
+            showToast(dir > 0 ? "Geen verder meetpunt" : "Dit is het dichtstbijzijnde meetpunt");
+            return;
+        }
+        Stations.Station next = list.get(to);
+        prefs.edit().putString("station", next.code).apply();
+        chooseStation();
+        render();
+        showToast(next.naam);
     }
 
     @Override
@@ -732,7 +817,11 @@ public class MainActivity extends Activity {
 
     /** Tijdstip van de cursor, met dag als het niet vandaag is ("za 14:20"). */
     private String cursorLabel(int slot) {
-        long t = shown.timeOf(slot);
+        return dayClock(shown.timeOf(slot));
+    }
+
+    /** Tijd, met dag als het niet vandaag is ("za 14:20"). */
+    private String dayClock(long t) {
         String clock = Format.clock(t);
         java.util.Calendar a = java.util.Calendar.getInstance(), b = java.util.Calendar.getInstance();
         a.setTimeInMillis(t * 1000L);
@@ -742,38 +831,85 @@ public class MainActivity extends Activity {
         return days[a.get(java.util.Calendar.DAY_OF_WEEK) - 1] + " " + clock;
     }
 
-    // Actieve grens (hoogste die gehaald wordt) en de klasse ervan
+    // ---- Grenzen en alarm ------------------------------------------------------------------
+    // warnMode: -1 = grenzen van Rijkswaterstaat, 0 = uit, anders een eigen niveau (cm NAP).
+
+    static final int WARN_OFF = 0, WARN_RWS = -1, CUSTOM_MIN = -500, CUSTOM_MAX = 6000;
+    private static final String[] LEVEL_NAMES = {"licht verhoogd", "verhoogd", "hoogwater", "extreem"};
+
+    static boolean isCustom(int mode) {
+        return mode != WARN_OFF && mode != WARN_RWS;
+    }
+
+    /** Vijf grenzen van Rijkswaterstaat voor het huidige meetpunt, of null. */
+    private int[] rwsLevels() {
+        return station != null ? Grenzen.of(station.code) : null;
+    }
+
+    // Gehaalde grens (hoogste klasse die meting of verwachting haalt, anders de ondergrens)
+    private boolean warnActive, warnLow;
     private int activeLevel, activeClass = -1;
     private WaterData.Exceedance warn = new WaterData.Exceedance();
 
     private void renderWarning() {
+        warnActive = false;
+        warnLow = false;
         activeLevel = 0;
         activeClass = -1;
         warn = new WaterData.Exceedance();
-        if (shown.valid && warnMode > 0) {
+        int[] g = rwsLevels();
+        if (shown.valid && isCustom(warnMode)) {
             WaterData.Exceedance e = shown.checkLevel(warnMode);
             if (e.active || e.expected) {
                 warn = e;
                 activeLevel = warnMode;
+                warnActive = true;
             }
-        } else if (shown.valid && warnMode < 0 && station != null && station.grenzen != null) {
-            for (int k = 3; k >= 0; --k) {
-                int level = station.grenzen[k];
-                if (level == 0) continue;
+        } else if (shown.valid && warnMode == WARN_RWS && g != null) {
+            for (int k = 3; k >= 0 && !warnActive; --k) {
+                int level = g[k + 1];
+                if (level == Grenzen.NONE) continue;
                 WaterData.Exceedance e = shown.checkLevel(level);
                 if (e.active || e.expected) {
                     warn = e;
                     activeLevel = level;
                     activeClass = k;
-                    break;
+                    warnActive = true;
+                }
+            }
+            if (!warnActive && g[0] != Grenzen.NONE) {
+                WaterData.Exceedance e = shown.checkBelow(g[0]);
+                if (e.active || e.expected) {
+                    warn = e;
+                    activeLevel = g[0];
+                    warnLow = true;
+                    warnActive = true;
                 }
             }
         }
-        chart.setWarn(activeLevel, warnColor());
+        // Lijnen: het eigen niveau altijd, de grenzen van Rijkswaterstaat alleen binnen bereik
+        List<ChartView.LevelLine> lines = new ArrayList<>();
+        if (isCustom(warnMode)) {
+            lines.add(new ChartView.LevelLine(warnMode, warnActive ? warnColor() : Theme.WARN, !warnActive,
+                    "alarm " + Format.signed(warnMode), true));
+        } else if (warnMode == WARN_RWS && g != null) {
+            for (int k = 0; k < 4; ++k) {
+                int lv = g[k + 1];
+                if (lv == Grenzen.NONE) continue;
+                boolean on = warnActive && !warnLow && activeClass == k;
+                lines.add(new ChartView.LevelLine(lv, Theme.CLASS_COLORS[k], !on,
+                        LEVEL_NAMES[k] + " " + Format.signed(lv), false));
+            }
+            if (g[0] != Grenzen.NONE) {
+                lines.add(new ChartView.LevelLine(g[0], Theme.LOW, !(warnActive && warnLow),
+                        "verlaagd " + Format.signed(g[0]), false));
+            }
+        }
+        chart.setLevels(lines, warnActive ? activeLevel : Integer.MIN_VALUE, warnLow, warnColor());
     }
 
     private int warnColor() {
-        return activeClass >= 0 ? Theme.CLASS_COLORS[activeClass] : Theme.ERR;
+        return warnLow ? Theme.LOW : activeClass >= 0 ? Theme.CLASS_COLORS[activeClass] : Theme.ERR;
     }
 
     private void renderTides() {
@@ -829,21 +965,28 @@ public class MainActivity extends Activity {
         } else if (statusKind != Kind.INFO || !shown.valid || shown.lastMeasurement == WaterData.NO_VALUE) {
             buf = !statusText.isEmpty() ? statusText : (shown.valid ? "geen actuele meting" : "");
             color = statusKind == Kind.ERROR ? Theme.ERR : statusKind == Kind.WARNING ? Theme.WARN : Theme.DIM;
-        } else if (activeLevel != 0) {
-            String what = activeClass >= 0 ? Theme.CLASS_NAMES[activeClass] : "Boven " + Format.signed(activeLevel);
-            buf = warn.active ? what + " " + Format.DOT + " max " + Format.signed(warn.peak)
-                    : what + " om " + Format.clock(warn.time) + " " + Format.DOT + " max " + Format.signed(warn.peak);
-            color = warnColor();
         } else {
+            // Tijd van de meting (of hoe oud de data is), met daarachter een melding van het alarm
             String t = Format.clock(shown.lastMeasurementTime);
             long ageMin = (now - shown.lastMeasurementTime) / 60;
+            String base;
             if (ageMin > 25) {
-                buf = "Data van " + t + " " + Format.DOT + " " + ageMin + " min oud";
+                base = "Data van " + t + " " + Format.DOT + " " + ageMin + " min oud";
                 color = Theme.WARN;
+            } else if (warnActive) {
+                base = t;
             } else if (station != null && hasHome()) {
-                buf = t + " " + Format.DOT + " " + Format.km(Stations.distanceKm(homeLat, homeLon, station)) + " km";
+                base = t + " " + Format.DOT + " " + Format.km(Stations.distanceKm(homeLat, homeLon, station)) + " km";
             } else {
-                buf = "gemeten om " + t;
+                base = "gemeten om " + t;
+            }
+            if (warnActive) {
+                String what = warnLow ? "Verlaagde waterstand"
+                        : activeClass >= 0 ? Theme.CLASS_NAMES[activeClass] : "Boven " + Format.signed(activeLevel);
+                buf = base + " " + Format.DOT + " " + (warn.active ? what : what + " om " + dayClock(warn.time));
+                if (ageMin <= 25) color = warnColor();
+            } else {
+                buf = base;
             }
         }
         tvStatus.setText(buf);
@@ -871,21 +1014,8 @@ public class MainActivity extends Activity {
     private void setWindow(int back, int ahead) {
         hoursBack = clampHours(back);
         hoursAhead = clampHours(ahead);
-        prefs.edit().putInt("back", hoursBack).putInt("ahead", hoursAhead).apply();
+        prefs.edit().putInt("back2", hoursBack).putInt("ahead2", hoursAhead).apply();
         chart.setWindow(hoursBack, hoursAhead);
-    }
-
-    private void nextPreset() {
-        int next = 0;
-        for (int i = 0; i < PRESETS.length; ++i) {
-            if (PRESETS[i][0] == hoursBack && PRESETS[i][1] == hoursAhead) {
-                next = (i + 1) % PRESETS.length;
-                break;
-            }
-        }
-        setWindow(PRESETS[next][0], PRESETS[next][1]);
-        chart.resetView();
-        showToast(hoursBack + " uur terug " + Format.DOT + " " + hoursAhead + " uur vooruit");
     }
 
     // ---- Meetpunt kiezen --------------------------------------------------------------------
@@ -972,34 +1102,155 @@ public class MainActivity extends Activity {
 
     // ---- Instellingen -----------------------------------------------------------------------
 
-    private static final int WARN_MIN = 50, WARN_FIRST = 200, WARN_MAX = 500, WARN_STEP = 10;
+    /** Alarm kiezen: 0 = uit, 1 = grenzen van Rijkswaterstaat, 2 = eigen niveau. */
+    private void setWarnKind(int kind) {
+        if (kind == 2 && !isCustom(warnMode) && !prefs.contains("warnCustom") && shown.valid
+                && shown.lastMeasurement != WaterData.NO_VALUE) {
+            // Eerste keer eigen niveau: iets boven de huidige stand
+            customLevel = (int) Math.floor(shown.lastMeasurement / 10.0) * 10 + 50;
+            if (customLevel == 0) customLevel = 10;
+        }
+        setWarnMode(kind == 0 ? WARN_OFF : kind == 1 ? WARN_RWS : customLevel);
+    }
 
-    private String warnLabel() {
-        if (warnMode < 0) return "RWS";
-        if (warnMode == 0) return "uit";
-        return Format.signed(warnMode);
+    private int warnKind() {
+        return warnMode == WARN_OFF ? 0 : warnMode == WARN_RWS ? 1 : 2;
+    }
+
+    /** Eigen niveau 10 cm hoger of lager. */
+    private void stepCustom(int dir) {
+        if (!isCustom(warnMode)) return;
+        int lvl = warnMode + dir * 10;
+        if (lvl == 0) lvl = dir > 0 ? 10 : -10;  // 0 betekent "uit"
+        setWarnMode(Math.max(CUSTOM_MIN, Math.min(CUSTOM_MAX, lvl)));
+    }
+
+    private void setWarnMode(int mode) {
+        warnMode = mode;
+        SharedPreferences.Editor ed = prefs.edit().putInt("warn", mode);
+        if (isCustom(mode)) {
+            customLevel = mode;
+            ed.putInt("warnCustom", mode);
+        }
+        ed.apply();
+        renderWarning();
+        renderStatus();
     }
 
     private String warnSub() {
-        if (warnMode < 0) {
-            if (station == null || station.grenzen == null) return "Grenzen van Rijkswaterstaat (niet voor dit meetpunt)";
-            int[] g = station.grenzen;
-            StringBuilder sb = new StringBuilder("Grenzen van Rijkswaterstaat:");
-            for (int k = 0; k < 4; ++k) if (g[k] != 0) sb.append(k == 0 ? " " : " / ").append(Format.signed(g[k]));
-            return sb.toString();
+        switch (warnKind()) {
+            case 1: {
+                int[] g = rwsLevels();
+                if (g == null) return "Rijkswaterstaat heeft geen grenzen voor dit meetpunt";
+                StringBuilder sb = new StringBuilder("Grenzen van Rijkswaterstaat: ");
+                if (g[0] != Grenzen.NONE) sb.append("onder ").append(Format.signed(g[0]));
+                boolean firstUp = true;
+                for (int k = 1; k < 5; ++k) {
+                    if (g[k] == Grenzen.NONE) continue;
+                    if (firstUp) sb.append(g[0] != Grenzen.NONE ? ", boven " : "boven ");
+                    else sb.append(" / ");
+                    sb.append(Format.signed(g[k]));
+                    firstUp = false;
+                }
+                return sb.toString();
+            }
+            case 2:
+                return "Eigen grens in cm NAP, als lijn in de grafiek";
+            default:
+                return "Geen waarschuwing";
         }
-        if (warnMode == 0) return "Geen waarschuwing";
-        return "Melding als het water " + Format.signed(warnMode) + " cm NAP haalt";
     }
 
-    /** Volgorde met − en +: uit, eigen niveau 50..500, RWS. */
-    private int stepWarn(int dir) {
-        if (warnMode < 0) return dir < 0 ? WARN_MAX : -1;
-        if (warnMode == 0) return dir > 0 ? WARN_FIRST : 0;
-        int v = warnMode + dir * WARN_STEP;
-        if (v < WARN_MIN) return 0;
-        if (v > WARN_MAX) return -1;
-        return v;
+    // ---- Nachtmodus -------------------------------------------------------------------------
+
+    /** Scherm nu rood en gedimd? Auto volgt het donkere thema van de telefoon. */
+    private boolean nightActive() {
+        if (nightMode == 1) return true;
+        if (nightMode != 2) return false;
+        int ui = getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return ui == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Rood en gedimd filter (zoals de nachtstand van de ESP32-schermen) op een venster. */
+    private void applyNight(View v) {
+        if (v == null) return;
+        if (nightActive()) {
+            android.graphics.ColorMatrix m = new android.graphics.ColorMatrix();
+            m.setSaturation(0);
+            android.graphics.ColorMatrix red = new android.graphics.ColorMatrix();
+            red.setScale(0.8f, 0.1f, 0.06f, 1f);
+            m.postConcat(red);
+            Paint p = new Paint();
+            p.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));
+            v.setLayerType(View.LAYER_TYPE_HARDWARE, p);
+        } else {
+            v.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
+    }
+
+    private void setNightMode(int mode) {
+        nightMode = Math.max(0, Math.min(2, mode));
+        prefs.edit().putInt("night", nightMode).apply();
+        applyNight(getWindow().getDecorView());
+        if (openDialog != null && openDialog.getWindow() != null) applyNight(openDialog.getWindow().getDecorView());
+    }
+
+    private AlertDialog openDialog;
+
+    /** Rij met een naam en knoppen naast elkaar (zoals een gesegmenteerde keuze). */
+    private TextView[] segmentRow(LinearLayout parent, String name, String[] options) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, px(14), 0, 0);
+        TextView label = text(16, Theme.STN, Typeface.NORMAL);
+        label.setText(name);
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout seg = new LinearLayout(this);
+        GradientDrawable sb = new GradientDrawable();
+        sb.setColor(Theme.BTN);
+        sb.setCornerRadius(px(20));
+        seg.setBackground(sb);
+        seg.setPadding(px(3), px(3), px(3), px(3));
+        TextView[] out = new TextView[options.length];
+        for (int i = 0; i < options.length; ++i) {
+            TextView t = text(15, Theme.STN, Typeface.NORMAL);
+            t.setText(options[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(px(14), px(8), px(14), px(8));
+            seg.addView(t, new LinearLayout.LayoutParams(-2, -2));
+            out[i] = t;
+        }
+        row.addView(seg);
+        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return out;
+    }
+
+    private void selectSegment(TextView[] seg, int selected) {
+        for (int i = 0; i < seg.length; ++i) {
+            if (i == selected) {
+                GradientDrawable d = new GradientDrawable();
+                d.setColor(Theme.DONE);
+                d.setCornerRadius(px(17));
+                seg[i].setBackground(d);
+                seg[i].setTextColor(Theme.TEXT);
+            } else {
+                seg[i].setBackground(null);
+                seg[i].setTextColor(Theme.STN);
+            }
+        }
+    }
+
+    private void bindSegment(final TextView[] seg, final Step pick, final Runnable refresh) {
+        for (int i = 0; i < seg.length; ++i) {
+            final int k = i;
+            seg[i].setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    pick.step(k);
+                    refresh.run();
+                }
+            });
+        }
     }
 
     private void openSettings() {
@@ -1027,10 +1278,19 @@ public class MainActivity extends Activity {
 
         final TextView back = stepper(box, "Uren terug");
         final TextView ahead = stepper(box, "Uren vooruit");
-        final TextView warnVal = stepper(box, "Alarm");
+        final TextView[] warnSeg = segmentRow(box, "Alarm", new String[] {"Uit", "RWS", "Eigen"});
+        final TextView warnVal = stepper(box, "Eigen grens");
+        final View warnRow = (View) warnVal.getParent();
         final TextView warnInfo = text(13, Theme.DIM, Typeface.NORMAL);
         warnInfo.setGravity(Gravity.CENTER);
+        warnInfo.setPadding(0, px(6), 0, 0);
         box.addView(warnInfo, new LinearLayout.LayoutParams(-1, -2));
+
+        final TextView[] nightSeg = segmentRow(box, "Nachtmodus", new String[] {"Uit", "Aan", "Auto"});
+        final TextView nightInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        nightInfo.setGravity(Gravity.CENTER);
+        nightInfo.setPadding(0, px(6), 0, 0);
+        box.addView(nightInfo, new LinearLayout.LayoutParams(-1, -2));
 
         final Switch keepOn = new Switch(this);
         keepOn.setText("Scherm aan laten");
@@ -1057,7 +1317,7 @@ public class MainActivity extends Activity {
         box.addView(bareInfo);
 
         TextView about = text(12, Theme.DIM, Typeface.NORMAL);
-        about.setText("Grafiek: knijp met twee vingers om te zoomen, sleep om terug of vooruit te kijken, dubbeltik om terug te gaan naar nu. Tik op de maan voor zon en maan.");
+        about.setText("Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.");
         about.setPadding(0, px(16), 0, 0);
         box.addView(about);
 
@@ -1086,8 +1346,13 @@ public class MainActivity extends Activity {
                         : "zelf gekozen " + Format.DOT + " tik om te wijzigen");
                 back.setText(String.valueOf(hoursBack));
                 ahead.setText(String.valueOf(hoursAhead));
-                warnVal.setText(warnLabel());
+                selectSegment(warnSeg, warnKind());
+                warnVal.setText(Format.signed(customLevel));
+                warnRow.setVisibility(warnKind() == 2 ? View.VISIBLE : View.GONE);
                 warnInfo.setText(warnSub());
+                selectSegment(nightSeg, nightMode);
+                nightInfo.setText(nightMode == 1 ? "Altijd rood en gedimd"
+                        : nightMode == 2 ? "Rood en gedimd als je telefoon op donker staat" : "Normale kleuren");
             }
         };
         refresh.run();
@@ -1104,13 +1369,22 @@ public class MainActivity extends Activity {
                 setWindow(hoursBack, hoursAhead + dir);
             }
         }, refresh);
+        bindSegment(warnSeg, new Step() {
+            @Override
+            public void step(int k) {
+                setWarnKind(k);
+            }
+        }, refresh);
         bindStepper(warnVal, new Step() {
             @Override
             public void step(int dir) {
-                warnMode = stepWarn(dir);
-                prefs.edit().putInt("warn", warnMode).apply();
-                renderWarning();
-                renderStatus();
+                stepCustom(dir);
+            }
+        }, refresh);
+        bindSegment(nightSeg, new Step() {
+            @Override
+            public void step(int k) {
+                setNightMode(k);
             }
         }, refresh);
 
@@ -1177,6 +1451,8 @@ public class MainActivity extends Activity {
         bg.setCornerRadius(px(20));
         d.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(bg, px(16), px(24), px(16), px(24)));
         d.show();
+        openDialog = d;
+        applyNight(d.getWindow().getDecorView());
         for (int which : new int[] {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL}) {
             Button b = d.getButton(which);
             if (b != null) b.setTextColor(Theme.MEAS);
