@@ -16,7 +16,7 @@ struct Callbacks {
   void (*windowChanged)(int hoursBack, int hoursAhead) = nullptr;  // grafiekvenster gewijzigd
   void (*brightnessChanged)(int percent) = nullptr;                // helderheid gewijzigd
   void (*stationChanged)(const char *code) = nullptr;              // meetpunt gekozen ("" = automatisch)
-  void (*nightModeChanged)(bool on) = nullptr;                     // nachtmodus aan/uit
+  void (*nightModeChanged)(int mode) = nullptr;                    // nachtmodus (NIGHT_OFF/ON/AUTO)
   void (*allStationsChanged)(bool on) = nullptr;                   // ook meetpunten met alleen een meting
   void (*warnLevelChanged)(int mode) = nullptr;                    // waarschuwing (-1 = RWS, 0 = uit, cm NAP)
 };
@@ -30,7 +30,11 @@ void begin(const char *stationName, double distanceKm, bool fixedStation, int ho
 void setHome(double lat, double lon, const char *selectedCode);
 
 // Beginwaarden van de instellingen (na begin aanroepen).
-void setNightMode(bool on, int startHour, int endHour);
+// Nachtmodus: uit, altijd aan, of automatisch van zonsondergang tot zonsopgang.
+enum NightMode { NIGHT_OFF = 0, NIGHT_ON = 1, NIGHT_AUTO = 2 };
+void setNightMode(int mode);
+// Tijden onder Auto, bijvoorbeeld "16:31 tot 8:39" (zonsondergang vandaag, zonsopgang morgen).
+void setNightInfo(const char *autoText);
 void setAllStations(bool on);  // ook meetpunten met alleen een meting in de lijst
 void setWarnLevel(int mode);  // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders cm NAP
 

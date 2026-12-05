@@ -10,6 +10,7 @@
 #include <esp_heap_caps.h>
 #include <lvgl.h>
 
+#include "astro.h"
 #include "board.h"
 #include "config.h"
 #include "grenzen.h"
@@ -86,18 +87,35 @@ void flushCb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *pixels) {
 
 // ---- Helderheid en nachtmodus ------------------------------------------------------
 int brightness = BACKLIGHT_PERCENT;
-bool nightMode = false;
+int nightMode = ui::NIGHT_OFF;
 bool dimmed = false;  // scherm staat nu op nachtstand (rood en gedimd)
 uint32_t lastTouchMs = 0;
 
-bool isNight() {
-  time_t now = time(nullptr);
-  if (!nightMode || now < 1700000000) return false;
+// Zonsopgang en -ondergang van vandaag op de ingestelde locatie, eens per dag berekend.
+// Werkt ook de tijden in de instellingen bij ("16:31 tot 8:39").
+astro::RiseSet sunToday;
+int sunYday = -1;
+void updateSun(time_t now) {
   struct tm tmv;
   localtime_r(&now, &tmv);
-  int h = tmv.tm_hour;
-  return NIGHT_START_HOUR > NIGHT_END_HOUR ? (h >= NIGHT_START_HOUR || h < NIGHT_END_HOUR)
-                                           : (h >= NIGHT_START_HOUR && h < NIGHT_END_HOUR);
+  if (tmv.tm_yday == sunYday) return;
+  sunYday = tmv.tm_yday;
+  sunToday = astro::sun(now, LOCATION_LAT, LOCATION_LON);
+  astro::RiseSet tomorrow = astro::sun(now + 24 * 3600, LOCATION_LAT, LOCATION_LON);
+  char set[8] = "?", rise[8] = "?", buf[64];
+  if (sunToday.set) strftime(set, sizeof(set), "%H:%M", localtime_r(&sunToday.set, &tmv));
+  if (tomorrow.rise) strftime(rise, sizeof(rise), "%H:%M", localtime_r(&tomorrow.rise, &tmv));
+  snprintf(buf, sizeof(buf), "%s tot %s", set, rise);
+  ui::setNightInfo(buf);
+}
+
+bool isNight() {
+  time_t now = time(nullptr);
+  if (nightMode == ui::NIGHT_OFF || now < 1700000000) return false;
+  if (nightMode == ui::NIGHT_ON) return true;
+  updateSun(now);
+  if (!sunToday.rise || !sunToday.set) return false;  // geen op- of ondergang (komt hier niet voor)
+  return now < sunToday.rise || now >= sunToday.set;
 }
 
 bool dimmed_() { return dimmed; }
@@ -187,9 +205,9 @@ void onStationChanged(const char *code) {
   if (fetchHandle) xTaskNotifyGive(fetchHandle);  // meteen ophalen
 }
 
-void onNightModeChanged(bool on) {
-  nightMode = on;
-  prefs.putBool("nacht", on);
+void onNightModeChanged(int mode) {
+  nightMode = mode;
+  prefs.putUChar("nachtmodus", mode);
 }
 
 void onAllStationsChanged(bool on) {
@@ -272,7 +290,8 @@ void setup() {
   int back = constrain(prefs.getUChar("terug2", DEFAULT_HOURS_BACK), 1, waterdata::MAX_HOURS);
   int ahead = constrain(prefs.getUChar("vooruit2", DEFAULT_HOURS_AHEAD), 1, waterdata::MAX_HOURS);
   brightness = constrain(prefs.getUChar("helderheid", BACKLIGHT_PERCENT), 10, 100);
-  nightMode = prefs.getBool("nacht", false);
+  // Vroeger alleen aan/uit (aan = vaste uren); aan wordt nu Auto (zon).
+  nightMode = prefs.getUChar("nachtmodus", prefs.getBool("nacht", false) ? ui::NIGHT_AUTO : ui::NIGHT_OFF);
   allStations = prefs.getBool("alle", false);
   int warnMode = prefs.getShort("alarm", -1);  // standaard: grenzen van Rijkswaterstaat
 
@@ -296,7 +315,7 @@ void setup() {
   callbacks.warnLevelChanged = onWarnLevelChanged;
   ui::begin(st.name, st.km, st.fixed, back, ahead, brightness, callbacks);
   ui::setHome(LOCATION_LAT, LOCATION_LON, chosenCode);
-  ui::setNightMode(nightMode, NIGHT_START_HOUR, NIGHT_END_HOUR);
+  ui::setNightMode(nightMode);
   ui::setAllStations(allStations);
   ui::setWarnLevel(warnMode);
   sendRwsLevels(st.code);

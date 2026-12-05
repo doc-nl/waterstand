@@ -382,7 +382,8 @@ int main(int argc, char **argv) {
 
   // Instellingen omlaag geschoven: nachtmodus en waarschuwing
   lv_obj_t *settingsObj = lv_obj_get_parent(pill);
-  ui::setNightMode(true, 23, 7);
+  ui::setNightMode(ui::NIGHT_AUTO);
+  ui::setNightInfo("16:31 tot 8:39");
   lv_obj_scroll_to_y(settingsObj, 260, LV_ANIM_OFF);
   render();
   savePpm("scherm_instellingen_onder.ppm");

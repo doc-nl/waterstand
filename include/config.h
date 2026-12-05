@@ -43,15 +43,10 @@
 #define DEFAULT_HOURS_AHEAD 12
 #endif
 
-// Nachtmodus (aan of uit te zetten in de instellingen op het scherm): tussen deze
-// uren wordt alles rood en gaat de helderheid naar NIGHT_BRIGHTNESS procent. Een
-// tik geeft NIGHT_WAKE_SECONDS seconden de gewone kleuren en helderheid.
-#ifndef NIGHT_START_HOUR
-#define NIGHT_START_HOUR 23
-#endif
-#ifndef NIGHT_END_HOUR
-#define NIGHT_END_HOUR 7
-#endif
+// Nachtmodus (Uit / Aan / Auto in de instellingen op het scherm; Auto = van
+// zonsondergang tot zonsopgang op LOCATION_LAT/LON): alles wordt rood en de
+// helderheid gaat naar NIGHT_BRIGHTNESS procent. Een tik geeft NIGHT_WAKE_SECONDS
+// seconden de gewone kleuren en helderheid.
 #ifndef NIGHT_BRIGHTNESS
 #define NIGHT_BRIGHTNESS 20
 #endif

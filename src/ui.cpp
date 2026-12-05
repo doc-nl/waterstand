@@ -143,13 +143,14 @@ lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
 lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
-lv_obj_t *swNight, *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
+lv_obj_t *nightSeg[3], *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
 // Lijnen in de grafiek: grenzen van Rijkswaterstaat (ondergrens + 4 bovengrenzen) of
 // het eigen niveau, met een klein label.
 constexpr int LEVEL_LINES = 5;
 lv_obj_t *levelLine[LEVEL_LINES], *levelLbl[LEVEL_LINES];
 lv_point_t levelPts[LEVEL_LINES][2];
-bool nightMode = false;
+int nightMode = NIGHT_OFF;
+char nightInfo[64] = "";
 bool allStations = false;  // ook meetpunten met alleen een meting
 int warnMode = -1;     // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders eigen niveau (cm NAP)
 int customLevel = 200;  // laatst gekozen eigen niveau
@@ -1089,8 +1090,23 @@ void onAllToggle(lv_event_t *e) {
   if (cb.allStationsChanged) cb.allStationsChanged(allStations);
 }
 
-void onNightToggle(lv_event_t *e) {
-  nightMode = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+void renderNightSetting() {
+  for (int i = 0; i < 3; ++i) {
+    lv_obj_set_style_bg_color(nightSeg[i], c(i == nightMode ? DONE : BTN), 0);
+    if (i == nightMode) lv_obj_add_state(nightSeg[i], LV_STATE_CHECKED);
+    else lv_obj_clear_state(nightSeg[i], LV_STATE_CHECKED);
+  }
+  char buf[96];
+  if (nightMode == NIGHT_ON) strlcpy(buf, "altijd rood en gedimd", sizeof(buf));
+  else if (nightMode == NIGHT_AUTO && nightInfo[0]) snprintf(buf, sizeof(buf), "%s (zon onder/op)", nightInfo);
+  else if (nightMode == NIGHT_AUTO) strlcpy(buf, "van zonsondergang tot zonsopgang", sizeof(buf));
+  else strlcpy(buf, "gewone kleuren", sizeof(buf));
+  lv_label_set_text(lblNightSub, buf);
+}
+
+void onNightSeg(lv_event_t *e) {
+  nightMode = (int)(intptr_t)lv_event_get_user_data(e);
+  renderNightSetting();
   if (cb.nightModeChanged) cb.nightModeChanged(nightMode);
 }
 
@@ -1439,17 +1455,30 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_style_bg_color(slBright, c(MEAS), LV_PART_KNOB);
   lv_obj_add_event_cb(slBright, onBrightness, LV_EVENT_VALUE_CHANGED, nullptr);
 
-  // Nachtmodus: scherm uit 's nachts, aan bij een tik
-  lv_obj_t *nk = label(settings, fUnit, STN, "Nachtmodus");
-  place(nk, 1, 92, Y(362, 150));
-  lblNightSub = label(settings, fSmall, DIM, "23:00 tot 7:00 rood en gedimd");
-  place(lblNightSub, 1, 92, Y(384, 182));
-  swNight = lv_switch_create(settings);
-  lv_obj_set_size(swNight, 64, 34);
-  place(swNight, 1, 324, Y(366, 150));
-  lv_obj_set_style_bg_color(swNight, c(BTN), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(swNight, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
-  lv_obj_add_event_cb(swNight, onNightToggle, LV_EVENT_VALUE_CHANGED, nullptr);
+  // Nachtmodus: Uit / Aan / Auto (van zonsondergang tot zonsopgang); rood en gedimd,
+  // een tik geeft even de gewone kleuren
+  lv_obj_t *nseg = box(settings);
+  place(nseg, 1, 70, Y(346, 140));
+  lv_obj_set_size(nseg, 340, 48);
+  lv_obj_set_flex_flow(nseg, LV_FLEX_FLOW_ROW);
+  lv_obj_set_flex_align(nseg, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+  lv_obj_t *nk = label(nseg, fUnit, STN, "Nacht");
+  lv_obj_set_width(nk, 76);
+  const char *const NSEG[3] = {"Uit", "Aan", "Auto"};
+  for (int i = 0; i < 3; ++i) {
+    nightSeg[i] = lv_btn_create(nseg);
+    styleRoundButton(nightSeg[i], 84, 44, BTN);
+    lv_obj_set_style_bg_color(nightSeg[i], c(DONE), LV_STATE_CHECKED);
+    lv_obj_set_style_radius(nightSeg[i], 22, 0);
+    lv_obj_center(label(nightSeg[i], fUnit, TEXT, NSEG[i]));
+    lv_obj_add_event_cb(nightSeg[i], onNightSeg, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+  }
+  lblNightSub = label(settings, fSmall, DIM);
+  lv_label_set_long_mode(lblNightSub, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(lblNightSub, 340);
+  lv_obj_set_style_text_align(lblNightSub, LV_TEXT_ALIGN_CENTER, 0);
+  placeMid(lblNightSub, 1, Y(396, 192));
+  renderNightSetting();
 
   // Alle meetpunten: ook die met alleen een meting (meren, kanalen). Breed: onder het meetpunt.
   lv_obj_t *ak = label(settings, fUnit, STN, "Alle meetpunten");
@@ -1717,11 +1746,14 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   renderStat();
 }
 
-void setNightMode(bool on, int startHour, int endHour) {
-  nightMode = on;
-  lv_label_set_text_fmt(lblNightSub, "%d:00 tot %d:00 rood en gedimd", startHour, endHour);
-  if (on) lv_obj_add_state(swNight, LV_STATE_CHECKED);
-  else lv_obj_clear_state(swNight, LV_STATE_CHECKED);
+void setNightMode(int mode) {
+  nightMode = mode < NIGHT_OFF || mode > NIGHT_AUTO ? NIGHT_OFF : mode;
+  renderNightSetting();
+}
+
+void setNightInfo(const char *autoText) {
+  strlcpy(nightInfo, autoText ? autoText : "", sizeof(nightInfo));
+  renderNightSetting();
 }
 
 void setAllStations(bool on) {
