@@ -288,7 +288,7 @@ enum Vaarplanner {
         let darkEnd = sun2.rise > 0 && sun2.set > 0 && (tr.arrive < sun2.rise || tr.arrive > sun2.set)
         if darkStart || darkEnd {
             tr.dark = true  // de nacht staat grijs in de grafiek; geen slechtere kleur
-            w.append("Deels in het donker")
+            w.append(darkStart && darkEnd ? "In het donker" : "Deels in het donker")
         }
         tr.rating = r
         tr.warnings = w
@@ -299,9 +299,9 @@ enum Vaarplanner {
         trips.last { $0.arrive <= target }
     }
 
-    /// Snelste goede tocht in de `hours` uur voor `before` (of vanaf nu).
+    /// Beste tocht met vertrek tussen `from` en `to`: eerst de kleur, dan bij daglicht, dan de snelste.
     static func best(_ trips: [Trip], from: Int, to: Int) -> Trip? {
         trips.filter { $0.depart >= from && $0.depart <= to }
-            .min { ($0.rating, $0.minutes, $0.depart) < ($1.rating, $1.minutes, $1.depart) }
+            .min { ($0.rating, $0.dark ? 1 : 0, $0.minutes, $0.depart) < ($1.rating, $1.dark ? 1 : 0, $1.minutes, $1.depart) }
     }
 }
