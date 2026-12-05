@@ -1,3 +1,4 @@
+#include <cctype>
 #include <functional>
 // Tests op de pc: tijd parsen, raster vullen, meetpunt kiezen, JSON verwerken
 // en een schermafdruk van de UI maken met echte gegevens van Rijkswaterstaat.
@@ -217,6 +218,16 @@ static lv_obj_t *findButton(lv_obj_t *parent, const char *prefix) {
   return nullptr;
 }
 
+// Label dat `part` ergens in de tekst heeft
+static lv_obj_t *findText(lv_obj_t *parent, const char *part) {
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
+    lv_obj_t *o = lv_obj_get_child(parent, i);
+    if (lv_obj_check_type(o, &lv_label_class) && strstr(lv_label_get_text(o), part)) return o;
+    if (lv_obj_t *f = findText(o, part)) return f;
+  }
+  return nullptr;
+}
+
 static char pickedCode[48] = "-";
 static void onPicked(const char *code) { strlcpy(pickedCode, code, sizeof(pickedCode)); }
 
@@ -423,13 +434,21 @@ int main(int argc, char **argv) {
   ui::setWarnLevel(-1);
   render();
   savePpm("scherm_alarm_rws.ppm");
-  CHECK(findButton(scr, "Verhoogde waterstand") != nullptr);
+  {  // statusregel: tijd van de meting, dan de melding (zonder max/min)
+    lv_obj_t *st = findText(scr, "Verhoogde waterstand");
+    CHECK(st != nullptr);
+    if (st) {
+      printf("  status: %s\n", lv_label_get_text(st));
+      CHECK(isdigit((unsigned char)lv_label_get_text(st)[0]) || strncmp(lv_label_get_text(st), "Data van", 8) == 0);
+      CHECK(strstr(lv_label_get_text(st), "max") == nullptr);
+    }
+  }
   // Alleen een ondergrens die de verwachting haalt: verlaagde waterstand
   const int16_t noUpper[4] = {ui::NO_LEVEL, ui::NO_LEVEL, ui::NO_LEVEL, ui::NO_LEVEL};
   ui::setRwsLevels(noUpper, -30);
   render();
   savePpm("scherm_alarm_laag.ppm");
-  CHECK(findButton(scr, "Verlaagde waterstand") != nullptr);
+  CHECK(findText(scr, "Verlaagde waterstand") != nullptr);
   CHECK(findButton(scr, "verlaagd ") != nullptr);
   // Een eigen grens die het water niet haalt staat toch als lijn in de grafiek
   ui::setRwsLevels(nullptr);
