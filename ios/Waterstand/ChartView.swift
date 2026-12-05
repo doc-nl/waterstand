@@ -4,42 +4,35 @@ import UIKit
 /// Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood) en
 /// astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
 ///
-/// Bediening (zoals de Android-app): knijpen = traploos zoomen (1 tot 48 uur), slepen = terug
-/// of vooruit in de tijd, dubbeltik of de knop "nu" = terug naar het standaardvenster rond nu,
-/// tik = volgende vaste zoomstand, lang drukken = instellingen.
+/// Bediening (zoals de 4.3B): één vinger = de cursorlijn verslepen (tot aan de randen), het
+/// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 48 uur) en samen opzij om
+/// te schuiven; dubbeltik of de knop "Nu" = terug naar het standaardvenster; lang drukken =
+/// instellingen.
 struct ChartView: View {
     @EnvironmentObject private var model: AppModel
 
-    // Bereik van de y-as: loopt vloeiend mee, tijdens het slepen alleen ruimer
+    // Bereik van de y-as: tijdens het slepen of knijpen alleen ruimer, daarna vloeiend passend
     @State private var lo = -100.0
     @State private var hi = 100.0
     @State private var rangeSet = false
-
-    // Eigen herkenning van tik, dubbeltik, lang drukken en slepen (zoals GestureDetector op Android)
     @State private var touching = false
-    @State private var moved = false
-    @State private var pinched = false
-    @State private var longPressed = false
-    @State private var lastTranslation = CGSize.zero
-    @State private var lastMagnification = 1.0
-    @State private var longPressTask: Task<Void, Never>?
-    @State private var singleTapTask: Task<Void, Never>?
-    @State private var lastTapTime = 0.0
 
     var body: some View {
         GeometryReader { geo in
             let plot = ChartLayout(size: geo.size)
             ChartCanvas(data: model.shown, lo: lo, hi: hi, viewFrom: model.viewFrom, viewTo: model.viewTo,
-                        cursorSlot: model.cursorSlot, warnLevel: model.warning.level,
-                        warnColor: model.warning.color, layout: plot)
-                .contentShape(Rectangle())
-                .gesture(dragGesture(plot).simultaneously(with: magnifyGesture(plot)))
+                        cursorSlot: model.cursorLineSlot, levelLines: model.levelLines,
+                        activeLevel: model.warning.active ? model.warning.level : nil,
+                        activeLow: model.warning.low, activeColor: model.warning.color, layout: plot)
+                .overlay {
+                    TouchSurface { event in handle(event, plot) }
+                }
                 .overlay(alignment: .topTrailing) {
-                    if model.isMoved {
+                    if model.showNow {
                         Button {
                             model.resetView()
                         } label: {
-                            Text("\u{21BA} nu")
+                            Text("\u{21BA} Nu")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(Theme.meas)
                                 .padding(.horizontal, 12)
@@ -58,7 +51,7 @@ struct ChartView: View {
         .onChange(of: model.dataVersion) { settle(animated: rangeSet) }
         .onChange(of: model.viewFrom) { viewChanged() }
         .onChange(of: model.viewTo) { viewChanged() }
-        .onChange(of: model.warning.level) { settle(animated: true) }
+        .onChange(of: model.levelLines) { settle(animated: true) }
     }
 
     // MARK: - Bereik van de y-as
@@ -85,8 +78,16 @@ struct ChartView: View {
             l = -100
             h = 100
         }
-        let warn = model.warning.level
-        if warn != 0 && warn > h { h = warn }
+        // Een gehaalde grens en een eigen niveau altijd in beeld
+        let w = model.warning
+        if w.active {
+            l = min(l, w.level)
+            h = max(h, w.level)
+        }
+        for line in model.levelLines where line.always {
+            l = min(l, line.value)
+            h = max(h, line.value)
+        }
         var tLo = Double(l) - 15, tHi = Double(h) + 15
         if tHi - tLo < 60 {
             let mid = (tLo + tHi) / 2
@@ -120,79 +121,166 @@ struct ChartView: View {
         }
     }
 
-    // MARK: - Gebaren
+    // MARK: - Aanraken
 
-    private func dragGesture(_ plot: ChartLayout) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { v in
-                if !touching {
-                    touching = true
-                    moved = false
-                    longPressed = false
-                    lastTranslation = .zero
-                    longPressTask?.cancel()
-                    longPressTask = Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 500_000_000)
-                        guard !Task.isCancelled, touching, !moved, !pinched else { return }
-                        longPressed = true
-                        singleTapTask?.cancel()
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                        model.showSettings = true
-                    }
-                }
-                if !moved && hypot(v.translation.width, v.translation.height) > 8 {
-                    moved = true
-                    longPressTask?.cancel()
-                }
-                guard moved, !pinched, !longPressed, plot.width > 0 else { return }
-                let dx = v.translation.width - lastTranslation.width
-                lastTranslation = v.translation
-                model.panBy(-Double(dx) * (model.viewTo - model.viewFrom) / Double(plot.width))
-            }
-            .onEnded { _ in
-                touching = false
-                longPressTask?.cancel()
-                let wasTap = !moved && !pinched && !longPressed
-                pinched = false
-                settle(animated: true)
-                guard wasTap else { return }
-                let t = Date().timeIntervalSince1970
-                if t - lastTapTime < 0.3 {
-                    // Dubbeltik: terug naar nu
-                    singleTapTask?.cancel()
-                    lastTapTime = 0
-                    model.resetView()
-                } else {
-                    lastTapTime = t
-                    singleTapTask?.cancel()
-                    singleTapTask = Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 300_000_000)
-                        guard !Task.isCancelled else { return }
-                        model.nextPreset()
-                    }
-                }
-            }
+    private func handle(_ e: TouchSurface.Event, _ plot: ChartLayout) {
+        switch e {
+        case .began:
+            touching = true
+        case .cursor(let x):
+            guard plot.width > 0 else { return }
+            let f = max(0, min(1, (x - plot.left) / plot.width))
+            model.setCursor(model.viewFrom + Double(f) * (model.viewTo - model.viewFrom))
+        case .pinchStart(let midX):
+            pinch = PinchStart(span: model.viewTo - model.viewFrom,
+                               focusT: model.viewFrom + Double((midX - plot.left) / max(1, plot.width))
+                                   * (model.viewTo - model.viewFrom))
+        case .pinch(let midX, let scale):
+            guard let p = pinch, plot.width > 0, scale > 0 else { return }
+            // Het tijdstip onder het midden van de vingers blijft onder dat midden: zo zoomt
+            // en schuift de grafiek met twee vingers tegelijk.
+            let span = max(AppModel.minSpanH, min(AppModel.maxSpanH, p.span / Double(scale)))
+            let f = Double((midX - plot.left) / plot.width)
+            model.setViewWindow(from: p.focusT - f * span, span: span)
+        case .doubleTap:
+            model.resetView()
+        case .longPress:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            model.showSettings = true
+        case .ended:
+            touching = false
+            pinch = nil
+            settle(animated: true)
+        }
     }
 
-    private func magnifyGesture(_ plot: ChartLayout) -> some Gesture {
-        MagnifyGesture()
-            .onChanged { v in
-                if !pinched {
-                    pinched = true
-                    lastMagnification = 1
-                    longPressTask?.cancel()
+    private struct PinchStart {
+        let span: Double
+        let focusT: Double
+    }
+
+    @State private var pinch: PinchStart?
+}
+
+/// Vangt de aanrakingen op de grafiek zelf af (zoals de touch-afhandeling van de firmware):
+/// één vinger, twee vingers, dubbeltik en lang drukken.
+struct TouchSurface: UIViewRepresentable {
+    enum Event {
+        case began
+        case cursor(CGFloat)
+        case pinchStart(CGFloat)
+        case pinch(CGFloat, CGFloat)  // midden van de vingers, schaal t.o.v. het begin
+        case doubleTap
+        case longPress
+        case ended
+    }
+
+    let onEvent: (Event) -> Void
+
+    func makeUIView(context: Context) -> TouchView {
+        let v = TouchView()
+        v.onEvent = onEvent
+        return v
+    }
+
+    func updateUIView(_ v: TouchView, context: Context) {
+        v.onEvent = onEvent
+    }
+
+    final class TouchView: UIView {
+        var onEvent: ((Event) -> Void)?
+
+        private enum Kind { case none, drag, pinch, pinchDone, longPressed }
+        private var kind = Kind.none
+        private var active: [UITouch] = []
+        private var start = CGPoint.zero
+        private var moved = false
+        private var dist0: CGFloat = 1
+        private var lastTapEnd: TimeInterval = 0
+        private var lastTapPoint = CGPoint.zero
+        private var longPressTimer: Timer?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isMultipleTouchEnabled = true
+            backgroundColor = .clear
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is niet beschikbaar") }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            let wasEmpty = active.isEmpty
+            for t in touches where !active.contains(t) { active.append(t) }
+            if wasEmpty {
+                kind = .none
+                moved = false
+                start = active[0].location(in: self)
+                onEvent?(.began)
+                longPressTimer?.invalidate()
+                longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
+                    guard let self, self.kind == .none, !self.moved, self.active.count == 1 else { return }
+                    self.kind = .longPressed
+                    self.onEvent?(.longPress)
                 }
-                guard plot.width > 0 else { return }
-                let factor = Double(v.magnification) / lastMagnification
-                lastMagnification = Double(v.magnification)
-                let focus = model.viewFrom
-                    + Double((v.startLocation.x - plot.left) / plot.width) * (model.viewTo - model.viewFrom)
-                model.zoomBy(factor, focus: focus)
             }
-            .onEnded { _ in
-                lastMagnification = 1
-                if !touching { settle(animated: true) }
+            if active.count >= 2 && kind != .pinch {
+                longPressTimer?.invalidate()
+                kind = .pinch
+                moved = true
+                let a = active[0].location(in: self), b = active[1].location(in: self)
+                dist0 = max(1, hypot(a.x - b.x, a.y - b.y))
+                onEvent?(.pinchStart((a.x + b.x) / 2))
             }
+        }
+
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+            guard !active.isEmpty else { return }
+            switch kind {
+            case .pinch where active.count >= 2:
+                let a = active[0].location(in: self), b = active[1].location(in: self)
+                let d = max(1, hypot(a.x - b.x, a.y - b.y))
+                onEvent?(.pinch((a.x + b.x) / 2, d / dist0))
+            case .none, .drag:
+                let p = active[0].location(in: self)
+                if !moved && hypot(p.x - start.x, p.y - start.y) > 8 {
+                    moved = true
+                    longPressTimer?.invalidate()
+                    kind = .drag
+                }
+                if kind == .drag { onEvent?(.cursor(p.x)) }
+            default:
+                break  // na knijpen met één vinger los: niet ineens de cursor verplaatsen
+            }
+        }
+
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+            finish(touches, cancelled: false)
+        }
+
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+            finish(touches, cancelled: true)
+        }
+
+        private func finish(_ touches: Set<UITouch>, cancelled: Bool) {
+            let point = touches.first?.location(in: self) ?? start
+            active.removeAll { touches.contains($0) }
+            if kind == .pinch && !active.isEmpty { kind = .pinchDone }
+            guard active.isEmpty else { return }
+            longPressTimer?.invalidate()
+            if !cancelled && kind == .none && !moved {
+                // Tik: een tweede tik binnen 0,3 s vlak bij de eerste is een dubbeltik
+                let now = Date().timeIntervalSince1970
+                if now - lastTapEnd < 0.3 && hypot(point.x - lastTapPoint.x, point.y - lastTapPoint.y) < 40 {
+                    lastTapEnd = 0
+                    onEvent?(.doubleTap)
+                } else {
+                    lastTapEnd = now
+                    lastTapPoint = point
+                }
+            }
+            kind = .none
+            onEvent?(.ended)
+        }
     }
 }
 
@@ -218,8 +306,11 @@ struct ChartCanvas: View, Animatable {
     let viewFrom: Double
     let viewTo: Double
     let cursorSlot: Int
-    let warnLevel: Int
-    let warnColor: Color
+    let levelLines: [AppModel.LevelLine]
+    /// Gehaalde grens: stukken erboven (of eronder bij de ondergrens) in de kleur van de grens.
+    let activeLevel: Int?
+    let activeLow: Bool
+    let activeColor: Color
     let layout: ChartLayout
 
     var animatableData: AnimatablePair<Double, Double> {
@@ -232,6 +323,18 @@ struct ChartCanvas: View, Animatable {
 
     var body: some View {
         Canvas { ctx, _ in draw(&ctx) }
+    }
+
+    /// "−12 uur", "+1,5 dag", "+2 dagen", "nu": tijd ten opzichte van nu voor de randen.
+    static func reach(_ hours: Double) -> String {
+        let h = Int(hours.rounded())
+        if h == 0 { return "nu" }
+        let sign = h < 0 ? Format.minus : "+"
+        if abs(h) < 24 { return "\(sign)\(abs(h)) uur" }
+        let tenths = Int((hours * 10 / 24).rounded())  // dagen in tienden
+        let a = abs(tenths)
+        if a % 10 == 0 { return "\(sign)\(a / 10) \(a == 10 ? "dag" : "dagen")" }
+        return "\(sign)\(a / 10),\(a % 10) dag"
     }
 
     private func label(_ s: String, _ color: Color = Theme.dim) -> Text {
@@ -307,12 +410,20 @@ struct ChartCanvas: View, Animatable {
         }
 
         if valid {
-            // Grenslijn
-            if warnLevel != 0 {
+            // Grenslijnen: het eigen niveau altijd, grenzen van Rijkswaterstaat alleen binnen bereik
+            for line in levelLines where line.always || (Double(line.value) > lo && Double(line.value) < hi) {
+                let ly = y(line.value)
                 var p = Path()
-                p.move(to: CGPoint(x: left, y: y(warnLevel)))
-                p.addLine(to: CGPoint(x: right, y: y(warnLevel)))
-                plot.stroke(p, with: .color(warnColor), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                p.move(to: CGPoint(x: left, y: ly))
+                p.addLine(to: CGPoint(x: right, y: ly))
+                let col = line.color.opacity(line.dim ? 0.6 : 1)
+                plot.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: line.dim ? 1.5 : 2, dash: [6, 4]))
+                let txt = Text(line.text).font(.system(size: 11, weight: .medium)).foregroundColor(col)
+                if ly - 16 < top {
+                    plot.draw(txt, at: CGPoint(x: right - 4, y: ly + 2), anchor: .topTrailing)
+                } else {
+                    plot.draw(txt, at: CGPoint(x: right - 4, y: ly - 2), anchor: .bottomTrailing)
+                }
             }
 
             // Astronomisch: gestippeld
@@ -359,14 +470,17 @@ struct ChartCanvas: View, Animatable {
             let meting = series(WaterData.meting, 0, count - 1)
             stroke(&plot, meting, Theme.meas, 4)
 
-            // Stukken boven de grens in de kleur van de grens
-            if warnLevel != 0 {
-                var above = plot
-                above.clip(to: Path(CGRect(x: left, y: top - 4, width: w, height: max(0, y(warnLevel) - (top - 4)))))
+            // Stukken voorbij de gehaalde grens in de kleur van de grens
+            if let lvl = activeLevel {
+                var beyond = plot
+                let ly = y(lvl)
+                beyond.clip(to: Path(activeLow
+                    ? CGRect(x: left, y: ly, width: w, height: max(0, bottom + 4 - ly))
+                    : CGRect(x: left, y: top - 4, width: w, height: max(0, ly - (top - 4)))))
                 if nowIndex < count - 1 {
-                    stroke(&above, series(WaterData.verwachting, max(0, nowIndex), count - 1), warnColor, 3)
+                    stroke(&beyond, series(WaterData.verwachting, max(0, nowIndex), count - 1), activeColor, 3)
                 }
-                stroke(&above, meting, warnColor, 4)
+                stroke(&beyond, meting, activeColor, 4)
             }
         }
 
@@ -405,6 +519,18 @@ struct ChartCanvas: View, Animatable {
             }
         }
 
+        // Schaal aan de zijkanten: hoe ver de grafiek terug en vooruit reikt ("−12 uur")
+        var edgeRoom: [CGFloat] = [14, 14]
+        if valid {
+            for k in 0..<2 {
+                let txt = ChartCanvas.reach(k == 0 ? viewFrom : viewTo)
+                let tw = (txt as NSString).size(withAttributes: [.font: ChartLayout.labelFont]).width
+                edgeRoom[k] = tw + 22  // geen uurlabel er vlak naast
+                ctx.draw(label(txt, Theme.leg), at: CGPoint(x: k == 0 ? left - 4 : right + 4, y: bottom + 8),
+                         anchor: k == 0 ? .topLeading : .topTrailing)
+            }
+        }
+
         // Uurlabels onder de grafiek
         if valid {
             // Kleinste stap (in uren) waarbij de labels elkaar niet raken
@@ -422,7 +548,7 @@ struct ChartCanvas: View, Animatable {
                 let hour = cal.component(.hour, from: date)
                 if hour % hourStep != 0 { continue }
                 let lx = left + CGFloat(t - start) * w / CGFloat(end - start)
-                if lx < left + 14 || lx > right - 14 { continue }
+                if lx < left + edgeRoom[0] || lx > right - edgeRoom[1] { continue }
                 var p = Path()
                 p.move(to: CGPoint(x: lx, y: bottom))
                 p.addLine(to: CGPoint(x: lx, y: bottom + 5))
