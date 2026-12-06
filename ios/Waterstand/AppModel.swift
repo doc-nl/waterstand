@@ -24,6 +24,8 @@ final class AppModel: NSObject, ObservableObject {
     @Published private(set) var dataVersion = 0
     @Published private(set) var station: Stations.Station?
     private var autoReplaced: Stations.Station?  // dichtstbijzijnde meetpunt dat geen metingen gaf
+    /// Meetpunt waar `shown` bij hoort (ook als het uit de cache komt), of nil.
+    private var shownFor: Stations.Station?
     @Published private(set) var homeLat = Double.nan
     @Published private(set) var homeLon = Double.nan
     @Published private(set) var hoursBack = 12
@@ -175,7 +177,14 @@ final class AppModel: NSObject, ObservableObject {
         if changed {
             cursorT = nil
             fetchGeneration += 1
-            shown = WaterData(now: AppModel.nowS())
+            // Uit de cache: de grafiek staat meteen, verversen haalt daarna alleen het nieuwe stuk
+            if let st, let cached = Cache.load(st.code, now: AppModel.nowS()) {
+                shown = cached
+                shownFor = st
+            } else {
+                shown = WaterData(now: AppModel.nowS())
+                shownFor = nil
+            }
             dataVersion += 1
             statusText = ""
             statusKind = .info
@@ -242,15 +251,24 @@ final class AppModel: NSObject, ObservableObject {
         lastFetch = AppModel.nowS()
         let auto = autoStation, lat = homeLat, lon = homeLon, generation = fetchGeneration
         if !shown.valid { setStatus("Gegevens ophalen…", .info) }
+        // Alleen het nieuwe stuk ophalen als de getoonde gegevens bij dit meetpunt horen en vers genoeg zijn
+        let prev: WaterData? = shownFor === requested && Rws.canUpdate(shown, now: AppModel.nowS()) ? shown : nil
         Task {
             do {
-                let r = try await Rws.fetchWithFallback(requested, auto: auto, lat: lat, lon: lon,
-                                                        now: AppModel.nowS())
+                let n = AppModel.nowS()
+                let r: Rws.Result
+                if let prev {
+                    r = Rws.Result(station: requested, data: try await Rws.update(requested.code, prev: prev, now: n))
+                } else {
+                    r = try await Rws.fetchWithFallback(requested, auto: auto, lat: lat, lon: lon, now: n)
+                }
                 fetching = false
                 guard generation == fetchGeneration else { return }  // intussen ander meetpunt gekozen
                 autoReplaced = r.station !== requested ? requested : nil
                 station = r.station  // automatisch: eventueel een meetpunt met metingen
                 shown = r.data
+                shownFor = r.station
+                Cache.save(Cache.snapshot(r.data, code: r.station.code))
                 dataVersion += 1
                 now = AppModel.nowS()
                 statusText = ""

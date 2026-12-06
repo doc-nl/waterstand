@@ -50,7 +50,8 @@ Capabilities* je eigen team. De app werkt dan 7 dagen; daarna opnieuw installere
 | Bestand | Wat |
 |---|---|
 | `WaterData.swift` | Raster van 10 minuten, hoog- en laagwater, agger, grenzen, maan (zelfde logica als `WaterData.java` en de firmware) |
-| `Rws.swift` | Ophalen bij Rijkswaterstaat, met vervanging van ontbrekende reeksen door een buur binnen 15 km |
+| `Rws.swift` | Ophalen bij Rijkswaterstaat (drie reeksen tegelijk; bij verversen alleen het nieuwe stuk), met vervanging van ontbrekende reeksen door een buur binnen 15 km |
+| `Cache.swift` | Laatste gegevens per meetpunt op schijf, zodat de grafiek bij starten en vegen meteen staat |
 | `Stations.swift` | De meetpunten (gegenereerd, niet met de hand aanpassen) |
 | `AppModel.swift` | Toestand, locatie, verversen elke 5 minuten, instellingen, venster van de grafiek |
 | `ChartView.swift` | De grafiek en de gebaren |

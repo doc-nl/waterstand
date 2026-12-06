@@ -8,6 +8,11 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "1.5", lines: [
+            "Sneller: de drie reeksen (meting, verwachting, astronomisch) worden tegelijk opgehaald in plaats van na elkaar.",
+            "Bij starten en bij vegen naar een ander meetpunt staat de grafiek meteen, uit de laatst opgehaalde gegevens; daarna wordt bijgewerkt.",
+            "Verversen haalt alleen op wat nieuw is: ruim driekwart minder data per keer.",
+        ]),
         Version(name: "1.4", lines: [
             "Nieuw: regel onder hoog- en laagwater met de watertemperatuur en de afvoer van Rijn (Lobith) en Maas (Megen). De pijl toont of de afvoer de komende 24 uur stijgt of daalt.",
             "De temperatuur komt van het dichtstbijzijnde meetpunt dat die meet (tot 40 km); bij Dordrecht is dat Kinderdijk. Tik op de regel voor tijd, afstand, verwachting en hoogste afvoer.",
