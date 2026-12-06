@@ -45,6 +45,14 @@ xcrun simctl launch booted io.github.docnl.waterstand
 Op een eigen iPhone zetten kan ook met een gratis Apple-ID: kies in Xcode bij *Signing &
 Capabilities* je eigen team. De app werkt dan 7 dagen; daarna opnieuw installeren vanuit Xcode.
 
+## Tests
+
+```sh
+cd ios && ./test.sh
+```
+
+Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` en test die met dezelfde echte antwoorden van Rijkswaterstaat als de firmware en de Android-app, plus de rekenregels van de vaarplanner. Er is geen simulator voor nodig. Een nieuw logica-bestand zet je in de lijst in `test.sh`.
+
 ## Opbouw
 
 | Bestand | Wat |
