@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "1.6", lines: [
+            "Voorbij een grens houden de lijnen hun eigen kleur (blauw = gemeten, oranje = verwachting). Het vlak tussen de lijn en de grens kleurt in de kleur van die grens.",
+            "Verlaagde waterstand is nu paars, zodat hij niet meer lijkt op de blauwe meting.",
+        ]),
         Version(name: "1.5", lines: [
             "Sneller: de drie reeksen (meting, verwachting, astronomisch) worden tegelijk opgehaald in plaats van na elkaar.",
             "Bij starten en bij vegen naar een ander meetpunt staat de grafiek meteen, uit de laatst opgehaalde gegevens; daarna wordt bijgewerkt.",

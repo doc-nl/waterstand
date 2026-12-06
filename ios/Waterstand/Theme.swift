@@ -12,8 +12,8 @@ enum Theme {
 
     /// Klassen van Rijkswaterstaat: licht verhoogd, verhoogd, hoogwater, extreem.
     static let classNames = ["Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater"]
-    /// Verlaagde waterstand (onder de ondergrens).
-    static let low = Color(hex: 0x7CC8FF)
+    /// Verlaagde waterstand (onder de ondergrens). Paars: niet te verwarren met de blauwe meting.
+    static let low = Color(hex: 0xC084FC)
     static let classColors = [Color(hex: 0xF6C04F), Color(hex: 0xFF9F43), Color(hex: 0xFF7A6B), Color(hex: 0xFF5A5A)]
 }
 
