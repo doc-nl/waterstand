@@ -299,9 +299,17 @@ enum Vaarplanner {
         trips.last { $0.arrive <= target }
     }
 
-    /// Beste tocht met vertrek tussen `from` en `to`: eerst de kleur, dan bij daglicht, dan de snelste.
-    static func best(_ trips: [Trip], from: Int, to: Int) -> Trip? {
-        trips.filter { $0.depart >= from && $0.depart <= to }
-            .min { ($0.rating, $0.dark ? 1 : 0, $0.minutes, $0.depart) < ($1.rating, $1.dark ? 1 : 0, $1.minutes, $1.depart) }
+    /// Beste tocht met vertrek tussen `from` en `to`: eerst de kleur, dan de snelste, dan de vroegste.
+    /// Met `daylightOnly` alleen tochten die helemaal bij daglicht vallen.
+    static func best(_ trips: [Trip], from: Int, to: Int, daylightOnly: Bool = false) -> Trip? {
+        trips.filter { $0.depart >= from && $0.depart <= to && (!daylightOnly || !$0.dark) }
+            .min { ($0.rating, $0.minutes, $0.depart) < ($1.rating, $1.minutes, $1.depart) }
+    }
+
+    /// Valt het vertrek vlak na zonsopkomst (binnen 20 minuten)? Dan is het vroegste vertrek bij
+    /// daglicht gekozen en niet het getij.
+    static func justAfterSunrise(_ t: Int) -> Bool {
+        let sun = Astro.sun(t, lat, lon)
+        return sun.rise > 0 && t >= sun.rise && t - sun.rise <= 20 * 60
     }
 }

@@ -74,6 +74,13 @@ final class VaarplannerModel: ObservableObject {
         }
     }
 
+    /// Beste tocht helemaal bij daglicht, als het beste vertrek (deels) in het donker valt.
+    var daylightAlternative: Vaarplanner.Trip? {
+        guard mode == .vertrekken, let a = answer, a.dark else { return nil }
+        let now = Int(Date().timeIntervalSince1970)
+        return Vaarplanner.best(trips, from: now, to: now + 24 * 3600, daylightOnly: true)
+    }
+
     var selectedTrip: Vaarplanner.Trip? {
         guard let selected else { return nil }
         return trips.first { $0.depart == selected }
@@ -179,6 +186,24 @@ struct VaarplannerView: View {
                     Label(w, systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 14))
                         .foregroundColor(Theme.warn)
+                }
+                if let d = vm.daylightAlternative {
+                    Button {
+                        vm.selected = d.depart
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bij daglicht: \(PlannerFormat.dayClock(d.depart)) \u{2192} \(PlannerFormat.clock(d.arrive)) (\(PlannerFormat.duration(d.minutes)))")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(PlannerFormat.color(d.rating))
+                            if Vaarplanner.justAfterSunrise(d.depart) {
+                                Text("eerste vertrek na zonsopkomst; met het getij kan eerder")
+                                    .font(.system(size: 13))
+                                    .foregroundColor(Theme.dim)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
                 }
             } else if vm.data != nil {
                 Text(vm.mode == .aankomen
