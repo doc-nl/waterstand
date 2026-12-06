@@ -391,6 +391,10 @@ int main(int argc, char **argv) {
   lv_obj_scroll_to_y(settingsObj, 260, LV_ANIM_OFF);
   render();
   savePpm("scherm_instellingen_onder.ppm");
+  lv_obj_scroll_to_y(settingsObj, LV_COORD_MAX, LV_ANIM_OFF);  // helemaal onderaan: bronvermelding
+  render();
+  savePpm("scherm_instellingen_bron.ppm");
+  lv_obj_scroll_to_y(settingsObj, 0, LV_ANIM_OFF);
   lv_obj_t *klaar = findButton(settingsObj, "Klaar");
   if (klaar) lv_event_send(klaar, LV_EVENT_CLICKED, nullptr);
 
