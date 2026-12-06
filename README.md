@@ -108,7 +108,7 @@ Op het kleine scherm schuiven de instellingen verticaal, net als op het ronde sc
 
 ### Databron
 
-De gegevens komen uit de openbare [Waterwebservices van Rijkswaterstaat](https://rijkswaterstaatdata.nl/waterdata/) (`ddapi20-waterwebservices.rijkswaterstaat.nl`). Er is geen account of API-sleutel nodig. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 24 uur terug tot 24 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download, en het volgende hoog- en laagwater altijd te vinden is.
+De gegevens komen uit de openbare [Waterwebservices van Rijkswaterstaat](https://rijkswaterstaatdata.nl/waterdata/) (`ddapi20-waterwebservices.rijkswaterstaat.nl`). Er is geen account of API-sleutel nodig. De verbinding is versleuteld (HTTPS) en de firmware controleert het certificaat van de server tegen een paar vaste rootcertificaten in [`include/rws_ca.h`](include/rws_ca.h) (nu DigiCert Global Root G2), zodat niemand op je wifi valse waterstanden kan tonen. Verandert Rijkswaterstaat ooit van certificaatuitgever, maak het bestand dan opnieuw met `python3 tools/genereer_rws_ca.py`. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 24 uur terug tot 24 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download, en het volgende hoog- en laagwater altijd te vinden is.
 
 ### Hoog- en laagwater, agger en maan
 
