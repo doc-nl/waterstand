@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "1.4", lines: [
+            "Onderaan de instellingen een uitgebreidere bronvermelding met een link naar de uitleg van Rijkswaterstaat over deze open data.",
+            "Vaarplanner: de bronnen (RWSOS en Open-Meteo) zijn nu links.",
+        ]),
         Version(name: "1.3", lines: [
             "Nieuw: Vaarplanner (bootje onderaan). Beste vertrektijd van de Prins Clausbrug (Wantij) naar de Kilmonding bij Bruggehof en terug, of hoe laat je moet vertrekken om op tijd aan te komen.",
             "Rekent met de stroomverwachting van Rijkswaterstaat op de Merwede, de Oude Maas en de Kil, de windverwachting, het donker en de Prins Hendrikbrug (bedieningstijden en doorvaarthoogte bij de verwachte waterstand).",
