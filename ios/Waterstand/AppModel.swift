@@ -50,6 +50,12 @@ final class AppModel: NSObject, ObservableObject {
     /// Door de gebruiker geplaatste cursorlijn, in uren t.o.v. nu; nil = geen.
     @Published private(set) var cursorT: Double?
 
+    /// Watertemperatuur en rivierafvoer (zie Extra.swift); nil = nog niet opgehaald.
+    @Published private(set) var extra: Extra.Info?
+    private var extraFor = ""
+    private var extraFetching = false
+    @Published var showExtra = false
+
     @Published var showSettings = false
     @Published var showPicker = false
     @Published var showMoon = false
@@ -249,11 +255,38 @@ final class AppModel: NSObject, ObservableObject {
                 now = AppModel.nowS()
                 statusText = ""
                 statusKind = .info
+                fetchExtra()
             } catch {
                 fetching = false
                 guard generation == fetchGeneration else { return }
                 setStatus(AppModel.message(for: error), .error)
             }
+        }
+    }
+
+    /// Watertemperatuur en afvoer: hooguit elke 15 minuten, of meteen bij een ander meetpunt.
+    private func fetchExtra() {
+        guard extraOn, let st = station, !extraFetching else { return }
+        let t = AppModel.nowS()
+        if st.code == extraFor, let e = extra, t - e.fetchedAt < 15 * 60 { return }
+        if st.code != extraFor { extra = nil }
+        extraFetching = true
+        Task {
+            let info = await Extra.fetch(lat: st.lat, lon: st.lon, now: t)
+            extraFetching = false
+            guard station === st else { return }
+            extra = info
+            extraFor = st.code
+        }
+    }
+
+    /// Regel met watertemperatuur en afvoer onder hoog- en laagwater tonen (standaard aan).
+    var extraOn: Bool {
+        get { defaults.object(forKey: "extra") as? Bool ?? true }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: "extra")
+            if newValue { fetchExtra() }
         }
     }
 

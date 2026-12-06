@@ -36,6 +36,7 @@ struct ContentView: View {
                             .padding(.top, 4)
                             .frame(maxHeight: .infinity)
                         tides
+                        extras
                         buttons
                     }
                     .padding(.horizontal, 12)
@@ -57,6 +58,9 @@ struct ContentView: View {
         .fullScreenCover(isPresented: $model.showMoon) {
             MoonScreen().environmentObject(model).nightFilter(model.nightActive)
         }
+        .sheet(isPresented: $model.showExtra) {
+            ExtraView().environmentObject(model).nightFilter(model.nightActive)
+        }
         .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
@@ -75,6 +79,7 @@ struct ContentView: View {
             .simultaneousGesture(stationSwipe)
             legend
             tides
+            extras
             buttons
             Spacer(minLength: 0)
         }
@@ -304,6 +309,38 @@ struct ContentView: View {
 
     private func tide(_ what: String, _ t: WaterData.Tide) -> Text {
         Text(what).foregroundColor(Theme.dim) + Text(" \(Format.clock(t.time)) \(Format.signed(t.value))")
+    }
+
+    // MARK: - Watertemperatuur en afvoer
+
+    /// Eén regel: temperatuur van het dichtstbijzijnde meetpunt dat die meet, afvoer van Rijn en Maas
+    /// met een pijl voor de verwachting over 24 uur. Tik voor details.
+    @ViewBuilder
+    private var extras: some View {
+        if model.extraOn, let e = model.extra, e.temp != nil || !e.flows.isEmpty {
+            var parts: [Text] = []
+            if let t = e.temp {
+                parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
+                             + Text(" " + Extra.celsius(t.value)))
+            }
+            for f in e.flows {
+                parts.append(Text(f.river.label + " ").foregroundColor(Theme.dim)
+                             + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+            }
+            let line = parts.dropFirst().reduce(parts[0]) { $0 + Text("   \(Format.dot)   ").foregroundColor(Theme.dim) + $1 }
+            Button { model.showExtra = true } label: {
+                line
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(Theme.leg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Details over watertemperatuur en afvoer")
+        }
     }
 
     // MARK: - Knoppen
