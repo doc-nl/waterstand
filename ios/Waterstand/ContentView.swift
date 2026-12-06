@@ -318,18 +318,8 @@ struct ContentView: View {
     @ViewBuilder
     private var extras: some View {
         if model.extraOn, let e = model.extra, e.temp != nil || !e.flows.isEmpty {
-            var parts: [Text] = []
-            if let t = e.temp {
-                parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
-                             + Text(" " + Extra.celsius(t.value)))
-            }
-            for f in e.flows {
-                parts.append(Text(f.river.label + " ").foregroundColor(Theme.dim)
-                             + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
-            }
-            let line = parts.dropFirst().reduce(parts[0]) { $0 + Text("   \(Format.dot)   ").foregroundColor(Theme.dim) + $1 }
             Button { model.showExtra = true } label: {
-                line
+                extrasLine(e)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(Theme.leg)
                     .lineLimit(1)
@@ -341,6 +331,20 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .accessibilityHint("Details over watertemperatuur en afvoer")
         }
+    }
+
+    private func extrasLine(_ e: Extra.Info) -> Text {
+        var parts: [Text] = []
+        if let t = e.temp {
+            parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
+                         + Text(" " + Extra.celsius(t.value)))
+        }
+        for f in e.flows {
+            parts.append(Text(f.river.label + " ").foregroundColor(Theme.dim)
+                         + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+        }
+        guard let first = parts.first else { return Text("") }
+        return parts.dropFirst().reduce(first) { $0 + Text("   \(Format.dot)   ").foregroundColor(Theme.dim) + $1 }
     }
 
     // MARK: - Knoppen
