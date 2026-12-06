@@ -8,6 +8,11 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "1.7", lines: [
+            "Maanscherm (tik op de maan): burgerlijke en nautische schemering, van eerste licht tot donker.",
+            "Nieuw op het maanscherm: het getijverschil bij jouw meetpunt, vandaag tegenover gemiddeld, met staafjes per dag voor de komende vier weken.",
+            "Springtij en doodtij met datum, uit het astronomisch getij van Rijkswaterstaat voor dit meetpunt zelf (dat kan een paar dagen afwijken van de maanstand).",
+        ]),
         Version(name: "1.6", lines: [
             "Voorbij een grens houden de lijnen hun eigen kleur (blauw = gemeten, oranje = verwachting). Het vlak tussen de lijn en de grens kleurt in de kleur van die grens.",
             "Verlaagde waterstand is nu paars, zodat hij niet meer lijkt op de blauwe meting.",

@@ -76,3 +76,54 @@ struct TideClockView: View {
         }
     }
 }
+
+/// Staafjes met het getijverschil per dag, van vandaag tot ruim drie weken vooruit, met een
+/// streepjeslijn op het gemiddelde. Vandaag wit, de springtijdag blauw, de doodtijdag grijs.
+struct RangeBarsView: View {
+    let info: GetijMaand.Info
+
+    var body: some View {
+        Canvas { ctx, size in
+            let first = info.today
+            let last = min(info.ranges.count - 1, info.today + 27)
+            guard last > first else { return }
+            let known = info.ranges[first...last].compactMap { $0 } + [info.mean]
+            let hi = Double(known.max() ?? 1), lo = Double(known.min() ?? 0)
+            // Onderkant net onder het kleinste verschil, zodat het verloop goed te zien is
+            let base = max(0, lo - (hi - lo) * 0.6 - 1)
+            let n = last - first + 1
+            let w = size.width / CGFloat(n)
+            let labelH: CGFloat = 16
+            let h = size.height - labelH
+            func y(_ v: Double) -> CGFloat { h - CGFloat((v - base) / (hi - base)) * (h - 4) }
+            for k in 0..<n {
+                let i = first + k
+                guard let r = info.ranges[i] else { continue }
+                let color: Color = i == info.today ? Theme.text
+                    : i == info.spring ? Theme.meas
+                    : i == info.neap ? Theme.astro
+                    : Theme.zero
+                let top = y(Double(r))
+                ctx.fill(Path(CGRect(x: CGFloat(k) * w + w * 0.15, y: top, width: w * 0.7, height: h - top)),
+                         with: .color(color))
+            }
+            var mean = Path()
+            mean.move(to: CGPoint(x: 0, y: y(Double(info.mean))))
+            mean.addLine(to: CGPoint(x: size.width, y: y(Double(info.mean))))
+            ctx.stroke(mean, with: .color(Theme.leg.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            // Onder elke maandag (en vandaag) de datum
+            for k in 0..<n {
+                let i = first + k
+                let t = info.dayStarts[i] + 12 * 3600
+                let cal = Calendar.current
+                let date = Date(timeIntervalSince1970: TimeInterval(t))
+                guard k == 0 || cal.component(.weekday, from: date) == 2 else { continue }
+                if k > 0 && k < 3 { continue }  // niet over "nu" heen
+                let label = k == 0 ? "nu" : "\(cal.component(.day, from: date))"
+                ctx.draw(Text(label).font(.system(size: 11)).foregroundColor(Theme.dim),
+                         at: CGPoint(x: CGFloat(k) * w + w / 2, y: size.height - labelH / 2))
+            }
+        }
+        .accessibilityLabel("Getijverschil per dag, de komende vier weken")
+    }
+}

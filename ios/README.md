@@ -56,7 +56,8 @@ Capabilities* je eigen team. De app werkt dan 7 dagen; daarna opnieuw installere
 | `AppModel.swift` | Toestand, locatie, verversen elke 5 minuten, instellingen, venster van de grafiek |
 | `ChartView.swift` | De grafiek en de gebaren |
 | `ContentView.swift` | Hoofdscherm (staand en liggend) |
-| `SettingsView.swift`, `StationPickerView.swift`, `MoonScreen.swift` | Instellingen, meetpunt kiezen, zon en maan |
+| `SettingsView.swift`, `StationPickerView.swift`, `MoonScreen.swift` | Instellingen, meetpunt kiezen, zon en maan (met schemering en getijverschil) |
+| `Astro.swift`, `GetijMaand.swift` | Op- en ondergang en schemering; getijverschil per dag en springtij/doodtij uit een maand astronomisch getij |
 | `Changelog.swift` | "Wat is er nieuw": bij elke versie aanvullen |
 
 De meetpuntenlijst komt uit de Android-app:
