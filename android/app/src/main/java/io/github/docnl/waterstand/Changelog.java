@@ -6,6 +6,7 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"2.1", "Onderaan de instellingen een uitgebreidere bronvermelding: de gegevens zijn open data van Rijkswaterstaat. Tik erop voor de uitleg van Rijkswaterstaat over deze gegevens."},
         {"2.0", "Grafiek zoals op het grote ESP32-scherm en iOS: sleep met een vinger de cursorlijn (tot aan de randen), het grote getal loopt mee. Knijp of schuif met twee vingers. Dubbeltik of \u21BA Nu brengt je terug; een gewone tik doet niets meer.",
                 "Start op 12 uur terug en 12 uur vooruit; links en rechts onder de grafiek staat hoe ver hij reikt (\"\u221212 uur\", \"+1,5 dag\").",
                 "Alarm Uit / RWS / Eigen. Met RWS gelden alle vijf de grenzen van Rijkswaterstaat, ook verlaagde waterstand; een lijn verschijnt als die binnen de grafiek valt.",

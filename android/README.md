@@ -93,7 +93,11 @@ Dit test de logica op de pc met dezelfde echte antwoorden van Rijkswaterstaat al
 - Locatie wordt bij het openen bepaald, via het netwerk als dat kan (snel en zuinig), anders via gps.
 - Meetpunten zonder NAP-reeksen (bijvoorbeeld op meren) worden niet ondersteund, net als in de firmware.
 
-Niet verbonden aan Rijkswaterstaat. Licentie: [GPL-3.0](../LICENSE).
+## Bron
+
+**Bron: Rijkswaterstaat.** Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices van Rijkswaterstaat, de alarmgrenzen uit [Waterinfo](https://waterinfo.rws.nl/). Rijkswaterstaat stelt deze gegevens beschikbaar als open data, zonder account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/) en [Open data bij Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data). Onderaan de instellingen staat dezelfde bronvermelding; tik erop voor de pagina van Rijkswaterstaat. Meer in [Bronnen](../README.md#bronnen).
+
+Niet verbonden aan Rijkswaterstaat; kijk voor officiële informatie op Waterinfo. Licentie: [GPL-3.0](../LICENSE).
 
 ---
 
@@ -105,4 +109,4 @@ Android app showing the same as the round ESP32 display: the current water level
 
 **Build:** open `android/` in Android Studio, or run `./build.sh` (no Gradle needed; see above). `./build.sh test` runs the logic tests on a PC with real Rijkswaterstaat responses.
 
-Not affiliated with Rijkswaterstaat. License: GPL-3.0.
+Data source: Rijkswaterstaat (open data; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/)). Not affiliated with Rijkswaterstaat. License: GPL-3.0.

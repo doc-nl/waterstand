@@ -177,6 +177,8 @@ public class MainActivity extends Activity {
 
     /** Ook meetpunten met alleen een meting (meren, kanalen, sluizen) tonen. Standaard uit. */
     static final String MAKER = "Marc Elvery";
+    /** Uitleg van Rijkswaterstaat over waterdata (Centraal Toegangspunt Data). */
+    static final String RWS_DATA_URL = "https://rijkswaterstaatdata.nl/onze-data/waterdata/";
     static final String REPO_URL = "https://github.com/doc-nl/waterstand-esp32";
 
     private String versionName() {
@@ -387,6 +389,14 @@ public class MainActivity extends Activity {
         };
         handler.post(nameScroll);
         return true;
+    }
+
+    /** Tekst die eruitziet als een link (blauw, onderstreept). */
+    private static CharSequence link(String s) {
+        SpannableStringBuilder b = new SpannableStringBuilder(s);
+        b.setSpan(new ForegroundColorSpan(Theme.MEAS), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.setSpan(new android.text.style.UnderlineSpan(), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return b;
     }
 
     private TextView text(float sp, int color, int style) {
@@ -1324,7 +1334,6 @@ public class MainActivity extends Activity {
         TextView credits = text(12, Theme.DIM, Typeface.NORMAL);
         credits.setText("Waterstand " + versionName() + "\n" + "Gemaakt door " + MAKER + ", met Claude (Claude Opus 5.5, Anthropic)\n"
                 + "Vrije software onder de GPL-3.0-licentie\n"
-                + "Gegevens: Rijkswaterstaat Waterwebservices\n"
                 + REPO_URL.replace("https://", ""));
         credits.setPadding(0, px(12), 0, 0);
         credits.setOnClickListener(new View.OnClickListener() {
@@ -1337,6 +1346,24 @@ public class MainActivity extends Activity {
             }
         });
         box.addView(credits);
+
+        // Bronvermelding: open data van Rijkswaterstaat, met link naar de uitleg van RWS
+        TextView source = text(12, Theme.DIM, Typeface.NORMAL);
+        source.setText("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de "
+                + "Waterwebservices, de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als "
+                + "open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.\n");
+        source.append(link("Over deze gegevens: rijkswaterstaatdata.nl"));
+        source.setPadding(0, px(12), 0, px(8));
+        source.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RWS_DATA_URL)));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        box.addView(source);
 
         final Runnable refresh = new Runnable() {
             @Override
