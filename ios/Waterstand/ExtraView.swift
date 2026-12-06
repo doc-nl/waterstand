@@ -41,7 +41,8 @@ struct ExtraView: View {
             title("Watertemperatuur")
             if let t {
                 big(Extra.celsius(t.value))
-                line("\(t.place.naam), \(Format.km(t.km)) km van \(model.station?.naam ?? "het meetpunt")")
+                line(t.km < 1 ? "gemeten bij \(t.place.naam)"
+                     : "\(t.place.naam), \(Format.km(t.km)) km van \(model.station?.naam ?? "het meetpunt")")
                 line("gemeten \(model.dayClock(t.time))")
                 if let c = t.change24h {
                     let s = String(format: "%+.1f", c).replacingOccurrences(of: ".", with: ",")
