@@ -330,6 +330,12 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Details over watertemperatuur en afvoer")
+        } else if model.extraOn {
+            // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
+            Text(" ")
+                .font(.system(size: 15, weight: .medium))
+                .padding(.vertical, 4)
+                .accessibilityHidden(true)
         }
     }
 
