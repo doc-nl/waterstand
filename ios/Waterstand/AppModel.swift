@@ -455,20 +455,19 @@ final class AppModel: NSObject, ObservableObject {
             let color = statusKind == .error ? Theme.err : statusKind == .warning ? Theme.warn : Theme.dim
             return (text, color)
         }
+        let t = Format.clock(shown.lastMeasurementTime)
+        let ageMin = (now - shown.lastMeasurementTime) / 60
+        if ageMin > 25 { return ("Data van \(t) \(Format.dot) \(ageMin) min oud", Theme.warn) }
+        // Grens gehaald of verwacht: tijd van de meting plus de melding, zonder waterstand
+        // (die staat al groot in beeld en in de grafiek)
         let w = warning
         if w.active {
             let what = w.low ? "Verlaagde waterstand"
                 : w.cls >= 0 ? Theme.classNames[w.cls] : "Boven " + Format.signed(w.level)
-            let d = Format.dot
-            let peak = Format.signed(w.exceedance.peak)
-            let mm = w.low ? "min" : "max"
-            let text = w.exceedance.active ? "\(what) \(d) \(mm) \(peak)"
-                : "\(what) om \(Format.clock(w.exceedance.time)) \(d) \(mm) \(peak)"
+            let text = w.exceedance.active ? "\(t) \(Format.dot) \(what)"
+                : "\(t) \(Format.dot) \(what) om \(dayClock(w.exceedance.time))"
             return (text, w.color)
         }
-        let t = Format.clock(shown.lastMeasurementTime)
-        let ageMin = (now - shown.lastMeasurementTime) / 60
-        if ageMin > 25 { return ("Data van \(t) \(Format.dot) \(ageMin) min oud", Theme.warn) }
         if let station, hasHome {
             return ("\(t) \(Format.dot) \(Format.km(Stations.distanceKm(homeLat, homeLon, station))) km", Theme.dim)
         }
@@ -591,8 +590,10 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     /// Tijdstip van de cursor, met dag als het niet vandaag is ("za 14:20").
-    func cursorLabel(_ slot: Int) -> String {
-        let t = shown.timeOf(slot)
+    func cursorLabel(_ slot: Int) -> String { dayClock(shown.timeOf(slot)) }
+
+    /// Tijd, met dag als het niet vandaag is ("za 14:20").
+    func dayClock(_ t: Int) -> String {
         let clock = Format.clock(t)
         let cal = Calendar.current
         if cal.isDate(Date(timeIntervalSince1970: TimeInterval(t)), inSameDayAs: Date()) { return clock }
