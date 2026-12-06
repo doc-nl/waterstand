@@ -17,6 +17,7 @@ enum Changelog {
             "Twee vingers: knijpen om te zoomen en samen opzij om te schuiven. Dubbeltik of \u{21BA} Nu brengt je terug.",
             "Geen vaste zoomstanden meer bij een tik. De grafiek start op 12 uur terug en 12 uur vooruit; links en rechts eronder staat hoe ver hij reikt (bijv. \u{2212}12 uur, +1,5 dag).",
             "Alarm: kies Uit, RWS of Eigen. Alle vijf de grenzen van Rijkswaterstaat (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem) als lijn, zodra ze binnen de grafiek vallen. Onder de ondergrens: \"Verlaagde waterstand\".",
+            "Bij een grens staat in de bovenste regel de tijd van de meting en de melding, zonder de waterstand (die staat al groot in beeld).",
             "Veeg over de naam of het getal voor het volgende of vorige meetpunt op afstand.",
             "Nachtmodus Uit, Aan of Auto: rood en gedimd; Auto volgt het donkere thema van je telefoon.",
         ]),
