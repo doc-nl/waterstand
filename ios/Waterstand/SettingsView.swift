@@ -72,10 +72,14 @@ struct SettingsView: View {
                     NavigationLink {
                         ChangelogView()
                     } label: {
-                        Text("Wat is er nieuw")
+                        Label("Wat is er nieuw in \(model.versionName)", systemImage: "sparkles")
                             .font(.system(size: 16, weight: .medium))
                             .foregroundColor(Theme.meas)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 24).fill(Theme.btn))
                     }
+                    .buttonStyle(.plain)
                     .padding(.top, 16)
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -99,6 +103,14 @@ struct SettingsView: View {
             .navigationTitle("Instellingen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink {
+                        ChangelogView()
+                    } label: {
+                        Label("Nieuw", systemImage: "sparkles").labelStyle(.titleAndIcon)
+                    }
+                    .foregroundColor(Theme.meas)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Klaar") { dismiss() }.foregroundColor(Theme.meas)
                 }
