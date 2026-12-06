@@ -302,8 +302,25 @@ enum Vaarplanner {
     /// Beste tocht met vertrek tussen `from` en `to`: eerst de kleur, dan de snelste, dan de vroegste.
     /// Met `daylightOnly` alleen tochten die helemaal bij daglicht vallen.
     static func best(_ trips: [Trip], from: Int, to: Int, daylightOnly: Bool = false) -> Trip? {
-        trips.filter { $0.depart >= from && $0.depart <= to && (!daylightOnly || !$0.dark) }
-            .min { ($0.rating, $0.minutes, $0.depart) < ($1.rating, $1.minutes, $1.depart) }
+        let pool = trips.filter { $0.depart >= from && $0.depart <= to && (!daylightOnly || !$0.dark) }
+        guard let fastest = pool.min(by: { ($0.rating, $0.minutes, $0.depart) < ($1.rating, $1.minutes, $1.depart) })
+        else { return nil }
+        // Het dal is vaak 1,5 à 2 uur vrijwel vlak. Neem dan het midden van het dal, niet het
+        // vroegste vertrek: zo schuift de tijd elke dag mee met het getij.
+        let run = plateau(pool, around: fastest)
+        return run[run.count / 2]
+    }
+
+    /// Aaneengesloten reeks vertrektijden rond `trip` met dezelfde kleur en hooguit
+    /// `slackMinutes` langer onderweg dan `trip`.
+    static func plateau(_ trips: [Trip], around trip: Trip, slackMinutes: Int = 1) -> [Trip] {
+        let sorted = trips.sorted { $0.depart < $1.depart }
+        guard let i = sorted.firstIndex(where: { $0.depart == trip.depart }) else { return [trip] }
+        func ok(_ t: Trip) -> Bool { t.rating == trip.rating && t.minutes <= trip.minutes + slackMinutes }
+        var lo = i, hi = i
+        while lo > 0, ok(sorted[lo - 1]), sorted[lo].depart - sorted[lo - 1].depart <= 15 * 60 { lo -= 1 }
+        while hi < sorted.count - 1, ok(sorted[hi + 1]), sorted[hi + 1].depart - sorted[hi].depart <= 15 * 60 { hi += 1 }
+        return Array(sorted[lo...hi])
     }
 
     /// Valt het vertrek vlak na zonsopkomst (binnen 20 minuten)? Dan is het vroegste vertrek bij

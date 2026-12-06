@@ -81,6 +81,16 @@ final class VaarplannerModel: ObservableObject {
         return Vaarplanner.best(trips, from: now, to: now + 24 * 3600, daylightOnly: true)
     }
 
+    /// "Even snel tussen 08:40 en 09:30" als het dal breder is dan één vertrektijd.
+    func window(_ t: Vaarplanner.Trip, daylightOnly: Bool = false) -> String? {
+        let pool = trips.filter { !daylightOnly || !$0.dark }
+        let run = Vaarplanner.plateau(pool, around: t)
+        guard let first = run.first, let last = run.last, last.depart > first.depart else { return nil }
+        var s = "Even snel tussen \(PlannerFormat.clock(first.depart)) en \(PlannerFormat.clock(last.depart))"
+        if daylightOnly, Vaarplanner.justAfterSunrise(first.depart) { s += " (vanaf zonsopkomst)" }
+        return s
+    }
+
     var selectedTrip: Vaarplanner.Trip? {
         guard let selected else { return nil }
         return trips.first { $0.depart == selected }
@@ -182,6 +192,11 @@ struct VaarplannerView: View {
                     .foregroundColor(PlannerFormat.color(a.rating))
                 Text("vaartijd \(PlannerFormat.duration(a.minutes))")
                     .foregroundColor(Theme.leg)
+                if vm.mode == .vertrekken, let r = vm.window(a) {
+                    Text(r)
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.dim)
+                }
                 ForEach(a.warnings, id: \.self) { w in
                     Label(w, systemImage: "exclamationmark.triangle.fill")
                         .font(.system(size: 14))
@@ -195,8 +210,8 @@ struct VaarplannerView: View {
                             Text("Bij daglicht: \(PlannerFormat.dayClock(d.depart)) \u{2192} \(PlannerFormat.clock(d.arrive)) (\(PlannerFormat.duration(d.minutes)))")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundColor(PlannerFormat.color(d.rating))
-                            if Vaarplanner.justAfterSunrise(d.depart) {
-                                Text("eerste vertrek na zonsopkomst; met het getij kan eerder")
+                            if let r = vm.window(d, daylightOnly: true) {
+                                Text(r)
                                     .font(.system(size: 13))
                                     .foregroundColor(Theme.dim)
                             }
