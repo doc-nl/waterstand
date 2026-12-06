@@ -32,8 +32,9 @@ host_test() {
   fi
   local J=$SRC/java/io/github/docnl/waterstand
   javac -nowarn -d "$OUT/test" -cp "$JSON_JAR" \
-    $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java test/HostTest.java
+    $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java test/HostTest.java test/LogicTest.java
   java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.HostTest test/fixtures
+  java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.LogicTest
 }
 
 if [ "${1:-}" = "test" ]; then

@@ -20,6 +20,8 @@
 
 using namespace waterdata;
 
+int runLogicTests();  // test_logic.cpp
+
 static int failures = 0;
 #define CHECK(cond)                                                    \
   do {                                                                 \
@@ -320,6 +322,7 @@ int main(int argc, char **argv) {
   testMoon();
   testAstro();
   testPlateaus();
+  failures += runLogicTests();
 
   time_t now;
   parseIsoTime("2026-12-02T14:43:17Z", now);  // moment waarop de fixtures zijn opgehaald
@@ -533,7 +536,7 @@ int main(int argc, char **argv) {
     // Twee vingers samen: de grafiek schuift; de y-as wordt dan alleen ruimer
     {
       auto *ch = (lv_chart_t *)chart;
-      int16_t qx[2] = {(int16_t)(cx - 50), (int16_t)(cx + 50)}, qy[2] = {cy, cy};
+      int16_t qx[2] = {(int16_t)(cx - 50), (int16_t)(cx + 50)}, qy[2] = {(int16_t)cy, (int16_t)cy};
       ui::touch(2, qx, qy);
       int lo = ch->ymin[0], hi = ch->ymax[0];
       bool steady = true;
@@ -559,7 +562,7 @@ int main(int argc, char **argv) {
     CHECK(!isShown("Nu"));
     CHECK(findButton(scr, "gemeten ") == nullptr && findButton(scr, "verwacht ") == nullptr);
     // Knijpen: inzoomen rond het midden
-    int16_t px[2] = {(int16_t)(cx - sx(40)), (int16_t)(cx + sx(40))}, py[2] = {cy, cy};
+    int16_t px[2] = {(int16_t)(cx - sx(40)), (int16_t)(cx + sx(40))}, py[2] = {(int16_t)cy, (int16_t)cy};
     ui::touch(2, px, py);
     px[0] = cx - sx(120);
     px[1] = cx + sx(120);
