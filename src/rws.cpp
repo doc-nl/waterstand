@@ -1,6 +1,8 @@
 #include "rws.h"
 
+#include "rws_ca.h"
 #include "rws_parse.h"
+#include "config.h"  // secrets.h: RWS_TLS_ONGECONTROLEERD
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
@@ -84,9 +86,16 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   serializeJson(req, body);
 
   WiFiClientSecure client;
-  // Openbare data zonder inloggegevens; certificaatcontrole staat uit om te
-  // voorkomen dat de firmware stopt als Rijkswaterstaat van certificaat wisselt.
+#ifdef RWS_TLS_ONGECONTROLEERD
+  // Alleen voor noodgevallen (zie secrets.example.h): versleuteld, maar zonder
+  // te controleren of de server echt van Rijkswaterstaat is.
   client.setInsecure();
+#else
+  // Controleer dat we echt met Rijkswaterstaat praten, zodat niemand op het
+  // wifi-netwerk valse waterstanden kan laten zien. De klok staat al goed (NTP),
+  // want de geldigheid van het certificaat wordt ook gecontroleerd.
+  client.setCACert(RWS_ROOT_CA);
+#endif
 
   HTTPClient http;
   http.setTimeout(20000);
