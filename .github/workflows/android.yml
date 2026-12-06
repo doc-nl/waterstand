@@ -1,0 +1,38 @@
+# Controleert dat de Android-app met Gradle (Android Studio) bouwt en dat de tests slagen.
+name: Android
+
+on:
+  push:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      # Deze repo gebruikt SHA-256-commits; actions/checkout kan die (nog) niet ophalen.
+      - name: Ophalen
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$REF" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git log -1 --oneline
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Tests van de logica
+        run: ./build.sh test
+      - name: Bouwen met Gradle
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: waterstand-debug
+          path: android/app/build/outputs/apk/debug/*.apk
