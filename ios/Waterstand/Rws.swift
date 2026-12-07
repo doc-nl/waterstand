@@ -174,30 +174,51 @@ enum Rws {
         return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
     }
 
-    private static let session: URLSession = {
-        let c = URLSessionConfiguration.default
+    /// Instellingen voor alle verbindingen van de app: niets op schijf (geen URL-cache, cookies of
+    /// inloggegevens; de app heeft een eigen cache met alleen getallen), minimaal TLS 1.2 en
+    /// vaste time-outs. Tests zetten hier een nep-netwerk in (`protocolClasses`).
+    static func configuration() -> URLSessionConfiguration {
+        let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 30
         c.timeoutIntervalForResource = 60
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
-        c.urlCache = nil  // antwoorden niet ook nog in de URL-cache op schijf; we hebben een eigen cache
-        return URLSession(configuration: c)
-    }()
+        c.urlCache = nil
+        c.httpCookieStorage = nil
+        c.httpShouldSetCookies = false
+        c.urlCredentialStorage = nil
+        c.tlsMinimumSupportedProtocolVersion = .TLSv12
+        c.httpMaximumConnectionsPerHost = 6
+        return c
+    }
+
+    /// Een gedeelde sessie voor Rijkswaterstaat (ook voor Extra en de vaarplanner), zodat alle
+    /// verzoeken dezelfde open TLS-verbinding(en) gebruiken. Alleen tests vervangen hem.
+    nonisolated(unsafe) static var session = URLSession(configuration: configuration())
 
     /// Een POST naar Rijkswaterstaat; het antwoord, of nil bij HTTP 204 (geen gegevens).
     /// URLSession houdt de verbinding open, dus de verzoeken delen een TLS-verbinding.
     private static func fetchPayload(_ p: Part) async throws -> Data? {
-        let name = procesType[p.series]
+        try await post(request(requestBody(p.code, p.series, p.from, p.to)), label: procesType[p.series])
+    }
+
+    /// Voert een verzoek uit en controleert status en grootte. nil bij HTTP 204 (geen gegevens).
+    static func post(_ req: URLRequest, label: String) async throws -> Data? {
+        let (data, response) = try await session.data(for: req)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 204 { return nil }
+        if status != 200 { throw RwsError(message: "\(label): HTTP \(status)") }
+        if data.count > maxResponseBytes { throw RwsError(message: "\(label): antwoord te groot") }
+        return data
+    }
+
+    /// POST-verzoek naar de Waterwebservices met een JSON-body.
+    static func request(_ body: Data) -> URLRequest {
         var req = URLRequest(url: urlWaarnemingen)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.httpBody = requestBody(p.code, p.series, p.from, p.to)
-        let (data, response) = try await session.data(for: req)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 204 { return nil }
-        if status != 200 { throw RwsError(message: "\(name): HTTP \(status)") }
-        if data.count > maxResponseBytes { throw RwsError(message: "\(name): antwoord te groot") }
-        return data
+        req.httpBody = body
+        return req
     }
 
     /// Zet alle metingen uit een JSON-antwoord in het raster. Geeft het aantal geplaatste

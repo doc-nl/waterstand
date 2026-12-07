@@ -185,6 +185,12 @@ final class AppModel: NSObject, ObservableObject {
                 shown = WaterData(now: AppModel.nowS())
                 shownFor = nil
             }
+            // Ook temperatuur en afvoer uit de cache, zodat die regel niet later verschijnt en de
+            // grafiek verspringt; fetchExtra haalt ze daarna zo nodig opnieuw op.
+            if let st, let cachedExtra = Cache.loadExtra(st.code, now: AppModel.nowS()) {
+                extra = cachedExtra
+                extraFor = st.code
+            }
             dataVersion += 1
             statusText = ""
             statusKind = .info
@@ -295,6 +301,7 @@ final class AppModel: NSObject, ObservableObject {
             guard station === st else { return }
             extra = info
             extraFor = st.code
+            if info.temp != nil || !info.flows.isEmpty { Cache.saveExtra(info, code: st.code) }
         }
     }
 

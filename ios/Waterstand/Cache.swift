@@ -81,21 +81,65 @@ enum Cache {
     /// Schrijft op de achtergrond; maak de snapshot op de hoofdthread.
     static func save(_ s: Snapshot) {
         guard let name = fileName(s.code) else { return }
+        write(s, to: directory, name: name)
+    }
+
+    /// Codeert binair en schrijft atomair op de achtergrond; daarna opruimen.
+    private static func write<T: Encodable & Sendable>(_ value: T, to dir: URL, name: String) {
         Task.detached(priority: .utility) {
             let fm = FileManager.default
-            try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
             let enc = PropertyListEncoder()
             enc.outputFormat = .binary
-            guard let data = try? enc.encode(s) else { return }
-            try? data.write(to: directory.appendingPathComponent(name), options: .atomic)
-            prune()
+            guard let data = try? enc.encode(value) else { return }
+            try? data.write(to: dir.appendingPathComponent(name), options: .atomic)
+            prune(dir)
         }
     }
 
-    /// Houdt alleen de `maxFiles` meest recente bestanden.
-    static func prune() {
+    // MARK: - Watertemperatuur en afvoer
+
+    /// Zo oud mag de regel met temperatuur en afvoer uit de cache zijn (die verandert langzaam).
+    static let extraMaxAgeSeconds = 6 * 3600
+
+    struct ExtraSnapshot: Codable, Sendable {
+        var version = Cache.formatVersion
+        var code: String
+        var info: Extra.Info
+    }
+
+    static let extraDirectory: URL = directory.deletingLastPathComponent()
+        .appendingPathComponent("waterextra", isDirectory: true)
+
+    /// Temperatuur en afvoer bij een meetpunt, als ze er zijn en niet te oud.
+    static func loadExtra(_ code: String, now: Int) -> Extra.Info? {
+        guard let name = fileName(code) else { return nil }
+        let url = extraDirectory.appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let s = try? PropertyListDecoder().decode(ExtraSnapshot.self, from: data),
+              let info = restoreExtra(s, code: code, now: now) else {
+            try? FileManager.default.removeItem(at: url)
+            return nil
+        }
+        return info
+    }
+
+    /// Controle van een gelezen ExtraSnapshot; apart, zodat het zonder schijf te testen is.
+    static func restoreExtra(_ s: ExtraSnapshot, code: String, now: Int) -> Extra.Info? {
+        guard s.version == formatVersion, s.code == code,
+              now - s.info.fetchedAt < extraMaxAgeSeconds, s.info.fetchedAt <= now + 600 else { return nil }
+        return s.info
+    }
+
+    static func saveExtra(_ info: Extra.Info, code: String) {
+        guard let name = fileName(code) else { return }
+        write(ExtraSnapshot(code: code, info: info), to: extraDirectory, name: name)
+    }
+
+    /// Houdt alleen de `maxFiles` meest recente bestanden in een map.
+    static func prune(_ dir: URL = directory) {
         let fm = FileManager.default
-        guard let files = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]),
+        guard let files = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey]),
               files.count > maxFiles else { return }
         let sorted = files.sorted {
             let a = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
