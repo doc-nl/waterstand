@@ -3,18 +3,19 @@
 
 Gebruik: python3 tools/maak_header.py [screenshotmap] [uitvoer.png] [--zoek]
 Standaard: appstore/screenshots -> appstore/header.png (vanuit ios/).
-Met --zoek: "search results"-header, alleen drie screenshots naast elkaar (hoofdscherm, zon en
+Met --zoek: afbeelding voor zoekresultaten (3840 x 2560, 3:2), alleen drie screenshots naast elkaar (hoofdscherm, zon en
 maan, cursor op hoogwater), zonder tekst; standaard naar appstore/header-zoekresultaat.png.
 Nodig: Pillow en het lettertype Inter (anders valt hij terug op DejaVu).
 """
 import math, os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-W, H = 5244, 2950
 ZOEK = "--zoek" in sys.argv
 ARGS = [a for a in sys.argv[1:] if a != "--zoek"]
 SRC = ARGS[0] if len(ARGS) > 0 else "appstore/screenshots"
 OUT = ARGS[1] if len(ARGS) > 1 else ("appstore/header-zoekresultaat.png" if ZOEK else "appstore/header.png")
+# Zoekresultaten: eigen 3:2-formaat (de universele 16:9 van 5244 x 2950 wordt daar sterk bijgesneden)
+W, H = (3840, 2560) if ZOEK else (5244, 2950)
 SHOTS = ["iphone-2-cursor-hoogwater.png", "iphone-1-hoofdscherm.png", "iphone-5-zon-en-maan.png"]
 
 def font(names, size):
@@ -71,10 +72,10 @@ def place(ph, cx, cy):
 
 if ZOEK:
     # Drie even grote screenshots met ronde hoeken, zoals in de zoekresultaten van de App Store
-    h = 2650
+    h = 2340
     names = ["iphone-1-hoofdscherm.png", "iphone-5-zon-en-maan.png", "iphone-2-cursor-hoogwater.png"]
     w = round(1320 * h / 2868)
-    gap = 190
+    gap = 110
     x = (W - (3 * w + 2 * gap)) // 2
     for n in names:
         s = Image.open(os.path.join(SRC, n)).convert("RGB").resize((w, h), Image.LANCZOS)
@@ -100,7 +101,7 @@ x0 = 260
 d.text((x0, 980), "Waterstand", font=font(["InterDisplay-Bold.otf", "Inter-Bold.otf"], 300), fill=(236, 242, 246))
 d.text((x0, 1340), "Meting, verwachting en getij", font=font(["Inter-Medium.otf"], 112), fill=(56, 189, 248))
 small = font(["Inter-Regular.otf"], 78)
-for i, line in enumerate(["van het meetpunt bij jou in de buurt.", "Gratis, open en zonder reclame."]):
+for i, line in enumerate(["van het meetpunt bij jou in de buurt.", "Hoog- en laagwater, springtij en maan."]):
     d.text((x0, 1560 + i * 112), line, font=small, fill=(160, 176, 190))
 d.text((x0, 2720), "Bron: Rijkswaterstaat", font=font(["Inter-Regular.otf"], 54), fill=(110, 126, 140))
 
