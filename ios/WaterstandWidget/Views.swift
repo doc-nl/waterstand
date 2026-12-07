@@ -1,0 +1,307 @@
+import SwiftUI
+import WidgetKit
+
+/// Wat de widgets laten zien, afgeleid van de gegevens op het moment van de entry.
+struct WidgetInfo {
+    var naam = ""
+    var getal = "–"
+    var getalKleur = Theme.meas
+    var trend = ""
+    var trendKleur = Theme.stn
+    var gemeten = ""
+    var gemetenKleur = Theme.dim
+    var hw = WaterData.Tide()
+    var lw = WaterData.Tide()
+
+    init(_ e: WaterEntry) {
+        naam = e.station?.naam ?? "Waterstand"
+        guard let d = e.data, d.valid, d.lastSlot >= 0 else { return }
+        let v = d.lastMeasurement
+        getal = Format.signed(v)
+        getalKleur = WidgetInfo.kleur(v, code: e.station?.code)
+        let rate = d.ratePerHour()
+        if rate != WaterData.noValue {
+            let arrow = rate > 0 ? "\u{2191}" : rate < 0 ? "\u{2193}" : "\u{2192}"
+            trend = "\(arrow) \(abs(rate)) cm/u"
+            trendKleur = rate > 0 ? Theme.up : rate < 0 ? Theme.down : Theme.stn
+        }
+        gemeten = "gemeten \(Format.clock(d.lastMeasurementTime))"
+        // Ouder dan een uur: geel, zoals de status in de app
+        if e.now - d.lastMeasurementTime > 3600 { gemetenKleur = Theme.warn }
+        let ti = d.nextTides(e.now)
+        hw = ti.hw
+        lw = ti.lw
+    }
+
+    /// Blauw zoals de meting; voorbij een grens van Rijkswaterstaat in de kleur van die grens.
+    static func kleur(_ v: Int, code: String?) -> Color {
+        guard let g = Grenzen.levels(code) else { return Theme.meas }
+        for i in stride(from: 3, through: 0, by: -1) {
+            if let u = g.upper[i], v >= u { return Theme.classColors[i] }
+        }
+        if let low = g.low, v < low { return Theme.low }
+        return Theme.meas
+    }
+}
+
+private struct Naam: View {
+    let tekst: String
+    var body: some View {
+        Text(tekst)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(Theme.stn)
+            .lineLimit(1)
+            .truncationMode(.tail)
+    }
+}
+
+private struct Melding: View {
+    let tekst: String
+    var body: some View {
+        Text(tekst)
+            .font(.system(size: 12))
+            .foregroundColor(Theme.dim)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Klein: waterstand
+
+struct GetalView: View {
+    let entry: WaterEntry
+
+    var body: some View {
+        let i = WidgetInfo(entry)
+        VStack(spacing: 0) {
+            Naam(tekst: i.naam)
+            if entry.data == nil {
+                Melding(tekst: entry.melding ?? "Ophalen…")
+            } else {
+                Spacer(minLength: 0)
+                Text(i.getal)
+                    .font(.system(size: 54, weight: .black))
+                    .foregroundColor(i.getalKleur)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
+                Text("cm NAP")
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.dim)
+                if !i.trend.isEmpty {
+                    Text(i.trend)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(i.trendKleur)
+                        .padding(.top, 5)
+                }
+                Spacer(minLength: 0)
+                Text(i.gemeten)
+                    .font(.system(size: 11))
+                    .foregroundColor(i.gemetenKleur)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - Klein: grafiek
+
+struct KleineGrafiekView: View {
+    let entry: WaterEntry
+
+    var body: some View {
+        let i = WidgetInfo(entry)
+        VStack(spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Naam(tekst: i.naam)
+                Spacer(minLength: 4)
+                Text(i.getal)
+                    .font(.system(size: 15, weight: .heavy))
+                    .foregroundColor(i.getalKleur)
+            }
+            if let d = entry.data {
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 6), assen: false,
+                              getijden: WidgetInfo(entry))
+            } else {
+                Melding(tekst: entry.melding ?? "Ophalen…")
+            }
+        }
+    }
+}
+
+// MARK: - Breed
+
+struct BreedView: View {
+    let entry: WaterEntry
+
+    var body: some View {
+        let i = WidgetInfo(entry)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Naam(tekst: i.naam)
+                if entry.data != nil {
+                    Text(i.getal)
+                        .font(.system(size: 44, weight: .black))
+                        .foregroundColor(i.getalKleur)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                        .padding(.top, 8)
+                    Text("cm NAP")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.dim)
+                    if !i.trend.isEmpty {
+                        Text(i.trend)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(i.trendKleur)
+                            .padding(.top, 2)
+                    }
+                    Spacer(minLength: 4)
+                    VStack(alignment: .leading, spacing: 2) {
+                        if i.hw.valid { getij("HW", i.hw) }
+                        if i.lw.valid { getij("LW", i.lw) }
+                    }
+                } else {
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(width: 112, alignment: .leading)
+            if let d = entry.data {
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 12), assen: true,
+                              getijden: i)
+            } else {
+                Melding(tekst: entry.melding ?? "Ophalen…")
+            }
+        }
+    }
+
+    private func getij(_ wat: String, _ t: WaterData.Tide) -> some View {
+        (Text(wat).foregroundColor(Theme.dim)
+            + Text(" \(Format.clock(t.time)) ").foregroundColor(Theme.text).fontWeight(.semibold)
+            + Text(Format.signed(t.value)).foregroundColor(Theme.leg))
+            .font(.system(size: 12.5))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+    }
+}
+
+// MARK: - Grafiek
+
+/// Grafiekje van `uren` terug tot `uren` vooruit rond `now`: astronomisch (grijs gestippeld),
+/// verwachting (oranje) vanaf de laatste meting en gemeten (blauw), zoals in de app.
+struct WidgetGrafiek: View {
+    let data: WaterData
+    let now: Int
+    let uren: Int
+    let assen: Bool
+    let getijden: WidgetInfo
+
+    var body: some View {
+        Canvas { ctx, size in
+            teken(ctx, size)
+        }
+    }
+
+    private func teken(_ ctx: GraphicsContext, _ size: CGSize) {
+        let d = data
+        let van = now - uren * 3600, tot = now + uren * 3600
+        let slot0 = max(0, (van - d.gridStart) / WaterData.slotSeconds)
+        let slot1 = min(WaterData.gridSlots - 1, (tot - d.gridStart + WaterData.slotSeconds - 1) / WaterData.slotSeconds)
+        guard slot1 > slot0 else { return }
+        let laatste = d.lastSlot
+
+        // Bereik van de y-as uit alle zichtbare waarden
+        var lo = Int.max, hi = Int.min
+        for s in 0..<WaterData.seriesCount {
+            for i in slot0...slot1 {
+                let v = d.valueAt(s, i)
+                if v == WaterData.noValue { continue }
+                lo = min(lo, v)
+                hi = max(hi, v)
+            }
+        }
+        guard lo <= hi else { return }
+        let stap = WidgetGrafiek.stap(hi - lo)
+        let yLo = Double((Int(floor(Double(lo) / Double(stap)))) * stap)
+        let yHi = Double((Int(ceil(Double(hi) / Double(stap)))) * stap)
+        let span = max(yHi - yLo, Double(stap))
+
+        let links: CGFloat = assen ? 24 : 1, rechts = size.width - 1
+        let boven: CGFloat = 6, onder = size.height - (assen ? 14 : 3)
+        func x(_ t: Int) -> CGFloat { links + CGFloat(Double(t - van) / Double(tot - van)) * (rechts - links) }
+        func y(_ v: Double) -> CGFloat { onder - CGFloat((v - yLo) / span) * (onder - boven) }
+
+        // Rasterlijnen
+        var v = yLo
+        while v <= yHi + 0.5 {
+            var p = Path()
+            p.move(to: CGPoint(x: links, y: y(v)))
+            p.addLine(to: CGPoint(x: rechts, y: y(v)))
+            ctx.stroke(p, with: .color(v == 0 ? Theme.zero : Theme.grid), lineWidth: 1)
+            if assen {
+                ctx.draw(Text(Format.signed(Int(v))).font(.system(size: 9)).foregroundColor(Theme.dim),
+                         at: CGPoint(x: links - 4, y: y(v)), anchor: .trailing)
+            }
+            v += Double(stap)
+        }
+
+        func lijn(_ s: Int, _ a: Int, _ b: Int) -> Path {
+            var p = Path()
+            var open = false
+            guard a <= b else { return p }
+            for i in a...b {
+                let w = d.valueAt(s, i)
+                if w == WaterData.noValue { open = false; continue }
+                let pt = CGPoint(x: x(d.timeOf(i)), y: y(Double(w)))
+                if open { p.addLine(to: pt) } else { p.move(to: pt); open = true }
+            }
+            return p
+        }
+
+        ctx.stroke(lijn(WaterData.astronomisch, slot0, slot1), with: .color(Theme.astro),
+                   style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [4, 4]))
+        let vanaf = laatste >= 0 ? max(slot0, laatste) : slot0
+        ctx.stroke(lijn(WaterData.verwachting, vanaf, slot1), with: .color(Theme.fcst),
+                   style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+        if laatste >= 0 {
+            ctx.stroke(lijn(WaterData.meting, slot0, min(slot1, laatste)), with: .color(Theme.meas),
+                       style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+        }
+
+        // Lijn bij nu
+        var nu = Path()
+        nu.move(to: CGPoint(x: x(now), y: boven))
+        nu.addLine(to: CGPoint(x: x(now), y: onder))
+        ctx.stroke(nu, with: .color(Theme.leg.opacity(0.7)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+
+        // Punt bij de laatste meting
+        if laatste >= 0 && d.lastMeasurementTime >= van {
+            let c = CGPoint(x: x(d.lastMeasurementTime), y: y(Double(d.lastMeasurement)))
+            let r: CGFloat = 3.5
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r - 1.5, y: c.y - r - 1.5, width: 2 * r + 3, height: 2 * r + 3)),
+                     with: .color(Theme.bg))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                     with: .color(Theme.meas))
+        }
+
+        if assen {
+            // Volgend hoog- en laagwater
+            for (t, wat) in [(getijden.hw, "HW"), (getijden.lw, "LW")] where t.valid && t.time <= tot {
+                let c = CGPoint(x: x(t.time), y: y(Double(t.value)))
+                ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2.5, y: c.y - 2.5, width: 5, height: 5)), with: .color(Theme.fcst))
+                ctx.draw(Text(wat).font(.system(size: 9)).foregroundColor(Theme.leg),
+                         at: CGPoint(x: c.x, y: wat == "HW" ? c.y - 4 : c.y + 4),
+                         anchor: wat == "HW" ? .bottom : .top)
+            }
+            let tekst = { (s: String) in Text(s).font(.system(size: 9)).foregroundColor(Theme.dim) }
+            let ty = size.height - 1
+            ctx.draw(tekst("\(Format.minus)\(uren) u"), at: CGPoint(x: links, y: ty), anchor: .bottomLeading)
+            ctx.draw(tekst("nu"), at: CGPoint(x: x(now), y: ty), anchor: .bottom)
+            ctx.draw(tekst("+\(uren) u"), at: CGPoint(x: rechts, y: ty), anchor: .bottomTrailing)
+        }
+    }
+
+    /// Stap van de rasterlijnen: 2 tot 4 lijnen over het bereik.
+    static func stap(_ bereik: Int) -> Int {
+        for s in [10, 25, 50, 100, 200, 500] where bereik <= s * 3 { return s }
+        return 1000
+    }
+}

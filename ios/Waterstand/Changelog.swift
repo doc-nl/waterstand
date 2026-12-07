@@ -8,6 +8,11 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "1.9", lines: [
+            "Widgets voor het beginscherm: klein met de waterstand, klein met een grafiekje, en breed met waterstand, grafiek en het volgende hoog- en laagwater.",
+            "Per widget kies je het meetpunt (automatisch het dichtstbijzijnde, of vast) en hoe ver de grafiek terug en vooruit kijkt. Houd de widget ingedrukt en kies Wijzig widget.",
+            "Voorbij een grens van Rijkswaterstaat kleurt het getal in de widget in de kleur van die grens. Tik op de widget om de app bij dat meetpunt te openen.",
+        ]),
         Version(name: "1.8", lines: [
             "Schuif je de lijn terug naar een moment dat al gemeten is, dan staat daar de gemeten waterstand (blauw), niet meer wat er destijds verwacht werd. De verwachting alleen waar nog geen meting is.",
             "In het gemeten verleden laat de legenda geen \"Verwacht\" meer zien, wel astronomisch en de opzet.",
