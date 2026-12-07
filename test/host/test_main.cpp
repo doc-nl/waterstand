@@ -241,6 +241,111 @@ static lv_obj_t *findType(lv_obj_t *parent, const lv_obj_class_t *cls) {
   return nullptr;
 }
 
+// Randgevallen van tijd: negatieve tijdzone, schrikkeldag, ongeldige waarden.
+static void testTimeEdges() {
+  time_t t;
+  CHECK(parseIsoTime("2026-12-02T06:40:00-05:00", t) && t == 1796211600);
+  CHECK(parseIsoTime("2028-02-29T00:00:00Z", t) && t == 1835395200);
+  CHECK(parseIsoTime("2026-12-02T11:40:00.123456Z", t) && t == 1796211600);
+  CHECK(!parseIsoTime("2026-13-02T11:40:00Z", t));  // maand 13
+  CHECK(!parseIsoTime("2026-12-00T11:40:00Z", t));  // dag 0
+  CHECK(!parseIsoTime("2026-12-02T24:00:00Z", t));  // uur 24
+  CHECK(!parseIsoTime("2026-12-02T11:40:00", t));   // geen tijdzone
+  CHECK(!parseIsoTime("2026-12-02T11:40:00+1", t)); // onvolledige tijdzone
+  CHECK(!parseIsoTime("abcd-12-02T11:40:00Z", t));
+  CHECK(!parseIsoTime(nullptr, t));
+  // Heen en terug
+  char buf[40];
+  formatIsoTime(1835395200, buf, sizeof(buf));
+  CHECK(parseIsoTime(buf, t) && t == 1835395200);
+}
+
+// Data met een meting op "nu" en een verwachting die stijgt tot +150 en daalt tot -80.
+static Data limitData(time_t now) {
+  Data d;
+  d.reset(now);
+  for (int s = 0; s < SERIES_COUNT; ++s)
+    for (int i = 0; i < GRID_SLOTS; ++i) d.values[s][i] = NO_VALUE;
+  d.put(METING, d.gridStart + (time_t)(NOW_SLOT - 3) * SLOT_SECONDS, 40);
+  d.put(METING, d.gridStart + (time_t)NOW_SLOT * SLOT_SECONDS, 50);
+  for (int i = NOW_SLOT; i < GRID_SLOTS; ++i) {
+    int k = i - NOW_SLOT;  // 0..288
+    int v = k <= 60 ? 50 + k * 100 / 60 : 150 - (k - 60) * 230 / 228;
+    d.values[VERWACHTING][i] = (int16_t)v;
+  }
+  d.valid = true;
+  return d;
+}
+
+static void testLimits() {
+  time_t now = 1796211600;
+  Data d = limitData(now);
+  Exceedance e = checkLevel(d, 100);
+  CHECK(!e.active && e.expected);
+  CHECK(e.time == d.gridStart + (time_t)(NOW_SLOT + 30) * SLOT_SECONDS);  // halverwege de stijging
+  CHECK(e.peak == 150);
+  e = checkLevel(d, 50);  // de meting zit er nu al op
+  CHECK(e.active && e.time == d.lastMeasurementTime);
+  e = checkLevel(d, 200);
+  CHECK(!e.active && !e.expected);
+  e = checkBelow(d, -50);
+  CHECK(!e.active && e.expected && e.peak == -80);
+  e = checkBelow(d, -100);
+  CHECK(!e.active && !e.expected);
+  d.valid = false;  // ongeldige gegevens geven nooit een waarschuwing
+  e = checkLevel(d, 100);
+  CHECK(!e.active && !e.expected);
+}
+
+static void testTrend() {
+  time_t now = 1796211600;
+  Data d = limitData(now);
+  CHECK(trend(d) == 1);  // +10 cm in 30 minuten
+  d.put(METING, now, 30);
+  CHECK(trend(d) == -1);
+  d.put(METING, now, 41);
+  CHECK(trend(d) == 0);  // binnen 2 cm: gelijk
+  Data leeg;
+  leeg.reset(now);
+  for (int i = 0; i < GRID_SLOTS; ++i) leeg.values[METING][i] = NO_VALUE;
+  CHECK(trend(leeg) == 0);  // geen meting
+}
+
+// Afwijkende of kapotte antwoorden mogen niet crashen en leveren geen waarden.
+static void testJsonRobust() {
+  const char *bad[] = {
+      "{}",
+      "{\"WaarnemingenLijst\":null}",
+      "{\"WaarnemingenLijst\":[{\"MetingenLijst\":[{\"Tijdstip\":\"nonsens\",\"Meetwaarde\":{\"Waarde_Numeriek\":12}}]}]}",
+      "{\"WaarnemingenLijst\":[{\"MetingenLijst\":[{\"Tijdstip\":\"2026-12-02T12:40:00.000+01:00\",\"Meetwaarde\":{}}]}]}",
+      "{\"WaarnemingenLijst\":[{\"MetingenLijst\":[{\"Tijdstip\":\"2026-12-02T12:40:00.000+01:00\",\"Meetwaarde\":{\"Waarde_Numeriek\":999999999}}]}]}",
+      "{\"WaarnemingenLijst\":[{\"MetingenLijst\":[{\"Tijdstip\":\"1990-01-01T00:00:00Z\",\"Meetwaarde\":{\"Waarde_Numeriek\":1}}]}]}",
+      "[1,2,3]",
+  };
+  for (const char *json : bad) {
+    Data d;
+    d.reset(1796211600);
+    JsonDocument filter;
+    rws::buildFilter(filter);
+    JsonDocument doc;
+    deserializeJson(doc, json, DeserializationOption::Filter(filter));
+    CHECK(rws::storeMeasurements(doc, METING, d) == 0);
+    CHECK(!d.hasSeries(METING));
+  }
+  // Een goed antwoord met twee reeksen (WaarnemingenLijst met twee items) telt beide
+  const char *ok =
+      "{\"WaarnemingenLijst\":[{\"MetingenLijst\":[{\"Tijdstip\":\"2026-12-02T12:40:00.000+01:00\","
+      "\"Meetwaarde\":{\"Waarde_Numeriek\":-12.6}}]},{\"MetingenLijst\":[{\"Tijdstip\":"
+      "\"2026-12-02T12:50:00.000+01:00\",\"Meetwaarde\":{\"Waarde_Numeriek\":3}}]}]}";
+  Data d;
+  d.reset(1796211600);
+  JsonDocument doc;
+  deserializeJson(doc, ok);
+  CHECK(rws::storeMeasurements(doc, METING, d) == 2);
+  CHECK(d.values[METING][NOW_SLOT] == -13);
+  CHECK(d.lastMeasurement == 3);
+}
+
 static lv_obj_t *findChart(lv_obj_t *parent) {
   for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
     lv_obj_t *o = lv_obj_get_child(parent, i);
@@ -322,6 +427,10 @@ int main(int argc, char **argv) {
   testMoon();
   testAstro();
   testPlateaus();
+  testTimeEdges();
+  testLimits();
+  testTrend();
+  testJsonRobust();
   failures += runLogicTests();
 
   time_t now;

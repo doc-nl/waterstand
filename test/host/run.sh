@@ -5,6 +5,10 @@
 #   ARDUINOJSON_DIR=~/src/ArduinoJson ./run.sh logica   # alleen de snelle logica-tests, zonder LVGL
 set -euo pipefail
 cd "$(dirname "$0")"
+# Na een keer "pio run" staan LVGL en ArduinoJson al in .pio/libdeps; dan is niets in te stellen.
+PIO_LIBS=../../.pio/libdeps/waveshare-2_8c
+if [ -z "${LVGL_DIR:-}" ] && [ -d "$PIO_LIBS/lvgl" ]; then LVGL_DIR="$(cd "$PIO_LIBS/lvgl" && pwd)"; fi
+if [ -z "${ARDUINOJSON_DIR:-}" ] && [ -d "$PIO_LIBS/ArduinoJson" ]; then ARDUINOJSON_DIR="$(cd "$PIO_LIBS/ArduinoJson" && pwd)"; fi
 : "${ARDUINOJSON_DIR:?zet ARDUINOJSON_DIR naar een map met ArduinoJson 7}"
 ROOT=../..
 BUILD=build
