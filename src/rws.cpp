@@ -111,6 +111,16 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
     Serial.printf("[rws] %s: geen gegevens\n", PROCES_TYPE[series]);
     return true;
   }
+  if (status < 0) {
+    // Geen HTTP-antwoord: geen verbinding, of de TLS-controle (certificaat) faalde.
+    char tls[100] = "";
+    int tlsCode = client.lastError(tls, sizeof(tls));
+    Serial.printf("[rws] %s: %s, TLS %d %s\n", PROCES_TYPE[series], HTTPClient::errorToString(status).c_str(),
+                  tlsCode, tls);
+    error = String(PROCES_TYPE[series]) + (tlsCode != 0 ? ": certificaat of TLS-fout" : ": geen verbinding");
+    http.end();
+    return false;
+  }
   if (status != 200) {
     error = String(PROCES_TYPE[series]) + ": HTTP " + String(status);
     if (status > 0) {
