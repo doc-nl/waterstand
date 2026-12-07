@@ -13,6 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DEMO="${DEMO:-2026-11-26T09:41:00+01:00}"
+STATUSTIJD="${DEMO%+*}.000+${DEMO##*+}"   # simctl status_bar wil milliseconden
 UIT="${UIT:-$PWD/appstore/screenshots}"
 BUNDLE=io.github.docnl.waterstand
 LOC="51.9790,4.1330"   # Hoek van Holland (dorp), ongeveer 1 km van het meetpunt
@@ -55,7 +56,7 @@ reeks() {  # udid, voorvoegsel
   xcrun simctl bootstatus "$u" -b >/dev/null
   open -a Simulator 2>/dev/null || true
   xcrun simctl ui "$u" appearance dark
-  xcrun simctl status_bar "$u" override --time "$DEMO" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+  xcrun simctl status_bar "$u" override --time "$STATUSTIJD" --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
   xcrun simctl install "$u" "$APP"
   xcrun simctl privacy "$u" grant location "$BUNDLE"

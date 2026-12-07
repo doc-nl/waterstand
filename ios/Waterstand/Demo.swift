@@ -18,6 +18,8 @@ enum Demo {
     static let fixed: Date? = {
         guard let s = defaults.string(forKey: "demo"), !s.isEmpty else { return nil }
         let f = ISO8601DateFormatter()
+        if let d = f.date(from: s) { return d }
+        f.formatOptions.insert(.withFractionalSeconds)  // ook 2026-11-26T09:41:00.000+01:00
         return f.date(from: s)
     }()
 
