@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Header-afbeelding (5244 x 2950) met drie App Store-screenshots.
 
-Gebruik: python3 tools/maak_header.py [screenshotmap] [uitvoer.png]
+Gebruik: python3 tools/maak_header.py [screenshotmap] [uitvoer.png] [--zoek]
 Standaard: appstore/screenshots -> appstore/header.png (vanuit ios/).
+Met --zoek: "search results"-header, alleen drie screenshots naast elkaar (hoofdscherm, zon en
+maan, cursor op hoogwater), zonder tekst; standaard naar appstore/header-zoekresultaat.png.
 Nodig: Pillow en het lettertype Inter (anders valt hij terug op DejaVu).
 """
 import math, os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 5244, 2950
-SRC = sys.argv[1] if len(sys.argv) > 1 else "appstore/screenshots"
-OUT = sys.argv[2] if len(sys.argv) > 2 else "appstore/header.png"
+ZOEK = "--zoek" in sys.argv
+ARGS = [a for a in sys.argv[1:] if a != "--zoek"]
+SRC = ARGS[0] if len(ARGS) > 0 else "appstore/screenshots"
+OUT = ARGS[1] if len(ARGS) > 1 else ("appstore/header-zoekresultaat.png" if ZOEK else "appstore/header.png")
 SHOTS = ["iphone-2-cursor-hoogwater.png", "iphone-1-hoofdscherm.png", "iphone-5-zon-en-maan.png"]
 
 def font(names, size):
@@ -64,6 +68,26 @@ def place(ph, cx, cy):
     sh = sh.filter(ImageFilter.GaussianBlur(60))
     img = Image.alpha_composite(img, sh)
     img.alpha_composite(ph, (cx - ph.width // 2, cy - ph.height // 2))
+
+if ZOEK:
+    # Drie even grote screenshots met ronde hoeken, zoals in de zoekresultaten van de App Store
+    h = 2650
+    names = ["iphone-1-hoofdscherm.png", "iphone-5-zon-en-maan.png", "iphone-2-cursor-hoogwater.png"]
+    w = round(1320 * h / 2868)
+    gap = 190
+    x = (W - (3 * w + 2 * gap)) // 2
+    for n in names:
+        s = Image.open(os.path.join(SRC, n)).convert("RGB").resize((w, h), Image.LANCZOS)
+        mask = Image.new("L", s.size, 0)
+        ImageDraw.Draw(mask).rounded_rectangle((0, 0, w - 1, h - 1), int(w * 0.075), fill=255)
+        ph = Image.new("RGBA", s.size, (0, 0, 0, 0))
+        ph.paste(s, (0, 0), mask)
+        ImageDraw.Draw(ph).rounded_rectangle((0, 0, w - 1, h - 1), int(w * 0.075), outline=(60, 76, 90, 255), width=5)
+        place(ph, x + w // 2, H // 2)
+        x += w + gap
+    img.convert("RGB").save(OUT, optimize=True)
+    print(OUT, img.size)
+    sys.exit()
 
 side_h, mid_h = 2100, 2450
 place(phone(os.path.join(SRC, SHOTS[0]), side_h), 2460, H // 2 + 90)
