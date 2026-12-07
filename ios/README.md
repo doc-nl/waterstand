@@ -45,6 +45,29 @@ xcrun simctl launch booted io.github.docnl.waterstand
 Op een eigen iPhone zetten kan ook met een gratis Apple-ID: kies in Xcode bij *Signing &
 Capabilities* je eigen team. De app werkt dan 7 dagen; daarna opnieuw installeren vanuit Xcode.
 
+## Unit tests
+
+De logica (raster, ophalen bij Rijkswaterstaat, cache, temperatuur en afvoer, meetpunten,
+vaarplanner) heeft unit tests die op de Mac draaien, zonder simulator en zonder internet (het
+netwerk wordt nagebootst):
+
+```sh
+cd ios
+swift test
+```
+
+Of open `ios/Package.swift` in Xcode en druk op ⌘U. Het pakket compileert alleen de bestanden
+zonder SwiftUI/UIKit opnieuw; het Xcode-project zelf blijft ongewijzigd. Een nieuw schermbestand
+zet je in `Package.swift` bij `exclude`. De tests staan in `ios/WaterstandTests/` en gebruiken
+dezelfde fixtures als de firmware (`test/fixtures/` in de hoofdmap van de repo).
+
+Snelheid meten in de simulator: de app logt elke verversing ("3 verzoeken, 410 kB, 501 ms" en
+"extra: 244 ms"):
+
+```sh
+xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "io.github.docnl.waterstand"'
+```
+
 ## Opbouw
 
 | Bestand | Wat |
