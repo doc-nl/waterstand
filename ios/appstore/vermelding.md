@@ -1,4 +1,4 @@
-# App Store-vermelding Waterstand (iOS 1.8)
+# App Store-vermelding Waterstand (iOS)
 
 Concept, december 2026. Tekens tellen zoals App Store Connect ze telt (limieten tussen haakjes).
 
@@ -88,7 +88,7 @@ getij,eb,vloed,hoogwater,laagwater,springtij,NAP,varen,zeilen,boot,vissen,wadlop
 in; Apple telt die al mee. "Rijkswaterstaat" laat ik eruit (merknaam van een ander, kan tot
 afwijzing leiden); het staat wel in de beschrijving.
 
-## Nieuw in deze versie (1.8)
+## Nieuw in deze versie
 
 Eerste versie in de App Store. Waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat
 met meting, verwachting en astronomisch getij, alarmgrenzen, zon en maan, watertemperatuur en
@@ -120,6 +120,8 @@ getijverschil van die maand bij Hoek van Holland (ruim 2 m astronomisch). Hoogwa
 15:40, en rond 9:41 het dubbele laagwater (agger) dat typisch is voor Hoek van Holland. De meting
 lag die dag 20 tot 30 cm onder het astronomisch getij, dus de drie lijnen liggen goed zichtbaar
 uit elkaar.
+
+De bestanden staan in `screenshots/`. Op de iPad is de datum naast 09:41 (simctl zette er "Sun 26 Nov" neer) en het venstergreepje rechtsonder achteraf weggehaald.
 
 Vereiste formaten (App Store Connect, 2026): iPhone 6,9" 1320 × 2868 (staand) en, omdat de app
 ook op iPad draait, iPad 13" 2064 × 2752. Kleinere formaten schaalt Apple zelf.
