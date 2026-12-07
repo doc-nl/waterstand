@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "1.8", lines: [
+            "Schuif je de lijn terug naar een moment dat al gemeten is, dan staat daar de gemeten waterstand (blauw), niet meer wat er destijds verwacht werd. De verwachting alleen waar nog geen meting is.",
+            "In het gemeten verleden laat de legenda geen \"Verwacht\" meer zien, wel astronomisch en de opzet.",
+        ]),
         Version(name: "1.7", lines: [
             "Maanscherm (tik op de maan): burgerlijke en nautische schemering, van eerste licht tot donker.",
             "Nieuw op het maanscherm: het getijverschil bij jouw meetpunt, vandaag tegenover gemiddeld, met staafjes per dag voor de komende vier weken.",

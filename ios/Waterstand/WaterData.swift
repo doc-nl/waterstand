@@ -98,6 +98,22 @@ final class WaterData {
         return values[series][slot]
     }
 
+    /// Gemeten waarde op dit slot; ontbreekt die (gat in de reeks), dan de dichtstbijzijnde
+    /// meting binnen 20 minuten. noValue als er daar geen is.
+    func measuredAt(_ slot: Int) -> Int {
+        for d in [0, -1, 1, -2, 2] {
+            let v = valueAt(WaterData.meting, slot + d)
+            if v != WaterData.noValue { return v }
+        }
+        return WaterData.noValue
+    }
+
+    /// Ligt dit slot in het gemeten verleden (op of voor de laatste meting)?
+    func isMeasuredPast(_ slot: Int) -> Bool {
+        let last = lastSlot
+        return last >= 0 && slot <= last
+    }
+
     /// Slot van de laatste meting, of -1.
     var lastSlot: Int {
         if lastMeasurement == WaterData.noValue { return -1 }

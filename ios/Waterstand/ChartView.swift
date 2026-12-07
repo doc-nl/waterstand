@@ -534,8 +534,11 @@ struct ChartCanvas: View, Animatable {
             p.addLine(to: CGPoint(x: cx, y: bottom))
             plot.stroke(p, with: .color(Theme.text.opacity(0.8)), lineWidth: 1.5)
             let cols = [Theme.meas, Theme.fcst, Theme.astro]
+            // In het gemeten verleden geen punt op de verwachting: daar geldt de meting
+            let measured = data.isMeasuredPast(cursorSlot) && data.measuredAt(cursorSlot) != WaterData.noValue
             for s in stride(from: WaterData.seriesCount - 1, through: 0, by: -1) {
-                let val = data.valueAt(s, cursorSlot)
+                if s == WaterData.verwachting && measured { continue }
+                let val = s == WaterData.meting ? data.measuredAt(cursorSlot) : data.valueAt(s, cursorSlot)
                 if val == WaterData.noValue { continue }
                 let cy = y(val)
                 plot.fill(Path(ellipseIn: CGRect(x: cx - 4.5, y: cy - 4.5, width: 9, height: 9)), with: .color(cols[s]))

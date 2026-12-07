@@ -175,15 +175,16 @@ struct ContentView: View {
     }
 
     /// Groot getal en trend. Zonder schuiven: de laatste meting met trend. Is de grafiek
-    /// verschoven of gezoomd, dan de stand op het tijdstip van de cursor (meting, anders
-    /// verwachting, anders astronomisch) met dat tijdstip, in de kleur van die lijn.
+    /// verschoven of gezoomd, dan de stand op het tijdstip van de cursor met dat tijdstip, in
+    /// de kleur van die lijn. In het verleden altijd de gemeten waarde (niet wat er destijds
+    /// verwacht werd); de verwachting alleen waar (nog) geen meting is, anders astronomisch.
     private var valueInfo: ValueInfo {
         let d = model.shown
         var r = ValueInfo()
         let cursor = model.cursorSlot
         if cursor >= 0 {
             var src = WaterData.meting
-            var v = d.valueAt(src, cursor)
+            var v = d.measuredAt(cursor)
             if v == WaterData.noValue { src = WaterData.verwachting; v = d.valueAt(src, cursor) }
             if v == WaterData.noValue { src = WaterData.astronomisch; v = d.valueAt(src, cursor) }
             let t = model.cursorLabel(cursor)
@@ -218,12 +219,15 @@ struct ContentView: View {
         let last = d.lastSlot
         // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal
         let at = cursor >= 0 ? cursor : last >= 0 ? last : WaterData.nowSlot
+        // Cursor in het gemeten verleden: daar telt de meting, niet wat er destijds verwacht
+        // werd, dus geen "Verwacht" in de legenda (wel astro en opzet)
+        let pastCursor = cursor >= 0 && d.isMeasuredPast(cursor) && d.measuredAt(cursor) != WaterData.noValue
         let f = d.valueAt(WaterData.verwachting, at)
         let a = d.valueAt(WaterData.astronomisch, at)
         // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
-        let hasF = d.hasSeries(WaterData.verwachting), hasA = d.hasSeries(WaterData.astronomisch)
+        let hasF = d.hasSeries(WaterData.verwachting) && !pastCursor, hasA = d.hasSeries(WaterData.astronomisch)
         let mSlot = cursor >= 0 ? cursor : last
-        let m = cursor >= 0 ? d.valueAt(WaterData.meting, cursor) : last >= 0 ? d.lastMeasurement : WaterData.noValue
+        let m = cursor >= 0 ? d.measuredAt(cursor) : last >= 0 ? d.lastMeasurement : WaterData.noValue
         let aM = d.valueAt(WaterData.astronomisch, mSlot)
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
