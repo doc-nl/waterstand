@@ -143,6 +143,9 @@ struct ContentView: View {
                 .foregroundColor(v.numberColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                // Vaste hoogte: een breed getal (zoals -238 bij Antwerpen) wordt kleiner
+                // geschaald, en dan zou de regel lager worden en de grafiek op en neer springen
+                .frame(height: UIFont.systemFont(ofSize: numberSize, weight: .black).lineHeight)
                 .padding(.leading, 4)
                 .padding(.trailing, 12)
 
@@ -153,11 +156,13 @@ struct ContentView: View {
                 Text(v.trend)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundColor(v.trendColor)
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 84, alignment: .leading)
         }
-        .frame(maxWidth: .infinity)
+        // Ook met een trendtekst van drie regels ("verwacht" + dag + tijd) blijft de regel even hoog
+        .frame(maxWidth: .infinity, minHeight: 4 + 4 * UIFont.systemFont(ofSize: 17, weight: .medium).lineHeight)
     }
 
     private var moonText: String {
