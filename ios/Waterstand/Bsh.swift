@@ -118,22 +118,19 @@ enum Bsh {
         return (i.getij ? Stations.A : 0) | (i.verwachting ? Stations.V : 0)
     }
 
-    struct Curve {
+    struct Curve: Sendable {
         var getij = [(Int, Double)]()
         var verwachting = [(Int, Double)]()
     }
 
     /// Het BSH ververst de verwachting een paar keer per dag: een half uur bewaren is genoeg.
-    private static var cache = [String: (at: Date, curve: Curve)]()
-    private static let cacheLock = NSLock()
+    private static let cache = OSAllocatedUnfairLock(initialState: [String: (at: Date, curve: Curve)]())
     static let cacheAge: TimeInterval = 30 * 60
 
     /// Curve van een meetpunt, of nil als het BSH dat meetpunt niet heeft.
     static func curve(_ nr: String) async throws -> Curve? {
         guard let item = items[nr] else { return nil }
-        cacheLock.lock()
-        let hit = cache[item.id]
-        cacheLock.unlock()
+        let hit = cache.withLock { $0[item.id] }
         if let hit, Date().timeIntervalSince(hit.at) < cacheAge { return hit.curve }
 
         guard let url = URL(string: base + item.id + "?f=json") else { return nil }
@@ -161,9 +158,8 @@ enum Bsh {
         }
         c.getij.sort { $0.0 < $1.0 }
         c.verwachting.sort { $0.0 < $1.0 }
-        cacheLock.lock()
-        cache[item.id] = (Date(), c)
-        cacheLock.unlock()
+        let klaar = c
+        cache.withLock { $0[item.id] = (Date(), klaar) }
         let ms = Int(Date().timeIntervalSince(start) * 1000)
         log.notice("\(item.id, privacy: .public): \(data.count / 1024, privacy: .public) kB, \(ms, privacy: .public) ms")
         return c
