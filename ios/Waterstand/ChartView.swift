@@ -5,7 +5,7 @@ import UIKit
 /// astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
 ///
 /// Bediening (zoals de 4.3B): één vinger = de cursorlijn verslepen (tot aan de randen), het
-/// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 48 uur) en samen opzij om
+/// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 96 uur) en samen opzij om
 /// te schuiven; dubbeltik of de knop "Nu" = terug naar het standaardvenster; lang drukken =
 /// instellingen.
 struct ChartView: View {
