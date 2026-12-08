@@ -16,6 +16,8 @@ enum Changelog {
         Version(name: "2.0", lines: [
             "Knijp de grafiek helemaal uit tot 4 dagen: 48 uur terug tot 48 uur vooruit in één beeld.",
             "Uren terug en vooruit in de instellingen nu tot 48 (per uur tot 12, daarna 18, 24, 36 en 48).",
+            "Schuif je de lijn naar de toekomst, dan staat \"Verwacht\" niet meer dubbel onder het grote getal.",
+            "De grafiek springt niet meer op en neer bij het schuiven bij meetpunten zonder astronomisch getij, zoals Antwerpen.",
             "Bij rivierpunten loopt de verwachting van Rijkswaterstaat ongeveer 32 uur vooruit; het astronomisch getij altijd de volle 48 uur.",
         ]),
         Version(name: "1.9", lines: [
