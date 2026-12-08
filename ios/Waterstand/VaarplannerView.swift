@@ -226,6 +226,12 @@ struct VaarplannerView: View {
                      : "Geen verwachting beschikbaar.")
                     .foregroundColor(Theme.warn)
             }
+            ForEach(vm.data?.notes ?? [], id: \.self) { n in
+                Label(n, systemImage: "info.circle")
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.dim)
+                    .padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
