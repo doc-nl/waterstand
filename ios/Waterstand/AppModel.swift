@@ -323,7 +323,7 @@ final class AppModel: NSObject, ObservableObject {
             } catch {
                 fetching = false
                 guard generation == fetchGeneration else { return }
-                setStatus(AppModel.message(for: error, bron: requested.land == .de ? "PEGELONLINE" : "Rijkswaterstaat"), .error)
+                setStatus(AppModel.message(for: error, bron: requested.land.bron), .error)
             }
         }
     }

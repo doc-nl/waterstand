@@ -7,7 +7,7 @@ import os
 /// - Waterstand (W): stand op de peilschaal in cm, elke 15 minuten (aan de kust elke minuut).
 /// - Verwachting (WV): bij ruim 40 meetpunten aan Rijn, Elbe, Oder en Donau, in stappen van
 ///   een of twee uur, 2 tot 8 dagen vooruit.
-/// - Geen astronomisch getij.
+/// - Astronomisch getij en een verwachting voor de kust komen van het BSH (Bsh.swift).
 ///
 /// De lijst met meetpunten wordt alleen opgehaald als Duitsland in de instellingen aan staat,
 /// en daarna hooguit eens per week ververst (bewaard in Application Support).
@@ -57,7 +57,7 @@ enum Pegel {
                   let lat = (r[2] as? NSNumber)?.doubleValue, let lon = (r[3] as? NSNumber)?.doubleValue,
                   let flags = (r[4] as? NSNumber)?.intValue else { return nil }
             let water = (r[5] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            return Stations.Station(prefix + nr, naam, lat, lon, flags, nil, land: .de, water: water)
+            return Stations.Station(prefix + nr, naam, lat, lon, flags | Bsh.flags(nr), nil, land: .de, water: water)
         }
     }
 
@@ -87,7 +87,7 @@ enum Pegel {
             if metVerwachting.contains(nr) { flags |= Stations.V }
             if kustDiensten.contains(dienst) { flags |= Stations.K }
             rows.append([nr, naam, lat, lon, flags, water ?? ""])
-            list.append(Stations.Station(prefix + nr, naam, lat, lon, flags, nil, land: .de,
+            list.append(Stations.Station(prefix + nr, naam, lat, lon, flags | Bsh.flags(nr), nil, land: .de,
                                          water: water))
         }
         guard list.count > 100 else { throw Rws.RwsError(message: "PEGELONLINE: maar \(list.count) meetpunten") }
@@ -135,6 +135,7 @@ enum Pegel {
 
     /// Meting (48 uur terug) en, als het meetpunt die heeft, de verwachting (tot 48 uur vooruit).
     /// Altijd alles: het zijn kleine antwoorden (gzip), behalve aan de kust met waarden per minuut.
+    /// Aan de kust komen astronomisch getij en verwachting van het BSH (een half uur bewaard).
     static func fetchAll(_ code: String, now: Int) async throws -> WaterData {
         let d = WaterData(now: now)
         let nr = number(code)
@@ -142,11 +143,20 @@ enum Pegel {
         let hasForecast = Stations.find(code)?.has(Stations.V) ?? false
         let start = Date()
         async let meting = getJSON("stations/\(nr)/W/measurements.json?\(span)")
-        async let verwachting = forecast(nr, span, hasForecast)
+        async let verwachting = forecast(nr, span, hasForecast && Bsh.items[nr]?.verwachting != true)
+        async let bsh = Bsh.curve(nr)
         let m = try await meting
         let v = try? await verwachting
         resample(points(m), series: WaterData.meting, into: d, maxGap: 3600)
         if let v { resample(points(v), series: WaterData.verwachting, into: d, maxGap: 3 * 3600) }
+        do {
+            if let c = try await bsh {
+                resample(c.getij, series: WaterData.astronomisch, into: d, maxGap: 3600)
+                if v == nil { resample(c.verwachting, series: WaterData.verwachting, into: d, maxGap: 3600) }
+            }
+        } catch {
+            Bsh.log.error("\(code, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
         d.valid = true
         d.fullFetchAt = now
         let ms = Int(Date().timeIntervalSince(start) * 1000)

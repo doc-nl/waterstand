@@ -1,16 +1,26 @@
 import Foundation
 
 /// Meetpunten. Nederland (Rijkswaterstaat) staat in Stations.swift (gegenereerd), Duitsland
-/// (PEGELONLINE) wordt opgehaald en bewaard door Pegel.swift. `all` bevat alleen de landen die
+/// (PEGELONLINE) wordt opgehaald en bewaard door Pegel.swift, België (HIC) staat in Hic.swift. `all` bevat alleen de landen die
 /// in de instellingen aan staan.
 enum Stations {
     enum Land: String, CaseIterable {
-        case nl, de
+        case nl, de, be
 
         var naam: String {
             switch self {
             case .nl: return "Nederland"
             case .de: return "Duitsland"
+            case .be: return "België"
+            }
+        }
+
+        /// Naam van de bron in foutmeldingen.
+        var bron: String {
+            switch self {
+            case .nl: return "Rijkswaterstaat"
+            case .de: return "PEGELONLINE"
+            case .be: return "HIC"
             }
         }
 
@@ -54,7 +64,14 @@ enum Stations {
 
         /// Eenheid naast het grote getal: NAP in Nederland, in Duitsland de stand op de peilschaal
         /// (zoals PEGELONLINE en de Duitse scheepvaart die geven, bijvoorbeeld "Pegel Kaub").
-        var eenheid: String { land == .nl ? "cm NAP" : "cm pegel" }
+        /// In België cm TAW (Tweede Algemene Waterpassing, zoals het HIC ze geeft).
+        var eenheid: String {
+            switch land {
+            case .nl: return "cm NAP"
+            case .de: return "cm pegel"
+            case .be: return "cm TAW"
+            }
+        }
 
         func has(_ flag: Int) -> Bool { flags & flag != 0 }
 
@@ -77,6 +94,7 @@ enum Stations {
         var l = [Station]()
         if enabled(.nl, defaults) { l += nl }
         if enabled(.de, defaults) { l += Pegel.stations }
+        if enabled(.be, defaults) { l += Hic.stations }
         all = l.isEmpty ? nl : l
     }
 
@@ -88,6 +106,7 @@ enum Stations {
     static func find(_ code: String?) -> Station? {
         guard let code, !code.isEmpty else { return nil }
         if code.hasPrefix(Pegel.prefix) { return Pegel.stations.first { $0.code == code } }
+        if code.hasPrefix(Hic.prefix) { return Hic.stations.first { $0.code == code } }
         return nl.first { $0.code == code }
     }
 

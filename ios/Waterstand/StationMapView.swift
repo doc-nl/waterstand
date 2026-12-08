@@ -4,8 +4,8 @@ import UIKit
 
 /// Kaart met meetpunten om er een te kiezen. Tik op een speld voor naam en water, en dan op
 /// Kies. Dichtbij elkaar liggende spelden worden samengevoegd tot een bolletje met het aantal;
-/// inzoomen splitst ze weer. Kleur: blauw = Nederland, oranje = Duitsland, grijs = alleen een
-/// meting, groen = het meetpunt dat nu gekozen is.
+/// inzoomen splitst ze weer. Kleur: blauw = Nederland, oranje = Duitsland, geel = België,
+/// grijs = alleen een meting, groen met vinkje = het meetpunt dat nu gekozen is.
 struct StationMapView: UIViewRepresentable {
     let stations: [Stations.Station]
     let selected: Stations.Station?
@@ -30,10 +30,9 @@ struct StationMapView: UIViewRepresentable {
         map.setRegion(MKCoordinateRegion(center: center,
                                          span: MKCoordinateSpan(latitudeDelta: span, longitudeDelta: span * 1.6)),
                       animated: false)
+        // Het gekozen meetpunt niet meteen openklappen: dat gaf een half getekend vakje ("gek")
+        // op een klein stipje. Het staat groen met een vinkje in het midden van de kaart.
         context.coordinator.update(map)
-        if let selected, let a = context.coordinator.annotation(for: selected) {
-            map.selectAnnotation(a, animated: false)
-        }
         return map
     }
 
@@ -99,16 +98,20 @@ struct StationMapView: UIViewRepresentable {
             m.clusteringIdentifier = isSelected ? nil : Coordinator.markerID
             m.markerTintColor = isSelected ? .systemGreen
                 : !s.full ? .systemGray
-                : s.land == .de ? .systemOrange : UIColor(Theme.meas)
-            m.glyphImage = UIImage(systemName: "water.waves")
+                : s.land == .de ? .systemOrange : s.land == .be ? .systemYellow : UIColor(Theme.meas)
+            m.glyphImage = UIImage(systemName: isSelected ? "checkmark" : "water.waves")
             m.glyphText = nil
             m.displayPriority = isSelected ? .required : s.full ? .defaultHigh : .defaultLow
             m.canShowCallout = true
-            let kies = UIButton(type: .system)
-            kies.setTitle(isSelected ? "Gekozen" : "Kies", for: .normal)
-            kies.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
-            kies.sizeToFit()
-            m.rightCalloutAccessoryView = kies
+            if isSelected {
+                m.rightCalloutAccessoryView = nil  // al gekozen: alleen naam en water
+            } else {
+                let kies = UIButton(type: .system)
+                kies.setTitle("Kies", for: .normal)
+                kies.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
+                kies.sizeToFit()
+                m.rightCalloutAccessoryView = kies
+            }
             return m
         }
 

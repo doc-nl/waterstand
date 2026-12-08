@@ -107,6 +107,7 @@ enum Rws {
     static func update(_ code: String, prev: WaterData, now: Int) async throws -> WaterData {
         // Duitse meetpunten: kleine antwoorden, gewoon alles opnieuw
         if code.hasPrefix(Pegel.prefix) { return try await Pegel.fetchAll(code, now: now) }
+        if code.hasPrefix(Hic.prefix) { return try await Hic.fetchAll(code, now: now) }
         let d = WaterData.rebase(prev, now: now)
         try await fetchParts(updateParts(code, prev: prev, next: d, now: now), into: d)
         d.valid = true
@@ -126,8 +127,10 @@ enum Rws {
     /// het astronomisch getij, dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km.
     static func fetchWithFallback(_ station: Stations.Station, auto: Bool, lat: Double, lon: Double,
                                   now: Int) async throws -> Result {
-        if station.land == .de {
-            return Result(station: station, data: try await Pegel.fetchAll(station.code, now: now))
+        switch station.land {
+        case .de: return Result(station: station, data: try await Pegel.fetchAll(station.code, now: now))
+        case .be: return Result(station: station, data: try await Hic.fetchAll(station.code, now: now))
+        case .nl: break
         }
         var st = station
         var d = try await fetchAll(st.code, now: now)

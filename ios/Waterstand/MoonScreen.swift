@@ -13,7 +13,7 @@ struct MoonScreen: View {
     /// Meetpunt waarvan het astronomisch getij komt: het eigen, of de buur die de app er al voor gebruikt.
     private var astroCode: String? {
         if let from = model.shown.astroFrom { return from.code }
-        guard let st = model.station, st.has(Stations.A) else { return nil }
+        guard let st = model.station, st.has(Stations.A), st.land == .nl else { return nil }  // maandoverzicht komt van RWS
         return st.code
     }
 

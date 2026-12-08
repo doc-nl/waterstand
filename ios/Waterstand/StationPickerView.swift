@@ -83,7 +83,13 @@ struct StationPickerView: View {
     private func sub(_ s: Stations.Station) -> String? {
         let km = model.hasHome ? Format.km(Stations.distanceKm(model.homeLat, model.homeLon, s)) + " km" : nil
         let waar = s.land == .nl ? nil : [s.land.naam, s.water].compactMap { $0 }.joined(separator: ", ")
-        let wat = s.full ? (s.land == .de && s.has(Stations.V) ? "met verwachting" : nil) : "alleen meting"
+        let wat: String?
+        if !s.full { wat = "alleen meting" }
+        else if s.land != .de { wat = nil }
+        else {
+            let heeft = [s.has(Stations.V) ? "verwachting" : nil, s.has(Stations.A) ? "getij" : nil].compactMap { $0 }
+            wat = heeft.isEmpty ? nil : "met " + heeft.joined(separator: " en ")
+        }
         let r = [km, waar, wat].compactMap { $0 }.joined(separator: "  \(Format.dot)  ")
         return r.isEmpty ? nil : r
     }
