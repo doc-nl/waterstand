@@ -344,7 +344,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Details over watertemperatuur en afvoer")
-        } else if model.extraOn {
+        } else if model.extraOn && (model.station?.land ?? .nl) == .nl {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
             Text(" ")
                 .font(.system(size: 15, weight: .medium))

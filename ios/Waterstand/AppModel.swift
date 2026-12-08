@@ -331,6 +331,12 @@ final class AppModel: NSObject, ObservableObject {
     /// Watertemperatuur en afvoer: hooguit elke 15 minuten, of meteen bij een ander meetpunt.
     private func fetchExtra() {
         guard extraOn, let st = station, !extraFetching else { return }
+        // Temperatuur en Rijn/Maas-afvoer komen van Rijkswaterstaat: zeggen niets in België of Duitsland
+        if st.land != .nl {
+            extra = nil
+            extraFor = st.code
+            return
+        }
         let t = AppModel.nowS()
         if st.code == extraFor, let e = extra, t - e.fetchedAt < 15 * 60 { return }
         if st.code != extraFor { extra = nil }
