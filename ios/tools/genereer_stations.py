@@ -37,7 +37,7 @@ def main():
         " 4 = getijstation) en de\n// grenswaarden van Waterinfo (licht verhoogd, verhoogd, hoogwater,"
         " extreem; 0 = geen).\n// Automatisch gegenereerd door ios/tools/genereer_stations.py."
         " Niet met de hand aanpassen.\n\nextension Stations {\n"
-        "    static let all: [Station] = [\n" + "\n".join(rijen) + "\n    ]\n}\n"
+        "    static let nl: [Station] = [\n" + "\n".join(rijen) + "\n    ]\n}\n"
     )
     UIT.write_text(tekst, encoding="utf-8")
     print(f"{len(rijen)} meetpunten naar {UIT}")

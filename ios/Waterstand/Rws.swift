@@ -105,6 +105,8 @@ enum Rws {
     /// drie uur terug en van het astronomisch getij alleen het stuk dat er aan het eind bij komt.
     /// Wat al bekend was schuift mee naar het nieuwe raster.
     static func update(_ code: String, prev: WaterData, now: Int) async throws -> WaterData {
+        // Duitse meetpunten: kleine antwoorden, gewoon alles opnieuw
+        if code.hasPrefix(Pegel.prefix) { return try await Pegel.fetchAll(code, now: now) }
         let d = WaterData.rebase(prev, now: now)
         try await fetchParts(updateParts(code, prev: prev, next: d, now: now), into: d)
         d.valid = true
@@ -124,12 +126,15 @@ enum Rws {
     /// het astronomisch getij, dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km.
     static func fetchWithFallback(_ station: Stations.Station, auto: Bool, lat: Double, lon: Double,
                                   now: Int) async throws -> Result {
+        if station.land == .de {
+            return Result(station: station, data: try await Pegel.fetchAll(station.code, now: now))
+        }
         var st = station
         var d = try await fetchAll(st.code, now: now)
         if auto && !d.hasSeries(WaterData.meting) && !lat.isNaN {
             var tries = 0
             for other in Stations.byDistance(lat, lon) {
-                if other === st || !other.full || tries >= 3 { continue }
+                if other === st || !other.full || other.land != .nl || tries >= 3 { continue }
                 if Stations.distanceKm(lat, lon, other) > Stations.distanceKm(lat, lon, st) + fallbackKm { break }
                 tries += 1
                 let o = try await fetchAll(other.code, now: now)
@@ -142,7 +147,7 @@ enum Rws {
         }
         if !d.hasSeries(WaterData.astronomisch) && st.has(Stations.T) {
             for other in Stations.byDistance(st.lat, st.lon) {
-                if other === st || !other.has(Stations.A) { continue }
+                if other === st || !other.has(Stations.A) || other.land != .nl { continue }
                 if Stations.distanceKm(st.lat, st.lon, other) > fallbackKm { break }
                 try await fetchParts([Part(code: other.code, series: WaterData.astronomisch,
                                            from: d.gridStart, to: d.gridEnd)], into: d)

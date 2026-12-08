@@ -147,7 +147,7 @@ struct ContentView: View {
                 .padding(.trailing, 12)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("cm NAP")
+                Text(model.station?.eenheid ?? "cm NAP")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundColor(Theme.stn)
                 Text(v.trend)

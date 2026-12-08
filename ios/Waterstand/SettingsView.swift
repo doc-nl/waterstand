@@ -66,6 +66,22 @@ struct SettingsView: View {
                     .padding(.bottom, 4)
                     small("Handig als vaste waterstandsklok aan de lader")
 
+                    Text("Landen").font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.stn)
+                        .padding(.top, 20)
+                    small("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald.")
+                    Toggle(isOn: Binding(get: { model.landOn(.nl) }, set: { model.setLand(.nl, $0) })) {
+                        Text("Nederland").font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 10)
+                    .padding(.bottom, 4)
+                    small("Rijkswaterstaat: \(Stations.nl.count) meetpunten, met verwachting en astronomisch getij")
+                    Toggle(isOn: Binding(get: { model.landOn(.de) }, set: { model.setLand(.de, $0) })) {
+                        Text("Duitsland").font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 10)
+                    .padding(.bottom, 4)
+                    small(germanText)
+
                     Toggle(isOn: Binding(get: { model.showBare }, set: { model.showBare = $0 })) {
                         Text("Meetpunten met alleen een meting").font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
@@ -94,6 +110,10 @@ struct SettingsView: View {
                         Text("Gemaakt door \(AppModel.maker), met Claude (Claude Opus 5.5, Anthropic)")
                         Text("Vrije software onder de GPL-3.0-licentie")
                         Text("Gegevens: Rijkswaterstaat Waterwebservices")
+                        if model.landOn(.de) {
+                            Link("Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0", destination: Pegel.infoURL)
+                                .foregroundColor(Theme.meas)
+                        }
                         Link(AppModel.repoURL.absoluteString.replacingOccurrences(of: "https://", with: ""),
                              destination: AppModel.repoURL)
                             .foregroundColor(Theme.meas)
@@ -125,6 +145,15 @@ struct SettingsView: View {
         }
         .tint(Theme.meas)
         .preferredColorScheme(.dark)
+    }
+
+    private var germanText: String {
+        if model.germanLoading { return "Lijst met Duitse meetpunten ophalen…" }
+        if let e = model.germanError, Pegel.stations.isEmpty { return e }
+        let n = Pegel.stations.count, v = Pegel.stations.filter { $0.has(Stations.V) }.count
+        let lijst = n > 0 ? "\(n) meetpunten, \(v) met verwachting (Rijn, Elbe, Oder, Donau)"
+                          : "Meetpunten van de Duitse waterwegen"
+        return "PEGELONLINE: \(lijst). Stand op de peilschaal (cm pegel), geen astronomisch getij."
     }
 
     private func centered(_ s: String) -> some View {

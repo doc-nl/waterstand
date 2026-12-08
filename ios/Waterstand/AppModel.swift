@@ -87,7 +87,9 @@ final class AppModel: NSObject, ObservableObject {
         location.delegate = self
         location.desiredAccuracy = kCLLocationAccuracyKilometer
         applyKeepScreenOn()
+        Stations.refreshActive(defaults)
         chooseStation()
+        loadGermanStations()
         switch location.authorizationStatus {
         case .notDetermined: location.requestWhenInUseAuthorization()
         case .authorizedWhenInUse, .authorizedAlways: updateLocation()
@@ -108,6 +110,7 @@ final class AppModel: NSObject, ObservableObject {
         }
         refreshSystemDark()
         if hasLocationPermission { updateLocation() }
+        loadGermanStations()
     }
 
     func pause() {
@@ -132,6 +135,45 @@ final class AppModel: NSObject, ObservableObject {
             objectWillChange.send()
             defaults.set(newValue, forKey: "bare")
             chooseStation()
+        }
+    }
+
+    // MARK: - Landen
+
+    func landOn(_ land: Stations.Land) -> Bool { Stations.enabled(land, defaults) }
+
+    /// Land aan of uit. Minstens een land blijft aan. Van een land dat uit staat wordt niets
+    /// opgehaald, ook niet als daar eerder een vast meetpunt gekozen was.
+    func setLand(_ land: Stations.Land, _ on: Bool) {
+        if !on && !Stations.Land.allCases.contains(where: { $0 != land && landOn($0) }) { return }
+        objectWillChange.send()
+        defaults.set(on, forKey: land.key)
+        Stations.refreshActive(defaults)
+        chooseStation()
+        if on && land == .de { loadGermanStations() }
+    }
+
+    /// Bezig met de Duitse meetpuntenlijst, of de fout van de laatste poging.
+    @Published private(set) var germanLoading = false
+    @Published private(set) var germanError: String?
+
+    /// Haalt de lijst met Duitse meetpunten als Duitsland aan staat en de lijst er nog niet
+    /// is of ouder is dan een week.
+    func loadGermanStations() {
+        guard landOn(.de), Pegel.needsRefresh, !germanLoading else { return }
+        germanLoading = true
+        germanError = nil
+        Task {
+            do {
+                try await Pegel.refreshStations()
+                germanLoading = false
+                Stations.refreshActive(defaults)
+                objectWillChange.send()
+                chooseStation()
+            } catch {
+                germanLoading = false
+                germanError = AppModel.message(for: error, bron: "PEGELONLINE")
+            }
         }
     }
 
@@ -171,6 +213,7 @@ final class AppModel: NSObject, ObservableObject {
             st = hasHome ? Stations.nearest(homeLat, homeLon, includeBare: showBare) : nil
         } else {
             st = Stations.find(defaults.string(forKey: "station"))
+            if let s = st, !landOn(s.land) { st = nil }  // land staat uit: niets meer ophalen
             if st == nil && hasHome { st = Stations.nearest(homeLat, homeLon, includeBare: showBare) }
         }
         // Automatisch gekozen meetpunt zonder metingen is al vervangen door een buur: die houden
@@ -280,7 +323,7 @@ final class AppModel: NSObject, ObservableObject {
             } catch {
                 fetching = false
                 guard generation == fetchGeneration else { return }
-                setStatus(AppModel.message(for: error), .error)
+                setStatus(AppModel.message(for: error, bron: requested.land == .de ? "PEGELONLINE" : "Rijkswaterstaat"), .error)
             }
         }
     }
@@ -311,16 +354,16 @@ final class AppModel: NSObject, ObservableObject {
         }
     }
 
-    private static func message(for error: Error) -> String {
+    private static func message(for error: Error, bron: String = "Rijkswaterstaat") -> String {
         if let e = error as? Rws.RwsError { return "Ophalen mislukt (\(e.message))" }
         if let e = error as? URLError {
             switch e.code {
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: return "Geen internetverbinding"
-            case .timedOut: return "Rijkswaterstaat reageert niet"
+            case .timedOut: return "\(bron) reageert niet"
             default: break
             }
         }
-        return "Geen verbinding met Rijkswaterstaat"
+        return "Geen verbinding met \(bron)"
     }
 
     private func setStatus(_ text: String, _ kind: Kind) {
