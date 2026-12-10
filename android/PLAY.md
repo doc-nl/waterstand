@@ -5,7 +5,7 @@ Concept, december 2026. Eerst alleen als **test** (zoals TestFlight bij iOS); op
 ## 1. De app bundle (.aab)
 
 Google Play wil een ondertekende app bundle (`.aab`) met `targetSdk` 36 (Android 16, verplicht
-voor nieuwe apps sinds 31 augustus 2026). Versie 2.7 (code 18) voldoet daaraan.
+voor nieuwe apps sinds 31 augustus 2026). Versie 2.8 (code 19) voldoet daaraan.
 
 Twee manieren om hem te bouwen:
 
@@ -49,7 +49,7 @@ tijd mee als de openbare release dichterbij komt.
    - Gegevensveiligheid: zie hieronder
    - Overheidsapp: nee. Financiële functies: geen. Gezondheid: geen. Nieuwsapp: nee.
 3. *Testen → Interne test → Testers*: maak een lijst met e-mailadressen (Google-accounts).
-4. *Interne test → Nieuwe release*: Play App Signing accepteren, `waterstand-2.7.aab` uploaden,
+4. *Interne test → Nieuwe release*: Play App Signing accepteren, `waterstand-2.8.aab` uploaden,
    releasenotities (zie onder), *Opslaan → Controleren → Uitrol starten*.
 5. Deel de testlink (*Testers → Link kopiëren*) met de testers. Zij accepteren in de browser en
    installeren de app dan gewoon uit de Play Store.
@@ -112,12 +112,13 @@ Rijkswaterstaat (open data), Pegelonline (WSV) en BSH (Duitsland), Hydrologisch 
 Dit is geen officiële app van Rijkswaterstaat. Gebruik voor navigatie altijd ook de officiële berichten en kaarten.
 ```
 
-**Releasenotities 2.7 (max. 500):**
+**Releasenotities 2.8 (max. 500):**
 
 ```
 <nl-NL>
 Eerste testversie in Google Play. Nieuw sinds 2.0:
 • Belgische en Duitse meetpunten, met kaart en landenkeuze
+• Locatiepijltje op de kaart: terug naar het meetpunt het dichtst bij je
 • 16 extra RWS-meetpunten, o.a. Noordzee-platforms (cm MSL)
 • Grafiek tot 48 uur terug en vooruit, uitzoomen tot 4 dagen
 • Maanscherm met sluitknop; maanfase duidelijker op hoofdscherm

@@ -21,7 +21,7 @@ en welke periode hij nodig heeft, nooit je locatie:
 
 - Rijkswaterstaat (waterstanden, verwachtingen, astronomisch getij, watertemperatuur, afvoer)
 - Pegelonline (WSV) en BSH (Duitsland), Hydrologisch Informatiecentrum (België)
-- OpenStreetMap (kaarttegels, alleen als je de kaart opent)
+- OpenStreetMap (kaarttegels van het gebied dat je bekijkt, alleen als je de kaart opent)
 - Open-Meteo (wind, alleen in de iOS-app bij de stromingplanner)
 
 Zoals bij elke internetverbinding zien die diensten het IP-adres van je toestel. Wat zij daarmee

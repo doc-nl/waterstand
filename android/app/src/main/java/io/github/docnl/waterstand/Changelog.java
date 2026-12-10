@@ -6,6 +6,7 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"2.8", "Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je."},
         {"2.7", "Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar."},
         {"2.6", "Epen Geul Cottessen (ruim 119 m boven NAP) toont nu zijn metingen, en de getallen links van de grafiek passen ook bij zulke hoge standen."},
         {"2.5", "Zon en maan: rechtsboven een kruisje om terug te gaan. Ergens tikken of de terugknop werkt ook nog.",

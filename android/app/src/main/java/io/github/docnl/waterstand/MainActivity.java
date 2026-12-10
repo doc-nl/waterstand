@@ -1262,6 +1262,56 @@ public class MainActivity extends Activity {
                 dlg.dismiss();
             }
         });
+        // Rechtsonder: terug naar automatisch, het meetpunt het dichtst bij je locatie
+        final boolean autoNu = autoStation();
+        View locate = new View(this) {
+            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path arrow = new android.graphics.Path();
+
+            @Override
+            protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xF20C1C28);
+                c.drawCircle(w / 2, h / 2, r - px(1), p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(px(1));
+                p.setColor(0x26FFFFFF);
+                c.drawCircle(w / 2, h / 2, r - px(1), p);
+                // Pijltje zoals bij kaart-apps: naar rechtsboven
+                float a = r * 0.42f;
+                arrow.reset();
+                arrow.moveTo(w / 2 + a, h / 2 - a);
+                arrow.lineTo(w / 2 - a, h / 2 - a * 0.05f);
+                arrow.lineTo(w / 2 - a * 0.05f, h / 2 + a * 0.05f);
+                arrow.lineTo(w / 2 + a * 0.05f, h / 2 + a);
+                arrow.close();
+                p.setColor(Theme.MEAS);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                p.setStrokeWidth(px(2));
+                p.setStyle(autoNu ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
+                c.drawPath(arrow, p);
+            }
+        };
+        locate.setContentDescription("Automatisch: dichtstbijzijnde meetpunt");
+        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(px(52), px(52), Gravity.BOTTOM | Gravity.END);
+        llp.setMargins(0, 0, px(16), px(40));
+        root.addView(locate, llp);
+        locate.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putString("station", "").apply();
+                dlg.dismiss();
+                if (!hasLocationPermission()) {
+                    requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
+                            Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+                } else {
+                    updateLocation();
+                }
+                chooseStation();
+                render();
+            }
+        });
         map.setListener(new StationMapView.Listener() {
             @Override
             public void onStation(final Stations.Station s) {
