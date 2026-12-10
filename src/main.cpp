@@ -276,7 +276,7 @@ void fetchTask(void *) {
     ulTaskNotifyTake(pdTRUE, 0);  // een wissel van voor dit moment is hiermee verwerkt
 
     String error;
-    bool ok = rws::fetchAll(code, time(nullptr), data, error);
+    bool ok = rws::refresh(code, time(nullptr), data, error);
     xSemaphoreTake(lock, portMAX_DELAY);
     bool current = generation == stationGeneration;  // niet intussen van meetpunt gewisseld
     if (ok && current) {

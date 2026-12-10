@@ -27,8 +27,15 @@ struct Data {
   int16_t lastMeasurement = NO_VALUE;
   bool valid = false;
   const Station *astroFrom = nullptr;  // astronomisch getij van een ander meetpunt, of nullptr
+  time_t fullFetchAt = 0;              // laatste keer dat alles is opgehaald (0 = nooit)
+  char code[48] = "";                  // meetpunt van deze gegevens
 
   void reset(time_t now);
+  // Laatste tijdstip in het raster (48 uur na nu).
+  time_t gridEnd() const { return gridStart + (time_t)(GRID_SLOTS - 1) * SLOT_SECONDS; }
+  // Zet het raster opnieuw rond `now` en schuift de bekende waarden mee (voor verversen
+  // zonder alles opnieuw op te halen). Waarden die buiten het raster vallen vervallen.
+  void rebase(time_t now);
   // Zet een waarde op het juiste slot. Geeft false als het tijdstip buiten het raster valt.
   bool put(Series s, time_t t, double value);
   // Bevat de reeks minstens een waarde?
@@ -54,6 +61,12 @@ const Station *nearestWith(const Station &from, uint8_t flag, double maxKm);
 
 // Meetpunt op code, of nullptr.
 const Station *findStation(const char *code);
+
+// Eenheid van de waterstand bij een meetpunt: "cm NAP", "cm MSL" (op zee), "cm pegel"
+// (Duitsland, stand op de peilschaal) of "cm TAW" (België).
+const char *unitFor(const char *code);
+// Hoedanigheid voor het verzoek aan Rijkswaterstaat: "NAP" of "MSL".
+const char *hoedanigheid(const char *code);
 
 // Een hoog- of laagwater.
 struct Tide {

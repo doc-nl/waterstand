@@ -158,7 +158,7 @@ bool cursorSet = false;
 double cursorT = 0;
 
 // ---- Objecten ----------------------------------------------------------------------
-lv_obj_t *stationBox, *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow;
+lv_obj_t *stationBox, *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow, *lblUnit = nullptr;
 lv_obj_t *legend, *lblFcst, *lblAstro, *lblOpzet;
 lv_obj_t *chart, *futureBg, *nowLine, *dotHalo, *dotCore, *cursorLine, *btnNow;
 lv_point_t nowLinePts[2], cursorLinePts[2];
@@ -189,7 +189,7 @@ bool activeLow = false;  // het water komt onder de ondergrens
 int activeClass = -1;  // klasse van Rijkswaterstaat, of -1 voor een eigen niveau
 const char *const CLASS_NAMES[4] = {"Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater"};
 const uint32_t CLASS_COLORS[4] = {0xF6C04F, 0xFF9F43, 0xFF7A6B, 0xFF5A5A};
-const uint32_t LOW_COLOR = 0x7CC8FF;
+const uint32_t LOW_COLOR = 0xC084FC;  // paars: lichtblauw leek te veel op de meting
 uint32_t warnColor() { return activeLow ? LOW_COLOR : activeClass >= 0 ? CLASS_COLORS[activeClass] : 0xFF7A6B; }
 Exceedance warn;
 double homeLat = 0, homeLon = 0;
@@ -248,6 +248,19 @@ int valueAt(Series s, int slot) {
 int lastSlot() {
   if (shown.lastMeasurement == NO_VALUE) return -1;
   return (int)((shown.lastMeasurementTime - shown.gridStart + SLOT_SECONDS / 2) / SLOT_SECONDS);
+}
+
+// Gemeten waarde op of vlak bij (tot 20 minuten) een slot in het gemeten verleden, of
+// NO_VALUE. Zo staat bij terugschuiven de meting in beeld, niet wat er destijds verwacht werd.
+int measuredAt(int slot) {
+  int last = lastSlot();
+  if (last < 0 || slot > last) return NO_VALUE;
+  int v = valueAt(METING, slot);
+  for (int d = 1; d <= 2 && v == NO_VALUE; ++d) {
+    v = valueAt(METING, slot - d);
+    if (v == NO_VALUE && slot + d <= last) v = valueAt(METING, slot + d);
+  }
+  return v;
 }
 
 // ---- Statusregel -------------------------------------------------------------------
@@ -314,7 +327,7 @@ void renderValue() {
   lv_obj_set_style_text_color(lblNum, c(TEXT), 0);
   if (!cursorLive && shown.valid) {
     Series src = METING;
-    int v = valueAt(METING, cursorSlot);
+    int v = measuredAt(cursorSlot);
     if (v == NO_VALUE) v = valueAt(src = VERWACHTING, cursorSlot);
     if (v == NO_VALUE) v = valueAt(src = ASTRONOMISCH, cursorSlot);
     char t[8];
@@ -366,14 +379,17 @@ void renderValue() {
   else strlcpy(v, "?", sizeof(v));
   lv_label_set_text_fmt(lblAstro, "Astro %s", v);
   // Reeksen die dit meetpunt niet levert niet in de legenda
+  // Met de cursor in het gemeten verleden geen "Verwacht" (het getal is daar de meting),
+  // en in de toekomst ook niet (het getal is daar al de verwachting).
+  int mSlot = cursorLive ? last : cursorSlot;
+  int m = cursorLive ? (last >= 0 ? shown.lastMeasurement : NO_VALUE) : measuredAt(cursorSlot);
+  bool showFcst = shown.hasSeries(VERWACHTING) && cursorLive;
   lv_obj_t *items[2][2] = {{swFcst, lblFcst}, {swAstro, lblAstro}};
   for (int k = 0; k < 2; ++k)
     for (lv_obj_t *o : items[k]) {
-      if (shown.hasSeries(k == 0 ? VERWACHTING : ASTRONOMISCH)) lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+      if (k == 0 ? showFcst : shown.hasSeries(ASTRONOMISCH)) lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
       else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
     }
-  int mSlot = cursorLive ? last : cursorSlot;
-  int m = cursorLive ? (last >= 0 ? shown.lastMeasurement : NO_VALUE) : valueAt(METING, cursorSlot);
   int aLast = valueAt(ASTRONOMISCH, mSlot);
   if (m != NO_VALUE && aLast != NO_VALUE) {
     fmtSigned(v, sizeof(v), m - aLast);
@@ -586,7 +602,7 @@ void renderChart() {
   int dotSlot = lastSlot(), dotVal = shown.lastMeasurement;
   if (!cursorLive) {
     dotSlot = cursorSlot;
-    dotVal = valueAt(METING, cursorSlot);
+    dotVal = measuredAt(cursorSlot);
     if (dotVal == NO_VALUE) dotVal = valueAt(VERWACHTING, cursorSlot);
     if (dotVal == NO_VALUE) dotVal = valueAt(ASTRONOMISCH, cursorSlot);
   }
@@ -658,11 +674,33 @@ void onChartDraw(lv_event_t *e) {
     ld->opa = LV_OPA_COVER;
     ld->round_start = 1;
     ld->round_end = 1;
+    int levelY = hasActive ? yFor(activeLevel) : 0;
     bool beyond = hasActive && dsc->p1 && dsc->p2 &&
-                  (activeLow ? LV_MAX(dsc->p1->y, dsc->p2->y) > yFor(activeLevel)
-                             : LV_MIN(dsc->p1->y, dsc->p2->y) < yFor(activeLevel));
-    // De lijnopmaak wordt per lijnstuk hergebruikt: kleur dus altijd zetten
-    ld->color = beyond && ser != series[ASTRONOMISCH] ? c(warnColor()) : ser->color;
+                  (activeLow ? LV_MAX(dsc->p1->y, dsc->p2->y) > levelY : LV_MIN(dsc->p1->y, dsc->p2->y) < levelY);
+    // De lijnopmaak wordt per lijnstuk hergebruikt: kleur dus altijd zetten. Voorbij een
+    // grens houden de lijnen hun eigen kleur (zo blijft zichtbaar welke lijn het is); het
+    // vlak tussen de lijn en de grens kleurt in de kleur van die grens.
+    ld->color = ser->color;
+    bool future = (int)dsc->id * chartThin >= nowIndex;
+    if (beyond && dsc->p2->x > dsc->p1->x &&
+        (ser == series[METING] || (ser == series[VERWACHTING] && future))) {
+      lv_draw_mask_line_param_t lineMask;
+      lv_draw_mask_line_points_init(&lineMask, dsc->p1->x, dsc->p1->y, dsc->p2->x, dsc->p2->y,
+                                    activeLow ? LV_DRAW_MASK_LINE_SIDE_TOP : LV_DRAW_MASK_LINE_SIDE_BOTTOM);
+      int16_t lineId = lv_draw_mask_add(&lineMask, nullptr);
+      lv_draw_rect_dsc_t rd;
+      lv_draw_rect_dsc_init(&rd);
+      rd.bg_opa = 115;  // ongeveer 45%
+      rd.bg_color = c(warnColor());
+      lv_area_t a;
+      a.x1 = dsc->p1->x;
+      a.x2 = dsc->p2->x - 1;
+      a.y1 = activeLow ? levelY : LV_MIN(dsc->p1->y, dsc->p2->y);
+      a.y2 = activeLow ? LV_MAX(dsc->p1->y, dsc->p2->y) : levelY - 1;
+      if (a.y2 >= a.y1) lv_draw_rect(dsc->draw_ctx, &rd, &a);
+      lv_draw_mask_free_param(&lineMask);
+      lv_draw_mask_remove_id(lineId);
+    }
     if (ser == series[METING]) {
       ld->width = 4;
       // Vervaagd vlak onder de meting
@@ -691,9 +729,8 @@ void onChartDraw(lv_event_t *e) {
         lv_draw_mask_remove_id(fadeId);
       }
     } else if (ser == series[VERWACHTING]) {
-      bool past = (int)dsc->id * chartThin < nowIndex;
-      ld->width = past ? 2 : 3;
-      ld->opa = past ? 90 : LV_OPA_COVER;
+      ld->width = future ? 3 : 2;
+      ld->opa = future ? LV_OPA_COVER : 90;
     } else {
       // Astronomisch gestreept: om de 5 pixels een stuk overslaan, of bij ver
       // uit elkaar liggende punten (breed scherm, kort venster) om het andere lijnstuk.
@@ -1746,7 +1783,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_size(unitCol, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(unitCol, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_style_pad_row(unitCol, small ? 0 : 2, 0);
-  label(unitCol, small ? fSmall : fUnit, STN, "cm NAP");
+  lblUnit = label(unitCol, small ? fSmall : fUnit, STN, unitFor(currentCode));
   lblTrend = label(unitCol, small ? fSmall : fUnit, UP);
 
   // Maan links van het getal
@@ -1989,7 +2026,10 @@ void showData(const Data &data) {
   renderStat();
 }
 
-void setStationCode(const char *code) { strlcpy(currentCode, code ? code : "", sizeof(currentCode)); }
+void setStationCode(const char *code) {
+  strlcpy(currentCode, code ? code : "", sizeof(currentCode));
+  if (lblUnit) lv_label_set_text(lblUnit, unitFor(currentCode));  // cm NAP, MSL, pegel of TAW
+}
 
 void touch(int count, const int16_t *xs, const int16_t *ys) {
   bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen;
