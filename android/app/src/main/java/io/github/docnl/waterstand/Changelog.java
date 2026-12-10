@@ -6,6 +6,10 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"2.9", "Sneller: de grafiek staat bij het openen en bij vegen naar een ander meetpunt meteen klaar uit het geheugen. De eerste keer komen meting, verwachting en astronomisch getij in \u00e9\u00e9n verzoek; daarna haalt de app alleen het nieuwe stuk op (ruim driekwart minder gegevens).",
+                "Watertemperatuur en afvoer: onder hoog- en laagwater de temperatuur van het dichtstbijzijnde meetpunt (de minst diepe opname) en de afvoer van de Rijn bij Lobith en de Maas bij Megen, met een pijl voor de verwachting. Tik erop voor details. Uit te zetten in de instellingen.",
+                "Schuif je de lijn naar het verleden, dan zie je wat er gemeten is (niet wat er toen verwacht werd); \"Verwacht\" staat daar niet meer in de legenda.",
+                "Voorbij een grens houden de lijnen hun eigen kleur (blauw gemeten, oranje verwacht); het vlak tussen lijn en grens krijgt de kleur van de grens. Verlaagde waterstand is nu paars, zodat hij niet op de blauwe meting lijkt."},
         {"2.8", "Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je."},
         {"2.7", "Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar."},
         {"2.6", "Epen Geul Cottessen (ruim 119 m boven NAP) toont nu zijn metingen, en de getallen links van de grafiek passen ook bij zulke hoge standen."},

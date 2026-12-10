@@ -74,6 +74,15 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private WaterData shown;
+    /** Meetpunt waar `shown` bij hoort (ook als het uit de cache komt), of null. */
+    private Stations.Station shownFor;
+    /** Watertemperatuur en afvoer (zie Extra.java); null = nog niet opgehaald. */
+    private Extra.Info extra;
+    private String extraFor = "";
+    private boolean extraFetching;
+    /** Temperatuur en afvoer per meetpunt in het geheugen, zodat de regel bij vegen meteen staat. */
+    private final java.util.Map<String, Extra.Info> extraCache = new java.util.HashMap<>();
+    private TextView tvExtra;
     private Stations.Station station;
     private TextView tvUnit;
     private boolean germanLoading;
@@ -119,6 +128,7 @@ public class MainActivity extends Activity {
         }
         shown = new WaterData(nowMs() / 1000L);
         Pegel.file = new java.io.File(getFilesDir(), "pegel-meetpunten.json");
+        Cache.dir = new java.io.File(getCacheDir(), "waterdata");
         try {
             // Kaarttegels bewaren (vraagt de gebruiksregels van OpenStreetMap)
             if (android.net.http.HttpResponseCache.getInstalled() == null) {
@@ -307,7 +317,15 @@ public class MainActivity extends Activity {
         if (tvUnit != null) tvUnit.setText(st != null ? st.eenheid() : "cm NAP");
         if (changed) {
             fetchGeneration++;
-            shown = new WaterData(nowMs() / 1000L);
+            // Uit de cache: de grafiek staat meteen, verversen haalt daarna alleen het nieuwe stuk
+            WaterData cached = st != null ? Cache.load(st.code, nowMs() / 1000L) : null;
+            shown = cached != null ? cached : new WaterData(nowMs() / 1000L);
+            shownFor = cached != null ? st : null;
+            Extra.Info ce = st != null ? extraCache.get(st.code) : null;
+            if (ce != null) {
+                extra = ce;
+                extraFor = st.code;
+            }
             statusText = "";
             statusKind = Kind.INFO;
             render();
@@ -407,13 +425,24 @@ public class MainActivity extends Activity {
         final double lat = homeLat, lon = homeLon;
         final int generation = fetchGeneration;
         if (!shown.valid) setStatus("Gegevens ophalen…", Kind.INFO);
+        // Alleen het nieuwe stuk ophalen als de getoonde gegevens bij dit meetpunt horen en vers genoeg zijn
+        final WaterData prev = shownFor == requested && Rws.canUpdate(shown, nowMs() / 1000L) ? shown : null;
         executor.execute(new Runnable() {
             @Override
             public void run() {
                 Rws.Result d = null;
                 String error = null;
                 try {
-                    d = Rws.fetchWithFallback(requested, auto, lat, lon, nowMs() / 1000L);
+                    long n = nowMs() / 1000L;
+                    d = prev != null ? new Rws.Result(requested, Rws.update(requested, prev, n))
+                            : Rws.fetchWithFallback(requested, auto, lat, lon, n);
+                    final Cache.Snapshot snap = new Cache.Snapshot(d.data, d.station.code);
+                    Rws.POOL.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            Cache.save(snap);
+                        }
+                    });
                 } catch (Exception e) {
                     error = e instanceof Rws.RwsException ? "Ophalen mislukt (" + e.getMessage() + ")"
                             : e instanceof java.net.UnknownHostException ? "Geen internetverbinding"
@@ -431,9 +460,11 @@ public class MainActivity extends Activity {
                             autoReplaced = result.station != requested ? requested : null;
                             station = result.station;  // automatisch: eventueel een meetpunt met metingen
                             shown = result.data;
+                            shownFor = result.station;
                             statusText = "";
                             statusKind = Kind.INFO;
                             render();
+                            fetchExtra();
                         } else {
                             setStatus(err, Kind.ERROR);
                         }
@@ -441,6 +472,148 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    /** Watertemperatuur en afvoer: hooguit elke 15 minuten, of meteen bij een ander meetpunt. */
+    private void fetchExtra() {
+        final Stations.Station st = station;
+        if (!extraOn() || st == null || extraFetching) return;
+        // Temperatuur en Rijn/Maas-afvoer komen van Rijkswaterstaat: zeggen niets in België of Duitsland
+        if (!st.isNl()) {
+            extra = null;
+            extraFor = st.code;
+            renderExtra();
+            return;
+        }
+        final long t = nowMs() / 1000L;
+        if (st.code.equals(extraFor) && extra != null && t - extra.fetchedAt < 15 * 60) return;
+        if (!st.code.equals(extraFor)) {
+            extra = extraCache.get(st.code);
+            renderExtra();
+        }
+        extraFetching = true;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final Extra.Info info = Extra.fetch(st.lat, st.lon, t);
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        extraFetching = false;
+                        if (station != st) return;
+                        extra = info;
+                        extraFor = st.code;
+                        if (!info.isEmpty()) extraCache.put(st.code, info);
+                        renderExtra();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Regel met watertemperatuur en afvoer onder hoog- en laagwater tonen (standaard aan). */
+    private boolean extraOn() {
+        return prefs.getBoolean("extra", true);
+    }
+
+    private void renderExtra() {
+        if (tvExtra == null) return;
+        boolean nl = station == null || station.isNl();
+        if (extraOn() && extra != null && !extra.isEmpty()) {
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            if (extra.temp != null) {
+                span(sb, "Water ", Theme.DIM);
+                sb.append(Extra.celsius(extra.temp.value));
+            }
+            for (Extra.Flow f : extra.flows) {
+                if (sb.length() > 0) span(sb, "   " + Format.DOT + "   ", Theme.DIM);
+                span(sb, f.river.label + " ", Theme.DIM);
+                sb.append(Extra.flow(f.value)).append(" ").append(Extra.arrow(f.value, f.in24h));
+            }
+            tvExtra.setText(sb);
+            tvExtra.setVisibility(View.VISIBLE);
+        } else if (extraOn() && nl) {
+            // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
+            tvExtra.setText(" ");
+            tvExtra.setVisibility(View.INVISIBLE);
+        } else {
+            tvExtra.setVisibility(View.GONE);
+        }
+    }
+
+    /** Details bij de regel met watertemperatuur en afvoer. */
+    private void showExtra() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(24), px(8), px(24), px(8));
+        Extra.Info e = extra;
+        if (e != null) {
+            extraTitle(box, "Watertemperatuur");
+            Extra.Temp t = e.temp;
+            if (t != null) {
+                extraBig(box, Extra.celsius(t.value));
+                extraLine(box, t.km < 1 ? "gemeten bij " + t.place.naam
+                        : t.place.naam + ", " + Format.km(t.km) + " km van " + (station != null ? station.naam : "het meetpunt"));
+                extraLine(box, "gemeten " + dayClock(t.time));
+                if (!Double.isNaN(t.change24h)) extraLine(box, Extra.signedCelsius(t.change24h) + " °C t.o.v. 24 uur eerder");
+            } else {
+                extraLine(box, "Geen meetpunt met watertemperatuur binnen " + (int) Extra.MAX_TEMP_KM + " km.");
+            }
+            for (Extra.Flow f : e.flows) {
+                extraTitle(box, "Afvoer " + f.river.label + " bij " + f.river.plaats);
+                extraBig(box, Extra.flow(f.value) + " " + Extra.arrow(f.value, f.in24h));
+                extraLine(box, "gemeten " + dayClock(f.time));
+                if (!Double.isNaN(f.in24h)) extraLine(box, "verwachting over 24 uur: " + Extra.flow(f.in24h));
+                if (!Double.isNaN(f.peak) && f.peak > f.value * 1.05)
+                    extraLine(box, "hoogste verwachting: " + Extra.flow(f.peak) + " " + dayClock(f.peakTime));
+                if (Double.isNaN(f.in24h)) extraLine(box, "geen verwachting beschikbaar");
+            }
+            if (e.flows.isEmpty()) extraNote(box, "Afvoer van Rijn en Maas is nu niet beschikbaar.");
+        } else {
+            extraNote(box, "Nog geen gegevens opgehaald.");
+        }
+        extraNote(box, "Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland "
+                + "binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden "
+                + "langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. "
+                + "Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.");
+        extraNote(box, "Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting.");
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Temperatuur en afvoer")
+                .setView(sv)
+                .setPositiveButton("Klaar", null)
+                .create());
+    }
+
+    private void extraTitle(LinearLayout box, String s) {
+        TextView t = text(16, Theme.TEXT, Typeface.BOLD);
+        t.setText(s);
+        t.setPadding(0, px(16), 0, px(4));
+        box.addView(t);
+    }
+
+    private void extraBig(LinearLayout box, String s) {
+        TextView t = text(32, Theme.MEAS, Typeface.NORMAL);
+        t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        t.setText(s);
+        box.addView(t);
+    }
+
+    private void extraLine(LinearLayout box, String s) {
+        TextView t = text(15, Theme.STN, Typeface.NORMAL);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        t.setText(s);
+        t.setPadding(0, px(2), 0, 0);
+        box.addView(t);
+    }
+
+    private void extraNote(LinearLayout box, String s) {
+        TextView t = text(13, Theme.DIM, Typeface.NORMAL);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        t.setText(s);
+        t.setPadding(0, px(16), 0, 0);
+        box.addView(t);
     }
 
     // ---- Opbouw van het scherm --------------------------------------------------------------
@@ -616,6 +789,9 @@ public class MainActivity extends Activity {
         legend.setOrientation(LinearLayout.HORIZONTAL);
         legend.setGravity(Gravity.CENTER);
         legend.setPadding(0, px(6), 0, px(6));
+        // Vaste hoogte, ook als er niets in staat (bijv. Antwerpen: geen astronomisch getij),
+        // anders springt de grafiek op en neer bij het schuiven
+        legend.setMinimumHeight(px(6 + 6 + 20));
         swFcst = swatch(Theme.FCST, false);
         legend.addView(swFcst, new LinearLayout.LayoutParams(px(18), px(4)));
         tvFcst = legendText(Theme.LEG);
@@ -659,6 +835,19 @@ public class MainActivity extends Activity {
         tvAgger.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tvAgger.setGravity(Gravity.CENTER);
         col.addView(tvAgger, new LinearLayout.LayoutParams(-1, -2));
+        // Watertemperatuur en afvoer (tik: details)
+        tvExtra = text(15, Theme.LEG, Typeface.NORMAL);
+        tvExtra.setGravity(Gravity.CENTER);
+        tvExtra.setSingleLine(true);
+        tvExtra.setEllipsize(TextUtils.TruncateAt.END);
+        tvExtra.setPadding(0, px(6), 0, px(2));
+        tvExtra.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showExtra();
+            }
+        });
+        col.addView(tvExtra, new LinearLayout.LayoutParams(-1, -2));
 
         // Knoppen onderaan
         LinearLayout buttons = new LinearLayout(this);
@@ -849,6 +1038,7 @@ public class MainActivity extends Activity {
         chart.setWindow(hoursBack, hoursAhead);
         renderWarning();
         renderTides();
+        renderExtra();
         renderMoon();
         renderStatus();
     }
@@ -863,8 +1053,9 @@ public class MainActivity extends Activity {
         int cursor = chart != null && shown.valid ? chart.cursorSlot() : -1;
         tvNum.setTextColor(Theme.TEXT);
         if (cursor >= 0) {
+            // In het verleden altijd de gemeten waarde (niet wat er destijds verwacht werd)
             int src = WaterData.METING;
-            int v = shown.valueAt(src, cursor);
+            int v = shown.measuredAt(cursor);
             if (v == WaterData.NO_VALUE) v = shown.valueAt(src = WaterData.VERWACHTING, cursor);
             if (v == WaterData.NO_VALUE) v = shown.valueAt(src = WaterData.ASTRONOMISCH, cursor);
             String t = cursorLabel(cursor);
@@ -897,6 +1088,10 @@ public class MainActivity extends Activity {
         legend.setVisibility(shown.valid ? View.VISIBLE : View.INVISIBLE);
         // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal (de laatste meting)
         int at = cursor >= 0 ? cursor : last >= 0 ? last : WaterData.NOW_SLOT;
+        // Cursor in het gemeten verleden: daar telt de meting, niet wat er destijds verwacht
+        // werd, dus geen "Verwacht" in de legenda (wel astro en opzet)
+        boolean pastCursor = cursor >= 0 && shown.isMeasuredPast(cursor)
+                && shown.measuredAt(cursor) != WaterData.NO_VALUE;
         int f = shown.valueAt(WaterData.VERWACHTING, at);
         int a = shown.valueAt(WaterData.ASTRONOMISCH, at);
         tvFcst.setText("Verwacht " + (f != WaterData.NO_VALUE ? Format.signed(f) : "?"));
@@ -905,9 +1100,9 @@ public class MainActivity extends Activity {
         boolean hasF = shown.hasSeries(WaterData.VERWACHTING), hasA = shown.hasSeries(WaterData.ASTRONOMISCH);
         // Cursor waar nog geen meting is: het grote getal is dan al de verwachting, dus niet nog
         // eens "Verwacht" met dezelfde waarde in de legenda
-        boolean numberIsForecast = cursor >= 0 && shown.valueAt(WaterData.METING, cursor) == WaterData.NO_VALUE
+        boolean numberIsForecast = cursor >= 0 && !pastCursor && shown.measuredAt(cursor) == WaterData.NO_VALUE
                 && f != WaterData.NO_VALUE;
-        boolean showF = hasF && !numberIsForecast;
+        boolean showF = hasF && !numberIsForecast && !pastCursor;
         swFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
         tvFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
         swAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
@@ -928,7 +1123,7 @@ public class MainActivity extends Activity {
             tvNote.setVisibility(View.GONE);
         }
         int mSlot = cursor >= 0 ? cursor : last;
-        int m = cursor >= 0 ? shown.valueAt(WaterData.METING, cursor) : last >= 0 ? shown.lastMeasurement : WaterData.NO_VALUE;
+        int m = cursor >= 0 ? shown.measuredAt(cursor) : last >= 0 ? shown.lastMeasurement : WaterData.NO_VALUE;
         int aLast = shown.valueAt(WaterData.ASTRONOMISCH, mSlot);
         tvOpzet.setText(m != WaterData.NO_VALUE && aLast != WaterData.NO_VALUE
                 ? "opzet " + Format.signed(m - aLast) : "");
@@ -1563,6 +1758,25 @@ public class MainActivity extends Activity {
         TextView keepInfo = text(13, Theme.DIM, Typeface.NORMAL);
         keepInfo.setText("Handig als vaste waterstandsklok aan de lader");
         box.addView(keepInfo);
+
+        final Switch extraSw = new Switch(this);
+        extraSw.setText("Watertemperatuur en afvoer");
+        extraSw.setTextColor(Theme.STN);
+        extraSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        extraSw.setChecked(extraOn());
+        extraSw.setPadding(0, px(16), 0, px(4));
+        box.addView(extraSw, new LinearLayout.LayoutParams(-1, -2));
+        TextView extraInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        extraInfo.setText("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt en de afvoer van Rijn en Maas");
+        box.addView(extraInfo);
+        extraSw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("extra", on).apply();
+                renderExtra();
+                if (on) fetchExtra();
+            }
+        });
 
         TextView landen = text(16, Theme.STN, Typeface.BOLD);
         landen.setText("Landen");

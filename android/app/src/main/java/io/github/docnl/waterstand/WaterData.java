@@ -21,6 +21,7 @@ public final class WaterData {
 
     public long gridStart;   // UTC epoch-seconden van slot 0
     public long fetchedAt;   // moment van ophalen
+    public long fullFetchAt; // moment waarop alle reeksen volledig zijn opgehaald (0 = nooit)
     public final int[][] values = new int[SERIES_COUNT][GRID_SLOTS];
     public long lastMeasurementTime = 0;
     public int lastMeasurement = NO_VALUE;
@@ -39,6 +40,40 @@ public final class WaterData {
         lastMeasurementTime = 0;
         lastMeasurement = NO_VALUE;
         valid = false;
+        fullFetchAt = 0;
+        astroFrom = null;
+    }
+
+    /**
+     * Kopie op een raster rond een nieuw "nu": alle bekende waarden schuiven mee, wat buiten het
+     * nieuwe raster valt vervalt. Voor verversen (alleen het nieuwe stuk ophalen) en de cache.
+     */
+    public static WaterData rebase(WaterData prev, long now) {
+        WaterData d = new WaterData(now);
+        long shift = prev.gridStart - d.gridStart;
+        if (shift % SLOT_SECONDS == 0) {
+            // Snelle weg: hele slots verschuiven (bij een heel raster verschil of meer blijft niets over)
+            long ks = shift / SLOT_SECONDS;
+            if (Math.abs(ks) < GRID_SLOTS) {
+                int k = (int) ks;
+                int from = Math.max(0, -k), to = Math.min(GRID_SLOTS, GRID_SLOTS - k);
+                for (int s = 0; s < SERIES_COUNT; ++s)
+                    System.arraycopy(prev.values[s], from, d.values[s], from + k, to - from);
+            }
+        } else {
+            for (int s = 0; s < SERIES_COUNT; ++s)
+                for (int i = 0; i < GRID_SLOTS; ++i)
+                    if (prev.values[s][i] != NO_VALUE) d.put(s, prev.timeOf(i), prev.values[s][i]);
+        }
+        if (prev.lastMeasurement != NO_VALUE && prev.lastMeasurementTime >= d.gridStart
+                && prev.lastMeasurementTime <= d.gridEnd()) {
+            d.lastMeasurementTime = prev.lastMeasurementTime;
+            d.lastMeasurement = prev.lastMeasurement;
+        }
+        d.fullFetchAt = prev.fullFetchAt;
+        d.astroFrom = prev.astroFrom;
+        d.valid = prev.valid;
+        return d;
     }
 
     public long gridEnd() {
@@ -76,6 +111,25 @@ public final class WaterData {
     public int valueAt(int series, int slot) {
         if (slot < 0 || slot >= GRID_SLOTS) return NO_VALUE;
         return values[series][slot];
+    }
+
+    /**
+     * Gemeten waarde op dit slot; ontbreekt die (gat in de reeks), dan de dichtstbijzijnde
+     * meting binnen 20 minuten. NO_VALUE als er daar geen is.
+     */
+    public int measuredAt(int slot) {
+        final int[] ds = {0, -1, 1, -2, 2};
+        for (int d : ds) {
+            int v = valueAt(METING, slot + d);
+            if (v != NO_VALUE) return v;
+        }
+        return NO_VALUE;
+    }
+
+    /** Ligt dit slot in het gemeten verleden (op of voor de laatste meting)? */
+    public boolean isMeasuredPast(int slot) {
+        int last = lastSlot();
+        return last >= 0 && slot <= last;
     }
 
     /** Slot van de laatste meting, of -1. */

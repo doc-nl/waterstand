@@ -19,8 +19,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-2.8}"
-VERSION_CODE="${VERSION_CODE:-19}"
+VERSION_NAME="${VERSION_NAME:-2.9}"
+VERSION_CODE="${VERSION_CODE:-20}"
 MIN_SDK=26
 TARGET_SDK=36
 SRC=app/src/main
@@ -64,10 +64,14 @@ sed 's#<manifest #<manifest package="io.github.docnl.waterstand" #' "$SRC/Androi
   --java "$OUT/gen" -o "$OUT/unsigned.apk" "$OUT/res/res.zip"
 
 echo "== java"
-javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$OUT/classes" \
-  $(find "$SRC/java" "$OUT/gen" -name '*.java') 2>&1 | grep -v -e '^Picked up' -e 'bootstrap class path' -e 'source value 8' \
-  -e 'target value 8' -e '^warning: \[options\]' -e 'To suppress warnings' -e '^[0-9]* warnings*$' || true
-[ -n "$(find "$OUT/classes" -name MainActivity.class)" ] || { echo "Compileren mislukt"; exit 1; }
+if ! javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$OUT/classes" \
+  $(find "$SRC/java" "$OUT/gen" -name '*.java') > "$OUT/javac.log" 2>&1; then
+  grep -v -e '^Picked up' "$OUT/javac.log"
+  echo "Compileren mislukt"
+  exit 1
+fi
+grep -v -e '^Picked up' -e 'bootstrap class path' -e 'source value 8' -e 'target value 8' -e '^warning: \[options\]' \
+  -e 'To suppress warnings' -e '^[0-9]* warnings*$' -e '^Note:' "$OUT/javac.log" || true
 
 echo "== dex"
 "$DX" --dex --min-sdk-version=$MIN_SDK --output="$OUT/classes.dex" "$OUT/classes"
