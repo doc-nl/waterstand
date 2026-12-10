@@ -829,6 +829,7 @@ void drawMoon(lv_obj_t *canvas, int size, double phase) {
   const lv_color_t lit = c(0xF2E8C9), dark = c(0x22313B), bg = c(BG);
   const float r = size / 2.0f;
   const float k = cosf(2.0f * (float)M_PI * (float)phase);
+  const float rim = fmaxf(1.5f, r * 0.08f);
   for (int y = 0; y < size; ++y) {
     float dy = y + 0.5f - r;
     for (int x = 0; x < size; ++x) {
@@ -839,6 +840,8 @@ void drawMoon(lv_obj_t *canvas, int size, double phase) {
         // Wassend: rechts verlicht; afnemend: links verlicht (noordelijk halfrond)
         bool isLit = phase < 0.5 ? dx >= w * k : dx <= -w * k;
         col = isLit ? lit : dark;
+        // Lichte rand, zodat ook een (bijna) nieuwe maan als maan herkenbaar is
+        if (dx * dx + dy * dy >= (r - rim) * (r - rim)) col = lv_color_mix(lit, col, LV_OPA_50);
       }
       lv_canvas_set_px_color(canvas, x, y, col);
     }
@@ -850,8 +853,13 @@ void renderMoon(time_t now) {
   drawMoon(moonCanvas, moonSize, phase);
   if (small) return;  // geen tekst naast de kleine maan; tik voor alles over zon en maan
   int sn = springNeap(now);
-  lv_label_set_text_fmt(lblMoon, "%d%%%s", (int)lround(moonIllumination(phase) * 100),
-                        sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "");
+  // "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%"; alleen "0%" zei weinig
+  const char *name = astro::phaseName(phase);
+  const char *tij = sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "";
+  if (strcmp(name, "Nieuwe maan") == 0) lv_label_set_text_fmt(lblMoon, "nieuwe maan%s", tij);
+  else if (strcmp(name, "Volle maan") == 0) lv_label_set_text_fmt(lblMoon, "volle maan%s", tij);
+  else lv_label_set_text_fmt(lblMoon, "%s %d%%%s", phase < 0.5 ? "wassend" : "afnemend",
+                             (int)lround(moonIllumination(phase) * 100), tij);
   if (wide) lv_obj_align_to(lblMoon, moonCanvas, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
   else lv_obj_align_to(lblMoon, moonCanvas, LV_ALIGN_OUT_BOTTOM_MID, 0, 2);
 }
@@ -901,6 +909,30 @@ const MoonLayout MOON_BIG = {480, 44, 86, 112, 96, 164, 96, 54, 180, 272, 294, 2
                              328, 316, 338, 160, 386, 262, 386, 418};
 const MoonLayout MOON_SMALL = {0, -1, 4, 26, 46, 62, 68, 0, 160, 136, 156, 182, 64, 100,
                                232, 186, 204, 20, 190, 20, 210, 221};
+
+// Rond knopje met een kruisje op het maanscherm
+void closeButton(lv_obj_t *parent, int x, int y, int size) {
+  lv_obj_t *b = box(parent);
+  lv_obj_set_size(b, size, size);
+  lv_obj_set_pos(b, x, y);
+  lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_color(b, c(TEXT), 0);
+  lv_obj_set_style_bg_opa(b, LV_OPA_20, 0);
+  // Niet zelf klikbaar: een tik valt door naar het maanscherm, dat dan sluit
+  lv_obj_clear_flag(b, LV_OBJ_FLAG_CLICKABLE);
+  static lv_point_t pts[2][2];
+  const lv_coord_t a = size * 3 / 10, e = size - a;
+  pts[0][0] = {a, a}; pts[0][1] = {e, e};
+  pts[1][0] = {e, a}; pts[1][1] = {a, e};
+  for (auto &p : pts) {
+    lv_obj_t *l = lv_line_create(b);
+    lv_line_set_points(l, p, 2);
+    lv_obj_set_style_line_width(l, size >= 36 ? 3 : 2, 0);
+    lv_obj_set_style_line_color(l, c(TEXT), 0);
+    lv_obj_set_style_line_rounded(l, true, 0);
+    lv_obj_clear_flag(l, LV_OBJ_FLAG_CLICKABLE);
+  }
+}
 
 void onOpenMoon(lv_event_t *) {
   if (moonScreen) return;
@@ -1012,9 +1044,11 @@ void onOpenMoon(lv_event_t *) {
   lv_obj_set_pos(dot2, L.dot2X, L.dot2Y);
   lv_obj_set_pos(hint2, L.dot2X + 20, L.dot2Y - 8);
 
-  lv_obj_t *back = label(page, &font_m14, DIM, "tik om terug te gaan");
-  if (small) lv_obj_set_pos(back, 104, L.hintY);
-  else lv_obj_align(back, LV_ALIGN_TOP_MID, 0, L.hintY);
+  // Kruisje om terug te gaan (tik ergens werkt ook): rond scherm bovenaan in het midden,
+  // want de hoeken vallen weg; brede en kleine schermen rechtsboven.
+  if (small) closeButton(moonScreen, SCR_W - 38, 4, 32);
+  else if (wide) closeButton(moonScreen, SCR_W - 60, 16, 40);
+  else closeButton(moonScreen, (SCR_W - 36) / 2, 4, 36);
 }
 
 // ---- Instellingen ---------------------------------------------------------------------------
