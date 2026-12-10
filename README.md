@@ -108,7 +108,9 @@ Op het kleine scherm schuiven de instellingen verticaal, net als op het ronde sc
 
 ### Databron
 
-De gegevens komen uit de openbare [Waterwebservices van Rijkswaterstaat](https://rijkswaterstaatdata.nl/waterdata/) (`ddapi20-waterwebservices.rijkswaterstaat.nl`). Er is geen account of API-sleutel nodig. De verbinding is versleuteld (HTTPS) en de firmware controleert het certificaat van de server tegen een paar vaste rootcertificaten in [`include/rws_ca.h`](include/rws_ca.h) (nu DigiCert Global Root G2), zodat niemand op je wifi valse waterstanden kan tonen. Verandert Rijkswaterstaat ooit van certificaatuitgever, maak het bestand dan opnieuw met `python3 tools/genereer_rws_ca.py`. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 24 uur terug tot 24 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download, en het volgende hoog- en laagwater altijd te vinden is.
+De gegevens komen uit de openbare Waterwebservices van Rijkswaterstaat (`ddapi20-waterwebservices.rijkswaterstaat.nl`); zie [Bronnen](#bronnen) voor de uitleg van Rijkswaterstaat en de voorwaarden. Er is geen account of API-sleutel nodig. De verbinding is versleuteld (HTTPS) en de firmware controleert het certificaat van de server tegen een paar vaste rootcertificaten in [`include/rws_ca.h`](include/rws_ca.h) (nu DigiCert Global Root G2), zodat niemand op je wifi valse waterstanden kan tonen. Verandert Rijkswaterstaat ooit van certificaatuitgever, maak het bestand dan opnieuw met `python3 tools/genereer_rws_ca.py`.
+
+De eerste keer haalt de firmware meting, verwachting en astronomisch getij in één aanvraag op (`ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen` zonder procestype, grootheid `WATHTE` t.o.v. `NAP` in compartiment `OW`; op zee t.o.v. `MSL`), voor 48 uur terug tot 48 uur vooruit. Daarna haalt hij bij elke verversing alleen het nieuwe stuk op: de meting vanaf een uur voor de laatste meting en de verwachting vanaf drie uur terug. Elke drie uur weer alles. Eén aanvraag is één versleutelde verbinding, en juist het opzetten daarvan kost op de ESP32 de meeste tijd.
 
 ### Hoog- en laagwater, agger en maan
 
@@ -172,6 +174,30 @@ Maak `src/board_<naam>.cpp` met de functies uit `src/board.h`, voeg in `board.h`
 - De verbinding met Rijkswaterstaat gebruikt HTTPS zonder certificaatcontrole. Het gaat om openbare data zonder inloggegevens, en zo blijft de firmware werken als Rijkswaterstaat van certificaat wisselt.
 - Alle waarden zijn in cm t.o.v. NAP. Meetpunten zonder waterhoogte t.o.v. NAP worden niet ondersteund.
 
+## Bronnen
+
+**Bron: Rijkswaterstaat.** Alle waterstanden, verwachtingen, het astronomisch getij, de meetpunten en de alarmgrenzen in de firmware en de apps komen van Rijkswaterstaat:
+
+| Wat | Dienst van Rijkswaterstaat | Gebruikt in |
+| --- | --- | --- |
+| Meting, verwachting en astronomisch getij (waterhoogte t.o.v. NAP), lijst met meetpunten | Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`) | firmware, Android, iOS |
+| Grenswaarden voor het alarm (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem) | [Waterinfo](https://waterinfo.rws.nl/) | firmware, Android, iOS |
+| Stroomverwachting op de Merwede, Oude Maas en Kil | [RWSOS](https://rwsos.rws.nl/viewer/map/rmm/stroming) | vaarplanner in de iOS-app |
+
+Meer over deze gegevens:
+
+- [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/) op het Centraal Toegangspunt Data van Rijkswaterstaat: welke waterdata er zijn, waarvoor ze gebruikt worden en hoe je ze kunt raadplegen.
+- [Open data bij Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data): Rijkswaterstaat werkt volgens "open, tenzij"; hergebruik van de data is toegestaan. Er is geen account of API-sleutel nodig.
+- [Copyright](https://www.rijkswaterstaat.nl/copyright): de inhoud van de site van Rijkswaterstaat valt onder de Creative Commons zero-verklaring (CC0). Rijkswaterstaat vraagt bij hergebruik de vermelding "Bron: Rijkswaterstaat", en dat een afgeleid werk niet de indruk wekt dat Rijkswaterstaat erachter staat.
+
+Dit project is niet van Rijkswaterstaat en wordt niet door Rijkswaterstaat ondersteund. De waarden kunnen afwijken of ontbreken; kijk voor officiële informatie op [Waterinfo](https://waterinfo.rws.nl/).
+
+Overige bronnen:
+
+- **Wind** (alleen de vaarplanner in de iOS-app): [weerdata door Open-Meteo.com](https://open-meteo.com/), onder [CC BY 4.0](https://open-meteo.com/en/licence). Open-Meteo vraagt een vermelding met link bij de getoonde gegevens; die staat in de vaarplanner en in de instellingen.
+- **Zon en maan** worden zelf berekend uit de datum en de plek; daar is geen bron voor nodig.
+- **Lettertype:** Montserrat (SIL Open Font License).
+
 ## Licentie
 
 [GPL-3.0](LICENSE): je mag het vrij gebruiken en aanpassen, zolang afgeleide versies ook onder GPL-3.0 open source blijven.
@@ -192,6 +218,6 @@ Firmware for a Waveshare ESP32 touch display (round, wide or small) that shows t
 2. Copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi and location (decimal degrees). Optionally set `STATION_CODE` to one of the codes in `include/stations.h`.
 3. Connect the board, pick the environment for your board in the PlatformIO status bar and click Upload (`pio run -e waveshare-4_3b -t upload` for the 4.3B).
 
-**Data:** the public Rijkswaterstaat Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`), no API key needed. The built-in station list contains all 307 gauges that measure water level relative to NAP, with flags for which also provide a forecast and astronomical tide; regenerate it with `python3 tools/genereer_stations.py`.
+**Data:** source: Rijkswaterstaat. Water levels, forecasts, astronomical tide and the station list come from the public Rijkswaterstaat Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`), warning levels from [Waterinfo](https://waterinfo.rws.nl/), and the current forecast in the iOS boat planner from [RWSOS](https://rwsos.rws.nl/viewer/map/rmm/stroming). Rijkswaterstaat publishes these as open data, no account or API key needed; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/) and [Open data](https://www.rijkswaterstaat.nl/zakelijk/open-data) (Dutch). Wind in the iOS boat planner: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). The built-in station list contains all 307 gauges that measure water level relative to NAP, with flags for which also provide a forecast and astronomical tide; regenerate it with `python3 tools/genereer_stations.py`.
 
 Not affiliated with Rijkswaterstaat or Waveshare. License: GPL-3.0.

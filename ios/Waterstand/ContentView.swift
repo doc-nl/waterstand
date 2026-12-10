@@ -1,0 +1,510 @@
+import SwiftUI
+import UIKit
+
+/// Hoofdscherm: waterstand van het dichtstbijzijnde (of gekozen) meetpunt van Rijkswaterstaat,
+/// met grafiek, hoog- en laagwater, opzet en maan. Opmaak zoals op het ronde ESP32-scherm.
+struct ContentView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var showPlanner = false
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                if verticalSizeClass == .compact {
+                    // Liggend: gegevens links, grafiek rechts
+                    HStack(spacing: 0) {
+                        info(height: geo.size.height, landscape: true)
+                            .frame(width: geo.size.width * 0.4)
+                        ChartView()
+                            .padding(.top, 12)
+                            .padding(.bottom, 8)
+                            .padding(.trailing, 8)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        VStack(spacing: 0) {
+                            header
+                            bigRow(numberSize: max(48, min(86, geo.size.height * 0.13)))
+                        }
+                        .contentShape(Rectangle())
+                        .simultaneousGesture(stationSwipe)
+                        legend
+                        ChartView()
+                            .padding(.top, 4)
+                            .frame(maxHeight: .infinity)
+                        tides
+                        extras
+                        buttons
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+                    .padding(.bottom, 4)
+                }
+            }
+            .nightFilter(model.nightActive)
+        }
+        .sheet(isPresented: $model.showSettings) {
+            SettingsView().environmentObject(model).nightFilter(model.nightActive)
+        }
+        .sheet(isPresented: $model.showPicker) {
+            NavigationStack { StationPickerView() }
+                .environmentObject(model)
+                .preferredColorScheme(.dark)
+                .nightFilter(model.nightActive)
+        }
+        .fullScreenCover(isPresented: $model.showMoon) {
+            MoonScreen().environmentObject(model).nightFilter(model.nightActive)
+        }
+        .sheet(isPresented: $model.showExtra) {
+            ExtraView().environmentObject(model).nightFilter(model.nightActive)
+        }
+        .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
+        }
+        .onAppear { model.resume() }
+    }
+
+    private func info(height: CGFloat, landscape: Bool) -> some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                header
+                bigRow(numberSize: max(48, min(86, height * 0.2)))
+            }
+            .contentShape(Rectangle())
+            .simultaneousGesture(stationSwipe)
+            legend
+            tides
+            extras
+            buttons
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+    }
+
+    /// Veeg over naam of getal: naar links het volgende (verder weg), naar rechts het vorige meetpunt.
+    private var stationSwipe: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onEnded { v in
+                let dx = v.translation.width, dy = v.translation.height
+                if abs(dx) >= 80 && abs(dy) * 2 < abs(dx) { model.stationStep(dx < 0 ? 1 : -1) }
+            }
+    }
+
+    // MARK: - Meetpunt en status
+
+    private var header: some View {
+        VStack(spacing: 0) {
+            StationName(text: model.station?.naam ?? "Meetpunt kiezen") { model.showPicker = true }
+                .padding(.top, 8)
+                .padding(.bottom, 4)
+            let status = model.status
+            Text(status.0.isEmpty ? " " : status.0)
+                .font(.system(size: 14))
+                .foregroundColor(status.1)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 4)
+                .contentShape(Rectangle())
+                .onTapGesture { model.showPicker = true }
+        }
+    }
+
+    // MARK: - Maan, groot getal, eenheid en trend
+
+    private func bigRow(numberSize: CGFloat) -> some View {
+        let v = valueInfo
+        return HStack(alignment: .center, spacing: 0) {
+            Button {
+                model.showMoon = true
+            } label: {
+                VStack(spacing: 4) {
+                    MoonView(phase: WaterData.moonPhase(model.now))
+                        .frame(width: 34, height: 34)
+                    Text(moonText)
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.dim)
+                        .multilineTextAlignment(.center)
+                        .fixedSize()
+                }
+                .padding(.vertical, 8)
+                .frame(width: 76)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Zon en maan")
+
+            Text(v.number)
+                .font(.system(size: numberSize, weight: .black))
+                .tracking(-0.03 * numberSize)
+                .foregroundColor(v.numberColor)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                // Vaste hoogte: een breed getal (zoals -238 bij Antwerpen) wordt kleiner
+                // geschaald, en dan zou de regel lager worden en de grafiek op en neer springen
+                .frame(height: UIFont.systemFont(ofSize: numberSize, weight: .black).lineHeight)
+                .padding(.leading, 4)
+                .padding(.trailing, 12)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("cm NAP")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundColor(Theme.stn)
+                Text(v.trend)
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundColor(v.trendColor)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(width: 84, alignment: .leading)
+        }
+        // Ook met een trendtekst van drie regels ("verwacht" + dag + tijd) blijft de regel even hoog
+        .frame(maxWidth: .infinity, minHeight: 4 + 4 * UIFont.systemFont(ofSize: 17, weight: .medium).lineHeight)
+    }
+
+    private var moonText: String {
+        let p = WaterData.moonPhase(model.now)
+        let sn = WaterData.springNeap(model.now)
+        return "\(Int((WaterData.moonIllumination(p) * 100).rounded()))%"
+            + (sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "")
+    }
+
+    private struct ValueInfo {
+        var number = Format.minus
+        var numberColor = Theme.text
+        var trend = ""
+        var trendColor = Theme.up
+    }
+
+    /// Groot getal en trend. Zonder schuiven: de laatste meting met trend. Is de grafiek
+    /// verschoven of gezoomd, dan de stand op het tijdstip van de cursor met dat tijdstip, in
+    /// de kleur van die lijn. In het verleden altijd de gemeten waarde (niet wat er destijds
+    /// verwacht werd); de verwachting alleen waar (nog) geen meting is, anders astronomisch.
+    private var valueInfo: ValueInfo {
+        let d = model.shown
+        var r = ValueInfo()
+        let cursor = model.cursorSlot
+        if cursor >= 0 {
+            var src = WaterData.meting
+            var v = d.measuredAt(cursor)
+            if v == WaterData.noValue { src = WaterData.verwachting; v = d.valueAt(src, cursor) }
+            if v == WaterData.noValue { src = WaterData.astronomisch; v = d.valueAt(src, cursor) }
+            let t = model.cursorLabel(cursor)
+            if v == WaterData.noValue {
+                r.trend = "geen data \(t)"
+                r.trendColor = Theme.dim
+            } else {
+                r.number = Format.signed(v)
+                let what = src == WaterData.meting ? "gemeten" : src == WaterData.verwachting ? "verwacht" : "astro"
+                let col = src == WaterData.meting ? Theme.meas : src == WaterData.verwachting ? Theme.fcst : Theme.leg
+                r.trend = "\(what) \(t)"
+                r.trendColor = col
+                r.numberColor = col  // in de kleur van de lijn: blauw gemeten, rood verwacht, grijs astro
+            }
+        } else if d.valid && d.lastSlot >= 0 {
+            r.number = Format.signed(d.lastMeasurement)
+            let rate = d.ratePerHour()
+            if rate != WaterData.noValue {
+                let arrow = rate > 0 ? "\u{2191}" : rate < 0 ? "\u{2193}" : "\u{2192}"
+                r.trend = "\(arrow) \(abs(rate)) cm/u"
+                r.trendColor = rate > 0 ? Theme.up : rate < 0 ? Theme.down : Theme.stn
+            }
+        }
+        return r
+    }
+
+    // MARK: - Legenda
+
+    private var legend: some View {
+        let d = model.shown
+        let cursor = model.cursorSlot
+        let last = d.lastSlot
+        // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal
+        let at = cursor >= 0 ? cursor : last >= 0 ? last : WaterData.nowSlot
+        // Cursor in het gemeten verleden: daar telt de meting, niet wat er destijds verwacht
+        // werd, dus geen "Verwacht" in de legenda (wel astro en opzet)
+        let pastCursor = cursor >= 0 && d.isMeasuredPast(cursor) && d.measuredAt(cursor) != WaterData.noValue
+        let f = d.valueAt(WaterData.verwachting, at)
+        let a = d.valueAt(WaterData.astronomisch, at)
+        // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
+        // Cursor in de toekomst: het grote getal is dan al de verwachting, dus niet nog eens
+        // "Verwacht" met dezelfde waarde in de legenda
+        let numberIsForecast = cursor >= 0 && !pastCursor && d.measuredAt(cursor) == WaterData.noValue
+            && f != WaterData.noValue
+        let hasF = d.hasSeries(WaterData.verwachting) && !pastCursor && !numberIsForecast
+        let hasA = d.hasSeries(WaterData.astronomisch)
+        let mSlot = cursor >= 0 ? cursor : last
+        let m = cursor >= 0 ? d.measuredAt(cursor) : last >= 0 ? d.lastMeasurement : WaterData.noValue
+        let aM = d.valueAt(WaterData.astronomisch, mSlot)
+        return VStack(spacing: 0) {
+            // De regel houdt altijd zijn hoogte, ook als er niets in staat (bijv. Antwerpen:
+            // geen astronomisch getij), anders springt de grafiek op en neer bij het schuiven
+            ZStack {
+                legendText("Astro 0", Theme.leg).hidden()
+                HStack(spacing: 0) {
+                    if hasF {
+                        Swatch(color: Theme.fcst, dashed: false)
+                        legendText("Verwacht " + (f != WaterData.noValue ? Format.signed(f) : "?"), Theme.leg)
+                    }
+                    if hasA {
+                        Swatch(color: Theme.astro, dashed: true)
+                        legendText("Astro " + (a != WaterData.noValue ? Format.signed(a) : "?"), Theme.leg)
+                    }
+                    if m != WaterData.noValue && aM != WaterData.noValue {
+                        legendText("opzet " + Format.signed(m - aM), Theme.stn)
+                    }
+                }
+            }
+            .padding(.vertical, 6)
+            .opacity(d.valid ? 1 : 0)
+            if let note {
+                Text(note)
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.dim)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var note: String? {
+        let d = model.shown
+        guard d.valid, let station = model.station else { return nil }
+        let hasF = d.hasSeries(WaterData.verwachting), hasA = d.hasSeries(WaterData.astronomisch)
+        let hasM = d.hasSeries(WaterData.meting)
+        if let from = d.astroFrom {
+            let km = Format.km(Stations.distanceKm(station.lat, station.lon, from))
+            return "astronomisch getij van \(from.naam) (\(km) km)"
+        }
+        if !hasM || (!hasF && station.has(Stations.V)) || (!hasA && station.has(Stations.T)) {
+            var parts: [String] = []
+            if !hasM { parts.append("geen metingen") }
+            if !hasF { parts.append("geen verwachting") }
+            if !hasA { parts.append("geen astronomisch getij") }
+            return parts.joined(separator: ", ") + " van Rijkswaterstaat voor dit meetpunt"
+        }
+        return nil
+    }
+
+    private func legendText(_ s: String, _ color: Color) -> some View {
+        Text(s)
+            .font(.system(size: 15, weight: .medium))
+            .foregroundColor(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.leading, 6)
+            .padding(.trailing, 12)
+    }
+
+    // MARK: - Hoog- en laagwater
+
+    private var tides: some View {
+        let d = model.shown
+        let ti = d.valid ? d.nextTides(d.fetchedAt) : WaterData.TideInfo()
+        var line = Text("")
+        if ti.hw.valid { line = line + tide("HW", ti.hw) }
+        if ti.hw.valid && ti.lw.valid { line = line + Text("   \(Format.dot)   ") }
+        if ti.lw.valid { line = line + tide("LW", ti.lw) }
+        return VStack(spacing: 2) {
+            line
+                .font(.system(size: 17, weight: .medium))
+                .foregroundColor(Theme.leg)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if ti.agger && ti.lw2.valid {
+                let t = "\(Format.clock(ti.lw2.time)) \(Format.signed(ti.lw2.value))"
+                Text(ti.lw2.time > ti.lw.time ? "agger \(Format.dot) 2e laagwater \(t)"
+                     : "agger \(Format.dot) 1e laagwater was \(t)")
+                    .font(.system(size: 14))
+                    .foregroundColor(Theme.dim)
+            }
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+    }
+
+    private func tide(_ what: String, _ t: WaterData.Tide) -> Text {
+        Text(what).foregroundColor(Theme.dim) + Text(" \(Format.clock(t.time)) \(Format.signed(t.value))")
+    }
+
+    // MARK: - Watertemperatuur en afvoer
+
+    /// Eén regel: temperatuur van het dichtstbijzijnde meetpunt dat die meet, afvoer van Rijn en Maas
+    /// met een pijl voor de verwachting over 24 uur. Tik voor details.
+    @ViewBuilder
+    private var extras: some View {
+        if model.extraOn, let e = model.extra, e.temp != nil || !e.flows.isEmpty {
+            Button { model.showExtra = true } label: {
+                extrasLine(e)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(Theme.leg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Details over watertemperatuur en afvoer")
+        } else if model.extraOn {
+            // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
+            Text(" ")
+                .font(.system(size: 15, weight: .medium))
+                .padding(.vertical, 4)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private func extrasLine(_ e: Extra.Info) -> Text {
+        var parts: [Text] = []
+        if let t = e.temp {
+            parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
+                         + Text(" " + Extra.celsius(t.value)))
+        }
+        for f in e.flows {
+            parts.append(Text(f.river.label + " ").foregroundColor(Theme.dim)
+                         + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+        }
+        guard let first = parts.first else { return Text("") }
+        return parts.dropFirst().reduce(first) { $0 + Text("   \(Format.dot)   ").foregroundColor(Theme.dim) + $1 }
+    }
+
+    // MARK: - Knoppen
+
+    private var buttons: some View {
+        HStack(spacing: 16) {
+            Button {
+                if !model.fetching { model.fetch() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 22, weight: .semibold))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel("Verversen")
+            Button {
+                showPlanner = true
+            } label: {
+                Image(systemName: "sailboat.fill")
+                    .font(.system(size: 22))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel("Vaarplanner")
+            Button {
+                model.showSettings = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 22))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel("Instellingen")
+        }
+        .foregroundColor(Theme.gear)
+        .padding(.top, 4)
+    }
+}
+
+/// Kleurstreepje in de legenda (gestippeld voor astronomisch).
+struct Swatch: View {
+    let color: Color
+    let dashed: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if dashed {
+                color.frame(width: 6.3)
+                Spacer(minLength: 0)
+                color.frame(width: 6.3)
+            } else {
+                color
+            }
+        }
+        .frame(width: 18, height: 4)
+    }
+}
+
+/// Naam van het meetpunt. Is die afgekapt, dan schuift hij bij een tik één keer door om de rest
+/// te tonen; anders (en bij lang drukken) meetpunt kiezen.
+struct StationName: View {
+    let text: String
+    let onPick: () -> Void
+
+    @State private var offset: CGFloat = 0
+    @State private var scrolling = false
+    @State private var boxWidth: CGFloat = 0
+
+    private static let font = UIFont.systemFont(ofSize: 20, weight: .medium)
+
+    init(text: String, onPick: @escaping () -> Void) {
+        self.text = text
+        self.onPick = onPick
+    }
+
+    var body: some View {
+        ZStack {
+            if scrolling {
+                Text(text)
+                    .fixedSize()
+                    .offset(x: offset)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                Text(text)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .font(.system(size: 20, weight: .medium))
+        .foregroundColor(Theme.stn)
+        .clipped()
+        .background(GeometryReader { g in
+            Color.clear
+                .onAppear { boxWidth = g.size.width }
+                .onChange(of: g.size.width) { boxWidth = g.size.width }
+        })
+        .contentShape(Rectangle())
+        .onTapGesture { if !scrollOnce() { onPick() } }
+        .onLongPressGesture { onPick() }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("Meetpunt kiezen")
+    }
+
+    /// Laat de naam één keer doorschuiven; false als de naam al past.
+    private func scrollOnce() -> Bool {
+        if scrolling { return true }
+        let full = (text as NSString).size(withAttributes: [.font: StationName.font]).width
+        let over = ceil(full - boxWidth)
+        guard boxWidth > 0, over > 0 else { return false }
+        // heen met ongeveer 60 punten per seconde, 1,5 s stil, dan terug naar het begin
+        let move = max(1.2, Double(over) / 60)
+        offset = 0
+        scrolling = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            withAnimation(.linear(duration: move)) { offset = -over }
+            try? await Task.sleep(nanoseconds: UInt64((move + 1.5) * 1e9))
+            withAnimation(.linear(duration: move)) { offset = 0 }
+            try? await Task.sleep(nanoseconds: UInt64(move * 1e9))
+            scrolling = false
+        }
+        return true
+    }
+}
+
+/// Nachtmodus: alles in rood en gedimd, zoals de nachtstand van de ESP32-schermen.
+struct NightFilter: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        // Altijd dezelfde modifiers (alleen andere waarden), zodat de toestand van de views blijft
+        content
+            .grayscale(on ? 1 : 0)
+            .colorMultiply(on ? Color(red: 0.8, green: 0.1, blue: 0.06) : .white)
+    }
+}
+
+extension View {
+    func nightFilter(_ on: Bool) -> some View { modifier(NightFilter(on: on)) }
+}
