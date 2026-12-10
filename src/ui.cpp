@@ -1719,6 +1719,75 @@ void onOpenInfo(lv_event_t *) {
   lv_obj_set_pos(pad, 0, y + (small ? 46 : 56));
 }
 
+// ---- Water en afvoer (tik op de regel) ----------------------------------------------------
+// Zelfde soort scherm als de uitleg; sluiten met Terug.
+void onOpenExtra(lv_event_t *) {
+  if (infoScreen || !shownExtra.valid) return;
+  infoScreen = lv_obj_create(lv_scr_act());
+  lv_obj_remove_style_all(infoScreen);
+  lv_obj_set_size(infoScreen, SCR_W, SCR_H);
+  lv_obj_set_style_bg_color(infoScreen, c(BG), 0);
+  lv_obj_set_style_bg_opa(infoScreen, LV_OPA_COVER, 0);
+  lv_obj_set_scroll_dir(infoScreen, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(infoScreen, LV_SCROLLBAR_MODE_OFF);
+  lv_obj_add_flag(infoScreen, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar het hoofdscherm
+  int x = small ? 12 : wide ? 40 : 70, w = small ? SCR_W - 24 : wide ? SCR_W - 80 : 340;
+  int y = small ? 10 : wide ? 24 : 60;
+  lv_obj_align(label(infoScreen, small ? &font_sb18 : &font_b22, TEXT, "Water en afvoer"), LV_ALIGN_TOP_MID, 0, y);
+  y += small ? 34 : 46;
+
+  char txt[200], v[24], t[8], km[16];
+  if (shownExtra.hasTemp) {
+    snprintf(v, sizeof(v), "%.1f", shownExtra.temp);
+    for (char *p = v; *p; ++p)
+      if (*p == '.') *p = ',';
+    fmtClock(shownExtra.tempTime, t, sizeof(t));
+    fmtKm(shownExtra.tempKm, km, sizeof(km));
+    if (shownExtra.tempKm < 1)
+      snprintf(txt, sizeof(txt), "#EAF2F6 %s \xC2\xB0" "C#, gemeten om %s bij %s.", v, t,
+               shownExtra.tempName ? shownExtra.tempName : "dit meetpunt");
+    else
+      snprintf(txt, sizeof(txt), "#EAF2F6 %s \xC2\xB0" "C#, gemeten om %s bij %s, %s km van dit meetpunt.", v, t,
+               shownExtra.tempName ? shownExtra.tempName : "?", km);
+  } else {
+    strlcpy(txt, "Geen meetpunt met watertemperatuur binnen 40 km.", sizeof(txt));
+  }
+  y = infoBlock(infoScreen, y, x, w, "Watertemperatuur", txt);
+
+  static const char *const TITLES[RIVERS] = {"Afvoer Rijn bij Lobith", "Afvoer Maas bij Megen"};
+  for (int r = 0; r < RIVERS; ++r) {
+    if (!shownExtra.hasFlow[r]) {
+      strlcpy(txt, "Nu niet beschikbaar.", sizeof(txt));
+    } else {
+      char q[16], q24[16];
+      fmtThousands(q, sizeof(q), shownExtra.flow[r]);
+      int n = snprintf(txt, sizeof(txt), "#EAF2F6 %s m\xC2\xB3/s# gemeten", q);
+      if (shownExtra.flow24[r] >= 0) {
+        fmtThousands(q24, sizeof(q24), shownExtra.flow24[r]);
+        snprintf(txt + n, sizeof(txt) - n, ", over 24 uur %s m\xC2\xB3/s verwacht.", q24);
+      } else {
+        strlcpy(txt + n, ".", sizeof(txt) - n);
+      }
+    }
+    y = infoBlock(infoScreen, y, x, w, TITLES[r], txt);
+  }
+  y = infoBlock(infoScreen, y, x, w, "Wat is afvoer?",
+                "Hoeveel rivierwater er per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen, bij "
+                "Megen is de Maas al door Limburg en Brabant. Een hoge afvoer geeft hogere waterstanden langs "
+                "de rivieren, tot in de Biesbosch en rond Dordrecht, vooral samen met hoog tij. Gemiddeld voert "
+                "de Rijn zo'n 2.200 m\xC2\xB3/s af en de Maas zo'n 250 m\xC2\xB3/s.");
+  y = infoBlock(infoScreen, y, x, w, "Bron", "Rijkswaterstaat (open data), elke 15 minuten opgehaald.");
+  lv_obj_t *done = lv_btn_create(infoScreen);
+  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
+  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
+  lv_obj_center(label(done, fUnit, TEXT, "Terug"));
+  lv_obj_add_event_cb(done, onCloseInfo, LV_EVENT_CLICKED, nullptr);
+  lv_obj_align(done, LV_ALIGN_TOP_MID, 0, y);
+  lv_obj_t *pad = box(infoScreen);
+  lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
+  lv_obj_set_pos(pad, 0, y + (small ? 46 : 56));
+}
+
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   // Rond scherm: de instellingen schuiven verticaal. Breed scherm: twee kolommen,
   // links venster en meetpunt, rechts helderheid, nachtmodus en alarm.
@@ -2090,6 +2159,10 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lblExtra = label(scr, fSmall, LEG);
   lv_label_set_recolor(lblExtra, true);
   lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+  // Tik op de regel: details over temperatuur en afvoer
+  lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(lblExtra, small ? 8 : 14);
+  lv_obj_add_event_cb(lblExtra, onOpenExtra, LV_EVENT_CLICKED, nullptr);
 
   // Tandwiel
   lv_obj_t *gear = lv_btn_create(scr);
@@ -2213,7 +2286,7 @@ void setStationCode(const char *code) {
 }
 
 void touch(int count, const int16_t *xs, const int16_t *ys) {
-  bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen;
+  bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen && !infoScreen;
   if (count <= 0) {
     if (g.down && g.kind == Gesture::Swipe) {
       int dx = g.lastX - g.x0, dy = g.lastY - g.y0;
