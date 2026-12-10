@@ -143,6 +143,9 @@ struct ContentView: View {
                 .foregroundColor(v.numberColor)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                // Vaste hoogte: een breed getal (zoals -238 bij Antwerpen) wordt kleiner
+                // geschaald, en dan zou de regel lager worden en de grafiek op en neer springen
+                .frame(height: UIFont.systemFont(ofSize: numberSize, weight: .black).lineHeight)
                 .padding(.leading, 4)
                 .padding(.trailing, 12)
 
@@ -153,11 +156,13 @@ struct ContentView: View {
                 Text(v.trend)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundColor(v.trendColor)
+                    .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 84, alignment: .leading)
         }
-        .frame(maxWidth: .infinity)
+        // Ook met een trendtekst van drie regels ("verwacht" + dag + tijd) blijft de regel even hoog
+        .frame(maxWidth: .infinity, minHeight: 4 + 4 * UIFont.systemFont(ofSize: 17, weight: .medium).lineHeight)
     }
 
     private var moonText: String {
@@ -175,15 +180,16 @@ struct ContentView: View {
     }
 
     /// Groot getal en trend. Zonder schuiven: de laatste meting met trend. Is de grafiek
-    /// verschoven of gezoomd, dan de stand op het tijdstip van de cursor (meting, anders
-    /// verwachting, anders astronomisch) met dat tijdstip, in de kleur van die lijn.
+    /// verschoven of gezoomd, dan de stand op het tijdstip van de cursor met dat tijdstip, in
+    /// de kleur van die lijn. In het verleden altijd de gemeten waarde (niet wat er destijds
+    /// verwacht werd); de verwachting alleen waar (nog) geen meting is, anders astronomisch.
     private var valueInfo: ValueInfo {
         let d = model.shown
         var r = ValueInfo()
         let cursor = model.cursorSlot
         if cursor >= 0 {
             var src = WaterData.meting
-            var v = d.valueAt(src, cursor)
+            var v = d.measuredAt(cursor)
             if v == WaterData.noValue { src = WaterData.verwachting; v = d.valueAt(src, cursor) }
             if v == WaterData.noValue { src = WaterData.astronomisch; v = d.valueAt(src, cursor) }
             let t = model.cursorLabel(cursor)
@@ -218,25 +224,38 @@ struct ContentView: View {
         let last = d.lastSlot
         // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal
         let at = cursor >= 0 ? cursor : last >= 0 ? last : WaterData.nowSlot
+        // Cursor in het gemeten verleden: daar telt de meting, niet wat er destijds verwacht
+        // werd, dus geen "Verwacht" in de legenda (wel astro en opzet)
+        let pastCursor = cursor >= 0 && d.isMeasuredPast(cursor) && d.measuredAt(cursor) != WaterData.noValue
         let f = d.valueAt(WaterData.verwachting, at)
         let a = d.valueAt(WaterData.astronomisch, at)
         // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
-        let hasF = d.hasSeries(WaterData.verwachting), hasA = d.hasSeries(WaterData.astronomisch)
+        // Cursor in de toekomst: het grote getal is dan al de verwachting, dus niet nog eens
+        // "Verwacht" met dezelfde waarde in de legenda
+        let numberIsForecast = cursor >= 0 && !pastCursor && d.measuredAt(cursor) == WaterData.noValue
+            && f != WaterData.noValue
+        let hasF = d.hasSeries(WaterData.verwachting) && !pastCursor && !numberIsForecast
+        let hasA = d.hasSeries(WaterData.astronomisch)
         let mSlot = cursor >= 0 ? cursor : last
-        let m = cursor >= 0 ? d.valueAt(WaterData.meting, cursor) : last >= 0 ? d.lastMeasurement : WaterData.noValue
+        let m = cursor >= 0 ? d.measuredAt(cursor) : last >= 0 ? d.lastMeasurement : WaterData.noValue
         let aM = d.valueAt(WaterData.astronomisch, mSlot)
         return VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                if hasF {
-                    Swatch(color: Theme.fcst, dashed: false)
-                    legendText("Verwacht " + (f != WaterData.noValue ? Format.signed(f) : "?"), Theme.leg)
-                }
-                if hasA {
-                    Swatch(color: Theme.astro, dashed: true)
-                    legendText("Astro " + (a != WaterData.noValue ? Format.signed(a) : "?"), Theme.leg)
-                }
-                if m != WaterData.noValue && aM != WaterData.noValue {
-                    legendText("opzet " + Format.signed(m - aM), Theme.stn)
+            // De regel houdt altijd zijn hoogte, ook als er niets in staat (bijv. Antwerpen:
+            // geen astronomisch getij), anders springt de grafiek op en neer bij het schuiven
+            ZStack {
+                legendText("Astro 0", Theme.leg).hidden()
+                HStack(spacing: 0) {
+                    if hasF {
+                        Swatch(color: Theme.fcst, dashed: false)
+                        legendText("Verwacht " + (f != WaterData.noValue ? Format.signed(f) : "?"), Theme.leg)
+                    }
+                    if hasA {
+                        Swatch(color: Theme.astro, dashed: true)
+                        legendText("Astro " + (a != WaterData.noValue ? Format.signed(a) : "?"), Theme.leg)
+                    }
+                    if m != WaterData.noValue && aM != WaterData.noValue {
+                        legendText("opzet " + Format.signed(m - aM), Theme.stn)
+                    }
                 }
             }
             .padding(.vertical, 6)

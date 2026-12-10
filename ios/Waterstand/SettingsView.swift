@@ -32,10 +32,10 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
 
                     StepperRow(name: "Uren terug", value: "\(model.hoursBack)") {
-                        model.setWindow(model.hoursBack + $0, model.hoursAhead)
+                        model.setWindow(AppModel.stepHours(model.hoursBack, $0), model.hoursAhead)
                     }
                     StepperRow(name: "Uren vooruit", value: "\(model.hoursAhead)") {
-                        model.setWindow(model.hoursBack, model.hoursAhead + $0)
+                        model.setWindow(model.hoursBack, AppModel.stepHours(model.hoursAhead, $0))
                     }
                     SegmentRow(name: "Alarm", options: ["Uit", "RWS", "Eigen"], selected: model.warnKind) {
                         model.setWarnKind($0)
