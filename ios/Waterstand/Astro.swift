@@ -25,7 +25,10 @@ enum Astro {
     private static func s(_ deg: Double) -> Double { sin(deg * rad) }
     private static func c(_ deg: Double) -> Double { cos(deg * rad) }
 
-    private static func altitude(_ moon: Bool, _ t: Int, _ lat: Double, _ lon: Double) -> Double {
+    /// Hoogte boven de horizon min de drempel h0 (graden). Zonder `horizon` is h0 de gewone op- en
+    /// ondergang (rand van de schijf, met straalbreking); met `horizon` die hoogte, bijvoorbeeld −6.
+    private static func altitude(_ moon: Bool, _ t: Int, _ lat: Double, _ lon: Double,
+                                 horizon: Double? = nil) -> Double {
         let d = days2000(t)
         let h0: Double
         let p: (ra: Double, dec: Double)
@@ -50,10 +53,11 @@ enum Astro {
         let gmst = 280.46061837 + 360.98564736629 * d
         let H = (gmst + lon - p.ra) * rad
         let alt = asin(sin(lat * rad) * sin(p.dec * rad) + cos(lat * rad) * cos(p.dec * rad) * cos(H))
-        return alt / rad - h0
+        return alt / rad - (horizon ?? h0)
     }
 
-    private static func scan(_ moon: Bool, _ day: Int, _ lat: Double, _ lon: Double) -> RiseSet {
+    private static func scan(_ moon: Bool, _ day: Int, _ lat: Double, _ lon: Double,
+                             horizon: Double? = nil) -> RiseSet {
         let cal = Calendar.current
         let startDate = cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(day)))
         let endDate = cal.date(byAdding: .day, value: 1, to: startDate) ?? startDate.addingTimeInterval(86400)
@@ -61,10 +65,10 @@ enum Astro {
 
         var r = RiseSet()
         let step = 600
-        var prev = altitude(moon, start, lat, lon)
+        var prev = altitude(moon, start, lat, lon, horizon: horizon)
         var t = start + step
         while t <= end {
-            let cur = altitude(moon, t, lat, lon)
+            let cur = altitude(moon, t, lat, lon, horizon: horizon)
             if (prev < 0) != (cur < 0) {
                 let at = t - step + Int(Double(step) * prev / (prev - cur))
                 if prev < 0 && r.rise == 0 { r.rise = at }
@@ -77,6 +81,13 @@ enum Astro {
     }
 
     static func sun(_ day: Int, _ lat: Double, _ lon: Double) -> RiseSet { scan(false, day, lat, lon) }
+
+    /// Schemering: `rise` is het begin 's ochtends, `set` het eind 's avonds; de zon staat dan
+    /// `depth` graden onder de horizon (6 = burgerlijk, 12 = nautisch). 0 als het die dag niet
+    /// zo donker wordt (nautisch rond midzomer verder naar het noorden).
+    static func twilight(_ day: Int, _ lat: Double, _ lon: Double, depth: Double) -> RiseSet {
+        scan(false, day, lat, lon, horizon: -depth)
+    }
 
     static func moon(_ day: Int, _ lat: Double, _ lon: Double) -> RiseSet { scan(true, day, lat, lon) }
 

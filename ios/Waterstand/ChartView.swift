@@ -5,7 +5,7 @@ import UIKit
 /// astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
 ///
 /// Bediening (zoals de 4.3B): één vinger = de cursorlijn verslepen (tot aan de randen), het
-/// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 48 uur) en samen opzij om
+/// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 96 uur) en samen opzij om
 /// te schuiven; dubbeltik of de knop "Nu" = terug naar het standaardvenster; lang drukken =
 /// instellingen.
 struct ChartView: View {
@@ -307,7 +307,7 @@ struct ChartCanvas: View, Animatable {
     let viewTo: Double
     let cursorSlot: Int
     let levelLines: [AppModel.LevelLine]
-    /// Gehaalde grens: stukken erboven (of eronder bij de ondergrens) in de kleur van de grens.
+    /// Gehaalde grens: vlak tussen lijn en grens (erboven, of eronder bij de ondergrens) in de kleur van de grens.
     let activeLevel: Int?
     let activeLow: Bool
     let activeColor: Color
@@ -470,17 +470,40 @@ struct ChartCanvas: View, Animatable {
             let meting = series(WaterData.meting, 0, count - 1)
             stroke(&plot, meting, Theme.meas, 4)
 
-            // Stukken voorbij de gehaalde grens in de kleur van de grens
+            // Voorbij de gehaalde grens: de lijnen houden hun eigen kleur (blauw = gemeten,
+            // oranje = verwachting) en het vlak tussen lijn en grens krijgt de kleur van de grens.
+            // Zo blijft zichtbaar welke lijn het is, en waar hij de grens passeert.
             if let lvl = activeLevel {
-                var beyond = plot
                 let ly = y(lvl)
+                func band(_ s: Int, _ from: Int, _ to: Int) -> Path {
+                    var p = Path()
+                    guard from <= to else { return p }
+                    var open = false, lastX: CGFloat = 0
+                    for i in from...to {
+                        let val = data.values[s][first + i]
+                        if val == WaterData.noValue {
+                            if open { p.addLine(to: CGPoint(x: lastX, y: ly)); p.closeSubpath(); open = false }
+                            continue
+                        }
+                        let pt = CGPoint(x: x(i), y: y(val))
+                        if !open { p.move(to: CGPoint(x: pt.x, y: ly)); open = true }
+                        p.addLine(to: pt)
+                        lastX = pt.x
+                    }
+                    if open { p.addLine(to: CGPoint(x: lastX, y: ly)); p.closeSubpath() }
+                    return p
+                }
+                var beyond = plot
                 beyond.clip(to: Path(activeLow
                     ? CGRect(x: left, y: ly, width: w, height: max(0, bottom + 4 - ly))
                     : CGRect(x: left, y: top - 4, width: w, height: max(0, ly - (top - 4)))))
+                let fill = GraphicsContext.Shading.color(activeColor.opacity(0.45))
+                beyond.fill(band(WaterData.meting, 0, count - 1), with: fill)
                 if nowIndex < count - 1 {
-                    stroke(&beyond, series(WaterData.verwachting, max(0, nowIndex), count - 1), activeColor, 3)
+                    beyond.fill(band(WaterData.verwachting, max(0, nowIndex), count - 1), with: fill)
+                    stroke(&beyond, series(WaterData.verwachting, max(0, nowIndex), count - 1), Theme.fcst, 3)
                 }
-                stroke(&beyond, meting, activeColor, 4)
+                stroke(&beyond, meting, Theme.meas, 4)
             }
         }
 
@@ -511,8 +534,11 @@ struct ChartCanvas: View, Animatable {
             p.addLine(to: CGPoint(x: cx, y: bottom))
             plot.stroke(p, with: .color(Theme.text.opacity(0.8)), lineWidth: 1.5)
             let cols = [Theme.meas, Theme.fcst, Theme.astro]
+            // In het gemeten verleden geen punt op de verwachting: daar geldt de meting
+            let measured = data.isMeasuredPast(cursorSlot) && data.measuredAt(cursorSlot) != WaterData.noValue
             for s in stride(from: WaterData.seriesCount - 1, through: 0, by: -1) {
-                let val = data.valueAt(s, cursorSlot)
+                if s == WaterData.verwachting && measured { continue }
+                let val = s == WaterData.meting ? data.measuredAt(cursorSlot) : data.valueAt(s, cursorSlot)
                 if val == WaterData.noValue { continue }
                 let cy = y(val)
                 plot.fill(Path(ellipseIn: CGRect(x: cx - 4.5, y: cy - 4.5, width: 9, height: 9)), with: .color(cols[s]))
