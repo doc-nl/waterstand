@@ -26,7 +26,7 @@ import java.util.TimeZone;
  * astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
  *
  * Bediening (zoals de 4.3B en iOS): één vinger = de cursorlijn verslepen (tot aan de randen),
- * het grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 48 uur) en samen opzij
+ * het grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 96 uur) en samen opzij
  * om te schuiven; dubbeltik of de knop "↺ Nu" = terug naar het standaardvenster; lang drukken
  * = instellingen. Een gewone tik doet niets.
  */
@@ -54,7 +54,8 @@ public class ChartView extends View {
         }
     }
 
-    public static final float MIN_SPAN_H = 1f, MAX_SPAN_H = 48f;
+    public static final float MIN_SPAN_H = 1f,
+            MAX_SPAN_H = WaterData.MAX_HOURS + WaterData.FETCH_HOURS_AHEAD;  // 96 uur: alles wat is opgehaald
 
     private WaterData data;
     private int hoursBack = 12, hoursAhead = 12;
