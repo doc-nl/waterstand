@@ -87,7 +87,7 @@ struct InfoView: View {
         }
         InfoSection("Knoppen onderaan", icon: "square.grid.2x2") {
             IconRow(icon: "arrow.clockwise", text: "Verversen. De app ververst ook vanzelf als hij open staat.")
-            IconRow(icon: "sailboat.fill", text: "Vaarplanner: de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug.")
+            IconRow(icon: "sailboat.fill", text: "Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug.")
             IconRow(icon: "info.circle", text: "Deze informatie.")
             IconRow(icon: "gearshape.fill", text: "Instellingen.")
         }
