@@ -8,6 +8,36 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "2.0", lines: [
+            "Knijp de grafiek helemaal uit tot 4 dagen: 48 uur terug tot 48 uur vooruit in één beeld.",
+            "Uren terug en vooruit in de instellingen nu tot 48 (per uur tot 12, daarna 18, 24, 36 en 48).",
+            "Schuif je de lijn naar de toekomst, dan staat \"Verwacht\" niet meer dubbel onder het grote getal.",
+            "De grafiek springt niet meer op en neer bij het schuiven bij meetpunten zonder astronomisch getij, zoals Antwerpen.",
+            "Bij rivierpunten loopt de verwachting van Rijkswaterstaat ongeveer 32 uur vooruit; het astronomisch getij altijd de volle 48 uur.",
+        ]),
+        Version(name: "1.9", lines: [
+            "Widgets voor het beginscherm: klein met de waterstand, klein met een grafiekje, en breed met waterstand, grafiek en het volgende hoog- en laagwater.",
+            "Per widget kies je het meetpunt (automatisch het dichtstbijzijnde, of vast) en hoe ver de grafiek terug en vooruit kijkt. Houd de widget ingedrukt en kies Wijzig widget.",
+            "Voorbij een grens van Rijkswaterstaat kleurt het getal in de widget in de kleur van die grens. Tik op de widget om de app bij dat meetpunt te openen.",
+        ]),
+        Version(name: "1.8", lines: [
+            "Schuif je de lijn terug naar een moment dat al gemeten is, dan staat daar de gemeten waterstand (blauw), niet meer wat er destijds verwacht werd. De verwachting alleen waar nog geen meting is.",
+            "In het gemeten verleden laat de legenda geen \"Verwacht\" meer zien, wel astronomisch en de opzet.",
+        ]),
+        Version(name: "1.7", lines: [
+            "Maanscherm (tik op de maan): burgerlijke en nautische schemering, van eerste licht tot donker.",
+            "Nieuw op het maanscherm: het getijverschil bij jouw meetpunt, vandaag tegenover gemiddeld, met staafjes per dag voor de komende vier weken.",
+            "Springtij en doodtij met datum, uit het astronomisch getij van Rijkswaterstaat voor dit meetpunt zelf (dat kan een paar dagen afwijken van de maanstand).",
+        ]),
+        Version(name: "1.6", lines: [
+            "Voorbij een grens houden de lijnen hun eigen kleur (blauw = gemeten, oranje = verwachting). Het vlak tussen de lijn en de grens kleurt in de kleur van die grens.",
+            "Verlaagde waterstand is nu paars, zodat hij niet meer lijkt op de blauwe meting.",
+        ]),
+        Version(name: "1.5", lines: [
+            "Sneller: de drie reeksen (meting, verwachting, astronomisch) worden tegelijk opgehaald in plaats van na elkaar.",
+            "Bij starten en bij vegen naar een ander meetpunt staat de grafiek meteen, uit de laatst opgehaalde gegevens; daarna wordt bijgewerkt.",
+            "Verversen haalt alleen op wat nieuw is: ruim driekwart minder data per keer.",
+        ]),
         Version(name: "1.4", lines: [
             "Nieuw: regel onder hoog- en laagwater met de watertemperatuur en de afvoer van Rijn (Lobith) en Maas (Megen). De pijl toont of de afvoer de komende 24 uur stijgt of daalt.",
             "De temperatuur komt van het dichtstbijzijnde meetpunt dat die meet (tot 40 km); bij Dordrecht is dat Kinderdijk. Tik op de regel voor tijd, afstand, verwachting en hoogste afvoer.",

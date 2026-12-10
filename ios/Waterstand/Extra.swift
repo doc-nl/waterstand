@@ -6,7 +6,7 @@ import Foundation
 /// - Afvoer (grootheid Q, m³/s): Rijn bij Lobith en Maas bij Megen, met de verwachting
 ///   van Rijkswaterstaat voor de komende twee dagen. Handig als achtergrond bij hoog water.
 enum Extra {
-    struct Place {
+    struct Place: Codable, Sendable {
         let code: String, naam: String
         let lat: Double, lon: Double
 
@@ -21,7 +21,7 @@ enum Extra {
     /// Verder weg dan dit tonen we geen watertemperatuur: dat zegt dan weinig over jouw water.
     static let maxTempKm = 40.0
 
-    struct River {
+    struct River: Codable, Sendable {
         let label: String, plaats: String, code: String
     }
 
@@ -30,7 +30,7 @@ enum Extra {
         River(label: "Maas", plaats: "Megen", code: "megen.maas"),
     ]
 
-    struct Temp {
+    struct Temp: Codable, Sendable {
         let place: Place
         let km: Double
         let value: Double  // °C
@@ -39,7 +39,7 @@ enum Extra {
         let change24h: Double?
     }
 
-    struct Flow {
+    struct Flow: Codable, Sendable {
         let river: River
         let value: Double  // m³/s, laatste meting
         let time: Int
@@ -49,7 +49,7 @@ enum Extra {
         let peakTime: Int?
     }
 
-    struct Info {
+    struct Info: Codable, Sendable {
         var temp: Temp?
         var flows: [Flow] = []
         var fetchedAt = 0
@@ -71,29 +71,63 @@ enum Extra {
     }
 
     /// Haalt alles op. Fouten per onderdeel worden ingeslikt: dan ontbreekt dat stukje.
+    /// Temperatuur en beide rivieren (meting en verwachting) gaan tegelijk de deur uit over de
+    /// open verbinding van `Rws.session`, zodat je alleen op het traagste antwoord wacht.
     static func fetch(lat: Double, lon: Double, now: Int) async -> Info {
-        var d = Info(fetchedAt: now)
-        // Probeer de dichtstbijzijnde drie meetpunten; sommige liggen tijdelijk stil.
+        let start = Date()
+        async let temp = fetchTemp(lat, lon, now: now)
+        let flows = await withTaskGroup(of: (Int, Flow?).self) { group -> [Flow] in
+            for (i, river) in rivers.enumerated() {
+                group.addTask { (i, await fetchFlow(river, now: now)) }
+            }
+            var r = [Flow?](repeating: nil, count: rivers.count)
+            for await (i, f) in group { r[i] = f }
+            return r.compactMap { $0 }
+        }
+        let d = Info(temp: await temp, flows: flows, fetchedAt: now)
+        let ms = Int(Date().timeIntervalSince(start) * 1000)
+        Rws.log.notice("extra: \(ms, privacy: .public) ms")
+        return d
+    }
+
+    /// Watertemperatuur: de dichtstbijzijnde drie meetpunten op volgorde (sommige liggen
+    /// tijdelijk stil); meestal is de eerste raak.
+    static func fetchTemp(_ lat: Double, _ lon: Double, now: Int) async -> Temp? {
         for (place, dist) in tempPlaces(lat, lon).prefix(3) {
             if let s = try? await series(place.code, "T", "oC", "meting", now - 26 * 3600, now),
-               let last = s.last, now - last.0 <= 3 * 3600 {
-                let before = s.last(where: { $0.0 <= last.0 - 24 * 3600 + 900 })
-                let change = before.flatMap { last.0 - $0.0 >= 22 * 3600 ? last.1 - $0.1 : nil }
-                d.temp = Temp(place: place, km: dist, value: last.1, time: last.0, change24h: change)
-                break
+               let t = temp(s, place: place, km: dist, now: now) {
+                return t
             }
         }
-        for river in rivers {
-            guard let m = try? await series(river.code, "Q", "m3/s", "meting", now - 6 * 3600, now),
-                  let last = m.last, now - last.0 <= 6 * 3600 else { continue }
-            let v = (try? await series(river.code, "Q", "m3/s", "verwachting", now, now + 49 * 3600)) ?? []
-            let in24 = v.min(by: { abs($0.0 - (now + 86400)) < abs($1.0 - (now + 86400)) })
-            let peak = v.max(by: { $0.1 < $1.1 })
-            d.flows.append(Flow(river: river, value: last.1, time: last.0,
-                                in24h: in24.flatMap { abs($0.0 - (now + 86400)) <= 3 * 3600 ? $0.1 : nil },
-                                peak: peak?.1, peakTime: peak?.0))
-        }
-        return d
+        return nil
+    }
+
+    /// Temperatuur uit een reeks: de laatste waarde (hooguit 3 uur oud) en het verschil met
+    /// ongeveer 24 uur eerder. Apart, zodat het zonder netwerk te testen is.
+    static func temp(_ s: [(Int, Double)], place: Place, km: Double, now: Int) -> Temp? {
+        guard let last = s.last, now - last.0 <= 3 * 3600 else { return nil }
+        let before = s.last(where: { $0.0 <= last.0 - 24 * 3600 + 900 })
+        let change = before.flatMap { last.0 - $0.0 >= 22 * 3600 ? last.1 - $0.1 : nil }
+        return Temp(place: place, km: km, value: last.1, time: last.0, change24h: change)
+    }
+
+    /// Afvoer van een rivier: meting en verwachting tegelijk.
+    static func fetchFlow(_ river: River, now: Int) async -> Flow? {
+        async let m = series(river.code, "Q", "m3/s", "meting", now - 6 * 3600, now)
+        async let v = series(river.code, "Q", "m3/s", "verwachting", now, now + 49 * 3600)
+        guard let meting = try? await m else { return nil }
+        let forecast = (try? await v) ?? []
+        return flow(river, meting: meting, forecast: forecast, now: now)
+    }
+
+    /// Afvoer uit meting en verwachting. Apart, zodat het zonder netwerk te testen is.
+    static func flow(_ river: River, meting: [(Int, Double)], forecast v: [(Int, Double)], now: Int) -> Flow? {
+        guard let last = meting.last, now - last.0 <= 6 * 3600 else { return nil }
+        let in24 = v.min(by: { abs($0.0 - (now + 86400)) < abs($1.0 - (now + 86400)) })
+        let peak = v.max(by: { $0.1 < $1.1 })
+        return Flow(river: river, value: last.1, time: last.0,
+                    in24h: in24.flatMap { abs($0.0 - (now + 86400)) <= 3 * 3600 ? $0.1 : nil },
+                    peak: peak?.1, peakTime: peak?.0)
     }
 
     /// Eén reeks als (tijd, waarde), oplopend in tijd. Levert Rijkswaterstaat meerdere reeksen
@@ -101,17 +135,8 @@ enum Extra {
     /// de reeks met de nieuwste waarde.
     static func series(_ code: String, _ grootheid: String, _ eenheid: String, _ proces: String,
                        _ from: Int, _ to: Int) async throws -> [(Int, Double)] {
-        var req = URLRequest(url: Rws.urlWaarnemingen)
-        req.httpMethod = "POST"
-        req.timeoutInterval = 30
-        req.cachePolicy = .reloadIgnoringLocalCacheData
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.httpBody = requestBody(code, grootheid, eenheid, proces, from, to)
-        let (data, response) = try await URLSession.shared.data(for: req)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 204 { return [] }
-        if status != 200 { throw Rws.RwsError(message: "\(grootheid): HTTP \(status)") }
+        let req = Rws.request(requestBody(code, grootheid, eenheid, proces, from, to))
+        guard let data = try await Rws.post(req, label: grootheid) else { return [] }
         return parse(data)
     }
 
@@ -166,12 +191,16 @@ enum Extra {
 
     /// "1.110 m³/s" (afgerond, met punt voor duizendtallen)
     static func flow(_ v: Double) -> String {
+        (flowFormatter.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))") + " m³/s"
+    }
+
+    private static let flowFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.locale = Locale(identifier: "nl_NL")
         f.numberStyle = .decimal
         f.maximumFractionDigits = 0
-        return (f.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))") + " m³/s"
-    }
+        return f
+    }()
 
     /// Pijl voor de verwachte verandering: stijgend, dalend of gelijk (binnen 5 %).
     static func arrow(_ now: Double, _ later: Double?) -> String {

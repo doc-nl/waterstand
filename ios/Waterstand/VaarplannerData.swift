@@ -12,13 +12,8 @@ enum VaarplannerData {
         let message: String
     }
 
-    private static let session: URLSession = {
-        let c = URLSessionConfiguration.default
-        c.timeoutIntervalForRequest = 30
-        c.timeoutIntervalForResource = 60
-        c.requestCachePolicy = .reloadIgnoringLocalCacheData
-        return URLSession(configuration: c)
-    }()
+    /// Dezelfde veilige instellingen als de rest van de app (zie `Rws.configuration`).
+    private static var session: URLSession { Rws.session }
 
     private static func isoZ(_ t: Int) -> String {
         let f = ISO8601DateFormatter()
@@ -38,15 +33,17 @@ enum VaarplannerData {
     static func fetch(now: Int) async throws -> Vaarplanner.Input {
         var d = Vaarplanner.Input()
         d.fetchedAt = now
+        // Alles tegelijk. Waterstand en wind zijn handig maar niet nodig: zonder rekent de planner door.
+        async let lvl = level(now: now)
+        async let wnd = wind()
         try await withThrowingTaskGroup(of: (String, Vaarplanner.Series).self) { group in
             for code in Vaarplanner.stationCodes {
                 group.addTask { (code, try await current(code, now: now)) }
             }
             for try await (code, s) in group { d.current[code] = s }
         }
-        // Waterstand en wind zijn handig maar niet nodig: zonder rekent de planner door.
-        d.level = (try? await level(now: now)) ?? Vaarplanner.Series()
-        d.wind = (try? await wind()) ?? Vaarplanner.Wind()
+        d.level = (try? await lvl) ?? Vaarplanner.Series()
+        d.wind = (try? await wnd) ?? Vaarplanner.Wind()
         return d
     }
 
@@ -63,6 +60,7 @@ enum VaarplannerData {
         let (data, resp) = try await session.data(from: c.url!)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw FetchError(message: "stroom \(code): HTTP \(status)") }
+        guard data.count <= Rws.maxResponseBytes else { throw FetchError(message: "stroom \(code): antwoord te groot") }
         guard let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let results = doc["results"] as? [[String: Any]],
               let events = results.first?["events"] as? [[String: Any]] else {
@@ -81,13 +79,8 @@ enum VaarplannerData {
 
     /// Verwachte waterstand Dordrecht in m NAP.
     static func level(now: Int) async throws -> Vaarplanner.Series {
-        var req = URLRequest(url: Rws.urlWaarnemingen)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.httpBody = Rws.requestBody(levelStation, WaterData.verwachting, now - 3600, now + 4 * 86400)
-        let (data, resp) = try await session.data(for: req)
-        guard (resp as? HTTPURLResponse)?.statusCode == 200,
+        let req = Rws.request(Rws.requestBody(levelStation, WaterData.verwachting, now - 3600, now + 4 * 86400))
+        guard let data = try await Rws.post(req, label: "waterstand"),
               let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let lijst = doc["WaarnemingenLijst"] as? [[String: Any]] else { return Vaarplanner.Series() }
         var pairs: [(Int, Double)] = []
@@ -122,7 +115,7 @@ enum VaarplannerData {
             URLQueryItem(name: "forecast_days", value: "6"),
         ]
         let (data, resp) = try await session.data(from: c.url!)
-        guard (resp as? HTTPURLResponse)?.statusCode == 200,
+        guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count <= Rws.maxResponseBytes,
               let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let h = doc["hourly"] as? [String: Any],
               let time = h["time"] as? [NSNumber],
