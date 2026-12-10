@@ -12,6 +12,7 @@ enum Changelog {
             "Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet België aan bij Landen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.",
             "Duitse Noordzeekust, Elbe, Weser en Ems: nu ook astronomisch getij en een verwachting van het BSH. Het getij begint vandaag om 9:00; van eerder levert het BSH het niet. Aan de Oostzee alleen de verwachting (daar is nauwelijks getij).",
             "Kaart: het gekozen meetpunt staat groen met een vinkje, zonder half vakje met \"Gek\" erin. Belgische punten zijn geel.",
+            "Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je.",
         ]),
         Version(name: "2.1", lines: [
             "Duitse meetpunten (PEGELONLINE van de Duitse waterwegbeheerder): zet Duitsland aan bij Landen in de instellingen. Bij ruim 40 punten aan Rijn, Elbe, Oder en Donau ook een verwachting; Duitse punten tonen de stand op de peilschaal (cm pegel) en hebben geen astronomisch getij.",

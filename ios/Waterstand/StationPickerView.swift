@@ -41,6 +41,26 @@ struct StationPickerView: View {
         return l
     }
 
+    /// Rechtsonder op de kaart: terug naar automatisch, het meetpunt het dichtst bij je locatie.
+    private var autoButton: some View {
+        Button {
+            model.select(nil)
+            dismiss()
+        } label: {
+            Image(systemName: model.autoStation ? "location.fill" : "location")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundColor(Theme.meas)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(Theme.panel.opacity(0.95)))
+                .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
+                .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 16)
+        .padding(.bottom, 24)
+        .accessibilityLabel("Automatisch: dichtstbijzijnde meetpunt")
+    }
+
     var body: some View {
         Group {
             if showMap {
@@ -51,6 +71,7 @@ struct StationPickerView: View {
                                    dismiss()
                                })
                     .ignoresSafeArea(edges: .bottom)
+                    .overlay(alignment: .bottomTrailing) { autoButton }
             } else {
                 listView
             }
