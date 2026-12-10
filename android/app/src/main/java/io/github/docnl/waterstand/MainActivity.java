@@ -54,7 +54,9 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final long REFRESH_MS = 5 * 60 * 1000L;  // Rijkswaterstaat meet elke 10 minuten
     private static final long RETRY_MS = 60 * 1000L;
-    private static final int MAX_HOURS = 24, DEFAULT_HOURS = 12;
+    private static final int MAX_HOURS = 48, DEFAULT_HOURS = 12;
+    /** Standen voor uren terug/vooruit: per uur tot 12, daarna grotere stappen. */
+    private static final int[] HOUR_STEPS = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 36, 48};
 
     private enum Kind { INFO, WARNING, ERROR }
 
@@ -177,6 +179,8 @@ public class MainActivity extends Activity {
 
     /** Ook meetpunten met alleen een meting (meren, kanalen, sluizen) tonen. Standaard uit. */
     static final String MAKER = "Marc Elvery";
+    /** Uitleg van Rijkswaterstaat over waterdata (Centraal Toegangspunt Data). */
+    static final String RWS_DATA_URL = "https://rijkswaterstaatdata.nl/onze-data/waterdata/";
     static final String REPO_URL = "https://github.com/doc-nl/waterstand-esp32";
 
     private String versionName() {
@@ -389,6 +393,14 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** Tekst die eruitziet als een link (blauw, onderstreept). */
+    private static CharSequence link(String s) {
+        SpannableStringBuilder b = new SpannableStringBuilder(s);
+        b.setSpan(new ForegroundColorSpan(Theme.MEAS), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.setSpan(new android.text.style.UnderlineSpan(), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return b;
+    }
+
     private TextView text(float sp, int color, int style) {
         TextView t = new TextView(this);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
@@ -460,6 +472,9 @@ public class MainActivity extends Activity {
         LinearLayout big = new LinearLayout(this);
         big.setOrientation(LinearLayout.HORIZONTAL);
         big.setGravity(Gravity.CENTER);
+        // Vaste minimale hoogte: een trendtekst van drie regels ("verwacht" + dag + tijd) mag de
+        // rij niet hoger maken, anders springt de grafiek op en neer bij het schuiven
+        big.setMinimumHeight(px(4 + 4 * 24));
         col.addView(big, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout moonCol = new LinearLayout(this);
@@ -495,6 +510,7 @@ public class MainActivity extends Activity {
         unit.addView(tvUnit);
         tvTrend = text(17, Theme.UP, Typeface.NORMAL);
         tvTrend.setPadding(0, px(4), 0, 0);
+        tvTrend.setMaxLines(3);
         unit.addView(tvTrend);
         big.addView(unit, new LinearLayout.LayoutParams(px(84), -2));
 
@@ -789,8 +805,13 @@ public class MainActivity extends Activity {
         tvAstro.setText("Astro " + (a != WaterData.NO_VALUE ? Format.signed(a) : "?"));
         // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
         boolean hasF = shown.hasSeries(WaterData.VERWACHTING), hasA = shown.hasSeries(WaterData.ASTRONOMISCH);
-        swFcst.setVisibility(hasF ? View.VISIBLE : View.GONE);
-        tvFcst.setVisibility(hasF ? View.VISIBLE : View.GONE);
+        // Cursor waar nog geen meting is: het grote getal is dan al de verwachting, dus niet nog
+        // eens "Verwacht" met dezelfde waarde in de legenda
+        boolean numberIsForecast = cursor >= 0 && shown.valueAt(WaterData.METING, cursor) == WaterData.NO_VALUE
+                && f != WaterData.NO_VALUE;
+        boolean showF = hasF && !numberIsForecast;
+        swFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
+        tvFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
         swAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
         tvAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
         if (shown.valid && shown.astroFrom != null && station != null) {
@@ -1006,6 +1027,16 @@ public class MainActivity extends Activity {
     }
 
     // ---- Venster ----------------------------------------------------------------------------
+
+    /** Volgende (dir > 0) of vorige stand uit HOUR_STEPS. */
+    static int stepHours(int h, int dir) {
+        if (dir > 0) {
+            for (int s : HOUR_STEPS) if (s > h) return s;
+            return MAX_HOURS;
+        }
+        for (int i = HOUR_STEPS.length - 1; i >= 0; i--) if (HOUR_STEPS[i] < h) return HOUR_STEPS[i];
+        return 1;
+    }
 
     private static int clampHours(int h) {
         return Math.max(1, Math.min(MAX_HOURS, h));
@@ -1324,7 +1355,6 @@ public class MainActivity extends Activity {
         TextView credits = text(12, Theme.DIM, Typeface.NORMAL);
         credits.setText("Waterstand " + versionName() + "\n" + "Gemaakt door " + MAKER + ", met Claude (Claude Opus 5.5, Anthropic)\n"
                 + "Vrije software onder de GPL-3.0-licentie\n"
-                + "Gegevens: Rijkswaterstaat Waterwebservices\n"
                 + REPO_URL.replace("https://", ""));
         credits.setPadding(0, px(12), 0, 0);
         credits.setOnClickListener(new View.OnClickListener() {
@@ -1337,6 +1367,24 @@ public class MainActivity extends Activity {
             }
         });
         box.addView(credits);
+
+        // Bronvermelding: open data van Rijkswaterstaat, met link naar de uitleg van RWS
+        TextView source = text(12, Theme.DIM, Typeface.NORMAL);
+        source.setText("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de "
+                + "Waterwebservices, de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als "
+                + "open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.\n");
+        source.append(link("Over deze gegevens: rijkswaterstaatdata.nl"));
+        source.setPadding(0, px(12), 0, px(8));
+        source.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RWS_DATA_URL)));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        box.addView(source);
 
         final Runnable refresh = new Runnable() {
             @Override
@@ -1360,13 +1408,13 @@ public class MainActivity extends Activity {
         bindStepper(back, new Step() {
             @Override
             public void step(int dir) {
-                setWindow(hoursBack + dir, hoursAhead);
+                setWindow(stepHours(hoursBack, dir), hoursAhead);
             }
         }, refresh);
         bindStepper(ahead, new Step() {
             @Override
             public void step(int dir) {
-                setWindow(hoursBack, hoursAhead + dir);
+                setWindow(hoursBack, stepHours(hoursAhead, dir));
             }
         }, refresh);
         bindSegment(warnSeg, new Step() {

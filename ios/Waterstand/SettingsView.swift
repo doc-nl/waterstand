@@ -93,9 +93,20 @@ struct SettingsView: View {
                         Text("Waterstand \(model.versionName)")
                         Text("Gemaakt door \(AppModel.maker), met Claude (Claude Opus 5.5, Anthropic)")
                         Text("Vrije software onder de GPL-3.0-licentie")
-                        Text("Gegevens: Rijkswaterstaat Waterwebservices")
                         Link(AppModel.repoURL.absoluteString.replacingOccurrences(of: "https://", with: ""),
                              destination: AppModel.repoURL)
+                            .foregroundColor(Theme.meas)
+
+                        Text("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de "
+                             + "Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de vaarplanner uit "
+                             + "RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van "
+                             + "Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.")
+                            .padding(.top, 10)
+                        Link("Over deze gegevens: rijkswaterstaatdata.nl", destination: AppModel.rwsDataURL)
+                            .foregroundColor(Theme.meas)
+                        Text("Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)")
+                            .padding(.top, 6)
+                        Link("open-meteo.com", destination: AppModel.openMeteoURL)
                             .foregroundColor(Theme.meas)
                     }
                     .font(.system(size: 12))

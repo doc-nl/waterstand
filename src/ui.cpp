@@ -1621,16 +1621,24 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_center(label(done, fUnit, TEXT, "Klaar"));
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
+  // Bronvermelding onder Klaar (de gegevens zijn open data van Rijkswaterstaat)
+  lv_obj_t *src = label(settings, fSmall, DIM, wide ? "Bron: Rijkswaterstaat (open data) \xC2\xB7 rijkswaterstaatdata.nl"
+                                                    : "Bron: Rijkswaterstaat (open data)\nrijkswaterstaatdata.nl");
+  lv_obj_set_style_text_align(src, LV_TEXT_ALIGN_CENTER, 0);
+
   if (wide) {
-    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -22);
+    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -30);
+    lv_obj_align(src, LV_ALIGN_BOTTOM_MID, 0, -4);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else if (small) {
     lv_obj_set_pos(done, (SCR_W - 150) / 2, 536);
-    lv_obj_t *pad = box(settings);  // een beetje ruimte onder Klaar
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 536 + 46 + 10);
+    lv_obj_t *pad = box(settings);  // een beetje ruimte onder de bronvermelding
     lv_obj_set_size(pad, 1, 16);
-    lv_obj_set_pos(pad, 0, 536 + 46);
+    lv_obj_set_pos(pad, 0, 536 + 46 + 10 + 36);
   } else {
     lv_obj_set_pos(done, 150, 650);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 650 + 56 + 14);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
     lv_obj_set_pos(pad, 0, 706);

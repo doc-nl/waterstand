@@ -153,8 +153,14 @@ struct VaarplannerView: View {
 
                     if let trip = vm.selectedTrip { tripDetail(trip) }
 
-                    Text("Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo. "
-                         + "Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten "
+                    // Markdown-links; Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
+                    // Eén letterlijke string, anders leest SwiftUI de Markdown niet
+                    Text("Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).")
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.dim)
+                        .tint(Theme.meas)
+                        .padding(.top, 8)
+                    Text("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten "
                          + "of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. "
                          + "Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.")
                         .font(.system(size: 12))
