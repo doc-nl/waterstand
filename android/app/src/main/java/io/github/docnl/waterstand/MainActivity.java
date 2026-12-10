@@ -54,7 +54,9 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final long REFRESH_MS = 5 * 60 * 1000L;  // Rijkswaterstaat meet elke 10 minuten
     private static final long RETRY_MS = 60 * 1000L;
-    private static final int MAX_HOURS = 24, DEFAULT_HOURS = 12;
+    private static final int MAX_HOURS = 48, DEFAULT_HOURS = 12;
+    /** Standen voor uren terug/vooruit: per uur tot 12, daarna grotere stappen. */
+    private static final int[] HOUR_STEPS = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 36, 48};
 
     private enum Kind { INFO, WARNING, ERROR }
 
@@ -470,6 +472,9 @@ public class MainActivity extends Activity {
         LinearLayout big = new LinearLayout(this);
         big.setOrientation(LinearLayout.HORIZONTAL);
         big.setGravity(Gravity.CENTER);
+        // Vaste minimale hoogte: een trendtekst van drie regels ("verwacht" + dag + tijd) mag de
+        // rij niet hoger maken, anders springt de grafiek op en neer bij het schuiven
+        big.setMinimumHeight(px(4 + 4 * 24));
         col.addView(big, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout moonCol = new LinearLayout(this);
@@ -505,6 +510,7 @@ public class MainActivity extends Activity {
         unit.addView(tvUnit);
         tvTrend = text(17, Theme.UP, Typeface.NORMAL);
         tvTrend.setPadding(0, px(4), 0, 0);
+        tvTrend.setMaxLines(3);
         unit.addView(tvTrend);
         big.addView(unit, new LinearLayout.LayoutParams(px(84), -2));
 
@@ -799,8 +805,13 @@ public class MainActivity extends Activity {
         tvAstro.setText("Astro " + (a != WaterData.NO_VALUE ? Format.signed(a) : "?"));
         // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
         boolean hasF = shown.hasSeries(WaterData.VERWACHTING), hasA = shown.hasSeries(WaterData.ASTRONOMISCH);
-        swFcst.setVisibility(hasF ? View.VISIBLE : View.GONE);
-        tvFcst.setVisibility(hasF ? View.VISIBLE : View.GONE);
+        // Cursor waar nog geen meting is: het grote getal is dan al de verwachting, dus niet nog
+        // eens "Verwacht" met dezelfde waarde in de legenda
+        boolean numberIsForecast = cursor >= 0 && shown.valueAt(WaterData.METING, cursor) == WaterData.NO_VALUE
+                && f != WaterData.NO_VALUE;
+        boolean showF = hasF && !numberIsForecast;
+        swFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
+        tvFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
         swAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
         tvAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
         if (shown.valid && shown.astroFrom != null && station != null) {
@@ -1016,6 +1027,16 @@ public class MainActivity extends Activity {
     }
 
     // ---- Venster ----------------------------------------------------------------------------
+
+    /** Volgende (dir > 0) of vorige stand uit HOUR_STEPS. */
+    static int stepHours(int h, int dir) {
+        if (dir > 0) {
+            for (int s : HOUR_STEPS) if (s > h) return s;
+            return MAX_HOURS;
+        }
+        for (int i = HOUR_STEPS.length - 1; i >= 0; i--) if (HOUR_STEPS[i] < h) return HOUR_STEPS[i];
+        return 1;
+    }
 
     private static int clampHours(int h) {
         return Math.max(1, Math.min(MAX_HOURS, h));
@@ -1387,13 +1408,13 @@ public class MainActivity extends Activity {
         bindStepper(back, new Step() {
             @Override
             public void step(int dir) {
-                setWindow(hoursBack + dir, hoursAhead);
+                setWindow(stepHours(hoursBack, dir), hoursAhead);
             }
         }, refresh);
         bindStepper(ahead, new Step() {
             @Override
             public void step(int dir) {
-                setWindow(hoursBack, hoursAhead + dir);
+                setWindow(hoursBack, stepHours(hoursAhead, dir));
             }
         }, refresh);
         bindSegment(warnSeg, new Step() {
