@@ -11,9 +11,12 @@ final class AppModel: NSObject, ObservableObject {
 
     private static let refreshS = 5 * 60  // Rijkswaterstaat meet elke 10 minuten
     private static let retryS = 60
-    static let maxHours = 24
+    static let maxHours = 48
     static let defaultHours = 12
-    static let minSpanH = 1.0, maxSpanH = 48.0
+    /// Standen voor "Uren terug/vooruit": per uur tot 12, daarna grotere stappen.
+    static let hourSteps = Array(1...12) + [18, 24, 36, 48]
+    /// Uitzoomen tot het hele opgehaalde bereik: 48 uur terug tot 48 uur vooruit.
+    static let minSpanH = 1.0, maxSpanH = Double(WaterData.maxHours + WaterData.fetchHoursAhead)
 
     enum Kind { case info, warning, error }
 
@@ -24,6 +27,8 @@ final class AppModel: NSObject, ObservableObject {
     @Published private(set) var dataVersion = 0
     @Published private(set) var station: Stations.Station?
     private var autoReplaced: Stations.Station?  // dichtstbijzijnde meetpunt dat geen metingen gaf
+    /// Meetpunt waar `shown` bij hoort (ook als het uit de cache komt), of nil.
+    private var shownFor: Stations.Station?
     @Published private(set) var homeLat = Double.nan
     @Published private(set) var homeLon = Double.nan
     @Published private(set) var hoursBack = 12
@@ -49,6 +54,12 @@ final class AppModel: NSObject, ObservableObject {
     @Published private(set) var viewTo = 12.0
     /// Door de gebruiker geplaatste cursorlijn, in uren t.o.v. nu; nil = geen.
     @Published private(set) var cursorT: Double?
+
+    /// Watertemperatuur en rivierafvoer (zie Extra.swift); nil = nog niet opgehaald.
+    @Published private(set) var extra: Extra.Info?
+    private var extraFor = ""
+    private var extraFetching = false
+    @Published var showExtra = false
 
     @Published var showSettings = false
     @Published var showPicker = false
@@ -169,7 +180,20 @@ final class AppModel: NSObject, ObservableObject {
         if changed {
             cursorT = nil
             fetchGeneration += 1
-            shown = WaterData(now: AppModel.nowS())
+            // Uit de cache: de grafiek staat meteen, verversen haalt daarna alleen het nieuwe stuk
+            if let st, let cached = Cache.load(st.code, now: AppModel.nowS()) {
+                shown = cached
+                shownFor = st
+            } else {
+                shown = WaterData(now: AppModel.nowS())
+                shownFor = nil
+            }
+            // Ook temperatuur en afvoer uit de cache, zodat die regel niet later verschijnt en de
+            // grafiek verspringt; fetchExtra haalt ze daarna zo nodig opnieuw op.
+            if let st, let cachedExtra = Cache.loadExtra(st.code, now: AppModel.nowS()) {
+                extra = cachedExtra
+                extraFor = st.code
+            }
             dataVersion += 1
             statusText = ""
             statusKind = .info
@@ -236,24 +260,61 @@ final class AppModel: NSObject, ObservableObject {
         lastFetch = AppModel.nowS()
         let auto = autoStation, lat = homeLat, lon = homeLon, generation = fetchGeneration
         if !shown.valid { setStatus("Gegevens ophalen…", .info) }
+        // Alleen het nieuwe stuk ophalen als de getoonde gegevens bij dit meetpunt horen en vers genoeg zijn
+        let prev: WaterData? = shownFor === requested && Rws.canUpdate(shown, now: AppModel.nowS()) ? shown : nil
         Task {
             do {
-                let r = try await Rws.fetchWithFallback(requested, auto: auto, lat: lat, lon: lon,
-                                                        now: AppModel.nowS())
+                let n = AppModel.nowS()
+                let r: Rws.Result
+                if let prev {
+                    r = Rws.Result(station: requested, data: try await Rws.update(requested.code, prev: prev, now: n))
+                } else {
+                    r = try await Rws.fetchWithFallback(requested, auto: auto, lat: lat, lon: lon, now: n)
+                }
                 fetching = false
                 guard generation == fetchGeneration else { return }  // intussen ander meetpunt gekozen
                 autoReplaced = r.station !== requested ? requested : nil
                 station = r.station  // automatisch: eventueel een meetpunt met metingen
                 shown = r.data
+                shownFor = r.station
+                Cache.save(Cache.snapshot(r.data, code: r.station.code))
                 dataVersion += 1
                 now = AppModel.nowS()
                 statusText = ""
                 statusKind = .info
+                fetchExtra()
             } catch {
                 fetching = false
                 guard generation == fetchGeneration else { return }
                 setStatus(AppModel.message(for: error), .error)
             }
+        }
+    }
+
+    /// Watertemperatuur en afvoer: hooguit elke 15 minuten, of meteen bij een ander meetpunt.
+    private func fetchExtra() {
+        guard extraOn, let st = station, !extraFetching else { return }
+        let t = AppModel.nowS()
+        if st.code == extraFor, let e = extra, t - e.fetchedAt < 15 * 60 { return }
+        if st.code != extraFor { extra = nil }
+        extraFetching = true
+        Task {
+            let info = await Extra.fetch(lat: st.lat, lon: st.lon, now: t)
+            extraFetching = false
+            guard station === st else { return }
+            extra = info
+            extraFor = st.code
+            if info.temp != nil || !info.flows.isEmpty { Cache.saveExtra(info, code: st.code) }
+        }
+    }
+
+    /// Regel met watertemperatuur en afvoer onder hoog- en laagwater tonen (standaard aan).
+    var extraOn: Bool {
+        get { defaults.object(forKey: "extra") as? Bool ?? true }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: "extra")
+            if newValue { fetchExtra() }
         }
     }
 
@@ -477,6 +538,12 @@ final class AppModel: NSObject, ObservableObject {
     // MARK: - Venster van de grafiek
 
     private static func clampHours(_ h: Int) -> Int { max(1, min(maxHours, h)) }
+
+    /// Volgende (dir > 0) of vorige stand uit `hourSteps`.
+    static func stepHours(_ h: Int, _ dir: Int) -> Int {
+        if dir > 0 { return hourSteps.first { $0 > h } ?? maxHours }
+        return hourSteps.last { $0 < h } ?? 1
+    }
 
     func setWindow(_ back: Int, _ ahead: Int) {
         hoursBack = AppModel.clampHours(back)

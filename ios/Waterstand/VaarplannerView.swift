@@ -27,6 +27,17 @@ final class VaarplannerModel: ObservableObject {
         didSet { UserDefaults.standard.set(refLevel, forKey: "vp_ref"); recompute() }
     }
 
+    /// Eenheid voor vaarsnelheid en stroom: km/u (standaard) of knopen.
+    @Published var knots = UserDefaults.standard.bool(forKey: "vp_knots") {
+        didSet { UserDefaults.standard.set(knots, forKey: "vp_knots") }
+    }
+
+    /// Vaarsnelheid in de gekozen eenheid; intern blijft het km/u.
+    var speedShown: Double {
+        get { knots ? (speedKmh / PlannerFormat.kmhPerKnot * 10).rounded() / 10 : speedKmh }
+        set { speedKmh = knots ? newValue * PlannerFormat.kmhPerKnot : newValue }
+    }
+
     nonisolated private static func load(_ key: String, _ def: Double) -> Double {
         UserDefaults.standard.object(forKey: key) as? Double ?? def
     }
@@ -267,7 +278,7 @@ struct VaarplannerView: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(PlannerFormat.current(leg.along))
+                        Text(PlannerFormat.current(leg.along, knots: vm.knots))
                             .foregroundColor(leg.along.map { $0 >= 0 ? Theme.up : Theme.err } ?? Theme.dim)
                         if let b = leg.windBft, let f = leg.windFrom {
                             Text("wind \(b) Bft \(Vaarplanner.compass(f))\(leg.windAgainst ? ", tegen stroom" : "")")
@@ -448,10 +459,15 @@ struct PlannerSettings: View {
         NavigationStack {
             Form {
                 Section {
-                    Stepper("Snelheid door het water: \(PlannerFormat.dec(vm.speedKmh)) km/u",
-                            value: $vm.speedKmh, in: 3...25, step: 0.5)
+                    Picker("Eenheid", selection: $vm.knots) {
+                        Text("km/u").tag(false)
+                        Text("knopen").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    Stepper("Snelheid door het water: \(PlannerFormat.dec(vm.speedShown)) \(vm.knots ? "kn" : "km/u")",
+                            value: $vm.speedShown, in: vm.knots ? 1.5...13.5 : 3...25, step: vm.knots ? 0.1 : 0.5)
                 } footer: {
-                    Text("Een sleep lelievletten vaart ongeveer 10 km/u (rompsnelheid).")
+                    Text("Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom.")
                 }
                 Section {
                     Stepper("Hoogte boven water: \(PlannerFormat.dec(vm.boatHeight)) m",
@@ -506,12 +522,15 @@ enum PlannerFormat {
         return s.replacingOccurrences(of: ".", with: ",")
     }
 
-    /// "1,2 kn mee" of "0,8 kn tegen".
-    static func current(_ along: Double?) -> String {
+    static let kmhPerKnot = 1.852
+
+    /// "2,2 km/u mee" of "1,2 kn tegen", in de eenheid uit de instellingen.
+    static func current(_ along: Double?, knots: Bool = UserDefaults.standard.bool(forKey: "vp_knots")) -> String {
         guard let a = along else { return "stroom onbekend" }
-        let kn = abs(a) * 1.943844
-        if kn < 0.1 { return "geen stroom" }
-        return String(format: "%.1f", kn).replacingOccurrences(of: ".", with: ",") + " kn " + (a >= 0 ? "mee" : "tegen")
+        let v = abs(a) * (knots ? 3.6 / kmhPerKnot : 3.6)
+        if v < 0.1 { return "geen stroom" }
+        return String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
+            + (knots ? " kn " : " km/u ") + (a >= 0 ? "mee" : "tegen")
     }
 
     static func color(_ r: Vaarplanner.Rating) -> Color {

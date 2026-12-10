@@ -4,9 +4,9 @@ name: iOS
 
 on:
   push:
-    paths: ["ios/**", "android/test/fixtures/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "test/fixtures/**", "android/test/fixtures/**", ".github/workflows/ios.yml"]
   pull_request:
-    paths: ["ios/**", "android/test/fixtures/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "test/fixtures/**", "android/test/fixtures/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
 jobs:
@@ -22,5 +22,8 @@ jobs:
           git clone --depth 1 --branch "$REF" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
           git log -1 --oneline
       - run: swiftc --version
-      - name: Tests van de logica
+      - name: Tests van de logica (losse testset)
         run: ios/test.sh
+      - name: Unit tests (XCTest, Package.swift)
+        working-directory: ios
+        run: swift test
