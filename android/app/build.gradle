@@ -4,16 +4,29 @@ plugins {
     id "com.android.application"
 }
 
+// Ondertekenen voor Google Play: zet een bestand keystore.properties naast deze map (android/),
+// NIET in git, met:
+//   storeFile=/pad/naar/waterstand-release.jks
+//   storePassword=...
+//   keyAlias=waterstand
+//   keyPassword=...
+// Zonder dat bestand bouwt Gradle de release ongetekend.
+def keystoreFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace "io.github.docnl.waterstand"
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "io.github.docnl.waterstand"
         minSdk 26
-        targetSdk 35
-        versionCode 12
-        versionName "2.1"
+        targetSdk 36
+        versionCode 18
+        versionName "2.7"
     }
 
     compileOptions {
@@ -21,9 +34,23 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            release {
+                storeFile file(keystoreProps["storeFile"])
+                storePassword keystoreProps["storePassword"]
+                keyAlias keystoreProps["keyAlias"]
+                keyPassword keystoreProps["keyPassword"]
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (keystoreFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

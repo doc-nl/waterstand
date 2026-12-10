@@ -26,7 +26,7 @@ import java.util.TimeZone;
  * astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
  *
  * Bediening (zoals de 4.3B en iOS): één vinger = de cursorlijn verslepen (tot aan de randen),
- * het grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 48 uur) en samen opzij
+ * het grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 96 uur) en samen opzij
  * om te schuiven; dubbeltik of de knop "↺ Nu" = terug naar het standaardvenster; lang drukken
  * = instellingen. Een gewone tik doet niets.
  */
@@ -54,7 +54,8 @@ public class ChartView extends View {
         }
     }
 
-    public static final float MIN_SPAN_H = 1f, MAX_SPAN_H = 48f;
+    public static final float MIN_SPAN_H = 1f,
+            MAX_SPAN_H = WaterData.MAX_HOURS + WaterData.FETCH_HOURS_AHEAD;  // 96 uur: alles wat is opgehaald
 
     private WaterData data;
     private int hoursBack = 12, hoursAhead = 12;
@@ -408,7 +409,11 @@ public class ChartView extends View {
         final int step = rangeHi - rangeLo > 400 ? 100 : rangeHi - rangeLo > 160 ? 50 : 25;
 
         // Ruimte voor de aslabels
-        float labelW = label.measureText("−000") + 8 * dp;
+        // Breed genoeg voor het langste getal (Epen Geul Cottessen: +11975), minstens drie cijfers
+        int digits = Math.max(3, String.valueOf((int) Math.ceil(Math.max(Math.abs(rangeLo), Math.abs(rangeHi)))).length());
+        StringBuilder proto = new StringBuilder("−");
+        for (int i = 0; i < digits; i++) proto.append('0');
+        float labelW = label.measureText(proto.toString()) + 8 * dp;
         final float left = labelW, right = getWidth() - 8 * dp;
         final float top = 8 * dp, bottom = getHeight() - label.getTextSize() - 14 * dp;
         final float w = right - left, h = bottom - top;

@@ -6,6 +6,20 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"2.7", "Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar."},
+        {"2.6", "Epen Geul Cottessen (ruim 119 m boven NAP) toont nu zijn metingen, en de getallen links van de grafiek passen ook bij zulke hoge standen."},
+        {"2.5", "Zon en maan: rechtsboven een kruisje om terug te gaan. Ergens tikken of de terugknop werkt ook nog.",
+                "Het maantje naast het grote getal heeft een lichte rand, zodat je ook bij nieuwe maan ziet dat het de maan is. Eronder staat nu \"nieuwe maan\", \"volle maan\" of bijvoorbeeld \"wassend 34%\"."},
+        {"2.4", "Noordzee: 12 platforms en meetpalen op zee, zoals A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lichteiland, Ameland Westgat, Hollandse Kust Noord en Zuid en Borssele Windpark Alpha. Op zee meet Rijkswaterstaat t.o.v. gemiddeld zeeniveau (cm MSL) in plaats van NAP; de meeste hebben ook astronomisch getij, een verwachting is er niet.",
+                "Ook nieuw: Epen Geul Cottessen (alleen meting, zet \"Meetpunten met alleen een meting\" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire."},
+        {"2.3", "Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet Belgi\u00eb aan bij Landen in de instellingen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.",
+                "Duitse meetpunten (PEGELONLINE): zet Duitsland aan. Stand op de peilschaal (cm pegel), verwachting bij ruim 40 punten aan Rijn, Elbe, Oder en Donau. Aan de Noordzeekust en langs Elbe, Weser en Ems ook astronomisch getij en verwachting van het BSH (getij vanaf vandaag 9:00).",
+                "Per land een schakelaar: van een land dat uit staat worden geen meetpunten getoond en geen gegevens opgehaald.",
+                "Meetpunt kiezen op de kaart: tik in de meetpuntenlijst op Kaart, dan op een stip. Het gekozen meetpunt is groen."},
+        {"2.2", "Knijp de grafiek helemaal uit tot 4 dagen: 48 uur terug tot 48 uur vooruit in \u00e9\u00e9n beeld.",
+                "Uren terug en vooruit in de instellingen nu tot 48 (per uur tot 12, daarna 18, 24, 36 en 48).",
+                "Schuif je de lijn naar de toekomst, dan staat \"Verwacht\" niet meer dubbel onder het grote getal.",
+                "De grafiek springt niet meer op en neer als de tekst naast het grote getal langer wordt."},
         {"2.1", "Onderaan de instellingen een uitgebreidere bronvermelding: de gegevens zijn open data van Rijkswaterstaat. Tik erop voor de uitleg van Rijkswaterstaat over deze gegevens."},
         {"2.0", "Grafiek zoals op het grote ESP32-scherm en iOS: sleep met een vinger de cursorlijn (tot aan de randen), het grote getal loopt mee. Knijp of schuif met twee vingers. Dubbeltik of \u21BA Nu brengt je terug; een gewone tik doet niets meer.",
                 "Start op 12 uur terug en 12 uur vooruit; links en rechts onder de grafiek staat hoe ver hij reikt (\"\u221212 uur\", \"+1,5 dag\").",

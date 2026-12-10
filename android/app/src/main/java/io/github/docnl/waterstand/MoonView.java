@@ -49,5 +49,13 @@ public class MoonView extends View {
         path.close();
         paint.setColor(Theme.MOON_LIT);
         canvas.drawPath(path, paint);
+
+        // Lichte rand, zodat ook een (bijna) nieuwe maan als maan herkenbaar is
+        float lw = Math.max(1f, r * 0.07f);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(lw);
+        paint.setColor((Theme.MOON_LIT & 0x00FFFFFF) | 0x73000000);
+        canvas.drawCircle(cx, cy, r - lw / 2f, paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 }
