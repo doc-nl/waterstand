@@ -5,7 +5,9 @@ meting, de verwachting en het astronomisch getij. Dezelfde app als die voor Andr
 (`android/`, versie 1.8) en hetzelfde ontwerp als het ronde ESP32-scherm, nu in Swift en SwiftUI.
 
 Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5, Anthropic). Vrije software onder de
-GPL-3.0-licentie. Gegevens: Rijkswaterstaat Waterwebservices (openbaar, geen account of sleutel nodig).
+GPL-3.0-licentie. Bron: Rijkswaterstaat (Waterwebservices, Waterinfo en voor de vaarplanner RWSOS), open data zonder
+account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/). Wind in de vaarplanner:
+[weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Meer in [Bronnen](../README.md#bronnen).
 
 ## Wat de app doet
 
@@ -19,7 +21,7 @@ GPL-3.0-licentie. Gegevens: Rijkswaterstaat Waterwebservices (openbaar, geen acc
 - Hoog- en laagwater met agger, alarmgrenzen van Rijkswaterstaat of een eigen niveau, maan,
   springtij/doodtij, zon- en maantijden (tik op de maan).
 - Lange meetpuntnaam: tik en hij schuift een keer door. Lang drukken op de naam: meetpunt kiezen.
-- Instellingen met versie, maker, licentie, bron en "Wat is er nieuw".
+- Instellingen met versie, maker, licentie, bronvermelding (met links naar Rijkswaterstaat en Open-Meteo) en "Wat is er nieuw".
 
 ## Bouwen en starten in de simulator
 

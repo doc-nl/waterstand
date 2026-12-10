@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Bouwt en draait de pc-tests. Vereist een C/C++-compiler en lokale kopieen van
+# LVGL 8.3.11 en ArduinoJson 7:
+#   LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson ./run.sh
+set -euo pipefail
+cd "$(dirname "$0")"
+: "${LVGL_DIR:?zet LVGL_DIR naar een map met LVGL 8.3.11}"
+: "${ARDUINOJSON_DIR:?zet ARDUINOJSON_DIR naar een map met ArduinoJson 7}"
+ROOT=../..
+BUILD=build
+mkdir -p "$BUILD/lvgl"
+FLAGS=(-O1 -DLV_CONF_INCLUDE_SIMPLE -I. -I"$ROOT/include" -I"$ROOT/src" -I"$LVGL_DIR/.." -I"$LVGL_DIR" -I"$ARDUINOJSON_DIR/src")
+if [ ! -f "$BUILD/liblvgl.a" ]; then
+  echo "LVGL bouwen..."
+  find "$LVGL_DIR/src" -name '*.c' | while read -r f; do
+    o="$BUILD/lvgl/$(echo "$f" | sed 's|/|_|g').o"
+    cc -c "${FLAGS[@]}" "$f" -o "$o"
+  done
+  ar rcs "$BUILD/liblvgl.a" "$BUILD"/lvgl/*.o
+fi
+mkdir -p "$BUILD/fonts"
+for f in "$ROOT"/src/fonts/*.c; do
+  cc -c "${FLAGS[@]}" "$f" -o "$BUILD/fonts/$(basename "$f" .c).o"
+done
+c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp "$ROOT/src/ui.cpp" "$ROOT/src/waterdata.cpp" "$ROOT/src/astro.cpp" "$BUILD"/fonts/*.o \
+  "$BUILD/liblvgl.a" -lm -o "$BUILD/tests"
+"$BUILD/tests" ../fixtures
+SCHERM=breed "$BUILD/tests" ../fixtures  # zelfde tests op het brede 800x480 scherm
+SCHERM=klein "$BUILD/tests" ../fixtures  # en op het kleine 320x240 scherm
