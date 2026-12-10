@@ -119,7 +119,7 @@ struct KleineGrafiekView: View {
                     .foregroundColor(i.getalKleur)
             }
             if let d = entry.data {
-                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 6), assen: false,
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 6), breed: false,
                               getijden: WidgetInfo(entry))
             } else {
                 Melding(tekst: entry.melding ?? "Ophalen…")
@@ -165,7 +165,7 @@ struct BreedView: View {
             }
             .frame(width: 112, alignment: .leading)
             if let d = entry.data {
-                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 12), assen: true,
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 12), breed: true,
                               getijden: i)
             } else {
                 Melding(tekst: entry.melding ?? "Ophalen…")
@@ -186,12 +186,14 @@ struct BreedView: View {
 // MARK: - Grafiek
 
 /// Grafiekje van `uren` terug tot `uren` vooruit rond `now`: astronomisch (grijs gestippeld),
-/// verwachting (oranje) vanaf de laatste meting en gemeten (blauw), zoals in de app.
+/// verwachting (oranje) vanaf de laatste meting en gemeten (blauw), zoals in de app. Links een
+/// schaal in cm NAP. Breed: tijdas onder en "HW"/"LW" bij de stipjes; klein: geen tijdas en de
+/// hoogte zelf bij de stipjes, zodat je ziet hoe hoog en hoe laag het wordt.
 struct WidgetGrafiek: View {
     let data: WaterData
     let now: Int
     let uren: Int
-    let assen: Bool
+    let breed: Bool
     let getijden: WidgetInfo
 
     var body: some View {
@@ -224,8 +226,11 @@ struct WidgetGrafiek: View {
         let yHi = Double((Int(ceil(Double(hi) / Double(stap)))) * stap)
         let span = max(yHi - yLo, Double(stap))
 
-        let links: CGFloat = assen ? 24 : 1, rechts = size.width - 1
-        let boven: CGFloat = 6, onder = size.height - (assen ? 14 : 3)
+        // Ruimte voor de schaal links (breedte van het langste getal) en, in de kleine widget,
+        // voor de hoogte boven het HW-stipje en onder het LW-stipje.
+        let maxTekens = [Int(yLo), Int(yHi)].map { Format.signed($0).count }.max() ?? 3
+        let links: CGFloat = CGFloat(maxTekens) * 5.6 + 5, rechts = size.width - 1
+        let boven: CGFloat = breed ? 6 : 13, onder = size.height - (breed ? 14 : 12)
         func x(_ t: Int) -> CGFloat { links + CGFloat(Double(t - van) / Double(tot - van)) * (rechts - links) }
         func y(_ v: Double) -> CGFloat { onder - CGFloat((v - yLo) / span) * (onder - boven) }
 
@@ -236,8 +241,8 @@ struct WidgetGrafiek: View {
             p.move(to: CGPoint(x: links, y: y(v)))
             p.addLine(to: CGPoint(x: rechts, y: y(v)))
             ctx.stroke(p, with: .color(v == 0 ? Theme.zero : Theme.grid), lineWidth: 1)
-            if assen {
-                ctx.draw(Text(Format.signed(Int(v))).font(.system(size: 9)).foregroundColor(Theme.dim),
+            do {
+                ctx.draw(Text(Format.signed(Int(v))).font(.system(size: 9, weight: .medium)).foregroundColor(Theme.dim),
                          at: CGPoint(x: links - 4, y: y(v)), anchor: .trailing)
             }
             v += Double(stap)
@@ -282,15 +287,18 @@ struct WidgetGrafiek: View {
                      with: .color(Theme.meas))
         }
 
-        if assen {
-            // Volgend hoog- en laagwater
-            for (t, wat) in [(getijden.hw, "HW"), (getijden.lw, "LW")] where t.valid && t.time <= tot {
-                let c = CGPoint(x: x(t.time), y: y(Double(t.value)))
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2.5, y: c.y - 2.5, width: 5, height: 5)), with: .color(Theme.fcst))
-                ctx.draw(Text(wat).font(.system(size: 9)).foregroundColor(Theme.leg),
-                         at: CGPoint(x: c.x, y: wat == "HW" ? c.y - 4 : c.y + 4),
-                         anchor: wat == "HW" ? .bottom : .top)
-            }
+        // Volgend hoog- en laagwater
+        for (t, wat) in [(getijden.hw, "HW"), (getijden.lw, "LW")] where t.valid && t.time <= tot {
+            let c = CGPoint(x: x(t.time), y: y(Double(t.value)))
+            ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2.5, y: c.y - 2.5, width: 5, height: 5)), with: .color(Theme.fcst))
+            let label = breed ? Text(wat).font(.system(size: 9)).foregroundColor(Theme.leg)
+                : Text(Format.signed(t.value)).font(.system(size: 10, weight: .semibold)).foregroundColor(Theme.text)
+            // Niet buiten de grafiek: dicht bij de rand schuift het label naar binnen
+            let lx = min(max(c.x, links + 10), rechts - 10)
+            ctx.draw(label, at: CGPoint(x: lx, y: wat == "HW" ? c.y - 4 : c.y + 4),
+                     anchor: wat == "HW" ? .bottom : .top)
+        }
+        if breed {
             let tekst = { (s: String) in Text(s).font(.system(size: 9)).foregroundColor(Theme.dim) }
             let ty = size.height - 1
             ctx.draw(tekst("\(Format.minus)\(uren) u"), at: CGPoint(x: links, y: ty), anchor: .bottomLeading)
