@@ -11,9 +11,12 @@ final class AppModel: NSObject, ObservableObject {
 
     private static let refreshS = 5 * 60  // Rijkswaterstaat meet elke 10 minuten
     private static let retryS = 60
-    static let maxHours = 24
+    static let maxHours = 48
     static let defaultHours = 12
-    static let minSpanH = 1.0, maxSpanH = 48.0
+    /// Standen voor "Uren terug/vooruit": per uur tot 12, daarna grotere stappen.
+    static let hourSteps = Array(1...12) + [18, 24, 36, 48]
+    /// Uitzoomen tot het hele opgehaalde bereik: 48 uur terug tot 48 uur vooruit.
+    static let minSpanH = 1.0, maxSpanH = Double(WaterData.maxHours + WaterData.fetchHoursAhead)
 
     enum Kind { case info, warning, error }
 
@@ -535,6 +538,12 @@ final class AppModel: NSObject, ObservableObject {
     // MARK: - Venster van de grafiek
 
     private static func clampHours(_ h: Int) -> Int { max(1, min(maxHours, h)) }
+
+    /// Volgende (dir > 0) of vorige stand uit `hourSteps`.
+    static func stepHours(_ h: Int, _ dir: Int) -> Int {
+        if dir > 0 { return hourSteps.first { $0 > h } ?? maxHours }
+        return hourSteps.last { $0 < h } ?? 1
+    }
 
     func setWindow(_ back: Int, _ ahead: Int) {
         hoursBack = AppModel.clampHours(back)
