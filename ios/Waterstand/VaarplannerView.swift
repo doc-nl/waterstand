@@ -97,7 +97,7 @@ final class VaarplannerModel: ObservableObject {
     }
 }
 
-/// Pagina Vaarplanner: wanneer vertrekken van Dordrecht naar de Kilmonding (of terug), met stroom,
+/// Pagina Stromingplanner (voorheen Vaarplanner): wanneer vertrekken van Dordrecht naar de Kilmonding (of terug), met stroom,
 /// wind, donker en de Prins Hendrikbrug.
 struct VaarplannerView: View {
     @StateObject private var vm = VaarplannerModel()
@@ -153,7 +153,7 @@ struct VaarplannerView: View {
                 .padding(16)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Vaarplanner")
+            .navigationTitle("Stromingplanner (test)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -163,7 +163,7 @@ struct VaarplannerView: View {
                     Button { vm.fetch() } label: { Image(systemName: "arrow.clockwise") }
                         .accessibilityLabel("Verversen")
                     Button { showSettings = true } label: { Image(systemName: "slider.horizontal.3") }
-                        .accessibilityLabel("Instellingen vaarplanner")
+                        .accessibilityLabel("Instellingen stromingplanner")
                 }
             }
             .sheet(isPresented: $showSettings) { PlannerSettings(vm: vm) }
@@ -470,7 +470,7 @@ struct PlannerSettings: View {
                         .foregroundColor(Theme.dim)
                 }
             }
-            .navigationTitle("Instellingen vaarplanner")
+            .navigationTitle("Instellingen stromingplanner")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Klaar") { dismiss() } }
