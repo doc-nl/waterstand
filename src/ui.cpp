@@ -175,6 +175,7 @@ lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
 lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
+lv_obj_t *swExtra = nullptr, *infoScreen = nullptr;
 lv_obj_t *nightSeg[3], *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
 // Lijnen in de grafiek: grenzen van Rijkswaterstaat (ondergrens + 4 bovengrenzen) of
 // het eigen niveau, met een klein label.
@@ -764,8 +765,8 @@ void onChartDraw(lv_event_t *e) {
 }
 
 // ---- Watertemperatuur en afvoer -----------------------------------------------------
-// "6,2 °C · Rijn 1.110↑ · Maas 230→" (kort, rond en klein) of
-// "Water 6,2 °C  ·  Rijn 1.110 m³/s ↑  ·  Maas 230 m³/s →" (breed).
+// "6,2 °C · Rijn 1.110↑ · Maas 230": watertemperatuur en afvoer in m³/s, met een pijl
+// als de afvoer de komende 24 uur meer dan 5% stijgt of daalt.
 void fmtThousands(char *buf, size_t len, float v) {
   long n = lroundf(v);
   if (n >= 1000) snprintf(buf, len, "%ld.%03ld", n / 1000, n % 1000);
@@ -783,8 +784,7 @@ bool extraText(char *buf, size_t len) {
     for (char *p = t; *p; ++p)
       if (*p == '.') *p = ',';
     const char *minus = t[0] == '-' ? MINUS : "";
-    n += snprintf(buf + n, len - n, "%s%s%s \xC2\xB0" "C", wide ? "#6F8494 Water# " : "", minus,
-                  t[0] == '-' ? t + 1 : t);
+    n += snprintf(buf + n, len - n, "%s%s \xC2\xB0" "C", minus, t[0] == '-' ? t + 1 : t);
   }
   static const char *const NAMES[RIVERS] = {"Rijn", "Maas"};
   for (int r = 0; r < RIVERS && n < len; ++r) {
@@ -796,10 +796,10 @@ bool extraText(char *buf, size_t len) {
     float now = shownExtra.flow[r], later = shownExtra.flow24[r];
     if (later >= 0 && now > 0) {
       float rel = (later - now) / now;
-      arrow = rel > 0.05f ? "\xE2\x86\x91" : rel < -0.05f ? "\xE2\x86\x93" : "\xE2\x86\x92";
+      // Het lettertype heeft alleen pijlen omhoog en omlaag; gelijk = geen pijl
+      arrow = rel > 0.05f ? "\xE2\x86\x91" : rel < -0.05f ? "\xE2\x86\x93" : "";
     }
-    n += snprintf(buf + n, len - n, "%s#6F8494 %s# %s%s%s", n ? sep : "", NAMES[r], q,
-                  wide ? " m\xC2\xB3/s " : "", arrow);
+    n += snprintf(buf + n, len - n, "%s#6F8494 %s# %s%s", n ? sep : "", NAMES[r], q, arrow);
   }
   return n > 0;
 }
@@ -1642,6 +1642,83 @@ lv_obj_t *stepRow(lv_obj_t *parent, int col, int y, const char *name, lv_obj_t *
   return v;
 }
 
+void onExtraToggle(lv_event_t *e) {
+  extraOn = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+  renderTides();
+  if (cb.extraChanged) cb.extraChanged(extraOn);
+}
+
+// ---- Uitleg ---------------------------------------------------------------------------
+void onCloseInfo(lv_event_t *) {
+  if (infoScreen) lv_obj_del(infoScreen);
+  infoScreen = nullptr;
+}
+
+// Kop en tekst op het uitlegscherm; geeft de y onder de tekst.
+int infoBlock(lv_obj_t *page, int y, int x, int w, const char *title, const char *text) {
+  lv_obj_t *t = label(page, wide ? fUnit : &font_sb16, TEXT, title);
+  lv_obj_set_pos(t, x, y);
+  lv_obj_t *b = label(page, wide ? fLegend : fSmall, LEG, text);
+  lv_label_set_recolor(b, true);
+  lv_label_set_long_mode(b, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(b, w);
+  lv_obj_set_pos(b, x, y + (wide ? 30 : 24));
+  lv_obj_update_layout(b);
+  return y + (wide ? 30 : 24) + lv_obj_get_height(b) + (wide ? 18 : 14);
+}
+
+void onOpenInfo(lv_event_t *) {
+  if (infoScreen) return;
+  infoScreen = lv_obj_create(lv_scr_act());
+  lv_obj_remove_style_all(infoScreen);
+  lv_obj_set_size(infoScreen, SCR_W, SCR_H);
+  lv_obj_set_style_bg_color(infoScreen, c(BG), 0);
+  lv_obj_set_style_bg_opa(infoScreen, LV_OPA_COVER, 0);
+  lv_obj_set_scroll_dir(infoScreen, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(infoScreen, LV_SCROLLBAR_MODE_OFF);
+  // Rond scherm: smallere kolom, zodat de randen niet wegvallen
+  int x = small ? 12 : wide ? 40 : 70, w = small ? SCR_W - 24 : wide ? SCR_W - 80 : 340;
+  int y = small ? 10 : wide ? 24 : 60;
+  lv_obj_t *title = label(infoScreen, small ? &font_sb18 : &font_b22, TEXT, "Uitleg");
+  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, y);
+  y += small ? 34 : 46;
+  y = infoBlock(infoScreen, y, x, w, "Lijnen",
+                "#38BDF8 Blauw# is de gemeten waterstand, #FF7A59 oranje# de verwachting van "
+                "Rijkswaterstaat (met wind en rivierwater) en #8A9AA8 grijs gestreept# het astronomisch "
+                "getij: alleen zon en maan. Opzet is gemeten min astronomisch: zoveel hoger of lager "
+                "staat het water door wind en afvoer.");
+  y = infoBlock(infoScreen, y, x, w, "Bediening",
+                "Schuif met een vinger over de grafiek: de lijn gaat naar dat moment en het grote getal "
+                "loopt mee. Twee vingers: knijpen om te zoomen, samen opzij om te schuiven. Dubbeltik of "
+                "Nu brengt je terug. Veeg over de naam of het getal voor het volgende meetpunt. Tik op de "
+                "maan voor zon, maan en schemering.");
+  y = infoBlock(infoScreen, y, x, w, "Agger",
+                "Bij Dordrecht en Rotterdam zakt het water na hoogwater, blijft dan een tijd bijna gelijk "
+                "of stijgt even, en zakt daarna verder. Zo komen er twee laagwaters kort na elkaar. Het "
+                "scherm toont het eerstvolgende en noemt het andere eronder.");
+  y = infoBlock(infoScreen, y, x, w, "Grenzen",
+                "Kies bij Alarm RWS voor de grenzen van Rijkswaterstaat: #F6C04F geel# licht verhoogd, "
+                "#FF9F43 oranje# verhoogd, #FF7A6B rood# hoogwater en extreem, #C084FC paars# verlaagd. "
+                "Voorbij een grens kleurt het vlak tussen lijn en grens.");
+  y = infoBlock(infoScreen, y, x, w, "Hoogtes",
+                "cm NAP: Normaal Amsterdams Peil. Op zee cm MSL: gemiddeld zeeniveau. In Duitsland cm "
+                "pegel: de stand op de peilschaal. In Belgie cm TAW.");
+  y = infoBlock(infoScreen, y, x, w, "Bronnen",
+                "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV "
+                "(DL-DE Zero 2.0) en het BSH (CC BY 4.0). Belgie: Waterbouwkundig Laboratorium, "
+                "hicws.vlaanderen.be. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
+                "github.com/doc-nl/waterstand-esp32");
+  lv_obj_t *done = lv_btn_create(infoScreen);
+  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
+  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
+  lv_obj_center(label(done, fUnit, TEXT, "Terug"));
+  lv_obj_add_event_cb(done, onCloseInfo, LV_EVENT_CLICKED, nullptr);
+  lv_obj_align(done, LV_ALIGN_TOP_MID, 0, y);
+  lv_obj_t *pad = box(infoScreen);
+  lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
+  lv_obj_set_pos(pad, 0, y + (small ? 46 : 56));
+}
+
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   // Rond scherm: de instellingen schuiven verticaal. Breed scherm: twee kolommen,
   // links venster en meetpunt, rechts helderheid, nachtmodus en alarm.
@@ -1756,33 +1833,56 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   placeMid(lblWarnSub, 1, Y(594, 340, 486));
   renderWarnSetting();
 
+  // Temperatuur en afvoer: regel onder hoog- en laagwater (alleen Nederlandse meetpunten)
+  place(label(settings, fUnit, STN, "Water en afvoer"), wide ? 0 : 1, 92, Y(650, 372, 536));
+  place(label(settings, fSmall, DIM, "temperatuur, Rijn en Maas"), wide ? 0 : 1, 92, Y(672, 404, 558));
+  swExtra = lv_switch_create(settings);
+  lv_obj_set_size(swExtra, small ? 56 : 64, small ? 30 : 34);
+  if (small) lv_obj_set_pos(swExtra, SCR_W - 16 - 56, 538);
+  else place(swExtra, wide ? 0 : 1, 324, Y(654, 374));
+  lv_obj_set_style_bg_color(swExtra, c(BTN), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(swExtra, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+  if (extraOn) lv_obj_add_state(swExtra, LV_STATE_CHECKED);
+  lv_obj_add_event_cb(swExtra, onExtraToggle, LV_EVENT_VALUE_CHANGED, nullptr);
+
+  // Uitleg (kleuren, bediening, agger, bronnen)
+  lv_obj_t *info = lv_btn_create(settings);
+  styleRoundButton(info, wide ? 130 : small ? 150 : 180, wide ? 44 : small ? 42 : 48, BTN);
+  lv_obj_set_style_radius(info, 24, 0);
+  lv_obj_center(label(info, fUnit, TEXT, "Uitleg"));
+  lv_obj_add_event_cb(info, onOpenInfo, LV_EVENT_CLICKED, nullptr);
+
   lv_obj_t *done = lv_btn_create(settings);
-  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
-  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
+  styleRoundButton(done, wide ? 130 : small ? 150 : 180, wide ? 44 : small ? 46 : 56, DONE);
+  lv_obj_set_style_radius(done, wide ? 22 : small ? 23 : 28, 0);
   lv_obj_center(label(done, fUnit, TEXT, "Klaar"));
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
-  // Bronvermelding onder Klaar (de gegevens zijn open data van Rijkswaterstaat)
+  // Bronvermelding onderaan (de gegevens zijn open data; meer in Uitleg)
   lv_obj_t *src = label(settings, fSmall, DIM, wide ? "Bron: Rijkswaterstaat (open data) \xC2\xB7 rijkswaterstaatdata.nl"
                                                     : "Bron: Rijkswaterstaat (open data)\nrijkswaterstaatdata.nl");
   lv_obj_set_style_text_align(src, LV_TEXT_ALIGN_CENTER, 0);
 
   if (wide) {
-    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -30);
+    // Klaar rechtsboven en Uitleg linksboven, zodat alles op een scherm past
+    lv_obj_set_pos(info, 24, 12);
+    lv_obj_set_pos(done, SCR_W - 24 - 130, 12);
     lv_obj_align(src, LV_ALIGN_BOTTOM_MID, 0, -4);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else if (small) {
-    lv_obj_set_pos(done, (SCR_W - 150) / 2, 536);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 536 + 46 + 10);
+    lv_obj_set_pos(info, (SCR_W - 150) / 2, 596);
+    lv_obj_set_pos(done, (SCR_W - 150) / 2, 652);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 652 + 46 + 10);
     lv_obj_t *pad = box(settings);  // een beetje ruimte onder de bronvermelding
     lv_obj_set_size(pad, 1, 16);
-    lv_obj_set_pos(pad, 0, 536 + 46 + 10 + 36);
+    lv_obj_set_pos(pad, 0, 652 + 46 + 10 + 36);
   } else {
-    lv_obj_set_pos(done, 150, 650);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 650 + 56 + 14);
+    lv_obj_set_pos(info, 150, 716);
+    lv_obj_set_pos(done, 150, 780);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 780 + 56 + 14);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
-    lv_obj_set_pos(pad, 0, 706);
+    lv_obj_set_pos(pad, 0, 836);
   }
 }
 
