@@ -5,7 +5,7 @@ import UIKit
 /// astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
 ///
 /// Bediening (zoals de 4.3B): één vinger = de cursorlijn verslepen (tot aan de randen), het
-/// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 48 uur) en samen opzij om
+/// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 96 uur) en samen opzij om
 /// te schuiven; dubbeltik of de knop "Nu" = terug naar het standaardvenster; lang drukken =
 /// instellingen.
 struct ChartView: View {
@@ -534,8 +534,11 @@ struct ChartCanvas: View, Animatable {
             p.addLine(to: CGPoint(x: cx, y: bottom))
             plot.stroke(p, with: .color(Theme.text.opacity(0.8)), lineWidth: 1.5)
             let cols = [Theme.meas, Theme.fcst, Theme.astro]
+            // In het gemeten verleden geen punt op de verwachting: daar geldt de meting
+            let measured = data.isMeasuredPast(cursorSlot) && data.measuredAt(cursorSlot) != WaterData.noValue
             for s in stride(from: WaterData.seriesCount - 1, through: 0, by: -1) {
-                let val = data.valueAt(s, cursorSlot)
+                if s == WaterData.verwachting && measured { continue }
+                let val = s == WaterData.meting ? data.measuredAt(cursorSlot) : data.valueAt(s, cursorSlot)
                 if val == WaterData.noValue { continue }
                 let cy = y(val)
                 plot.fill(Path(ellipseIn: CGRect(x: cx - 4.5, y: cy - 4.5, width: 9, height: 9)), with: .color(cols[s]))
