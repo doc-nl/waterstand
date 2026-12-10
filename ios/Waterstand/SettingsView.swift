@@ -32,10 +32,10 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
 
                     StepperRow(name: "Uren terug", value: "\(model.hoursBack)") {
-                        model.setWindow(model.hoursBack + $0, model.hoursAhead)
+                        model.setWindow(AppModel.stepHours(model.hoursBack, $0), model.hoursAhead)
                     }
                     StepperRow(name: "Uren vooruit", value: "\(model.hoursAhead)") {
-                        model.setWindow(model.hoursBack, model.hoursAhead + $0)
+                        model.setWindow(model.hoursBack, AppModel.stepHours(model.hoursAhead, $0))
                     }
                     SegmentRow(name: "Alarm", options: ["Uit", "RWS", "Eigen"], selected: model.warnKind) {
                         model.setWarnKind($0)
@@ -51,6 +51,13 @@ struct SettingsView: View {
                     centered(model.nightMode == 1 ? "Altijd rood en gedimd"
                              : model.nightMode == 2 ? "Rood en gedimd als je telefoon op donker staat"
                              : "Gewone kleuren")
+
+                    Toggle(isOn: Binding(get: { model.extraOn }, set: { model.extraOn = $0 })) {
+                        Text("Watertemperatuur en afvoer").font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 16)
+                    .padding(.bottom, 4)
+                    small("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt dat die meet, en de afvoer van Rijn (Lobith) en Maas (Megen). Tik erop voor meer.")
 
                     Toggle(isOn: Binding(get: { model.keepOn }, set: { model.keepOn = $0 })) {
                         Text("Scherm aan laten").font(.system(size: 16)).foregroundColor(Theme.stn)

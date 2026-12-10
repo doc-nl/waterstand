@@ -22,6 +22,8 @@ final class WaterData {
     private(set) var lastMeasurementTime = 0
     private(set) var lastMeasurement = WaterData.noValue
     var valid = false
+    /// Moment waarop alle reeksen volledig zijn opgehaald (0 = nooit); daarna alleen het nieuwe stuk.
+    var fullFetchAt = 0
     /// Meetpunt waarvan het astronomisch getij komt als het eigen meetpunt het niet levert, of nil.
     var astroFrom: Stations.Station?
 
@@ -33,6 +35,38 @@ final class WaterData {
     }
 
     var gridEnd: Int { gridStart + (WaterData.gridSlots - 1) * WaterData.slotSeconds }
+
+    /// Kopie op een raster rond een nieuw "nu": alle bekende waarden schuiven mee, wat buiten het
+    /// nieuwe raster valt vervalt. Voor verversen (alleen het nieuwe stuk ophalen) en de cache.
+    static func rebase(_ prev: WaterData, now: Int) -> WaterData {
+        let d = WaterData(now: now)
+        let shift = prev.gridStart - d.gridStart
+        if shift % slotSeconds == 0 {
+            // Snelle weg: hele slots verschuiven (bij een heel raster verschil of meer blijft niets over)
+            let k = shift / slotSeconds
+            if abs(k) < gridSlots {
+                let from = max(0, -k), to = min(gridSlots, gridSlots - k)
+                for s in 0..<seriesCount {
+                    d.values[s].replaceSubrange((from + k)..<(to + k), with: prev.values[s][from..<to])
+                }
+            }
+        } else {
+            for s in 0..<seriesCount {
+                for i in 0..<gridSlots where prev.values[s][i] != noValue {
+                    d.put(s, prev.timeOf(i), Double(prev.values[s][i]))
+                }
+            }
+        }
+        if prev.lastMeasurement != noValue && prev.lastMeasurementTime >= d.gridStart
+            && prev.lastMeasurementTime <= d.gridEnd {
+            d.lastMeasurementTime = prev.lastMeasurementTime
+            d.lastMeasurement = prev.lastMeasurement
+        }
+        d.fullFetchAt = prev.fullFetchAt
+        d.astroFrom = prev.astroFrom
+        d.valid = prev.valid
+        return d
+    }
 
     func timeOf(_ slot: Int) -> Int { gridStart + slot * WaterData.slotSeconds }
 
@@ -62,6 +96,22 @@ final class WaterData {
     func valueAt(_ series: Int, _ slot: Int) -> Int {
         if slot < 0 || slot >= WaterData.gridSlots { return WaterData.noValue }
         return values[series][slot]
+    }
+
+    /// Gemeten waarde op dit slot; ontbreekt die (gat in de reeks), dan de dichtstbijzijnde
+    /// meting binnen 20 minuten. noValue als er daar geen is.
+    func measuredAt(_ slot: Int) -> Int {
+        for d in [0, -1, 1, -2, 2] {
+            let v = valueAt(WaterData.meting, slot + d)
+            if v != WaterData.noValue { return v }
+        }
+        return WaterData.noValue
+    }
+
+    /// Ligt dit slot in het gemeten verleden (op of voor de laatste meting)?
+    func isMeasuredPast(_ slot: Int) -> Bool {
+        let last = lastSlot
+        return last >= 0 && slot <= last
     }
 
     /// Slot van de laatste meting, of -1.
