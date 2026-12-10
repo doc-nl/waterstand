@@ -153,9 +153,18 @@ struct VaarplannerView: View {
                 .padding(16)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Stromingplanner (test)")
+            .navigationTitle("Stromingplanner")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Titel met klein "test" eronder: "Stromingplanner (test)" past niet tussen de knoppen.
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text("Stromingplanner").font(.headline)
+                        Text("test").font(.caption2).foregroundColor(Theme.dim)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Stromingplanner (test)")
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Sluiten") { dismiss() }
                 }
