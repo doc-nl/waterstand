@@ -68,6 +68,8 @@ private struct Melding: View {
 
 // MARK: - Klein: waterstand
 
+/// Groot getal en daaronder het volgende hoog- en laagwater, zoals het linkerdeel van de brede
+/// widget (zonder trend en meettijd: die zijn in het kleine formaat minder belangrijk).
 struct GetalView: View {
     let entry: WaterEntry
 
@@ -87,19 +89,29 @@ struct GetalView: View {
                 Text("cm NAP")
                     .font(.system(size: 12))
                     .foregroundColor(Theme.dim)
-                if !i.trend.isEmpty {
-                    Text(i.trend)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(i.trendKleur)
-                        .padding(.top, 5)
+                Spacer(minLength: 4)
+                VStack(alignment: .leading, spacing: 2) {
+                    if i.hw.valid { GetijRegel(wat: "HW", t: i.hw) }
+                    if i.lw.valid { GetijRegel(wat: "LW", t: i.lw) }
                 }
-                Spacer(minLength: 0)
-                Text(i.gemeten)
-                    .font(.system(size: 11))
-                    .foregroundColor(i.gemetenKleur)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// "HW 01:05 +92" in de stijl van de brede widget.
+struct GetijRegel: View {
+    let wat: String
+    let t: WaterData.Tide
+
+    var body: some View {
+        (Text(wat).foregroundColor(Theme.dim)
+            + Text(" \(Format.clock(t.time)) ").foregroundColor(Theme.text).fontWeight(.semibold)
+            + Text(Format.signed(t.value)).foregroundColor(Theme.leg))
+            .font(.system(size: 12.5))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }
 
@@ -156,8 +168,8 @@ struct BreedView: View {
                     }
                     Spacer(minLength: 4)
                     VStack(alignment: .leading, spacing: 2) {
-                        if i.hw.valid { getij("HW", i.hw) }
-                        if i.lw.valid { getij("LW", i.lw) }
+                        if i.hw.valid { GetijRegel(wat: "HW", t: i.hw) }
+                        if i.lw.valid { GetijRegel(wat: "LW", t: i.lw) }
                     }
                 } else {
                     Spacer(minLength: 0)
@@ -171,15 +183,6 @@ struct BreedView: View {
                 Melding(tekst: entry.melding ?? "Ophalen…")
             }
         }
-    }
-
-    private func getij(_ wat: String, _ t: WaterData.Tide) -> some View {
-        (Text(wat).foregroundColor(Theme.dim)
-            + Text(" \(Format.clock(t.time)) ").foregroundColor(Theme.text).fontWeight(.semibold)
-            + Text(Format.signed(t.value)).foregroundColor(Theme.leg))
-            .font(.system(size: 12.5))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
     }
 }
 
