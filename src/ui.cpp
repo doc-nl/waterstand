@@ -260,33 +260,45 @@ void renderStat() {
   } else if (statusKind != Status::Info || !shown.valid || shown.lastMeasurement == NO_VALUE) {
     strlcpy(buf, statusText[0] ? statusText : (shown.valid ? "geen actuele meting" : ""), sizeof(buf));
     color = statusKind == Status::Error ? ERR : statusKind == Status::Warning ? WARN : DIM;
-  } else if (hasActive) {
-    char lvl[12], pk[12], t[8], what[32];
-    fmtSigned(lvl, sizeof(lvl), activeLevel);
-    fmtSigned(pk, sizeof(pk), warn.peak);
-    fmtClock(warn.time, t, sizeof(t));
-    const char *mm = activeLow ? "min" : "max";
-    if (activeLow) strlcpy(what, "Verlaagde waterstand", sizeof(what));
-    else if (activeClass >= 0) strlcpy(what, CLASS_NAMES[activeClass], sizeof(what));
-    else snprintf(what, sizeof(what), "Boven %s", lvl);
-    if (warn.active) snprintf(buf, sizeof(buf), "%s %s %s %s", what, DOT, mm, pk);
-    else snprintf(buf, sizeof(buf), "%s om %s %s %s %s", what, t, DOT, mm, pk);
-    color = warnColor();
   } else {
+    // Tijd van de meting (of hoe oud die is), met daarachter een eventuele grensmelding.
+    // De stand zelf staat al groot in beeld, dus geen "max"/"min" in de melding.
     char t[8];
     fmtClock(shown.lastMeasurementTime, t, sizeof(t));
     long ageMin = (long)((now - shown.lastMeasurementTime) / 60);
-    if (now > 1700000000 && ageMin > 25) {
+    bool stale = now > 1700000000 && ageMin > 25;
+    if (stale) {
       snprintf(buf, sizeof(buf), "Data van %s %s %ld min oud", t, DOT, ageMin);
       color = WARN;
+    } else if (hasActive) {
+      strlcpy(buf, t, sizeof(buf));
+    } else if (stationKm > 0) {
+      char km[16];
+      fmtKm(stationKm, km, sizeof(km));
+      snprintf(buf, sizeof(buf), "%s %s %s km", t, DOT, km);
     } else {
-      if (stationKm > 0) {
-        char km[16];
-        fmtKm(stationKm, km, sizeof(km));
-        snprintf(buf, sizeof(buf), "%s %s %s km", t, DOT, km);
-      } else {
-        snprintf(buf, sizeof(buf), "gemeten om %s", t);
+      snprintf(buf, sizeof(buf), "gemeten om %s", t);
+    }
+    if (hasActive) {
+      char lvl[12], what[32], when[24] = "";
+      fmtSigned(lvl, sizeof(lvl), activeLevel);
+      if (activeLow) strlcpy(what, "Verlaagde waterstand", sizeof(what));
+      else if (activeClass >= 0) strlcpy(what, CLASS_NAMES[activeClass], sizeof(what));
+      else snprintf(what, sizeof(what), "Boven %s", lvl);
+      if (!warn.active) {  // nog niet gehaald: wanneer wel (met de dag als dat niet vandaag is)
+        static const char *const DAYS[7] = {"zo", "ma", "di", "wo", "do", "vr", "za"};
+        char hm[8];
+        fmtClock(warn.time, hm, sizeof(hm));
+        struct tm a, b;
+        time_t ref = now > 1700000000 ? now : shown.fetchedAt;
+        localtime_r(&warn.time, &a);
+        localtime_r(&ref, &b);
+        if (a.tm_yday != b.tm_yday || a.tm_year != b.tm_year) snprintf(when, sizeof(when), " om %s %s", DAYS[a.tm_wday], hm);
+        else snprintf(when, sizeof(when), " om %s", hm);
       }
+      size_t n = strlen(buf);
+      snprintf(buf + n, sizeof(buf) - n, " %s %s%s", DOT, what, when);
+      color = warnColor();
     }
   }
   lv_obj_set_style_text_color(lblStat, c(color), 0);
