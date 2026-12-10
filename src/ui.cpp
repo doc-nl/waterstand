@@ -920,21 +920,23 @@ double daysUntil(double phase, double target) {
   return d * 29.530588853;
 }
 
-// "Zon  op 08:27  onder 16:33", gecentreerd
-void timeRow(lv_obj_t *parent, int y, const char *what, astro::RiseSet rs) {
+// "Zon  op 08:27  onder 16:33", gecentreerd. Met span: "Schemering  07:58 tot 17:12"
+// (van eerste licht tot donker).
+void timeRow(lv_obj_t *parent, int y, const char *what, astro::RiseSet rs, bool span = false) {
   char r[8] = "\xE2\x80\x93", st[8] = "\xE2\x80\x93";  // en-dash als het die dag niet gebeurt
   if (rs.rise) fmtClock(rs.rise, r, sizeof(r));
   if (rs.set) fmtClock(rs.set, st, sizeof(st));
   lv_obj_t *l = label(parent, &font_sb16, TEXT);
   lv_label_set_recolor(l, true);
-  lv_label_set_text_fmt(l, "#9FB2C0 %s#   #6F8494 op# %s   #6F8494 onder# %s", what, r, st);
+  if (span) lv_label_set_text_fmt(l, "#9FB2C0 %s#   %s #6F8494 tot# %s", what, r, st);
+  else lv_label_set_text_fmt(l, "#9FB2C0 %s#   #6F8494 op# %s   #6F8494 onder# %s", what, r, st);
   lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y);
 }
 
 // Plaatsen op het scherm "Zon en maan": op het ronde (en brede) scherm in een
 // vak van 480x480, op het kleine scherm compacter op 320x240.
 struct MoonLayout {
-  int page, title, sunY, moonY;
+  int page, title, sunY, moonY, civY, nauY;
   int bigX, bigY, big;        // grote maan
   int txtX, txtW, nameY, pctY;  // naam en percentage onder de maan
   int clkX, clkY, clk;        // getijklok
@@ -942,10 +944,11 @@ struct MoonLayout {
   int dot1X, dot1Y, dot2X, dot2Y;
   int hintY;
 };
-const MoonLayout MOON_BIG = {480, 44, 86, 112, 96, 164, 96, 54, 180, 272, 294, 262, 156, 132,
-                             328, 316, 338, 160, 386, 262, 386, 418};
-const MoonLayout MOON_SMALL = {0, -1, 4, 26, 46, 62, 68, 0, 160, 136, 156, 182, 64, 100,
-                               232, 186, 204, 20, 190, 20, 210, 221};
+// civY/nauY: burgerlijke en nautische schemering (-1 = niet tonen).
+const MoonLayout MOON_BIG = {480, 34, 66, 88, 110, 132, 96, 184, 96, 54, 180, 292, 314, 262, 176, 132,
+                             328, 336, 358, 160, 404, 262, 404, 418};
+const MoonLayout MOON_SMALL = {0, -1, 2, 22, 42, -1, 46, 72, 64, 0, 160, 140, 160, 186, 80, 92,
+                               232, 190, 208, 20, 196, 20, 216, 221};
 
 // Rond knopje met een kruisje op het maanscherm
 void closeButton(lv_obj_t *parent, int x, int y, int size) {
@@ -997,6 +1000,11 @@ void onOpenMoon(lv_event_t *) {
   astro::RiseSet mn = astro::moon(now, homeLat, homeLon);
   timeRow(page, L.sunY, "Zon", sun);
   timeRow(page, L.moonY, "Maan", mn);
+  // Schemering: zon 6 (burgerlijk) of 12 graden (nautisch) onder de horizon. Op het
+  // kleine scherm alleen de burgerlijke.
+  if (L.civY >= 0) timeRow(page, L.civY, small ? "Schemering" : "Burgerlijke schemering",
+                           astro::twilight(now, homeLat, homeLon, 6), true);
+  if (L.nauY >= 0) timeRow(page, L.nauY, "Nautische schemering", astro::twilight(now, homeLat, homeLon, 12), true);
 
   // Maanfase groot, met naam en percentage
   bigMoonBuf = (lv_color_t *)lv_mem_alloc(L.big * L.big * sizeof(lv_color_t));

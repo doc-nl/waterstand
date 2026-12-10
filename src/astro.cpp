@@ -47,7 +47,8 @@ Equatorial moonPos(double d, double *parallax) {
 }
 
 // Hoogte boven de horizon in graden, min de hoogte waarop op- of ondergang valt.
-double altitude(bool isMoon, time_t t, double lat, double lon) {
+// depth > 0: hoogte van de zon t.o.v. `depth` graden onder de horizon (schemering).
+double altitude(bool isMoon, time_t t, double lat, double lon, double depth = 0) {
   double d = days2000(t);
   double h0;
   Equatorial p;
@@ -57,7 +58,7 @@ double altitude(bool isMoon, time_t t, double lat, double lon) {
     h0 = 0.7275 * par - 0.5667;  // parallax, refractie en halve diameter
   } else {
     p = sunPos(d);
-    h0 = -0.833;
+    h0 = depth > 0 ? -depth : -0.833;
   }
   double gmst = 280.46061837 + 360.98564736629 * d;
   double H = (gmst + lon - p.ra) * RAD;
@@ -65,7 +66,7 @@ double altitude(bool isMoon, time_t t, double lat, double lon) {
   return alt / RAD - h0;
 }
 
-RiseSet scan(bool isMoon, time_t day, double lat, double lon) {
+RiseSet scan(bool isMoon, time_t day, double lat, double lon, double depth = 0) {
   struct tm tmv;
   localtime_r(&day, &tmv);
   tmv.tm_hour = tmv.tm_min = tmv.tm_sec = 0;
@@ -77,9 +78,9 @@ RiseSet scan(bool isMoon, time_t day, double lat, double lon) {
 
   RiseSet r;
   const int step = 600;  // 10 minuten, daarna lineair interpoleren
-  double prev = altitude(isMoon, start, lat, lon);
+  double prev = altitude(isMoon, start, lat, lon, depth);
   for (time_t t = start + step; t <= end; t += step) {
-    double cur = altitude(isMoon, t, lat, lon);
+    double cur = altitude(isMoon, t, lat, lon, depth);
     if ((prev < 0) != (cur < 0)) {
       time_t at = t - step + (time_t)(step * prev / (prev - cur));
       if (prev < 0 && !r.rise) r.rise = at;
@@ -94,6 +95,7 @@ RiseSet scan(bool isMoon, time_t day, double lat, double lon) {
 
 RiseSet sun(time_t day, double lat, double lon) { return scan(false, day, lat, lon); }
 RiseSet moon(time_t day, double lat, double lon) { return scan(true, day, lat, lon); }
+RiseSet twilight(time_t day, double lat, double lon, double depth) { return scan(false, day, lat, lon, depth); }
 
 const char *phaseName(double p) {
   const double day = 1.5 / 29.53;  // anderhalve dag rond de hoofdfasen

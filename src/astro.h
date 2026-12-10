@@ -15,6 +15,9 @@ struct RiseSet {
 };
 RiseSet sun(time_t day, double lat, double lon);
 RiseSet moon(time_t day, double lat, double lon);
+// Schemering: van eerste licht (rise) tot donker (set), het moment dat de zon `depth`
+// graden onder de horizon staat: 6 = burgerlijke, 12 = nautische schemering.
+RiseSet twilight(time_t day, double lat, double lon, double depth);
 
 // Naam van de maanfase, bijvoorbeeld "Laatste kwartier" (fase 0-1, zie waterdata::moonPhase).
 const char *phaseName(double phase);
