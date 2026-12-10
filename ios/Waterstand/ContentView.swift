@@ -8,6 +8,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showPlanner = false
+    @State private var showInfo = false
 
     var body: some View {
         GeometryReader { geo in
@@ -62,6 +63,7 @@ struct ContentView: View {
             ExtraView().environmentObject(model).nightFilter(model.nightActive)
         }
         .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
+        .sheet(isPresented: $showInfo) { InfoView().nightFilter(model.nightActive) }
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
@@ -387,6 +389,14 @@ struct ContentView: View {
                     .frame(width: 56, height: 44)
             }
             .accessibilityLabel("Vaarplanner")
+            Button {
+                showInfo = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 22, weight: .semibold))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel("Informatie en uitleg over het getij")
             Button {
                 model.showSettings = true
             } label: {

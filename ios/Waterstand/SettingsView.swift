@@ -99,6 +99,19 @@ struct SettingsView: View {
                         .padding(.top, 16)
 
                     NavigationLink {
+                        InfoView(standalone: false)
+                    } label: {
+                        Label("Handleiding en uitleg over het getij", systemImage: "info.circle")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundColor(Theme.meas)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 24).fill(Theme.btn))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 16)
+
+                    NavigationLink {
                         ChangelogView()
                     } label: {
                         Label("Wat is er nieuw in \(model.versionName)", systemImage: "sparkles")

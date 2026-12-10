@@ -51,6 +51,7 @@
 				ContentView.swift,
 				ExtraView.swift,
 				GetijMaand.swift,
+				InfoView.swift,
 				MoonScreen.swift,
 				MoonViews.swift,
 				SettingsView.swift,
