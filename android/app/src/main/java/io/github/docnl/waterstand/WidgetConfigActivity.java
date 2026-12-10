@@ -1,0 +1,200 @@
+package io.github.docnl.waterstand;
+
+import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.TextView;
+
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Instellingen van een widget bij het plaatsen (en bij opnieuw instellen): het meetpunt,
+ * automatisch of vast, en bij de grafiekwidgets hoe ver de grafiek terug en vooruit kijkt.
+ */
+public class WidgetConfigActivity extends Activity {
+    private static final int[] UREN = {0, 3, 6, 12, 24};
+    private static final String[] UREN_NAAM = {"Standaard", "3 u", "6 u", "12 u", "24 u"};
+
+    private int id = AppWidgetManager.INVALID_APPWIDGET_ID;
+    private int uren;
+    private final List<Stations.Station> all = new ArrayList<>();
+    private final List<Stations.Station> shown = new ArrayList<>();
+    private ArrayAdapter<String> adapter;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setResult(RESULT_CANCELED);
+        Bundle ex = getIntent().getExtras();
+        if (ex != null) id = ex.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            finish();
+            return;
+        }
+        WaterWidget.init(this);
+        uren = WaterWidget.uren(this, id);
+        int kind = WaterWidget.kindOf(this, id);
+        float dp = getResources().getDisplayMetrics().density;
+        getWindow().setStatusBarColor(Theme.BG);
+        getWindow().setNavigationBarColor(Theme.BG);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setBackgroundColor(Theme.BG);
+        col.setFitsSystemWindows(true);
+        col.setPadding((int) (16 * dp), (int) (16 * dp), (int) (16 * dp), 0);
+
+        TextView title = new TextView(this);
+        title.setText(kind == WaterWidget.BREED ? "Widget: waterstand en grafiek"
+                : kind == WaterWidget.GRAFIEK ? "Widget: grafiek" : "Widget: waterstand");
+        title.setTextColor(Theme.TEXT);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        col.addView(title);
+
+        if (kind != WaterWidget.GETAL) {
+            TextView t = label("Grafiek: uren terug en vooruit", dp);
+            col.addView(t);
+            LinearLayout seg = new LinearLayout(this);
+            final TextView[] opts = new TextView[UREN.length];
+            for (int k = 0; k < UREN.length; ++k) {
+                final int kk = k;
+                TextView o = new TextView(this);
+                o.setText(UREN_NAAM[k]);
+                o.setGravity(Gravity.CENTER);
+                o.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                o.setPadding(0, (int) (8 * dp), 0, (int) (8 * dp));
+                o.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        uren = UREN[kk];
+                        select(opts, kk);
+                    }
+                });
+                opts[k] = o;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+                lp.setMargins((int) (2 * dp), 0, (int) (2 * dp), 0);
+                seg.addView(o, lp);
+            }
+            int sel = 0;
+            for (int k = 0; k < UREN.length; ++k) if (UREN[k] == uren) sel = k;
+            select(opts, sel);
+            col.addView(seg, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        col.addView(label("Meetpunt", dp));
+        EditText search = new EditText(this);
+        search.setHint("Zoeken");
+        search.setSingleLine(true);
+        search.setTextColor(Theme.TEXT);
+        search.setHintTextColor(Theme.DIM);
+        col.addView(search, new LinearLayout.LayoutParams(-1, -2));
+
+        // Automatisch bovenaan, daarna de meetpunten met verwachting of astronomisch getij op naam
+        for (Stations.Station s : Stations.ALL) if (s.full()) all.add(s);
+        final Collator col8 = Collator.getInstance(new Locale("nl", "NL"));
+        Collections.sort(all, new Comparator<Stations.Station>() {
+            @Override
+            public int compare(Stations.Station a, Stations.Station b) {
+                return col8.compare(a.naam, b.naam);
+            }
+        });
+        ListView list = new ListView(this);
+        adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, new ArrayList<String>()) {
+            @Override
+            public View getView(int pos, View convert, ViewGroup parent) {
+                TextView v = (TextView) super.getView(pos, convert, parent);
+                v.setTextColor(pos == 0 ? Theme.MEAS : Theme.STN);
+                return v;
+            }
+        };
+        list.setAdapter(adapter);
+        filter("");
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {}
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                filter(s.toString());
+            }
+        });
+        list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int pos, long rowId) {
+                done(pos == 0 ? "" : shown.get(pos - 1).code);
+            }
+        });
+        col.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
+        setContentView(col);
+    }
+
+    private TextView label(String s, float dp) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextColor(Theme.DIM);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        t.setPadding(0, (int) (18 * dp), 0, (int) (6 * dp));
+        return t;
+    }
+
+    private void select(TextView[] opts, int sel) {
+        for (int k = 0; k < opts.length; ++k) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(10 * getResources().getDisplayMetrics().density);
+            bg.setColor(k == sel ? Theme.DONE : Theme.BTN);
+            opts[k].setBackground(bg);
+            opts[k].setTextColor(k == sel ? Theme.TEXT : Theme.STN);
+        }
+    }
+
+    private void filter(String q) {
+        q = q.trim().toLowerCase(Locale.ROOT);
+        shown.clear();
+        for (Stations.Station s : all) {
+            if (q.isEmpty() || s.naam.toLowerCase(Locale.ROOT).contains(q) || s.code.contains(q)) shown.add(s);
+        }
+        adapter.clear();
+        adapter.add("Automatisch (dichtstbij)");
+        for (Stations.Station s : shown) adapter.add(s.naam);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void done(String code) {
+        WaterWidget.save(this, id, code, uren);
+        final int wid = id;
+        final android.content.Context app = getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                WaterWidget.init(app);
+                int kind = WaterWidget.kindOf(app, wid);
+                if (kind >= 0) WaterWidget.refresh(app, AppWidgetManager.getInstance(app), wid, kind, true);
+            }
+        }, "widget").start();
+        setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));
+        finish();
+    }
+}

@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Waterstand</string>
+    <string name="widget_loading">Waterstand ophalen…</string>
+    <string name="widget_getal">De laatst gemeten waterstand met hoog- en laagwater.</string>
+    <string name="widget_grafiek">Gemeten, verwachting en astronomisch getij rond nu.</string>
+    <string name="widget_breed">Waterstand, grafiek en het volgende hoog- en laagwater.</string>
 </resources>

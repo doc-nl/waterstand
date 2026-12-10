@@ -6,6 +6,8 @@ final class Changelog {
     }
 
     static final String[][] VERSIONS = {
+        {"3.1", "Widgets: zet de waterstand op je beginscherm. Er zijn drie soorten: alleen het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt (of automatisch het dichtstbij) en voor de grafieken een eigen aantal uren. Tik op een widget om de app op dat meetpunt te openen.",
+                "Stromingplanner (test): met het bootje bovenin reken je uit wanneer je het best tussen Dordrecht en de Kil vaart, met de stroming mee. Kies vertrekken of aankomen om, je vaarsnelheid (km/u of knopen) en de hoogte van je boot boven water (voor de brug). Nog een testfunctie."},
         {"3.0", "Zon en maan uitgebreid: burgerlijke en nautische schemering, en het getijverschil bij je meetpunt voor de komende vier weken als staafjes. Je ziet hoe groot het verschil tussen hoog- en laagwater vandaag is tegenover gemiddeld, en op welke dag het hier springtij en doodtij is (uit het astronomisch getij van Rijkswaterstaat).",
                 "Informatie: met de i-knop onderaan (of vanuit de instellingen) een handleiding van de app en uitleg over het getij: eb en vloed, springtij en doodtij, opzet door wind, luchtdruk en rivier, en wat een agger is."},
         {"2.9", "Sneller: de grafiek staat bij het openen en bij vegen naar een ander meetpunt meteen klaar uit het geheugen. De eerste keer komen meting, verwachting en astronomisch getij in \u00e9\u00e9n verzoek; daarna haalt de app alleen het nieuwe stuk op (ruim driekwart minder gegevens).",

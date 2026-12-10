@@ -55,9 +55,11 @@ import java.util.concurrent.Executors;
  */
 public class MainActivity extends Activity {
     /** Stromingplanner (test) in de app (knop onderaan); false tot die er is. */
-    static final boolean PLANNER = false;
+    static final boolean PLANNER = true;
     /** Widgets op het beginscherm; false tot die er zijn. */
-    static final boolean WIDGETS = false;
+    static final boolean WIDGETS = true;
+    /** Meetpuntcode in de intent van een widget met een vast meetpunt. */
+    static final String EXTRA_STATION = "station";
     private static final long REFRESH_MS = 5 * 60 * 1000L;  // Rijkswaterstaat meet elke 10 minuten
     private static final long RETRY_MS = 60 * 1000L;
     private static final int MAX_HOURS = 48, DEFAULT_HOURS = 12;
@@ -146,6 +148,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Theme.BG);
         applyKeepScreenOn();
         buildUi();
+        openFromWidget(getIntent());
         chooseStation();
         render();
         loadGermanStations();
@@ -155,6 +158,25 @@ public class MainActivity extends Activity {
                     Manifest.permission.ACCESS_FINE_LOCATION}, 1);
         } else {
             updateLocation();
+        }
+    }
+
+    /** Tik op een widget met een vast meetpunt: dat meetpunt kiezen (zoals op iOS). */
+    private boolean openFromWidget(Intent i) {
+        String code = i != null ? i.getStringExtra(EXTRA_STATION) : null;
+        if (code == null || Stations.find(code) == null) return false;
+        if (station != null && code.equals(station.code)) return false;
+        prefs.edit().putString("station", code).apply();
+        return true;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (openFromWidget(i)) {
+            chooseStation();
+            render();
         }
     }
 
@@ -189,7 +211,8 @@ public class MainActivity extends Activity {
             android.window.OnBackInvokedCallback cb = new android.window.OnBackInvokedCallback() {
                 @Override
                 public void onBackInvoked() {
-                    closeMoon();
+                    if (plannerScreen != null) closePlanner();
+                    else closeMoon();
                 }
             };
             d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
@@ -202,6 +225,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (plannerScreen != null) {
+            closePlanner();
+            return;
+        }
         if (moonScreen != null) {
             closeMoon();
             return;
@@ -445,6 +472,12 @@ public class MainActivity extends Activity {
                         @Override
                         public void run() {
                             Cache.save(snap);
+                            // Widgets met dit meetpunt meteen bijwerken (uit de cache, zonder netwerk)
+                            try {
+                                WaterWidget.refreshAll(getApplicationContext(), false, snap.code);
+                            } catch (RuntimeException ignored) {
+                                // widgets zijn bijzaak
+                            }
                         }
                     });
                 } catch (Exception e) {
@@ -860,6 +893,12 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 if (!fetching) fetch();
+            }
+        }));
+        buttons.addView(iconButton(R.drawable.ic_boat, "Stromingplanner (test)", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openPlanner();
             }
         }));
         buttons.addView(iconButton(R.drawable.ic_info, "Informatie", new View.OnClickListener() {
@@ -2419,6 +2458,36 @@ public class MainActivity extends Activity {
         return t;
     }
 
+    private View plannerScreen;
+
+    /** Stromingplanner (test), over het hele scherm; terug-gebaar of Sluiten gaat terug. */
+    private void openPlanner() {
+        if (plannerScreen != null) return;
+        Vaarplanner.cacheDir = getCacheDir();
+        plannerScreen = new PlannerScreen(this, new PlannerScreen.Host() {
+            @Override
+            public void close() {
+                closePlanner();
+            }
+
+            @Override
+            public void style(AlertDialog d) {
+                showStyled(d);
+            }
+        }, executor);
+        root.addView(plannerScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        applyNight(plannerScreen);
+        setMoonBack(true);
+    }
+
+    private void closePlanner() {
+        if (plannerScreen == null) return;
+        root.removeView(plannerScreen);
+        plannerScreen = null;
+        if (moonScreen == null) setMoonBack(false);
+    }
+
     private static TextView centered(TextView t) {
         t.setGravity(Gravity.CENTER);
         return t;
@@ -2428,7 +2497,7 @@ public class MainActivity extends Activity {
         if (moonScreen == null) return;
         root.removeView(moonScreen);
         moonScreen = null;
-        setMoonBack(false);
+        if (plannerScreen == null) setMoonBack(false);
     }
 
     private static double daysUntil(double phase, double target) {
