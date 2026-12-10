@@ -37,6 +37,9 @@ enum Stations {
     static let T = 4
     /// Aan zee of in getijwater zonder verwachting (Duitse kust): telt toch als volwaardig meetpunt.
     static let K = 8
+    /// Hoogte t.o.v. gemiddeld zeeniveau (MSL) in plaats van NAP: de platforms op de Noordzee,
+    /// waar NAP niet doorloopt. Rijkswaterstaat levert daar meting en astronomisch getij in MSL.
+    static let M = 16
 
     final class Station: Identifiable, Equatable {
         let code: String, naam: String
@@ -67,13 +70,16 @@ enum Stations {
         /// In België cm TAW (Tweede Algemene Waterpassing, zoals het HIC ze geeft).
         var eenheid: String {
             switch land {
-            case .nl: return "cm NAP"
+            case .nl: return has(M) ? "cm MSL" : "cm NAP"
             case .de: return "cm pegel"
             case .be: return "cm TAW"
             }
         }
 
         func has(_ flag: Int) -> Bool { flags & flag != 0 }
+
+        /// Hoedanigheid bij Rijkswaterstaat: NAP, of MSL op de Noordzee.
+        var hoedanigheid: String { has(M) ? "MSL" : "NAP" }
 
         /// Meer dan alleen een meting: geschikt als automatisch gekozen meetpunt.
         var full: Bool { flags & (V | A | K) != 0 }

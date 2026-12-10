@@ -15,7 +15,7 @@ BRON = ROOT / "android/app/src/main/java/io/github/docnl/waterstand/Stations.jav
 UIT = ROOT / "ios/Waterstand/Stations.swift"
 
 RIJ = re.compile(r'new Station\("([^"]+)", "((?:[^"\\]|\\.)*)", ([-\d.]+), ([-\d.]+), ([^,)]+)((?:, -?\d+)*)\)')
-VLAG = {"V": 1, "A": 2, "T": 4, "0": 0}
+VLAG = {"V": 1, "A": 2, "T": 4, "K": 8, "M": 16, "0": 0}
 
 
 def main():
