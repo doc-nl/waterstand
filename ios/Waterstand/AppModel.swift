@@ -67,15 +67,15 @@ final class AppModel: NSObject, ObservableObject {
 
     private var tickTask: Task<Void, Never>?
 
-    nonisolated static func nowS() -> Int { Int(Date().timeIntervalSince1970) }
+    nonisolated static func nowS() -> Int { Demo.nowS }  // echte klok, behalve in de demostand
 
     override init() {
         super.init()
         // Nieuwe sleutels (versie 1.2): de oude keuzes van de tik-zoomstanden vervallen.
-        hoursBack = AppModel.clampHours(defaults.object(forKey: "back2") as? Int ?? AppModel.defaultHours)
-        hoursAhead = AppModel.clampHours(defaults.object(forKey: "ahead2") as? Int ?? AppModel.defaultHours)
-        warnMode = defaults.object(forKey: "warn") as? Int ?? AppModel.warnRws
-        customLevel = defaults.object(forKey: "warnCustom") as? Int ?? (AppModel.isCustom(warnMode) ? warnMode : 200)
+        hoursBack = AppModel.clampHours(Demo.int("back2") ?? AppModel.defaultHours)
+        hoursAhead = AppModel.clampHours(Demo.int("ahead2") ?? AppModel.defaultHours)
+        warnMode = Demo.int("warn") ?? AppModel.warnRws
+        customLevel = Demo.int("warnCustom") ?? (AppModel.isCustom(warnMode) ? warnMode : 200)
         nightMode = max(0, min(2, defaults.integer(forKey: "night")))
         systemDark = AppModel.readSystemDark()
         if defaults.object(forKey: "lat") != nil {
@@ -277,11 +277,27 @@ final class AppModel: NSObject, ObservableObject {
                 statusText = ""
                 statusKind = .info
                 fetchExtra()
+                if Demo.active { applyDemo() }
             } catch {
                 fetching = false
                 guard generation == fetchGeneration else { return }
                 setStatus(AppModel.message(for: error), .error)
             }
+        }
+    }
+
+    /// Demostand: cursor en scherm uit de startargumenten, eenmalig na de eerste gegevens.
+    private var demoApplied = false
+    private func applyDemo() {
+        guard !demoApplied else { return }
+        demoApplied = true
+        if let c = Demo.cursor { setCursor(c) }
+        switch Demo.screen {
+        case "maan": showMoon = true
+        case "instellingen": showSettings = true
+        case "meetpunt": showPicker = true
+        case "extra": showExtra = true
+        default: break
         }
     }
 
@@ -656,7 +672,7 @@ final class AppModel: NSObject, ObservableObject {
     func dayClock(_ t: Int) -> String {
         let clock = Format.clock(t)
         let cal = Calendar.current
-        if cal.isDate(Date(timeIntervalSince1970: TimeInterval(t)), inSameDayAs: Date()) { return clock }
+        if cal.isDate(Date(timeIntervalSince1970: TimeInterval(t)), inSameDayAs: Demo.now) { return clock }
         return Format.weekday(t) + " " + clock
     }
 }
