@@ -116,7 +116,13 @@ Dit is geen officiële app van Rijkswaterstaat. Gebruik voor navigatie altijd oo
 
 ```
 <nl-NL>
-Eerste testversie in Google Play. Geschikt voor Android 16; de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar.
+Eerste testversie in Google Play. Nieuw sinds 2.0:
+• Belgische en Duitse meetpunten, met kaart en landenkeuze
+• 16 extra RWS-meetpunten, o.a. Noordzee-platforms (cm MSL)
+• Grafiek tot 48 uur terug en vooruit, uitzoomen tot 4 dagen
+• Maanscherm met sluitknop; maanfase duidelijker op hoofdscherm
+• Klikbare bronvermelding Rijkswaterstaat
+• Geschikt voor Android 16, inclusief het nieuwe terug-gebaar
 </nl-NL>
 ```
 
