@@ -89,79 +89,16 @@ bool fetchPart(const char *code, int series, time_t from, time_t to, waterdata::
   req["Periode"]["Einddatumtijd"] = end;
   String body;
   serializeJson(req, body);
-  uint32_t startMs = millis();
-
-  WiFiClientSecure client;
-#ifdef RWS_TLS_ONGECONTROLEERD
-  // Alleen voor noodgevallen (zie secrets.example.h): versleuteld, maar zonder
-  // te controleren of de server echt van Rijkswaterstaat is.
-  client.setInsecure();
-#else
-  // Controleer dat we echt met Rijkswaterstaat praten, zodat niemand op het
-  // wifi-netwerk valse waterstanden kan laten zien. De klok staat al goed (NTP),
-  // want de geldigheid van het certificaat wordt ook gecontroleerd.
-  client.setCACert(RWS_ROOT_CA);
-#endif
-
-  HTTPClient http;
-  http.setTimeout(20000);
-  http.useHTTP10(true);  // geen chunked encoding, zodat het antwoord als stroom te lezen is
-  if (!http.begin(client, URL)) {
-    error = "Kan geen verbinding maken";
-    return false;
-  }
-  http.addHeader("Content-Type", "application/json");
-  int status = http.POST(body);
-  if (status == 204) {  // geen gegevens in deze periode (bijvoorbeeld geen verwachting)
-    http.end();
-    Serial.printf("[rws] %s: geen gegevens\n", name);
-    return true;
-  }
-  if (status < 0) {
-    // Geen HTTP-antwoord: geen verbinding, of de TLS-controle (certificaat) faalde.
-    char tls[100] = "";
-    int tlsCode = client.lastError(tls, sizeof(tls));
-    Serial.printf("[rws] %s: %s, TLS %d %s\n", name, HTTPClient::errorToString(status).c_str(),
-                  tlsCode, tls);
-    error = String(name) + (tlsCode != 0 ? ": certificaat of TLS-fout" : ": geen verbinding");
-    http.end();
-    return false;
-  }
-  if (status != 200) {
-    error = String(name) + ": HTTP " + String(status);
-    if (status > 0) {
-      String msg = http.getString();
-      Serial.printf("[rws] %s\n", msg.c_str());
-    }
-    http.end();
-    return false;
-  }
 
   // Alleen de velden bewaren die we nodig hebben; dat scheelt veel geheugen.
   JsonDocument filter(&psram);
   buildFilter(filter);
-
-  // Direct uit de verbinding lezen in plaats van eerst het hele antwoord in een
-  // String te zetten: bij sommige meetpunten (bijvoorbeeld Delfzijl) is de
-  // verwachting groter dan 64 kB en werd het antwoord afgekapt.
-  // HTTP/1.0 (zie useHTTP10) zorgt dat er geen chunked encoding in de stroom zit.
-  Serial.printf("[rws] %s: HTTP %d, lengte %d\n", name, status, http.getSize());
-  Serial.printf("[rws] vrij intern %u, grootste blok %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
-                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
-  ClientReader in(*http.getStreamPtr());
   JsonDocument doc(&psram);
-  DeserializationError err = deserializeJson(doc, in, DeserializationOption::Filter(filter));
-  http.end();
-  if (err) {
-    error = String(name) + ": JSON " + err.c_str();
-    Serial.printf("[rws] %s: %u bytes gelezen, fout %s\n", name, (unsigned)in.count,
-                  err.c_str());
-    return false;
-  }
-
+  bool empty = false;
+  if (!post(body, filter, doc, name, error, empty)) return false;
+  if (empty) return true;  // geen gegevens in deze periode (bijvoorbeeld geen verwachting)
   int count = storeMeasurements(doc, series, out);
-  Serial.printf("[rws] %s: %d waarden, %u kB in %u ms\n", name, count, (unsigned)(in.count / 1024),
-                (unsigned)(millis() - startMs));
+  Serial.printf("[rws] %s: %d waarden\n", name, count);
   return true;
 }
 
@@ -186,6 +123,81 @@ constexpr time_t FULL_REFRESH = 3 * 3600;
 constexpr time_t MEASUREMENT_OVERLAP = 3600, FORECAST_OVERLAP = 3 * 3600;
 
 }  // namespace
+
+ArduinoJson::Allocator *psramAllocator() { return &psram; }
+
+bool post(const String &body, const JsonDocument &filter, JsonDocument &doc, const char *name, String &error,
+          bool &empty) {
+  empty = false;
+  uint32_t startMs = millis();
+  WiFiClientSecure client;
+#ifdef RWS_TLS_ONGECONTROLEERD
+  // Alleen voor noodgevallen (zie secrets.example.h): versleuteld, maar zonder
+  // te controleren of de server echt van Rijkswaterstaat is.
+  client.setInsecure();
+#else
+  // Controleer dat we echt met Rijkswaterstaat praten, zodat niemand op het
+  // wifi-netwerk valse waterstanden kan laten zien. De klok staat al goed (NTP),
+  // want de geldigheid van het certificaat wordt ook gecontroleerd.
+  client.setCACert(RWS_ROOT_CA);
+#endif
+
+  HTTPClient http;
+  http.setTimeout(20000);
+  http.useHTTP10(true);  // geen chunked encoding, zodat het antwoord als stroom te lezen is
+  if (!http.begin(client, URL)) {
+    error = "Kan geen verbinding maken";
+    return false;
+  }
+  http.addHeader("Content-Type", "application/json");
+  int status = http.POST(body);
+  if (status == 204) {  // geen gegevens in deze periode (bijvoorbeeld geen verwachting)
+    http.end();
+    Serial.printf("[rws] %s: geen gegevens\n", name);
+    empty = true;
+    return true;
+  }
+  if (status < 0) {
+    // Geen HTTP-antwoord: geen verbinding, of de TLS-controle (certificaat) faalde.
+    char tls[100] = "";
+    int tlsCode = client.lastError(tls, sizeof(tls));
+    Serial.printf("[rws] %s: %s, TLS %d %s\n", name, HTTPClient::errorToString(status).c_str(),
+                  tlsCode, tls);
+    error = String(name) + (tlsCode != 0 ? ": certificaat of TLS-fout" : ": geen verbinding");
+    http.end();
+    return false;
+  }
+  if (status != 200) {
+    error = String(name) + ": HTTP " + String(status);
+    if (status > 0) {
+      String msg = http.getString();
+      Serial.printf("[rws] %s\n", msg.c_str());
+    }
+    http.end();
+    return false;
+  }
+
+  // Direct uit de verbinding lezen in plaats van eerst het hele antwoord in een
+  // String te zetten: bij sommige meetpunten (bijvoorbeeld Delfzijl) is de
+  // verwachting groter dan 64 kB en werd het antwoord afgekapt.
+  // HTTP/1.0 (zie useHTTP10) zorgt dat er geen chunked encoding in de stroom zit.
+  Serial.printf("[rws] %s: HTTP %d, lengte %d\n", name, status, http.getSize());
+  Serial.printf("[rws] vrij intern %u, grootste blok %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+  ClientReader in(*http.getStreamPtr());
+  DeserializationError err = deserializeJson(doc, in, DeserializationOption::Filter(filter));
+  http.end();
+  if (err) {
+    error = String(name) + ": JSON " + err.c_str();
+    Serial.printf("[rws] %s: %u bytes gelezen, fout %s\n", name, (unsigned)in.count,
+                  err.c_str());
+    return false;
+  }
+
+  Serial.printf("[rws] %s: %u kB in %u ms\n", name, (unsigned)(in.count / 1024), (unsigned)(millis() - startMs));
+  return true;
+}
+
 
 bool fetchAll(const char *stationCode, time_t now, waterdata::Data &out, String &error) {
   out.reset(now);

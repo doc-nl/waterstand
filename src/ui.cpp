@@ -165,7 +165,12 @@ lv_point_t nowLinePts[2], cursorLinePts[2];
 lv_chart_series_t *series[SERIES_COUNT];
 lv_obj_t *hourLbl[MAX_HOUR_LABELS], *hourTick[MAX_HOUR_LABELS];
 lv_obj_t *edgeLbl[2];  // links en rechts onder de grafiek: hoe ver die reikt ("-12 uur")
-lv_obj_t *lblExt, *lblAgger;
+lv_obj_t *lblExt, *lblAgger, *lblExtra;
+Extra shownExtra;       // watertemperatuur en afvoer
+bool extraOn = true;    // instelling "Temperatuur en afvoer"
+bool hasAggerLine = false, hasExtraLine = false;
+bool subShowsExtra = false;  // rond en klein: agger en extra wisselen elkaar af
+uint32_t subSwitchAt = 0;
 lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
@@ -758,11 +763,72 @@ void onChartDraw(lv_event_t *e) {
   }
 }
 
+// ---- Watertemperatuur en afvoer -----------------------------------------------------
+// "6,2 °C · Rijn 1.110↑ · Maas 230→" (kort, rond en klein) of
+// "Water 6,2 °C  ·  Rijn 1.110 m³/s ↑  ·  Maas 230 m³/s →" (breed).
+void fmtThousands(char *buf, size_t len, float v) {
+  long n = lroundf(v);
+  if (n >= 1000) snprintf(buf, len, "%ld.%03ld", n / 1000, n % 1000);
+  else snprintf(buf, len, "%ld", n);
+}
+
+bool extraText(char *buf, size_t len) {
+  buf[0] = 0;
+  if (!extraOn || !shownExtra.valid) return false;
+  const char *sep = wide ? "  \xC2\xB7  " : " \xC2\xB7 ";
+  size_t n = 0;
+  if (shownExtra.hasTemp) {
+    char t[16];
+    snprintf(t, sizeof(t), "%.1f", shownExtra.temp);
+    for (char *p = t; *p; ++p)
+      if (*p == '.') *p = ',';
+    const char *minus = t[0] == '-' ? MINUS : "";
+    n += snprintf(buf + n, len - n, "%s%s%s \xC2\xB0" "C", wide ? "#6F8494 Water# " : "", minus,
+                  t[0] == '-' ? t + 1 : t);
+  }
+  static const char *const NAMES[RIVERS] = {"Rijn", "Maas"};
+  for (int r = 0; r < RIVERS && n < len; ++r) {
+    if (!shownExtra.hasFlow[r]) continue;
+    char q[16];
+    fmtThousands(q, sizeof(q), shownExtra.flow[r]);
+    // Pijl: stijgt of daalt de afvoer de komende 24 uur meer dan 5%?
+    const char *arrow = "";
+    float now = shownExtra.flow[r], later = shownExtra.flow24[r];
+    if (later >= 0 && now > 0) {
+      float rel = (later - now) / now;
+      arrow = rel > 0.05f ? "\xE2\x86\x91" : rel < -0.05f ? "\xE2\x86\x93" : "\xE2\x86\x92";
+    }
+    n += snprintf(buf + n, len - n, "%s#6F8494 %s# %s%s%s", n ? sep : "", NAMES[r], q,
+                  wide ? " m\xC2\xB3/s " : "", arrow);
+  }
+  return n > 0;
+}
+
+// Rond en klein: de regel onder hoog- en laagwater toont de agger of de temperatuur en
+// afvoer; zijn er beide, dan wisselen ze elke 6 seconden. Breed: twee aparte regels.
+void renderSubLine() {
+  if (wide) {
+    if (hasExtraLine) lv_obj_clear_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+    return;
+  }
+  bool extra = hasExtraLine && (!hasAggerLine || subShowsExtra);
+  bool agger = hasAggerLine && !extra;
+  if (extra) lv_obj_clear_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+  if (agger) lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+}
+
 // ---- Hoog- en laagwater ---------------------------------------------------------------
 void renderTides() {
+  char et[160];
+  hasExtraLine = shown.valid && extraText(et, sizeof(et));
+  if (hasExtraLine) lv_label_set_text(lblExtra, et);
   if (!shown.valid) {
     lv_label_set_text(lblExt, "");
-    lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+    hasAggerLine = false;
+    renderSubLine();
     return;
   }
   TideInfo ti = nextTides(shown, shown.fetchedAt);
@@ -782,39 +848,35 @@ void renderTides() {
   else snprintf(sep, sizeof(sep), "  %s  ", DOT);
   lv_label_set_text_fmt(lblExt, "%s%s%s", hw, (hw[0] && lw[0]) ? sep : "", lw);
 
-  if (small) {
-    lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -10, 44);
-    if (ti.agger && ti.lw2.valid) {
-      fmtClock(ti.lw2.time, t, sizeof(t));
-      lv_label_set_text_fmt(lblAgger, "agger %s %s %s", DOT, ti.lw2.time > ti.lw.time ? "2e" : "1e was", t);
-      lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -10, 82);
-      lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    } else {
-      lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    }
-    return;
-  }
-
-  if (ti.agger && ti.lw2.valid) {
+  hasAggerLine = ti.agger && ti.lw2.valid;
+  if (hasAggerLine) {
     fmtClock(ti.lw2.time, t, sizeof(t));
     fmtSigned(v, sizeof(v), ti.lw2.value);
-    if (ti.lw2.time > ti.lw.time)
+    if (small)
+      lv_label_set_text_fmt(lblAgger, "agger %s %s %s", DOT, ti.lw2.time > ti.lw.time ? "2e" : "1e was", t);
+    else if (ti.lw2.time > ti.lw.time)
       lv_label_set_text_fmt(lblAgger, "agger %s 2e laagwater %s %s", DOT, t, v);
     else
       lv_label_set_text_fmt(lblAgger, "agger %s 1e laagwater was %s %s", DOT, t, v);
-    lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    if (wide) {
-      lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 70);
-      lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -24, 102);
-    } else {
-      lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, 394);
-      lv_obj_align(lblAgger, LV_ALIGN_TOP_MID, 0, 415);
-    }
-  } else {
-    lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    if (wide) lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 84);
-    else lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, 402);
   }
+  bool sub = hasAggerLine || hasExtraLine;  // rond en klein: een regel voor agger en extra
+  if (small) {
+    lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -10, 44);
+    lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -10, 82);
+    lv_obj_align(lblExtra, LV_ALIGN_TOP_RIGHT, -10, 82);
+  } else if (wide) {
+    int y = hasAggerLine && hasExtraLine ? 64 : sub ? 72 : 84;
+    lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, y);
+    lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -24, y + 32);
+    lv_obj_align(lblExtra, LV_ALIGN_TOP_RIGHT, -24, hasAggerLine ? y + 58 : y + 32);
+    if (hasAggerLine) lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+  } else {
+    lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, sub ? 394 : 402);
+    lv_obj_align(lblAgger, LV_ALIGN_TOP_MID, 0, 415);
+    lv_obj_align(lblExtra, LV_ALIGN_TOP_MID, 0, 415);
+  }
+  renderSubLine();
 }
 
 // ---- Maan ---------------------------------------------------------------------------------
@@ -1821,7 +1883,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_pad_right(lblAstro, small ? 6 : 10, 0);
   lblOpzet = label(legend, fLegend, STN);
   if (small) lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 101);
-  else if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 150);
+  else if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 164);
   else lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 178);
 
   // Grafiek
@@ -1917,6 +1979,9 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_label_set_recolor(lblExt, true);
   if (small) lv_obj_set_style_text_align(lblExt, LV_TEXT_ALIGN_RIGHT, 0);
   lblAgger = label(scr, fSmall, DIM);
+  lblExtra = label(scr, fSmall, LEG);
+  lv_label_set_recolor(lblExtra, true);
+  lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
 
   // Tandwiel
   lv_obj_t *gear = lv_btn_create(scr);
@@ -2121,8 +2186,27 @@ void touch(int count, const int16_t *xs, const int16_t *ys) {
   }
 }
 
+void setExtraOn(bool on) {
+  extraOn = on;
+  if (swExtra) {
+    if (on) lv_obj_add_state(swExtra, LV_STATE_CHECKED);
+    else lv_obj_clear_state(swExtra, LV_STATE_CHECKED);
+  }
+  renderTides();
+}
+
+void showExtra(const Extra &e) {
+  shownExtra = e;
+  renderTides();
+}
+
 void tick(time_t now) {
   clockNow = now;
+  if (hasAggerLine && hasExtraLine && !wide && lv_tick_get() - subSwitchAt >= 6000) {
+    subSwitchAt = lv_tick_get();
+    subShowsExtra = !subShowsExtra;
+    renderSubLine();
+  }
   if (toastUntil && lv_tick_get() >= toastUntil) toastUntil = 0;
   renderStat();
   renderMoon(now);

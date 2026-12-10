@@ -112,4 +112,20 @@ Exceedance checkBelow(const Data &d, int level);
 // Trend van de meting: +1 stijgend, -1 dalend, 0 gelijk/onbekend.
 int trend(const Data &d);
 
+// Watertemperatuur en rivierafvoer (alleen Nederland), als extra regel bij de waterstand.
+constexpr int RIVERS = 2;  // Rijn bij Lobith, Maas bij Megen
+struct Extra {
+  bool valid = false;        // opgehaald (ook als er niets bruikbaars bij zat)
+  time_t fetchedAt = 0;
+  char forCode[48] = "";     // meetpunt waarvoor de temperatuur is gezocht
+  bool hasTemp = false;
+  float temp = 0;            // graden Celsius
+  time_t tempTime = 0;
+  const char *tempName = nullptr;  // meetpunt van de temperatuur
+  float tempKm = 0;          // afstand van dat meetpunt tot het getoonde meetpunt
+  bool hasFlow[RIVERS] = {false, false};
+  float flow[RIVERS] = {0, 0};      // m³/s, laatste meting
+  float flow24[RIVERS] = {-1, -1};  // verwachting over 24 uur, of -1
+};
+
 }  // namespace waterdata
