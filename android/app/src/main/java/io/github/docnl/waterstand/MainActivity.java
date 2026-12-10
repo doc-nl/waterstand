@@ -54,6 +54,10 @@ import java.util.concurrent.Executors;
  * met grafiek, hoog- en laagwater, opzet en maan. Opmaak zoals op het ronde ESP32-scherm.
  */
 public class MainActivity extends Activity {
+    /** Stromingplanner (test) in de app (knop onderaan); false tot die er is. */
+    static final boolean PLANNER = false;
+    /** Widgets op het beginscherm; false tot die er zijn. */
+    static final boolean WIDGETS = false;
     private static final long REFRESH_MS = 5 * 60 * 1000L;  // Rijkswaterstaat meet elke 10 minuten
     private static final long RETRY_MS = 60 * 1000L;
     private static final int MAX_HOURS = 48, DEFAULT_HOURS = 12;
@@ -856,6 +860,12 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 if (!fetching) fetch();
+            }
+        }));
+        buttons.addView(iconButton(R.drawable.ic_info, "Informatie", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showInfo(InfoView.HANDLEIDING);
             }
         }));
         buttons.addView(iconButton(R.drawable.ic_settings, "Instellingen", new View.OnClickListener() {
@@ -1823,6 +1833,11 @@ public class MainActivity extends Activity {
         bareInfo.setText(nBare + " extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij");
         box.addView(bareInfo);
 
+        TextView infoLink = text(15, Theme.MEAS, Typeface.NORMAL);
+        infoLink.setText(link("Informatie: handleiding en uitleg over het getij"));
+        infoLink.setPadding(0, px(20), 0, 0);
+        box.addView(infoLink);
+
         TextView about = text(12, Theme.DIM, Typeface.NORMAL);
         about.setText("Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.");
         about.setPadding(0, px(16), 0, 0);
@@ -1930,6 +1945,13 @@ public class MainActivity extends Activity {
                     }
                 })
                 .create();
+        infoLink.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                showInfo(InfoView.HANDLEIDING);
+            }
+        });
         pill.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1993,6 +2015,17 @@ public class MainActivity extends Activity {
             return "PEGELONLINE: " + lijst + "; " + getij + ". Stand op de peilschaal (cm pegel).";
         }
         return "Rijkswaterstaat: " + Stations.NL_STATIONS.length + " meetpunten, met verwachting en astronomisch getij";
+    }
+
+    /** Informatiepagina: handleiding en uitleg over het getij. */
+    private void showInfo(int tab) {
+        ScrollView sv = new ScrollView(this);
+        sv.addView(new InfoView(this, tab, PLANNER));
+        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Informatie")
+                .setView(sv)
+                .setPositiveButton("Klaar", null)
+                .create());
     }
 
     private void showChangelog() {
@@ -2124,6 +2157,16 @@ public class MainActivity extends Activity {
         col.addView(centered(title), new LinearLayout.LayoutParams(-1, -2));
         col.addView(centered(riseSetRow("Zon", Astro.sun(now, lat, lon, tz))), new LinearLayout.LayoutParams(-1, -2));
         col.addView(centered(riseSetRow("Maan", Astro.moon(now, lat, lon, tz))), new LinearLayout.LayoutParams(-1, -2));
+        TextView tw1 = centered(twilightRow("Burgerlijke schemering", Astro.twilight(now, lat, lon, tz, 6)));
+        tw1.setPadding(0, px(13), 0, px(3));
+        col.addView(tw1, new LinearLayout.LayoutParams(-1, -2));
+        col.addView(centered(twilightRow("Nautische schemering", Astro.twilight(now, lat, lon, tz, 12))),
+                new LinearLayout.LayoutParams(-1, -2));
+        TextView twInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        twInfo.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        twInfo.setText("van eerste licht tot donker: zon 6\u00B0 of 12\u00B0 onder de horizon");
+        twInfo.setPadding(0, px(2), 0, 0);
+        col.addView(centered(twInfo), new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout pair = new LinearLayout(this);
         pair.setGravity(Gravity.CENTER);
@@ -2168,7 +2211,7 @@ public class MainActivity extends Activity {
         right.addView(centered(st));
         long days = Math.round(sn > 0 ? toNeap : sn < 0 ? toSpring : Math.min(toSpring, toNeap));
         String what = sn > 0 ? "doodtij" : sn < 0 ? "springtij" : (toSpring < toNeap ? "springtij" : "doodtij");
-        TextView sd = text(14, Theme.DIM, Typeface.NORMAL);
+        final TextView sd = text(14, Theme.DIM, Typeface.NORMAL);
         sd.setText(days <= 1 ? what + " over 1 dag" : what + " over " + days + " dagen");
         right.addView(centered(sd));
         pair.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -2191,6 +2234,66 @@ public class MainActivity extends Activity {
         k2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         key2.addView(k2);
         col.addView(key2, new LinearLayout.LayoutParams(-1, -2));
+
+        // Getijverschil bij het meetpunt, een maand vooruit (alleen Nederland: komt van RWS)
+        final LinearLayout tideBox = new LinearLayout(this);
+        tideBox.setOrientation(LinearLayout.VERTICAL);
+        tideBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        tideBox.setPadding(0, px(32), 0, 0);
+        col.addView(tideBox, new LinearLayout.LayoutParams(-1, -2));
+        TextView tt = text(20, Theme.TEXT, Typeface.BOLD);
+        tt.setText("Getijverschil");
+        tt.setPadding(0, 0, 0, px(4));
+        tideBox.addView(centered(tt));
+        TextView tName = text(14, Theme.DIM, Typeface.NORMAL);
+        tName.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        tName.setSingleLine(true);
+        tName.setEllipsize(TextUtils.TruncateAt.END);
+        tName.setText(shown.astroFrom != null ? shown.astroFrom.naam : station != null ? station.naam : "");
+        tName.setPadding(0, 0, 0, px(12));
+        tideBox.addView(centered(tName), new LinearLayout.LayoutParams(-1, -2));
+        final TextView tState = text(14, Theme.DIM, Typeface.NORMAL);
+        tState.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        tideBox.addView(centered(tState), new LinearLayout.LayoutParams(-1, -2));
+        final String astroCode = shown.astroFrom != null ? shown.astroFrom.code
+                : station != null && station.has(Stations.A) && station.isNl() ? station.code : null;
+        if (astroCode == null) {
+            tState.setText("Geen astronomisch getij voor dit meetpunt.");
+        } else {
+            tState.setText("astronomisch getij ophalen\u2026");
+            final View screenRef = col;
+            final long t = now;
+            final TimeZone tzz = tz;
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    GetijMaand.Info info = null;
+                    boolean failed = false;
+                    try {
+                        info = GetijMaand.load(astroCode, t, tzz);
+                    } catch (Exception e) {
+                        failed = true;
+                    }
+                    final GetijMaand.Info g = info;
+                    final boolean f = failed;
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (moonScreen == null || screenRef.getParent() == null) return;  // al gesloten
+                            if (f) {
+                                tState.setText("Ophalen bij Rijkswaterstaat lukte niet.");
+                                tState.setTextColor(Theme.ERR);
+                            } else if (g == null) {
+                                tState.setText("Geen astronomisch getij voor dit meetpunt.");
+                            } else {
+                                tideBox.removeView(tState);
+                                showTideMonth(tideBox, g, sd);
+                            }
+                        }
+                    });
+                }
+            });
+        }
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Theme.BG);
@@ -2224,6 +2327,96 @@ public class MainActivity extends Activity {
         setMoonBack(true);
         root.addView(moonScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private static final String[] MONTHS = {"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"};
+
+    /** "vandaag", "morgen" of "di 29 dec". */
+    private static String tideDayText(int i, GetijMaand.Info g) {
+        if (i == g.today) return "vandaag";
+        if (i == g.today + 1) return "morgen";
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis((g.dayStarts[i] + 12 * 3600) * 1000L);
+        String[] days = {"zo", "ma", "di", "wo", "do", "vr", "za"};
+        return days[c.get(java.util.Calendar.DAY_OF_WEEK) - 1] + " " + c.get(java.util.Calendar.DAY_OF_MONTH) + " "
+                + MONTHS[c.get(java.util.Calendar.MONTH)];
+    }
+
+    /** Staafjes per dag, vandaag tegenover gemiddeld, en de springtij- en doodtijdag van dit meetpunt. */
+    private void showTideMonth(LinearLayout box, GetijMaand.Info g, TextView springNeapDays) {
+        if (!g.tidal()) {
+            TextView t = text(14, Theme.DIM, Typeface.NORMAL);
+            t.setText("Hier is nauwelijks getij (gemiddeld " + g.mean + " cm).");
+            box.addView(centered(t), new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
+        // De eerstvolgende springtij- of doodtijdag van hier; die kan een paar dagen schuiven t.o.v. de maan
+        int nextDay = -1;
+        String nextWhat = null;
+        if (g.spring > g.today) {
+            nextDay = g.spring;
+            nextWhat = "springtij";
+        }
+        if (g.neap > g.today && (nextDay < 0 || g.neap < nextDay)) {
+            nextDay = g.neap;
+            nextWhat = "doodtij";
+        }
+        if (nextDay > 0) {
+            int days = nextDay - g.today;
+            springNeapDays.setText(days <= 1 ? nextWhat + " over 1 dag" : nextWhat + " over " + days + " dagen");
+        }
+        RangeBarsView bars = new RangeBarsView(this, g);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, px(90));
+        bp.bottomMargin = px(12);
+        box.addView(bars, bp);
+        int r = g.todayRange();
+        if (r != GetijMaand.NONE) {
+            long pct = Math.round((double) (r - g.mean) / g.mean * 100);
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            span(sb, "Vandaag ", Theme.STN);
+            sb.append(r + " cm");
+            span(sb, "   gemiddeld " + g.mean + " cm", Theme.DIM);
+            if (pct != 0) span(sb, pct > 0 ? "  (" + pct + "% meer)" : "  (" + (-pct) + "% minder)", Theme.DIM);
+            box.addView(tideRow(sb), new LinearLayout.LayoutParams(-1, -2));
+        }
+        tideDayRow(box, "Springtij", g.spring, g, Theme.MEAS);
+        tideDayRow(box, "Doodtij", g.neap, g, Theme.ASTRO);
+        TextView note = text(13, Theme.DIM, Typeface.NORMAL);
+        note.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        note.setText("verschil tussen hoog- en laagwater per dag volgens het astronomisch getij van Rijkswaterstaat; "
+                + "gemiddeld over " + g.known() + " dagen");
+        note.setPadding(0, px(8), 0, 0);
+        box.addView(centered(note), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void tideDayRow(LinearLayout box, String label, int i, GetijMaand.Info g, int color) {
+        if (i < 0) return;
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        span(sb, label, color);
+        sb.append("   " + tideDayText(i, g));
+        if (g.ranges[i] != GetijMaand.NONE) span(sb, "   " + g.ranges[i] + " cm", Theme.DIM);
+        box.addView(tideRow(sb), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private TextView tideRow(CharSequence s) {
+        TextView t = text(17, Theme.TEXT, Typeface.NORMAL);
+        t.setText(s);
+        t.setPadding(0, px(4), 0, px(4));
+        return centered(t);
+    }
+
+    private TextView twilightRow(String what, Astro.RiseSet rs) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        span(sb, what, Theme.STN);
+        span(sb, "   ", Theme.DIM);
+        sb.append(rs.rise != 0 ? Format.clock(rs.rise) : "–");
+        span(sb, " tot ", Theme.DIM);
+        sb.append(rs.set != 0 ? Format.clock(rs.set) : "–");
+        TextView t = text(15, Theme.TEXT, Typeface.NORMAL);
+        t.setText(sb);
+        t.setSingleLine(true);
+        t.setPadding(0, px(3), 0, px(3));
+        return t;
     }
 
     private static TextView centered(TextView t) {

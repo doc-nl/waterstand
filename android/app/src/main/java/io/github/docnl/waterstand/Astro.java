@@ -37,7 +37,7 @@ public final class Astro {
         return Math.cos(deg * RAD);
     }
 
-    private static double altitude(boolean moon, long t, double lat, double lon) {
+    private static double altitude(boolean moon, long t, double lat, double lon, double horizon) {
         double d = days2000(t);
         double h0;
         double[] p;
@@ -63,10 +63,10 @@ public final class Astro {
         double H = (gmst + lon - p[0]) * RAD;
         double alt = Math.asin(Math.sin(lat * RAD) * Math.sin(p[1] * RAD)
                 + Math.cos(lat * RAD) * Math.cos(p[1] * RAD) * Math.cos(H));
-        return alt / RAD - h0;
+        return alt / RAD - (Double.isNaN(horizon) ? h0 : horizon);
     }
 
-    private static RiseSet scan(boolean moon, long day, double lat, double lon, TimeZone tz) {
+    private static RiseSet scan(boolean moon, long day, double lat, double lon, TimeZone tz, double horizon) {
         Calendar cal = Calendar.getInstance(tz);
         cal.setTimeInMillis(day * 1000L);
         cal.set(Calendar.HOUR_OF_DAY, 0);
@@ -79,9 +79,9 @@ public final class Astro {
 
         RiseSet r = new RiseSet();
         final int step = 600;
-        double prev = altitude(moon, start, lat, lon);
+        double prev = altitude(moon, start, lat, lon, horizon);
         for (long t = start + step; t <= end; t += step) {
-            double cur = altitude(moon, t, lat, lon);
+            double cur = altitude(moon, t, lat, lon, horizon);
             if ((prev < 0) != (cur < 0)) {
                 long at = t - step + (long) (step * prev / (prev - cur));
                 if (prev < 0 && r.rise == 0) r.rise = at;
@@ -93,11 +93,20 @@ public final class Astro {
     }
 
     public static RiseSet sun(long day, double lat, double lon, TimeZone tz) {
-        return scan(false, day, lat, lon, tz);
+        return scan(false, day, lat, lon, tz, Double.NaN);
+    }
+
+    /**
+     * Schemering: rise is het begin 's ochtends, set het eind 's avonds; de zon staat dan depth
+     * graden onder de horizon (6 = burgerlijk, 12 = nautisch). 0 als het die dag niet zo donker
+     * wordt (nautisch rond midzomer verder naar het noorden).
+     */
+    public static RiseSet twilight(long day, double lat, double lon, TimeZone tz, double depth) {
+        return scan(false, day, lat, lon, tz, -depth);
     }
 
     public static RiseSet moon(long day, double lat, double lon, TimeZone tz) {
-        return scan(true, day, lat, lon, tz);
+        return scan(true, day, lat, lon, tz, Double.NaN);
     }
 
     public static String phaseName(double p) {
