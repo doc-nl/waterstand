@@ -4,7 +4,7 @@
 // Automatisch gegenereerd door ios/tools/genereer_stations.py. Niet met de hand aanpassen.
 
 extension Stations {
-    static let all: [Station] = [
+    static let nl: [Station] = [
         s("aadorp", "Aadorp", 52.3726, 6.6333, 0),
         s("aarlerixtel.schabbert.beneden", "Aarle Rixtel, Schabbert, beneden", 51.5212, 5.6534, 0),
         s("aarlerixtel.schabbert.boven", "Aarle Rixtel, Schabbert, boven", 51.5205, 5.6542, 0),

@@ -66,6 +66,28 @@ struct SettingsView: View {
                     .padding(.bottom, 4)
                     small("Handig als vaste waterstandsklok aan de lader")
 
+                    Text("Landen").font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.stn)
+                        .padding(.top, 20)
+                    small("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald.")
+                    Toggle(isOn: Binding(get: { model.landOn(.nl) }, set: { model.setLand(.nl, $0) })) {
+                        Text("Nederland").font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 10)
+                    .padding(.bottom, 4)
+                    small("Rijkswaterstaat: \(Stations.nl.count) meetpunten, met verwachting en astronomisch getij")
+                    Toggle(isOn: Binding(get: { model.landOn(.de) }, set: { model.setLand(.de, $0) })) {
+                        Text("Duitsland").font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 10)
+                    .padding(.bottom, 4)
+                    small(germanText)
+                    Toggle(isOn: Binding(get: { model.landOn(.be) }, set: { model.setLand(.be, $0) })) {
+                        Text("België").font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 10)
+                    .padding(.bottom, 4)
+                    small("HIC (Waterbouwkundig Laboratorium): \(Hic.stations.count) getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).")
+
                     Toggle(isOn: Binding(get: { model.showBare }, set: { model.showBare = $0 })) {
                         Text("Meetpunten met alleen een meting").font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
@@ -94,6 +116,18 @@ struct SettingsView: View {
                         Text("Gemaakt door \(AppModel.maker), met Claude (Claude Opus 5.5, Anthropic)")
                         Text("Vrije software onder de GPL-3.0-licentie")
                         Text("Gegevens: Rijkswaterstaat Waterwebservices")
+                        if model.landOn(.de) {
+                            Link("Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0", destination: Pegel.infoURL)
+                                .foregroundColor(Theme.meas)
+                        }
+                        if model.landOn(.de) && Pegel.stations.contains(where: { $0.has(Stations.A) }) {
+                            Link("Duits getij aan de kust: \(Bsh.bron), CC BY 4.0", destination: Bsh.infoURL)
+                                .foregroundColor(Theme.meas)
+                        }
+                        if model.landOn(.be) {
+                            Link("België: \(Hic.bron)", destination: Hic.infoURL)
+                                .foregroundColor(Theme.meas)
+                        }
                         Link(AppModel.repoURL.absoluteString.replacingOccurrences(of: "https://", with: ""),
                              destination: AppModel.repoURL)
                             .foregroundColor(Theme.meas)
@@ -125,6 +159,18 @@ struct SettingsView: View {
         }
         .tint(Theme.meas)
         .preferredColorScheme(.dark)
+    }
+
+    private var germanText: String {
+        if model.germanLoading { return "Lijst met Duitse meetpunten ophalen…" }
+        if let e = model.germanError, Pegel.stations.isEmpty { return e }
+        let n = Pegel.stations.count, v = Pegel.stations.filter { $0.has(Stations.V) }.count
+        let a = Pegel.stations.filter { $0.has(Stations.A) }.count
+        let lijst = n > 0 ? "\(n) meetpunten, \(v) met verwachting (Rijn, Elbe, Oder, Donau en de kust)"
+                          : "Meetpunten van de Duitse waterwegen"
+        let getij = a > 0 ? "\(a) aan de Noordzeekust en langs Elbe, Weser en Ems met astronomisch getij van het BSH (vanaf vandaag 9:00)"
+                          : "astronomisch getij aan de Noordzeekust van het BSH"
+        return "PEGELONLINE: \(lijst); \(getij). Stand op de peilschaal (cm pegel)."
     }
 
     private func centered(_ s: String) -> some View {

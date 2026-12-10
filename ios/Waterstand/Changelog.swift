@@ -8,6 +8,17 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "2.2", lines: [
+            "Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet België aan bij Landen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.",
+            "Duitse Noordzeekust, Elbe, Weser en Ems: nu ook astronomisch getij en een verwachting van het BSH. Het getij begint vandaag om 9:00; van eerder levert het BSH het niet. Aan de Oostzee alleen de verwachting (daar is nauwelijks getij).",
+            "Kaart: het gekozen meetpunt staat groen met een vinkje, zonder half vakje met \"Gek\" erin. Belgische punten zijn geel.",
+            "Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je.",
+        ]),
+        Version(name: "2.1", lines: [
+            "Duitse meetpunten (PEGELONLINE van de Duitse waterwegbeheerder): zet Duitsland aan bij Landen in de instellingen. Bij ruim 40 punten aan Rijn, Elbe, Oder en Donau ook een verwachting; Duitse punten tonen de stand op de peilschaal (cm pegel) en hebben geen astronomisch getij.",
+            "Per land een schakelaar: van een land dat uit staat worden geen meetpunten getoond en geen gegevens opgehaald.",
+            "Meetpunt kiezen op de kaart: tik in de meetpuntenlijst rechtsboven op het kaartje. Tik op een speld en dan op Kies.",
+        ]),
         Version(name: "2.0", lines: [
             "Knijp de grafiek helemaal uit tot 4 dagen: 48 uur terug tot 48 uur vooruit in één beeld.",
             "Uren terug en vooruit in de instellingen nu tot 48 (per uur tot 12, daarna 18, 24, 36 en 48).",

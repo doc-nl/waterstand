@@ -1,11 +1,14 @@
+import CoreLocation
 import SwiftUI
 
 /// Meetpunt kiezen: automatisch (dichtstbijzijnde) of een vast meetpunt, op afstand of op naam,
-/// met zoeken. Werkt als los venster en als pagina in de instellingen.
+/// met zoeken, of op de kaart. Werkt als los venster en als pagina in de instellingen.
 struct StationPickerView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
+    /// Kaart in plaats van lijst (onthouden).
+    @AppStorage("pickerMap") private var showMap = false
     /// Als los venster (met Annuleren); false als pagina in de instellingen.
     let standalone: Bool
 
@@ -21,6 +24,7 @@ struct StationPickerView: View {
         if !q.isEmpty {
             l = l.filter {
                 $0.naam.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+                    || ($0.water?.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil)
             }
         }
         if byName {
@@ -37,7 +41,81 @@ struct StationPickerView: View {
         return l
     }
 
+    /// Rechtsonder op de kaart: terug naar automatisch, het meetpunt het dichtst bij je locatie.
+    private var autoButton: some View {
+        Button {
+            model.select(nil)
+            dismiss()
+        } label: {
+            Image(systemName: model.autoStation ? "location.fill" : "location")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundColor(Theme.meas)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(Theme.panel.opacity(0.95)))
+                .overlay(Circle().stroke(Color.white.opacity(0.15), lineWidth: 1))
+                .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 16)
+        .padding(.bottom, 24)
+        .accessibilityLabel("Automatisch: dichtstbijzijnde meetpunt")
+    }
+
     var body: some View {
+        Group {
+            if showMap {
+                StationMapView(stations: list, selected: model.autoStation ? nil : model.station,
+                               home: model.hasHome ? CLLocationCoordinate2D(latitude: model.homeLat, longitude: model.homeLon) : nil,
+                               subtitle: { sub($0) }, onPick: { s in
+                                   model.select(s)
+                                   dismiss()
+                               })
+                    .ignoresSafeArea(edges: .bottom)
+                    .overlay(alignment: .bottomTrailing) { autoButton }
+            } else {
+                listView
+            }
+        }
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Zoek meetpunt")
+        .navigationTitle(showMap ? "Meetpunt op de kaart" : byName ? "Meetpunt (op naam)" : "Meetpunt (op afstand)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if model.hasHome && !showMap {
+                    Button(byName ? "Op afstand" : "Op naam") { model.sortByName.toggle() }
+                }
+                Button {
+                    showMap.toggle()
+                } label: {
+                    Image(systemName: showMap ? "list.bullet" : "map")
+                }
+                .accessibilityLabel(showMap ? "Lijst" : "Kaart")
+            }
+            if standalone {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuleren") { dismiss() }
+                }
+            }
+        }
+        .tint(Theme.meas)
+    }
+
+    /// Tweede regel: afstand, land en water, en "alleen meting".
+    private func sub(_ s: Stations.Station) -> String? {
+        let km = model.hasHome ? Format.km(Stations.distanceKm(model.homeLat, model.homeLon, s)) + " km" : nil
+        let waar = s.land == .nl ? nil : [s.land.naam, s.water].compactMap { $0 }.joined(separator: ", ")
+        let wat: String?
+        if !s.full { wat = "alleen meting" }
+        else if s.land != .de { wat = nil }
+        else {
+            let heeft = [s.has(Stations.V) ? "verwachting" : nil, s.has(Stations.A) ? "getij" : nil].compactMap { $0 }
+            wat = heeft.isEmpty ? nil : "met " + heeft.joined(separator: " en ")
+        }
+        let r = [km, waar, wat].compactMap { $0 }.joined(separator: "  \(Format.dot)  ")
+        return r.isEmpty ? nil : r
+    }
+
+    private var listView: some View {
         List {
             if search.isEmpty {
                 Button {
@@ -56,9 +134,7 @@ struct StationPickerView: View {
                     model.select(s)
                     dismiss()
                 } label: {
-                    let km = model.hasHome ? Format.km(Stations.distanceKm(model.homeLat, model.homeLon, s)) + " km" : nil
-                    let sub = [km, s.full ? nil : "alleen meting"].compactMap { $0 }.joined(separator: "  \(Format.dot)  ")
-                    row(s.naam, sub: sub.isEmpty ? nil : sub, selected: !model.autoStation && s === model.station)
+                    row(s.naam, sub: sub(s), selected: !model.autoStation && s === model.station)
                 }
                 .listRowBackground(Theme.panel)
             }
@@ -66,22 +142,6 @@ struct StationPickerView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Theme.panel.ignoresSafeArea())
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Zoek meetpunt")
-        .navigationTitle(byName ? "Meetpunt (op naam)" : "Meetpunt (op afstand)")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if model.hasHome {
-                ToolbarItem(placement: .primaryAction) {
-                    Button(byName ? "Op afstand" : "Op naam") { model.sortByName.toggle() }
-                }
-            }
-            if standalone {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuleren") { dismiss() }
-                }
-            }
-        }
-        .tint(Theme.meas)
     }
 
     private func row(_ title: String, sub: String?, selected: Bool) -> some View {
