@@ -136,7 +136,8 @@ public final class LogicTest {
         Set<String> codes = new HashSet<>();
         for (Stations.Station s : Stations.ALL) {
             check(codes.add(s.code), "dubbele code " + s.code);
-            check(s.lat > 50.5 && s.lat < 53.8 && s.lon > 2.9 && s.lon < 7.3, "buiten Nederland: " + s.code);
+            check((s.lat > 50.5 && s.lat < 56 && s.lon > 2 && s.lon < 7.3)  // Nederland en Noordzee
+                    || (s.lat > 11 && s.lat < 19 && s.lon > -70 && s.lon < -62), "buiten Nederland/Noordzee/Caribisch NL: " + s.code);
             check(!s.naam.isEmpty(), "naam leeg: " + s.code);
             int[] g = Grenzen.of(s.code);
             if (g == null) continue;

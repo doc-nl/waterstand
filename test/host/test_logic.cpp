@@ -139,7 +139,8 @@ static void testTables() {
   for (int i = 0; i < AANTAL_STATIONS; ++i) {
     const Station &s = STATIONS[i];
     CHECK(codes.insert(s.code).second);
-    CHECK(s.lat > 50.5f && s.lat < 53.8f && s.lon > 2.9f && s.lon < 7.3f);
+    CHECK((s.lat > 50.5f && s.lat < 56.0f && s.lon > 2.0f && s.lon < 7.3f) ||  // Nederland en Noordzee
+          (s.lat > 11.0f && s.lat < 19.0f && s.lon > -70.0f && s.lon < -62.0f));  // Caribisch Nederland
     CHECK(s.naam[0] != 0);
     CHECK(findStation(s.code) && strcmp(findStation(s.code)->code, s.code) == 0);
     if (s.full()) {

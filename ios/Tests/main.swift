@@ -82,7 +82,8 @@ func testStations() {
     var codes = Set<String>()
     for s in Stations.all {
         check(codes.insert(s.code).inserted, "dubbele code \(s.code)")
-        check(s.lat > 50.5 && s.lat < 53.8 && s.lon > 2.9 && s.lon < 7.3, "buiten Nederland: \(s.code)")
+        check((s.lat > 50.5 && s.lat < 56 && s.lon > 2 && s.lon < 7.3) || (s.lat > 11 && s.lat < 19 && s.lon > -70 && s.lon < -62),
+              "buiten Nederland/Noordzee/Caribisch NL: \(s.code)")
         check(!s.naam.isEmpty, "naam leeg: \(s.code)")
         if s.full, let n = Stations.nearest(s.lat, s.lon) {
             check(Stations.distanceKm(s.lat, s.lon, n) < 0.5, "nearest \(s.code)")
