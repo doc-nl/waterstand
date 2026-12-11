@@ -181,8 +181,15 @@ void lvglBegin() {
   lv_init();
   const size_t lines = 48 * 480 / board::LCD_WIDTH;  // ongeveer 45 kB, ook op het brede scherm
   const size_t bytes = board::LCD_WIDTH * lines * sizeof(lv_color_t);
+#ifdef BOARD_WAVESHARE_C5_2_8
+  // De C5 heeft weinig intern RAM, en wifi en de TLS-versleuteling (mbedTLS) mogen
+  // daar alleen intern geheugen gebruiken. Daarom staat de tekenbuffer hier in PSRAM.
+  void *buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+  if (!buf) buf = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+#else
   void *buf = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   if (!buf) buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+#endif
   lv_disp_draw_buf_init(&drawBuf, buf, nullptr, board::LCD_WIDTH * lines);
 
   lv_disp_drv_init(&dispDrv);
