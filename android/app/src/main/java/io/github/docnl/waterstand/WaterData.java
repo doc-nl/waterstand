@@ -51,8 +51,9 @@ public final class WaterData {
 
     /** Zet een waarde op het juiste slot; false als het tijdstip buiten het raster valt. */
     public boolean put(int series, long t, double value) {
-        // Rijkswaterstaat gebruikt grote getallen (bijv. 999999999) voor ontbrekende waarden.
-        if (Double.isNaN(value) || value > 5000 || value < -5000) return false;
+        // Rijkswaterstaat gebruikt grote getallen (bijv. 999999999) voor ontbrekende waarden. Niet
+        // krapper dan 1 km: Epen Geul Cottessen ligt rond 11980 cm NAP.
+        if (Double.isNaN(value) || value > 100000 || value < -100000) return false;
         long offset = t - gridStart;
         if (offset < 0) return false;
         long slot = (offset + SLOT_SECONDS / 2) / SLOT_SECONDS;

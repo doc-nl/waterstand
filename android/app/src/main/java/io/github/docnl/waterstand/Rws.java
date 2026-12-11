@@ -64,11 +64,13 @@ public final class Rws {
      */
     public static Result fetchWithFallback(Stations.Station st, boolean auto, double lat, double lon, long now)
             throws IOException {
+        if (Stations.DE.equals(st.land)) return new Result(st, Pegel.fetchAll(st.code, now));
+        if (Stations.BE.equals(st.land)) return new Result(st, Hic.fetchAll(st.code, now));
         WaterData d = fetchAll(st.code, now);
         if (auto && !d.hasSeries(WaterData.METING) && !Double.isNaN(lat)) {
             int tries = 0;
             for (Stations.Station other : Stations.byDistance(lat, lon)) {
-                if (other == st || !other.full() || tries >= 3) continue;
+                if (other == st || !other.full() || !other.isNl() || tries >= 3) continue;
                 if (Stations.distanceKm(lat, lon, other) > Stations.distanceKm(lat, lon, st) + FALLBACK_KM) break;
                 tries++;
                 WaterData o = fetchAll(other.code, now);
@@ -81,7 +83,8 @@ public final class Rws {
         }
         if (!d.hasSeries(WaterData.ASTRONOMISCH) && st.has(Stations.T)) {
             for (Stations.Station other : Stations.byDistance(st.lat, st.lon)) {
-                if (other == st || !other.has(Stations.A)) continue;
+                if (other == st || !other.has(Stations.A) || !other.isNl()
+                        || other.has(Stations.M) != st.has(Stations.M)) continue;  // geen NAP en MSL door elkaar
                 if (Stations.distanceKm(st.lat, st.lon, other) > FALLBACK_KM) break;
                 fetchSeries(other.code, WaterData.ASTRONOMISCH, d.gridStart, d.gridEnd(), d);
                 if (d.hasSeries(WaterData.ASTRONOMISCH)) {
@@ -93,11 +96,17 @@ public final class Rws {
         return new Result(st, d);
     }
 
+    /** NAP, of MSL voor de platforms op de Noordzee. */
+    static String hoedanigheid(String code) {
+        Stations.Station s = Stations.find(code);
+        return s != null ? s.hoedanigheid() : "NAP";
+    }
+
     static String requestBody(String code, int series, long from, long to) throws JSONException {
         JSONObject aquo = new JSONObject()
                 .put("Compartiment", new JSONObject().put("Code", "OW"))
                 .put("Grootheid", new JSONObject().put("Code", "WATHTE"))
-                .put("Hoedanigheid", new JSONObject().put("Code", "NAP"))
+                .put("Hoedanigheid", new JSONObject().put("Code", hoedanigheid(code)))
                 .put("ProcesType", PROCES_TYPE[series]);
         return new JSONObject()
                 .put("Locatie", new JSONObject().put("Code", code))

@@ -409,7 +409,11 @@ public class ChartView extends View {
         final int step = rangeHi - rangeLo > 400 ? 100 : rangeHi - rangeLo > 160 ? 50 : 25;
 
         // Ruimte voor de aslabels
-        float labelW = label.measureText("−000") + 8 * dp;
+        // Breed genoeg voor het langste getal (Epen Geul Cottessen: +11975), minstens drie cijfers
+        int digits = Math.max(3, String.valueOf((int) Math.ceil(Math.max(Math.abs(rangeLo), Math.abs(rangeHi)))).length());
+        StringBuilder proto = new StringBuilder("−");
+        for (int i = 0; i < digits; i++) proto.append('0');
+        float labelW = label.measureText(proto.toString()) + 8 * dp;
         final float left = labelW, right = getWidth() - 8 * dp;
         final float top = 8 * dp, bottom = getHeight() - label.getTextSize() - 14 * dp;
         final float w = right - left, h = bottom - top;
