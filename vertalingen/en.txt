@@ -1069,3 +1069,33 @@ zon op
 = sunrise
 maan op
 = moonrise
+
+# ---------- ALAT (zeekaart) ----------
+Hoogte t.o.v. ALAT (zeekaart)
+= Height above ALAT (chart datum)
+Kaartdiepte
+= Chart depth
+uit
+= off
+De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT.
+= The depth from the nautical chart at your spot (negative if it dries out). Below the chart you then see the real water depth: chart depth plus the water level above ALAT.
+ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg.
+= ALAT (formerly LAT) is the lowest astronomical tide: the depths on nautical charts refer to it. Only at {0} tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg.
+Bij {0} blijft het {1}.
+= At {0} it stays {1}.
+Bij {0} ligt NAP {1} cm boven ALAT.
+= At {0}, NAP is {1} cm above ALAT.
+droog
+= dry
+diepte {0}
+= depth {0}
+Eigen grens in {0}, als lijn in de grafiek
+= Own threshold in {0}, as a line in the chart
+Dienst der Hydrografie (NLLAT2018), publiek domein
+= Netherlands Hydrographic Service (NLLAT2018), public domain
+Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
+= Height above ALAT: at tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg, the water level above ALAT, the chart datum, instead of NAP. Enter the chart depth at your spot and you see the real water depth below the chart. The conversion (from the Netherlands Hydrographic Service) is accurate to about 30 cm: always keep a margin.
+Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg staan het grote getal, de grafiek, hoog- en laagwater en de grenzen in cm boven ALAT, het vlak van de dieptes in de zeekaart. Op rivieren blijft het cm NAP.
+= Height above ALAT (chart datum): switch it on in the settings and at 56 tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg the big number, the chart, high and low water and the thresholds are shown in cm above ALAT, the datum of the depths on nautical charts. On rivers it stays cm NAP.
+Vul je de kaartdiepte van je plek in, dan staat onder de grafiek de echte waterdiepte (of "droog"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
+= Enter the chart depth at your spot and the real water depth (or "dry") appears below the chart. NAP–ALAT comes from the Netherlands Hydrographic Service and is accurate to about 30 cm: always keep a margin.
