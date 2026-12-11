@@ -62,7 +62,7 @@ enum VaarplannerData {
             // 1. de laatst opgehaalde verwachting, als die nog ver genoeg vooruit reikt
             if let c = SeriesCache.load(code), let last = c.series.last, last >= now + 24 * 3600 {
                 d.current[code] = c.series
-                d.notes.append("Stroom \(name): RWS gaf geen antwoord, verwachting van \(PlannerFormat.dayClock(c.savedAt)) gebruikt.")
+                d.notes.append("Stroom \(name): RWS gaf geen antwoord, verwachting van \(Format.weekday(c.savedAt)) \(Format.clock(c.savedAt)) gebruikt.")
             // 2. anders het buurpunt
             } else if let sub = substitute[code], let s = d.current[sub] {
                 d.current[code] = s
