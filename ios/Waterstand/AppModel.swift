@@ -7,7 +7,7 @@ import UIKit
 @MainActor
 final class AppModel: NSObject, ObservableObject {
     static let maker = "Marc Elvery"
-    static let repoURL = URL(string: "https://github.com/doc-nl/waterstand-esp32")!
+    static let repoURL = URL(string: "https://github.com/doc-nl/waterstand")!
     /// Uitleg van Rijkswaterstaat over waterdata (Centraal Toegangspunt Data).
     static let rwsDataURL = URL(string: "https://rijkswaterstaatdata.nl/onze-data/waterdata/")!
     /// Windverwachting (vaarplanner); Open-Meteo vraagt een vermelding met link (CC BY 4.0).
@@ -74,6 +74,7 @@ final class AppModel: NSObject, ObservableObject {
     nonisolated static func nowS() -> Int { Int(Date().timeIntervalSince1970) }
 
     override init() {
+        Taal.pasToe()
         super.init()
         // Nieuwe sleutels (versie 1.2): de oude keuzes van de tik-zoomstanden vervallen.
         hoursBack = AppModel.clampHours(defaults.object(forKey: "back2") as? Int ?? AppModel.defaultHours)
@@ -140,6 +141,24 @@ final class AppModel: NSObject, ObservableObject {
             defaults.set(newValue, forKey: "bare")
             chooseStation()
         }
+    }
+
+    // MARK: - Taal
+
+    /// Taal: 0 = automatisch (volgt het toestel), daarna de talen in de volgorde van `Taal.allCases`.
+    var taalKeuze: Int {
+        guard let t = Taal(rawValue: defaults.string(forKey: Taal.prefKey) ?? "") else { return 0 }
+        return (Taal.allCases.firstIndex(of: t) ?? -1) + 1
+    }
+
+    func setTaal(_ keuze: Int) {
+        let pref = keuze > 0 && keuze <= Taal.allCases.count ? Taal.allCases[keuze - 1].rawValue : "auto"
+        defaults.set(pref, forKey: Taal.prefKey)
+        Taal.pasToe(defaults)
+        objectWillChange.send()
+        // Meldingen die al klaarstonden opnieuw opbouwen in de nieuwe taal
+        if station == nil { chooseStation() } else if statusKind == .info { statusText = "" }
+        dataVersion += 1
     }
 
     // MARK: - Landen
@@ -247,8 +266,8 @@ final class AppModel: NSObject, ObservableObject {
             if station != nil { fetch() }
         }
         if station == nil {
-            setStatus(hasLocationPermission ? "Locatie zoeken… of tik hier om een meetpunt te kiezen"
-                      : "Tik hier om een meetpunt te kiezen", .warning)
+            setStatus(hasLocationPermission ? L("Locatie zoeken… of tik hier om een meetpunt te kiezen")
+                      : L("Tik hier om een meetpunt te kiezen"), .warning)
         }
     }
 
@@ -290,7 +309,7 @@ final class AppModel: NSObject, ObservableObject {
         if hasLocationPermission {
             updateLocation()
         } else if location.authorizationStatus != .notDetermined && station == nil {
-            setStatus("Locatie staat uit: tik hier om een meetpunt te kiezen", .warning)
+            setStatus(L("Locatie staat uit: tik hier om een meetpunt te kiezen"), .warning)
             showPicker = true
         }
     }
@@ -306,7 +325,7 @@ final class AppModel: NSObject, ObservableObject {
         fetching = true
         lastFetch = AppModel.nowS()
         let auto = autoStation, lat = homeLat, lon = homeLon, generation = fetchGeneration
-        if !shown.valid { setStatus("Gegevens ophalen…", .info) }
+        if !shown.valid { setStatus(L("Gegevens ophalen…"), .info) }
         // Alleen het nieuwe stuk ophalen als de getoonde gegevens bij dit meetpunt horen en vers genoeg zijn
         let prev: WaterData? = shownFor === requested && Rws.canUpdate(shown, now: AppModel.nowS()) ? shown : nil
         Task {
@@ -372,15 +391,15 @@ final class AppModel: NSObject, ObservableObject {
     }
 
     private static func message(for error: Error, bron: String = "Rijkswaterstaat") -> String {
-        if let e = error as? Rws.RwsError { return "Ophalen mislukt (\(e.message))" }
+        if let e = error as? Rws.RwsError { return L("Ophalen mislukt ({0})", e.message) }
         if let e = error as? URLError {
             switch e.code {
-            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: return "Geen internetverbinding"
-            case .timedOut: return "\(bron) reageert niet"
+            case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: return L("Geen internetverbinding")
+            case .timedOut: return L("{0} reageert niet", bron)
             default: break
             }
         }
-        return "Geen verbinding met \(bron)"
+        return L("Geen verbinding met {0}", bron)
     }
 
     private func setStatus(_ text: String, _ kind: Kind) {
@@ -470,10 +489,10 @@ final class AppModel: NSObject, ObservableObject {
         let w = warning
         if AppModel.isCustom(warnMode) {
             return [LevelLine(value: warnMode, color: w.active ? w.color : Theme.warn, dim: !w.active,
-                              text: "alarm \(Format.signed(warnMode))", always: true)]
+                              text: L("alarm {0}", Format.signed(warnMode)), always: true)]
         }
         guard warnMode == AppModel.warnRws, let g = rwsLevels else { return [] }
-        let names = ["licht verhoogd", "verhoogd", "hoogwater", "extreem"]
+        let names = [L("licht verhoogd"), L("verhoogd"), L("hoogwater"), L("extreem")]
         var lines: [LevelLine] = []
         for k in 0..<4 {
             guard let lv = g.upper[k] else { continue }
@@ -483,7 +502,7 @@ final class AppModel: NSObject, ObservableObject {
         }
         if let lv = g.low {
             lines.append(LevelLine(value: lv, color: Theme.low, dim: !(w.active && w.low),
-                                   text: "verlaagd \(Format.signed(lv))", always: false))
+                                   text: L("verlaagd {0}", Format.signed(lv)), always: false))
         }
         return lines
     }
@@ -523,14 +542,14 @@ final class AppModel: NSObject, ObservableObject {
     var warnSub: String {
         switch warnKind {
         case 1:
-            guard let g = rwsLevels else { return "Rijkswaterstaat heeft geen grenzen voor dit meetpunt" }
+            guard let g = rwsLevels else { return L("Rijkswaterstaat heeft geen grenzen voor dit meetpunt") }
             var parts: [String] = []
-            if let lv = g.low { parts.append("onder \(Format.signed(lv))") }
+            if let lv = g.low { parts.append(L("onder {0}", Format.signed(lv))) }
             let up = g.upper.compactMap { $0 }.map { Format.signed($0) }
-            if !up.isEmpty { parts.append("boven " + up.joined(separator: " / ")) }
-            return "Grenzen van Rijkswaterstaat: " + parts.joined(separator: ", ")
-        case 2: return "Eigen grens in cm NAP, als lijn in de grafiek"
-        default: return "Geen waarschuwing"
+            if !up.isEmpty { parts.append(L("boven {0}", up.joined(separator: " / "))) }
+            return L("Grenzen van Rijkswaterstaat: {0}", parts.joined(separator: ", "))
+        case 2: return L("Eigen grens in cm NAP, als lijn in de grafiek")
+        default: return L("Geen waarschuwing")
         }
     }
 
@@ -565,27 +584,27 @@ final class AppModel: NSObject, ObservableObject {
     var status: (String, Color) {
         if let toast { return (toast, Theme.dim) }
         if statusKind != .info || !shown.valid || shown.lastMeasurement == WaterData.noValue {
-            let text = !statusText.isEmpty ? statusText : (shown.valid ? "geen actuele meting" : "")
+            let text = !statusText.isEmpty ? statusText : (shown.valid ? L("geen actuele meting") : "")
             let color = statusKind == .error ? Theme.err : statusKind == .warning ? Theme.warn : Theme.dim
             return (text, color)
         }
         let t = Format.clock(shown.lastMeasurementTime)
         let ageMin = (now - shown.lastMeasurementTime) / 60
-        if ageMin > 25 { return ("Data van \(t) \(Format.dot) \(ageMin) min oud", Theme.warn) }
+        if ageMin > 25 { return (L("Data van {0} · {1} min oud", t, ageMin), Theme.warn) }
         // Grens gehaald of verwacht: tijd van de meting plus de melding, zonder waterstand
         // (die staat al groot in beeld en in de grafiek)
         let w = warning
         if w.active {
-            let what = w.low ? "Verlaagde waterstand"
-                : w.cls >= 0 ? Theme.classNames[w.cls] : "Boven " + Format.signed(w.level)
+            let what = w.low ? L("Verlaagde waterstand")
+                : w.cls >= 0 ? Theme.classNames[w.cls] : L("Boven {0}", Format.signed(w.level))
             let text = w.exceedance.active ? "\(t) \(Format.dot) \(what)"
-                : "\(t) \(Format.dot) \(what) om \(dayClock(w.exceedance.time))"
+                : "\(t) \(Format.dot) " + L("{0} om {1}", what, dayClock(w.exceedance.time))
             return (text, w.color)
         }
         if let station, hasHome {
             return ("\(t) \(Format.dot) \(Format.km(Stations.distanceKm(homeLat, homeLon, station))) km", Theme.dim)
         }
-        return ("gemeten om \(t)", Theme.dim)
+        return (L("gemeten om {0}", t), Theme.dim)
     }
 
     // MARK: - Venster van de grafiek
@@ -703,7 +722,7 @@ final class AppModel: NSObject, ObservableObject {
         guard let at = list.firstIndex(where: { $0 === st }) else { return }
         let to = at + dir
         guard to >= 0 && to < list.count else {
-            showToast(dir > 0 ? "Geen verder meetpunt" : "Dit is het dichtstbijzijnde meetpunt")
+            showToast(dir > 0 ? L("Geen verder meetpunt") : L("Dit is het dichtstbijzijnde meetpunt"))
             return
         }
         select(list[to])

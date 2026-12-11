@@ -38,7 +38,7 @@ public final class StationMapView extends View {
     }
 
     static final String TILE_URL = "https://tile.openstreetmap.org/%d/%d/%d.png";
-    static final String USER_AGENT = "Waterstand-Android (+https://github.com/doc-nl/waterstand-esp32)";
+    static final String USER_AGENT = "Waterstand-Android (+https://github.com/doc-nl/waterstand)";
     private static final int TILE = 256;
     private static final double MIN_ZOOM = 5, MAX_ZOOM = 16;
 
@@ -251,7 +251,7 @@ public final class StationMapView extends View {
             ring.setStrokeWidth(2.5f * dp);
             c.drawCircle(x, y, r * 1.6f, ring);
         }
-        String a = "© OpenStreetMap-bijdragers";
+        String a = L.t("© OpenStreetMap-bijdragers");
         float w = attr.measureText(a);
         c.drawRect(getWidth() - w - 12 * dp, getHeight() - 20 * dp, getWidth(), getHeight(), attrBg);
         c.drawText(a, getWidth() - w - 6 * dp, getHeight() - 6 * dp, attr);

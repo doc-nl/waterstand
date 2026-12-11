@@ -26,7 +26,7 @@ final class RangeBarsView extends android.view.View {
         label.setColor(Theme.DIM);
         label.setTextSize(11 * c.getResources().getDisplayMetrics().scaledDensity);
         label.setTextAlign(Paint.Align.CENTER);
-        setContentDescription("Getijverschil per dag, de komende vier weken");
+        setContentDescription(L.t("Getijverschil per dag, de komende vier weken"));
     }
 
     @Override
@@ -61,7 +61,7 @@ final class RangeBarsView extends android.view.View {
             cal.setTimeInMillis((info.dayStarts[first + k] + 12 * 3600) * 1000L);
             if (k != 0 && cal.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) continue;
             if (k > 0 && k < 3) continue;  // niet over "nu" heen
-            String s = k == 0 ? "nu" : String.valueOf(cal.get(Calendar.DAY_OF_MONTH));
+            String s = k == 0 ? L.t("nu") : String.valueOf(cal.get(Calendar.DAY_OF_MONTH));
             c.drawText(s, k * w + w / 2, h + labelH / 2 - (fm.ascent + fm.descent) / 2, label);
         }
     }

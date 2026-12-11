@@ -211,14 +211,14 @@ public final class GetijMaand {
         try {
             payload = Rws.post(Rws.requestBody(code, WaterData.ASTRONOMISCH, t0, t1), "astronomisch");
         } catch (JSONException e) {
-            throw new Rws.RwsException("astronomisch: aanvraag mislukt");
+            throw new Rws.RwsException("astronomisch: " + L.t("aanvraag mislukt"));
         }
         if (payload == null) return null;
         Info info;
         try {
             info = compute(code, t0, parse(payload, t0, (int) ((t1 - t0) / SLOT) + 1), starts, DAYS_BACK);
         } catch (JSONException e) {
-            throw new Rws.RwsException("astronomisch: onleesbaar antwoord");
+            throw new Rws.RwsException("astronomisch: " + L.t("onleesbaar antwoord"));
         }
         if (info != null) {
             synchronized (CACHE) {

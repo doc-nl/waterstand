@@ -2,10 +2,10 @@
 //   meetpunt en status bovenaan, groot getal met trend, legenda met actuele
 //   verwachting/astro/opzet, grafiek (x 82-408, y 214-370), eerstvolgend HW/LW
 //   onderaan en een tandwiel voor de instellingen.
-// Bediening van de grafiek: tik = volgend vast zoomniveau, dubbeltik of de knop "Nu" =
-// terug naar nu, slepen = terug of vooruit in de tijd (het grote getal toont dan de
-// stand op dat moment), knijpen met twee vingers = traploos zoomen, lang drukken =
-// instellingen. Veeg over naam of getal = volgend of vorig meetpunt op afstand.
+// Bediening van de grafiek: een vinger = cursor (het grote getal toont de stand op dat
+// moment), twee vingers = knijpen en schuiven, dubbeltik of de knop "Nu" = terug naar nu,
+// een enkele tik doet niets, lang drukken = instellingen. Veeg over naam of getal =
+// volgend of vorig meetpunt op afstand.
 //
 // Op een breed scherm (800x480) staan meetpunt, getal, maan en HW/LW in een
 // band bovenaan en loopt de grafiek over de hele breedte eronder. De
@@ -1710,7 +1710,7 @@ void onOpenInfo(lv_event_t *) {
                 "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV "
                 "(DL-DE Zero 2.0) en het BSH (CC BY 4.0). Belgie: Waterbouwkundig Laboratorium, "
                 "hicws.vlaanderen.be. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
-                "github.com/doc-nl/waterstand-esp32");
+                "github.com/doc-nl/waterstand");
   lv_obj_t *done = lv_btn_create(infoScreen);
   styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
   lv_obj_set_style_radius(done, small ? 23 : 28, 0);

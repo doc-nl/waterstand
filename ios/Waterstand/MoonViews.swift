@@ -124,11 +124,11 @@ struct RangeBarsView: View {
                 let date = Date(timeIntervalSince1970: TimeInterval(t))
                 guard k == 0 || cal.component(.weekday, from: date) == 2 else { continue }
                 if k > 0 && k < 3 { continue }  // niet over "nu" heen
-                let label = k == 0 ? "nu" : "\(cal.component(.day, from: date))"
+                let label = k == 0 ? L("nu") : "\(cal.component(.day, from: date))"
                 ctx.draw(Text(label).font(.system(size: 11)).foregroundColor(Theme.dim),
                          at: CGPoint(x: CGFloat(k) * w + w / 2, y: size.height - labelH / 2))
             }
         }
-        .accessibilityLabel("Getijverschil per dag, de komende vier weken")
+        .accessibilityLabel(L("Getijverschil per dag, de komende vier weken"))
     }
 }

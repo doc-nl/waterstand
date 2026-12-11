@@ -1,36 +1,56 @@
 # Waterstand voor iPhone en iPad
 
+*[Terug naar het overzicht](../README.md)*
+
 De waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van de
-meting, de verwachting en het astronomisch getij. Dezelfde app als die voor Android
-(`android/`, versie 1.8) en hetzelfde ontwerp als het ronde ESP32-scherm, nu in Swift en SwiftUI.
+meting, de verwachting en het astronomisch getij. Dezelfde functies als de Android-app
+(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 2.3
+(build 14), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
+staat in de [functietabel](../README.md#functies-per-platform).
+
+![De app met Hoek van Holland](../docs/iphone.png) ![Zon en maan](../docs/iphone_maan.png)
 
 Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5, Anthropic). Vrije software onder de
-GPL-3.0-licentie. Bron: Rijkswaterstaat (Waterwebservices, Waterinfo en voor de vaarplanner RWSOS), open data zonder
-account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/). Wind in de vaarplanner:
+GPL-3.0-licentie. Bron: Rijkswaterstaat (Waterwebservices, Waterinfo en voor de stromingplanner RWSOS), open data zonder
+account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/). Duitsland: PEGELONLINE (DL-DE Zero 2.0)
+en BSH (CC BY 4.0); België: HIC. Wind in de stromingplanner:
 [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Meer in [Bronnen](../README.md#bronnen).
+
+De app staat nog niet in de App Store; je bouwt hem zelf met Xcode (zie hieronder).
 
 ## Wat de app doet
 
 - Kiest automatisch het dichtstbijzijnde meetpunt (locatie alleen "bij gebruik"), of een vast
-  meetpunt uit de lijst (op afstand of op naam, met zoeken). 155 meetpunten met verwachting of
-  getij; met de schakelaar "Meetpunten met alleen een meting" 307.
+  meetpunt uit de lijst (op afstand of op naam, met zoeken) of op de kaart. 170 meetpunten met
+  verwachting, getij of op zee; met de schakelaar "Meetpunten met alleen een meting" 323. Op zee (12 platforms
+  en meetpalen op de Noordzee, en Kralendijk op Bonaire) in cm MSL.
 - Groot getal met trend (cm per uur), legenda met verwachting, astronomisch getij en opzet.
-- Grafiek: knijp om te zoomen (1 tot 48 uur), sleep om terug of vooruit te kijken. Het grote
-  getal en de legenda volgen dan de cursorlijn. Dubbeltik of de knop "↺ nu" brengt je terug.
-  Tik = volgende vaste stand (3, 6, 12, 24 uur), lang drukken = instellingen.
-- Hoog- en laagwater met agger, alarmgrenzen van Rijkswaterstaat of een eigen niveau, maan,
-  springtij/doodtij, zon- en maantijden (tik op de maan).
-- Duitse meetpunten (PEGELONLINE van de WSV, licentie DL-DE Zero 2.0): zet Duitsland aan bij
-  Landen in de instellingen. Stand op de peilschaal (cm pegel); verwachting bij ruim 40 punten
-  aan Rijn, Elbe, Oder en Donau. Aan de Noordzeekust en langs Elbe, Weser en Ems astronomisch
-  getij en verwachting van het BSH (CC BY 4.0, vanaf vandaag 9:00). Van een land dat uit staat
-  wordt niets opgehaald.
+- Grafiek: sleep met één vinger de cursorlijn; het grote getal en de legenda volgen dan de
+  cursor, in de kleur van de lijn. Knijp en schuif met twee vingers (tot 48 uur terug en
+  vooruit, helemaal uitgezoomd 4 dagen in beeld). Dubbeltik of de knop "↺ Nu" brengt je terug.
+  Lang drukken = instellingen.
+- Hoog- en laagwater met agger, maan met springtij/doodtij.
+- Alarm (Uit / RWS / Eigen): de grenzen van Rijkswaterstaat of een eigen niveau. Voorbij een
+  grens kleurt het vlak tussen lijn en grens, en de statusregel zegt wanneer.
+- Zon en maan (tik op de maan): op- en ondergang, burgerlijke en nautische schemering,
+  getijklok en het getijverschil voor de komende vier weken.
+- Watertemperatuur en afvoer van Rijn en Maas onder hoog- en laagwater (tik voor details).
+- Widgets voor het beginscherm: klein met de waterstand, klein met een grafiekje, en breed met
+  grafiek en hoog- en laagwater. Per widget een eigen meetpunt en venster.
+- Stromingplanner (test, bootje onderaan): wanneer vertrekken tussen Dordrecht en de Kil, met
+  de stroomverwachting van RWSOS en wind van Open-Meteo. Nog een testfunctie: controleer altijd zelf.
+- Duitse meetpunten (PEGELONLINE van de WSV): zet Duitsland aan bij Landen in de instellingen.
+  Stand op de peilschaal (cm pegel); verwachting bij ruim 40 punten aan Rijn, Elbe, Oder en
+  Donau. Aan de Noordzeekust en langs Elbe, Weser en Ems astronomisch getij en verwachting van
+  het BSH. Van een land dat uit staat wordt niets opgehaald.
 - Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): 27 punten aan kust en Zeeschelde met
   meting, verwachting en astronomisch getij in cm TAW. Het HIC staat geautomatiseerd gebruik
   zonder token alleen beperkt toe; voor een publieke versie is een token nodig.
-- Meetpunt kiezen op de kaart (knop rechtsboven in de meetpuntenlijst).
-- Lange meetpuntnaam: tik en hij schuift een keer door. Lang drukken op de naam: meetpunt kiezen.
-- Instellingen met versie, maker, licentie, bronvermelding (met links naar Rijkswaterstaat en Open-Meteo) en "Wat is er nieuw".
+- Vegen over naam of getal = volgend meetpunt. Lange naam: tik en hij schuift een keer door.
+- Nachtmodus (Uit / Aan / Auto), scherm aan laten, staand en liggend.
+- De laatste gegevens per meetpunt worden bewaard, zodat de grafiek bij openen en vegen meteen staat.
+- Informatiepagina (i-knop onderaan) met een korte handleiding en uitleg over het getij.
+- Instellingen met versie, maker, licentie, bronvermelding (met links) en "Wat is er nieuw".
 
 ## Bouwen en starten in de simulator
 
@@ -59,7 +79,7 @@ Capabilities* je eigen team. De app werkt dan 7 dagen; daarna opnieuw installere
 ## Unit tests
 
 De logica (raster, ophalen bij Rijkswaterstaat, cache, temperatuur en afvoer, meetpunten,
-vaarplanner) heeft unit tests die op de Mac draaien, zonder simulator en zonder internet (het
+stromingplanner) heeft unit tests die op de Mac draaien, zonder simulator en zonder internet (het
 netwerk wordt nagebootst):
 
 ```sh
@@ -85,7 +105,7 @@ Daarnaast een snelle losse testset die ook op GitHub draait (zonder SwiftPM):
 cd ios && ./test.sh
 ```
 
-Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` en test die met dezelfde echte antwoorden van Rijkswaterstaat als de firmware en de Android-app, plus de rekenregels van de vaarplanner. Er is geen simulator voor nodig. Nieuwe logica-bestanden (zonder SwiftUI/UIKit) gaan vanzelf mee.
+Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` en test die met dezelfde echte antwoorden van Rijkswaterstaat als de firmware en de Android-app, plus de rekenregels van de stromingplanner. Er is geen simulator voor nodig. Nieuwe logica-bestanden (zonder SwiftUI/UIKit) gaan vanzelf mee.
 
 ## Opbouw
 
@@ -105,6 +125,10 @@ Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` e
 | `SettingsView.swift`, `StationPickerView.swift`, `MoonScreen.swift` | Instellingen, meetpunt kiezen, zon en maan (met schemering en getijverschil) |
 | `Astro.swift`, `GetijMaand.swift` | Op- en ondergang en schemering; getijverschil per dag en springtij/doodtij uit een maand astronomisch getij |
 | `Changelog.swift` | "Wat is er nieuw": bij elke versie aanvullen |
+| `Extra.swift`, `ExtraView.swift`, `TempStations.swift` | Watertemperatuur en afvoer van Rijkswaterstaat |
+| `InfoView.swift` | Informatiepagina met handleiding en uitleg over het getij |
+| `Vaarplanner.swift`, `VaarplannerData.swift`, `VaarplannerView.swift` | Stromingplanner (test): rekenmodel, gegevens (RWSOS, Rijkswaterstaat, Open-Meteo) en scherm |
+| `ios/WaterstandWidget/` (aparte map) | De widgets (WidgetKit) |
 
 De meetpuntenlijst komt uit de Android-app:
 

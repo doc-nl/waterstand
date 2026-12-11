@@ -230,7 +230,7 @@ public final class Extra {
         try {
             payload = Rws.post(requestBody(code, grootheid, eenheid, proces, from, to), grootheid);
         } catch (JSONException e) {
-            throw new Rws.RwsException(grootheid + ": aanvraag mislukt");
+            throw new Rws.RwsException(grootheid + ": " + L.t("aanvraag mislukt"));
         }
         if (payload == null) return new ArrayList<>();
         return parse(payload);
@@ -331,17 +331,17 @@ public final class Extra {
 
     /** "6,2 °C" */
     public static String celsius(double v) {
-        return String.format(Locale.ROOT, "%.1f", v).replace('.', ',').replace("-", Format.MINUS) + " °C";
+        return L.decimaal("%.1f", v).replace("-", Format.MINUS) + " °C";
     }
 
     /** "+0,4" (verschil in °C) */
     public static String signedCelsius(double v) {
-        return String.format(Locale.ROOT, "%+.1f", v).replace('.', ',').replace("-", Format.MINUS);
+        return L.decimaal("%+.1f", v).replace("-", Format.MINUS);
     }
 
     /** "1.110 m³/s" (afgerond, met punt voor duizendtallen) */
     public static String flow(double v) {
-        return java.text.NumberFormat.getIntegerInstance(new Locale("nl", "NL")).format(Math.round(v)) + " m³/s";
+        return java.text.NumberFormat.getIntegerInstance(L.locale()).format(Math.round(v)) + " m³/s";
     }
 
     /** Pijl voor de verwachte verandering: stijgend, dalend of gelijk (binnen 5 %). */

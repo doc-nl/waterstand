@@ -1,0 +1,1071 @@
+# Engelse vertaling van de iOS- en Android-app.
+#
+# Per tekst twee regels: de Nederlandse tekst zoals in de code (sleutel), en daaronder de
+# vertaling na "= ". Lege regels en regels met # worden overgeslagen. {0}, {1} … zijn plekken
+# waar de app een waarde invult; ze moeten in de vertaling blijven staan.
+#
+# Na een wijziging: python3 tools/vertalingen.py
+# Dat schrijft ios/Waterstand/Taal+EN.swift en android/.../TaalEN.java en meldt ontbrekende teksten.
+#
+# Woordkeus: meetpunt = station, verwachting = forecast, astronomisch getij = astronomical tide,
+# opzet = surge, springtij/doodtij = spring tide/neap tide, agger = agger (double low water).
+
+# ---------- Algemeen ----------
+nu
+= now
+Nu
+= Now
+{0} uur
+= {0} h
+1 dag
+= 1 day
+{0} dagen
+= {0} days
+{0} dag
+= {0} days
+Klaar
+= Done
+Sluiten
+= Close
+Annuleren
+= Cancel
+Verversen
+= Refresh
+Instellingen
+= Settings
+Instellingen.
+= Settings.
+Kies
+= Choose
+Waterstand
+= Water level
+HW
+= HW
+LW
+= LW
+Rijn
+= Rhine
+Maas
+= Meuse
+N
+= N
+NO
+= NE
+O
+= E
+ZO
+= SE
+Z
+= S
+ZW
+= SW
+W
+= W
+NW
+= NW
+
+# ---------- Maan ----------
+Nieuwe maan
+= New moon
+Eerste kwartier
+= First quarter
+Volle maan
+= Full moon
+Laatste kwartier
+= Last quarter
+Wassende sikkel
+= Waxing crescent
+Wassende maan
+= Waxing gibbous
+Afnemende maan
+= Waning gibbous
+Afnemende sikkel
+= Waning crescent
+
+# ---------- Status en meldingen ----------
+Locatie zoeken… of tik hier om een meetpunt te kiezen
+= Finding location… or tap here to choose a station
+Tik hier om een meetpunt te kiezen
+= Tap here to choose a station
+Locatie staat uit: tik hier om een meetpunt te kiezen
+= Location is off: tap here to choose a station
+Gegevens ophalen…
+= Fetching data…
+Ophalen mislukt ({0})
+= Fetch failed ({0})
+Geen internetverbinding
+= No internet connection
+{0} reageert niet
+= {0} is not responding
+Geen verbinding met {0}
+= No connection to {0}
+antwoord te groot
+= response too large
+onleesbaar antwoord
+= unreadable response
+onleesbare lijst
+= unreadable list
+onbekend meetpunt
+= unknown station
+maar {0} meetpunten
+= only {0} stations
+geen actuele meting
+= no recent measurement
+Data van {0} · {1} min oud
+= Data from {0} · {1} min old
+{0} om {1}
+= {0} at {1}
+gemeten om {0}
+= measured at {0}
+Geen verder meetpunt
+= No station further away
+Dit is het dichtstbijzijnde meetpunt
+= This is the nearest station
+Geen verbinding
+= No connection
+Ophalen…
+= Fetching…
+
+# ---------- Alarm en grenzen ----------
+Licht verhoogd
+= Slightly raised
+Verhoogde waterstand
+= Raised water level
+Hoogwater
+= High water
+Extreem hoogwater
+= Extreme high water
+Verlaagde waterstand
+= Low water level
+Boven {0}
+= Above {0}
+alarm {0}
+= alarm {0}
+licht verhoogd
+= slightly raised
+verhoogd
+= raised
+hoogwater
+= high water
+extreem
+= extreme
+verlaagd {0}
+= low {0}
+Rijkswaterstaat heeft geen grenzen voor dit meetpunt
+= Rijkswaterstaat has no thresholds for this station
+onder {0}
+= below {0}
+boven {0}
+= above {0}
+Grenzen van Rijkswaterstaat: {0}
+= Rijkswaterstaat thresholds: {0}
+Eigen grens in cm NAP, als lijn in de grafiek
+= Your own threshold in cm NAP, shown as a line in the chart
+Geen waarschuwing
+= No warning
+
+# ---------- Hoofdscherm ----------
+Meetpunt kiezen
+= Choose station
+Zon en maan, {0}
+= Sun and moon, {0}
+wassend {0}%
+= waxing {0}%
+afnemend {0}%
+= waning {0}%
+springtij
+= spring tide
+doodtij
+= neap tide
+geen data {0}
+= no data {0}
+gemeten
+= measured
+verwacht
+= forecast
+astro
+= astro
+{0} cm/u
+= {0} cm/h
+Astro
+= Astro
+Verwacht
+= Forecast
+opzet
+= surge
+astronomisch getij van {0} ({1} km)
+= astronomical tide from {0} ({1} km)
+geen metingen
+= no measurements
+geen verwachting
+= no forecast
+geen astronomisch getij
+= no astronomical tide
+{0} van Rijkswaterstaat voor dit meetpunt
+= {0} from Rijkswaterstaat for this station
+agger · 2e laagwater {0}
+= agger · 2nd low water {0}
+agger · 1e laagwater was {0}
+= agger · 1st low water was {0}
+Details over watertemperatuur en afvoer
+= Details on water temperature and river discharge
+Stromingplanner (test)
+= Current planner (test)
+Informatie en uitleg over het getij
+= Information and how tides work
+Terug naar nu
+= Back to now
+Grafiek van de waterstand
+= Water level chart
+Getijverschil per dag, de komende vier weken
+= Tidal range per day, the next four weeks
+cm pegel
+= cm gauge
+
+# ---------- Meetpunt kiezen ----------
+Automatisch: dichtstbijzijnde meetpunt
+= Automatic: nearest station
+Zoek meetpunt
+= Search station
+Meetpunt op de kaart
+= Station on the map
+Meetpunt (op naam)
+= Station (by name)
+Meetpunt (op afstand)
+= Station (by distance)
+Op afstand
+= By distance
+Op naam
+= By name
+Lijst
+= List
+Kaart
+= Map
+alleen meting
+= measurement only
+op zee, cm t.o.v. gemiddeld zeeniveau
+= at sea, cm relative to mean sea level
+verwachting
+= forecast
+getij
+= tide
+met {0}
+= with {0}
+en
+= and
+Automatisch: dichtstbijzijnde ({0})
+= Automatic: nearest ({0})
+Automatisch: dichtstbijzijnde (locatie nodig)
+= Automatic: nearest (location needed)
+
+# ---------- Instellingen ----------
+automatisch, dichtstbij
+= automatic, nearest
+automatisch, locatie onbekend
+= automatic, location unknown
+zelf gekozen · tik om te wijzigen
+= chosen by you · tap to change
+Uren terug
+= Hours back
+Uren vooruit
+= Hours ahead
+Alarm
+= Alarm
+Uit
+= Off
+RWS
+= RWS
+Eigen
+= Own
+Eigen grens
+= Own threshold
+Nachtmodus
+= Night mode
+Aan
+= On
+Auto
+= Auto
+Altijd rood en gedimd
+= Always red and dimmed
+Rood en gedimd als je telefoon op donker staat
+= Red and dimmed when your phone is in dark mode
+Gewone kleuren
+= Normal colours
+Taal
+= Language
+Volgt de taal van je telefoon ({0})
+= Follows your phone's language ({0})
+Watertemperatuur en afvoer
+= Water temperature and discharge
+Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt dat die meet, en de afvoer van Rijn (Lobith) en Maas (Megen). Tik erop voor meer.
+= Line below high and low water: temperature from the nearest station that measures it, and the discharge of the Rhine (Lobith) and Meuse (Megen). Tap it for more.
+Scherm aan laten
+= Keep screen on
+Handig als vaste waterstandsklok aan de lader
+= Handy as a permanent water level clock on the charger
+Landen
+= Countries
+Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald.
+= Stations are only shown and data only fetched for countries that are switched on.
+Nederland
+= Netherlands
+Duitsland
+= Germany
+België
+= Belgium
+Rijkswaterstaat: {0} meetpunten, met verwachting en astronomisch getij
+= Rijkswaterstaat: {0} stations, with forecast and astronomical tide
+HIC (Waterbouwkundig Laboratorium): {0} getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).
+= HIC (Flanders Hydraulics): {0} tidal stations on the coast and along the Zeeschelde, Durme, Nete, Dijle and Zenne, with forecast and astronomical tide. Heights in cm TAW (Belgian datum, about 2.3 m below NAP).
+Meetpunten met alleen een meting
+= Stations with measurements only
+{0} extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij
+= {0} extra stations on lakes, canals and at locks, without forecast or tide
+Grafiek: sleep met één vinger de lijn naar een tijdstip, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan.
+= Chart: drag the line to a moment with one finger, the big number follows. Pinch with two fingers to zoom and move them sideways together to pan. Double-tap or ↺ Now takes you back. Swipe over the name or the number for the next or previous station. Tap the moon for sun and moon.
+Handleiding en uitleg over het getij
+= Manual and how tides work
+Wat is er nieuw in {0}
+= What's new in {0}
+Gemaakt door {0}, met Claude (Claude Opus 5.5, Anthropic)
+= Made by {0}, with Claude (Claude Opus 5.5, Anthropic)
+Vrije software onder de GPL-3.0-licentie
+= Free software under the GPL-3.0 licence
+Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0
+= Germany: PEGELONLINE (WSV), licence DL-DE Zero 2.0
+Duits getij aan de kust: {0}, CC BY 4.0
+= German coastal tides: {0}, CC BY 4.0
+België: {0}
+= Belgium: {0}
+Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum
+= Flanders Hydraulics (Waterbouwkundig Laboratorium), measurements and forecasts from the database of the Hydrological Information Centre (HIC)
+Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de vaarplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.
+= Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo and the current forecast of the planner from RWSOS. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.
+Over deze gegevens: rijkswaterstaatdata.nl
+= About this data: rijkswaterstaatdata.nl
+Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)
+= Wind in the planner: Open-Meteo.com (CC BY 4.0)
+Nieuw
+= New
+Lijst met Duitse meetpunten ophalen…
+= Fetching the list of German stations…
+{0} meetpunten, {1} met verwachting (Rijn, Elbe, Oder, Donau en de kust)
+= {0} stations, {1} with a forecast (Rhine, Elbe, Oder, Danube and the coast)
+Meetpunten van de Duitse waterwegen
+= Stations on the German waterways
+{0} aan de Noordzeekust en langs Elbe, Weser en Ems met astronomisch getij van het BSH (vanaf vandaag 9:00)
+= {0} on the North Sea coast and along the Elbe, Weser and Ems with astronomical tide from the BSH (from 9:00 today)
+astronomisch getij aan de Noordzeekust van het BSH
+= astronomical tide on the North Sea coast from the BSH
+PEGELONLINE: {0}; {1}. Stand op de peilschaal (cm pegel).
+= PEGELONLINE: {0}; {1}. Level on the gauge board (cm gauge).
+Versie {0}
+= Version {0}
+Wat is er nieuw
+= What's new
+
+# ---------- Water en afvoer ----------
+Afvoer van Rijn en Maas is nu niet beschikbaar.
+= Discharge of the Rhine and Meuse is not available right now.
+Nog geen gegevens opgehaald.
+= No data fetched yet.
+Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.
+= Discharge is the amount of river water passing by each second. At Lobith the Rhine enters the Netherlands; at Megen the Meuse has already flowed through Limburg and Brabant. High discharge means higher water levels along the rivers, and as far as the Biesbosch and around Dordrecht, especially when it coincides with high tide. On average the Rhine at Lobith carries about 2,200 m³/s, the Meuse at Megen about 250 m³/s.
+Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting.
+= Source: Rijkswaterstaat (Waterwebservices), measurements and forecast.
+Temperatuur en afvoer
+= Temperature and discharge
+Watertemperatuur
+= Water temperature
+gemeten bij {0}
+= measured at {0}
+{0}, {1} km van {2}
+= {0}, {1} km from {2}
+het meetpunt
+= the station
+gemeten {0}
+= measured {0}
+{0} °C t.o.v. 24 uur eerder
+= {0} °C compared to 24 hours earlier
+Geen meetpunt met watertemperatuur binnen {0} km.
+= No station measuring water temperature within {0} km.
+Afvoer {0} bij {1}
+= Discharge of the {0} at {1}
+verwachting over 24 uur: {0}
+= forecast in 24 hours: {0}
+hoogste verwachting: {0} {1}
+= highest forecast: {0} {1}
+geen verwachting beschikbaar
+= no forecast available
+
+# ---------- Zon en maan ----------
+Zon en maan
+= Sun and moon
+Zon
+= Sun
+Maan
+= Moon
+Burgerlijke schemering
+= Civil twilight
+Nautische schemering
+= Nautical twilight
+van eerste licht tot donker: zon 6° of 12° onder de horizon
+= from first light to dark: sun 6° or 12° below the horizon
+{0}% verlicht
+= {0}% illuminated
+nieuw
+= new
+vol
+= full
+Springtij
+= Spring tide
+Doodtij
+= Neap tide
+Naar springtij
+= Towards spring tide
+Naar doodtij
+= Towards neap tide
+{0} over 1 dag
+= {0} in 1 day
+{0} over {1} dagen
+= {0} in {1} days
+springtij (1 tot 4 dagen na nieuwe en volle maan)
+= spring tide (1 to 4 days after new and full moon)
+doodtij (1 tot 4 dagen na een kwartier)
+= neap tide (1 to 4 days after a quarter moon)
+Getijverschil
+= Tidal range
+astronomisch getij ophalen…
+= fetching astronomical tide…
+Geen astronomisch getij voor dit meetpunt.
+= No astronomical tide for this station.
+Ophalen bij Rijkswaterstaat lukte niet.
+= Fetching from Rijkswaterstaat failed.
+Hier is nauwelijks getij (gemiddeld {0} cm).
+= There is hardly any tide here (average {0} cm).
+Vandaag
+= Today
+gemiddeld {0} cm
+= average {0} cm
+({0}% meer)
+= ({0}% more)
+({0}% minder)
+= ({0}% less)
+verschil tussen hoog- en laagwater per dag volgens het astronomisch getij van Rijkswaterstaat; gemiddeld over {0} dagen
+= difference between high and low water per day according to the Rijkswaterstaat astronomical tide; average over {0} days
+vandaag
+= today
+morgen
+= tomorrow
+tot
+= to
+op
+= rise
+onder
+= set
+
+# ---------- Stromingplanner ----------
+Stromingplanner
+= Current planner
+test
+= test
+Instellingen stromingplanner
+= Current planner settings
+Vertrekken
+= Depart
+Aankomen om
+= Arrive by
+Richting
+= Direction
+Naar de Kil
+= To the Kil
+Naar Dordrecht
+= To Dordrecht
+Prins Clausbrug (Wantij) → Kilmonding bij Bruggehof
+= Prins Clausbrug (Wantij) → mouth of the Kil at Bruggehof
+Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)
+= Mouth of the Kil at Bruggehof → Prins Clausbrug (Wantij)
+Vraag
+= Question
+Vaartijd per vertrektijd (knijp om te zoomen)
+= Travel time per departure time (pinch to zoom)
+Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).
+= Sources: [current forecast Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), water level Rijkswaterstaat, [weather data by Open-Meteo.com](https://open-meteo.com/).
+Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.
+= Colour: green up to 20 minutes longer than the fastest trip in the next 48 hours, orange up to 45 minutes or wind against current, red above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.
+Verwachting ophalen…
+= Fetching forecast…
+Ophalen mislukt: {0}
+= Fetch failed: {0}
+Beste vertrek (komende 24 uur)
+= Best departure (next 24 hours)
+Uiterlijk vertrekken
+= Leave no later than
+{0} → aankomst {1}
+= {0} → arrival {1}
+vaartijd {0}
+= travel time {0}
+Even snel tussen {0} en {1}
+= Just as fast between {0} and {1}
+(vanaf zonsopkomst)
+= (from sunrise)
+Bij daglicht: {0} → {1} ({2})
+= In daylight: {0} → {1} ({2})
+Geen tocht gevonden die op tijd aankomt binnen de verwachting.
+= No trip found that arrives in time within the forecast.
+Geen verwachting beschikbaar.
+= No forecast available.
+goed
+= good
+matig
+= fair
+afraden
+= not advised
+nacht
+= night
+Vertrek {0}, aankomst {1} ({2})
+= Depart {0}, arrive {1} ({2})
+wind {0} Bft {1}
+= wind {0} Bft {1}
+, tegen stroom
+= , against the current
+Prins Hendrikbrug om {0}:
+= Prins Hendrikbrug at {0}:
+draait op afroep
+= opens on request
+draait niet
+= does not open
+, doorvaarthoogte dicht (indicatief) ca. {0} m
+= , clearance when closed (indicative) approx. {0} m
+Eenheid
+= Unit
+km/u
+= km/h
+knopen
+= knots
+Snelheid door het water: {0} {1}
+= Speed through the water: {0} {1}
+Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom.
+= A tow of lelievlet boats does about 10 km/h (5.4 kn, hull speed). The unit also applies to the current.
+Hoogte boven water: {0} m
+= Height above water: {0} m
+Referentiepeil brug: NAP {0} m
+= Bridge reference level: NAP {0} m
+Doorvaarthoogte dicht 4,2 m bij het referentiepeil (volgens Waterkaart NAP +1,97 m, nog te bevestigen). De planner rekent met de verwachte waterstand in Dordrecht. Bediening op afroep om xx:10 en xx:40, 08:00–12:00, 12:30–18:00 en 18:30–21:30.
+= Clearance when closed 4.2 m at the reference level (according to the Waterkaart NAP +1.97 m, still to be confirmed). The planner uses the forecast water level at Dordrecht. Opens on request at xx:10 and xx:40, 08:00–12:00, 12:30–18:00 and 18:30–21:30.
+Waarschuwing bij wind vanaf 4 Bft tegen de stroom in, of vanaf 5 Bft uit elke richting.
+= Warning for wind from 4 Bft against the current, or from 5 Bft from any direction.
+{0} u {1}
+= {0} h {1}
+{0}u
+= {0}h
+{0} u
+= {0} h
+stroom onbekend
+= current unknown
+geen stroom
+= no current
+mee
+= with
+tegen
+= against
+geen stroomverwachting
+= no current forecast
+Stroom {0}: RWS gaf geen antwoord, verwachting van {1} gebruikt.
+= Current {0}: RWS did not respond, used the forecast from {1}.
+Stroom {0}: RWS gaf geen antwoord, geschat met {1}.
+= Current {0}: RWS did not respond, estimated from {1}.
+stroom {0}: geen antwoord
+= current {0}: no response
+stroom {0}: antwoord te groot
+= current {0}: response too large
+stroom {0}: onleesbaar antwoord
+= current {0}: unreadable response
+stroom {0}: geen verwachting
+= current {0}: no forecast
+Wantij bij de Prins Clausbrug: stil water (kentering, geschat)
+= Wantij at the Prins Clausbrug: slack water (turn of the tide, estimated)
+Wantij bij de Prins Clausbrug: eb, het water loopt naar de Merwede (geschat)
+= Wantij at the Prins Clausbrug: ebb, the water flows towards the Merwede (estimated)
+Wantij bij de Prins Clausbrug: vloed, het water loopt het Wantij in (geschat)
+= Wantij at the Prins Clausbrug: flood, the water flows into the Wantij (estimated)
+Stroom tegen is sterker dan de boot vaart
+= Opposing current is stronger than the boat's speed
+Wind {0} Bft
+= Wind {0} Bft
+Wind tegen stroom op {0} ({1} Bft)
+= Wind against current on the {0} ({1} Bft)
+Prins Hendrikbrug draait dan niet en de doorvaarthoogte is {0} m
+= Prins Hendrikbrug does not open then and the clearance is {0} m
+Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)
+= Prins Hendrikbrug has to open (on request, at xx:10 and xx:40)
+In het donker
+= In the dark
+Deels in het donker
+= Partly in the dark
+
+# ---------- Widgets ----------
+De laatst gemeten waterstand met de trend.
+= The latest measured water level with its trend.
+Grafiek
+= Chart
+Gemeten, verwachting en astronomisch getij rond nu.
+= Measured, forecast and astronomical tide around now.
+Waterstand en grafiek
+= Water level and chart
+Waterstand, grafiek en het volgende hoog- en laagwater.
+= Water level, chart and the next high and low water.
+Automatisch (dichtstbij)
+= Automatic (nearest)
+Geen locatie. Open de app, of kies een meetpunt bij Wijzig widget.
+= No location. Open the app, or choose a station under Edit Widget.
+Meetpunt onbekend. Kies een ander meetpunt.
+= Unknown station. Choose another station.
+
+# ---------- Informatie: handleiding ----------
+Handleiding
+= Manual
+Over het getij
+= About tides
+Informatie
+= Information
+Het hoofdscherm
+= The main screen
+Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding.
+= At the top is the station, by default the nearest Rijkswaterstaat station with a measurement. Below it the time of the latest measurement and, when a threshold is exceeded, the warning.
+Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel).
+= The big number is the latest measured water level in cm relative to NAP (the Dutch reference level, close to mean sea level), with an arrow showing whether the water is rising or falling. For Belgian stations it is cm TAW, for German ones the level on the gauge board (cm gauge).
+Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.
+= Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if you have it switched on, the water temperature and the discharge of the Rhine and Meuse.
+De lijnen in de grafiek
+= The lines in the chart
+Gemeten
+= Measured
+wat het water werkelijk deed.
+= what the water actually did.
+de verwachting van Rijkswaterstaat, met wind, luchtdruk en rivierafvoer erin.
+= the Rijkswaterstaat forecast, including wind, air pressure and river discharge.
+Astronomisch
+= Astronomical
+het getij alleen door maan en zon, zonder weer.
+= the tide from the moon and sun alone, without weather.
+De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. "Opzet" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen.
+= The legend above the chart gives the values at the same moment as the big number. "Surge" is the difference between measured and astronomical: how much the weather and the river push the water up or down.
+Bediening
+= Controls
+Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn.
+= Drag one finger over the chart to a moment. The big number and the legend follow, in the colour of the line.
+Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.
+= Pinch with two fingers to zoom in or out, up to 48 hours back and 48 hours ahead. Move two fingers sideways together to pan.
+Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu.
+= Double-tap the chart or tap ↺ Now to go back to now.
+Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige.
+= Swipe left over the name or the big number for the next station (further away), right for the previous one.
+Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.
+= Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.
+Tik op de maan voor zon en maan: op- en ondergang, schemering, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.
+= Tap the moon for sun and moon: rise and set, twilight, today's tidal range and that of the next four weeks, and when it is spring tide and neap tide.
+Tik op de regel met temperatuur en afvoer voor de details.
+= Tap the line with temperature and discharge for the details.
+In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" om weer het dichtstbijzijnde te volgen.
+= In the list you can search and sort by name or distance. At the top right you switch to the map: tap a pin and then Choose. If you pick a station yourself, it stays; choose "automatic" to follow the nearest one again.
+In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).
+= In the settings you switch Belgium and Germany on or off, and the stations that only have measurements (lakes, canals, locks).
+Knoppen onderaan
+= Buttons at the bottom
+Verversen. De app ververst ook vanzelf als hij open staat.
+= Refresh. The app also refreshes by itself while it is open.
+Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug.
+= Current planner (test): the best departure time between Dordrecht and the Kil, taking into account current, wind, darkness and the Prins Hendrikbrug.
+Deze informatie.
+= This information.
+Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent.
+= Hours back and ahead: how far the chart looks when you open it.
+Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens.
+= Alarm: Off, RWS (the Rijkswaterstaat thresholds for this station: low, slightly raised, raised, high water and extreme) or Own (one threshold you choose yourself). Beyond a threshold the area between the line and the threshold is coloured.
+Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat.
+= Night mode: red and dimmed, always or only when your phone is in dark mode.
+Scherm aan laten: handig als waterstandsklok aan de lader.
+= Keep screen on: handy as a water level clock on the charger.
+Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels.
+= Language: Auto follows your phone's language; or choose Dutch or English yourself.
+Widgets
+= Widgets
+Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en hoe ver de grafiek kijkt (houd de widget ingedrukt en kies Wijzig widget).
+= Put the water level on your Home Screen: press and hold the Home Screen, tap + and search for Waterstand. For each widget you choose the station and how far the chart looks (press and hold the widget and choose Edit Widget).
+Gegevens
+= Data
+Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.
+= All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.
+
+# ---------- Informatie: over het getij ----------
+Eb en vloed
+= Ebb and flood
+De maan trekt aan het water van de oceanen. Aan de kant van de aarde die naar de maan gekeerd is ontstaat zo een bult water, en aan de andere kant ook een. De aarde draait daar onderdoor, dus komen er per dag (24 uur en 50 minuten) twee hoogwaters en twee laagwaters langs.
+= The moon pulls on the water of the oceans. This creates a bulge of water on the side of the earth facing the moon, and another one on the opposite side. The earth turns underneath them, so each day (24 hours and 50 minutes) two high waters and two low waters pass by.
+Een getij duurt zo gemiddeld 12 uur en 25 minuten. Daardoor is het elke dag ongeveer 50 minuten later hoogwater dan de dag ervoor. Als het water stijgt heet dat vloed, als het zakt eb.
+= One tide therefore lasts 12 hours and 25 minutes on average. That is why high water comes about 50 minutes later each day than the day before. When the water rises it is called flood, when it falls ebb.
+Het getij komt vanuit de Atlantische Oceaan als een golf de Noordzee in en draait daar tegen de klok in rond. Daarom is het in Vlissingen eerder hoogwater dan in Hoek van Holland, en daar weer eerder dan in Den Helder en Delfzijl. Het verschil tussen hoog en laag (het tijverschil) is bij Vlissingen bijna 4 meter, bij Den Helder ruim 1 meter.
+= The tide enters the North Sea from the Atlantic Ocean as a wave and travels around it anticlockwise. That is why high water comes earlier at Vlissingen than at Hoek van Holland, and earlier there than at Den Helder and Delfzijl. The difference between high and low (the tidal range) is almost 4 metres at Vlissingen and just over 1 metre at Den Helder.
+Springtij en doodtij
+= Spring tide and neap tide
+Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil.
+= The sun also pulls on the water, but less than half as strongly as the moon. At new and full moon the sun and moon are in line and reinforce each other: spring tide, with higher high waters and lower low waters. At first and last quarter they work against each other: neap tide, with a small tidal range.
+Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. Op het maanscherm zie je de datum van springtij en doodtij voor jouw meetpunt, berekend uit het astronomisch getij van Rijkswaterstaat.
+= In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The moon screen shows the date of spring tide and neap tide for your station, calculated from the Rijkswaterstaat astronomical tide.
+Astronomisch, verwacht en gemeten
+= Astronomical, forecast and measured
+Astronomisch getij
+= Astronomical tide
+jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier.
+= can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind, air pressure and river.
+Verwachting
+= Forecast
+Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit.
+= Rijkswaterstaat uses the weather forecast and the river discharge to calculate what the water will actually do, about two days ahead.
+Meting
+= Measurement
+wat het water werkelijk deed, elke tien minuten gemeten.
+= what the water actually did, measured every ten minutes.
+Wind, luchtdruk en rivier
+= Wind, air pressure and river
+Het verschil tussen meting en astronomisch heet opzet (of afzet als het water lager staat).
+= The difference between measurement and astronomical tide is called surge (or negative surge when the water is lower).
+Wind: een harde wind uit het noordwesten stuwt het Noordzeewater tegen de kust op. Bij storm kan het water meer dan 2 meter hoger komen dan het astronomisch getij. Oostenwind blaast het water juist weg: dan valt het laagwater extra laag.
+= Wind: a strong north-westerly wind pushes North Sea water up against the coast. In a storm the water can rise more than 2 metres above the astronomical tide. An easterly wind blows the water away instead: then low water is extra low.
+Luchtdruk: bij lage luchtdruk staat het water hoger, ongeveer 1 cm per hectopascal.
+= Air pressure: with low air pressure the water is higher, about 1 cm per hectopascal.
+Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij.
+= River discharge: in the rivers, such as at Dordrecht, water also comes from upstream. With high discharge of the Rhine and Meuse the water is higher and the tide smaller; the further inland, the more the river wins over the tide.
+Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer.
+= Around Dordrecht the Maeslant storm surge barrier also plays a role: it closes in a severe storm, and then the water behind the barrier no longer follows the tide.
+Wat is een agger?
+= What is an agger?
+Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen.
+= An agger is a double low water (or double high water): the water falls, rises a little, and then falls once more. There are then two low waters shortly after each other, a few hours apart.
+Het ontstaat doordat de getijgolf in de ondiepe Noordzee vervormt. Naast het gewone getij van twee keer per dag ontstaan dan kleinere getijden van vier en zes keer per dag. Waar die op een bepaalde manier samenvallen, krijgt de getijkromme een extra deuk rond laagwater.
+= It happens because the tidal wave is distorted in the shallow North Sea. Besides the normal twice-daily tide, smaller tides of four and six times a day arise. Where these combine in a particular way, the tide curve gets an extra dent around low water.
+De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben.
+= The best-known agger is the one at Hoek van Holland. You can still see it in the Nieuwe Waterweg and the Oude Maas, and to a lesser extent along the coast of Holland. Around Den Helder it is the high water that can have a double peak.
+Bij een agger toont de app bij LW het eerstvolgende laagwater, en zet het andere laagwater van die agger eronder: "agger · 2e laagwater" met tijd en stand, of "1e laagwater was" als het eerste al voorbij is.
+= With an agger the app shows the next low water at LW, and puts the other low water of that agger below it: "agger · 2nd low water" with time and level, or "1st low water was" if the first one has already passed.
+blauw: met agger · gestippeld: gewoon getij
+= blue: with agger · dotted: normal tide
+Schets van een getijkromme met twee laagwaters kort na elkaar
+= Sketch of a tide curve with two low waters shortly after each other
+
+# ---------- Wat is er nieuw (iOS) ----------
+English: de hele app, de handleiding en de uitleg over het getij zijn nu ook in het Engels. Kies bij Taal in de instellingen Auto (volgt de taal van je telefoon), NL of EN.
+= English: the whole app, the manual and the explanation of tides are now also available in English. Under Language in the settings choose Auto (follows your phone's language), NL or EN.
+Widgets volgen de taal van je telefoon.
+= Widgets follow your phone's language.
+Noordzee: 12 platforms en meetpalen op zee, zoals A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lichteiland, Ameland Westgat, Hollandse Kust Noord en Zuid en Borssele Windpark Alpha. Op zee meet Rijkswaterstaat t.o.v. gemiddeld zeeniveau (cm MSL) in plaats van NAP; de meeste hebben ook astronomisch getij, een verwachting is er niet.
+= North Sea: 12 platforms and measuring poles at sea, such as A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lighthouse, Ameland Westgat, Hollandse Kust Noord and Zuid and Borssele Windpark Alpha. At sea Rijkswaterstaat measures relative to mean sea level (cm MSL) instead of NAP; most also have astronomical tide, there is no forecast.
+De vaarplanner heet nu Stromingplanner (bootje onderaan). Het is nog een testfunctie: de uitkomst is een hulpmiddel, controleer altijd zelf.
+= The trip planner is now called Current planner (boat at the bottom). It is still a test feature: the result is an aid, always check for yourself.
+Ook nieuw: Epen Geul Cottessen (alleen meting, zet "Meetpunten met alleen een meting" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire.
+= Also new: Epen Geul Cottessen (measurement only, switch on "Stations with measurements only"), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven and Kralendijk on Bonaire.
+Nieuwe informatiepagina (i-knop onderaan) met een korte handleiding en uitleg over het getij.
+= New information page (i button at the bottom) with a short manual and an explanation of tides.
+Maanscherm: kruisje rechtsboven om te sluiten; het maantje heeft een rand en toont de naam van de fase, zodat ook nieuwe maan goed te zien is.
+= Moon screen: cross at the top right to close; the moon has an outline and shows the name of the phase, so new moon is easy to see too.
+Sneller: de grafiek komt de eerste keer in één verzoek bij Rijkswaterstaat binnen. De watertemperatuur komt van de minst diepe meting.
+= Faster: the first time, the chart arrives from Rijkswaterstaat in a single request. The water temperature comes from the shallowest measurement.
+Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet België aan bij Landen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.
+= Belgian tidal stations (HIC, Flanders Hydraulics): switch on Belgium under Countries. 27 stations on the coast and along the Zeeschelde, Durme, Nete, Dijle and Zenne, with measurement, forecast and astronomical tide, in cm TAW.
+Duitse Noordzeekust, Elbe, Weser en Ems: nu ook astronomisch getij en een verwachting van het BSH. Het getij begint vandaag om 9:00; van eerder levert het BSH het niet. Aan de Oostzee alleen de verwachting (daar is nauwelijks getij).
+= German North Sea coast, Elbe, Weser and Ems: now also astronomical tide and a forecast from the BSH. The tide starts at 9:00 today; the BSH does not supply earlier data. On the Baltic only the forecast (there is hardly any tide there).
+Kaart: het gekozen meetpunt staat groen met een vinkje, zonder half vakje met "Gek" erin. Belgische punten zijn geel.
+= Map: the chosen station is green with a tick, without a half box with "Gek" in it. Belgian stations are yellow.
+Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je.
+= Map: the location arrow at the bottom right takes you back to automatic, the station nearest to you.
+Duitse meetpunten (PEGELONLINE van de Duitse waterwegbeheerder): zet Duitsland aan bij Landen in de instellingen. Bij ruim 40 punten aan Rijn, Elbe, Oder en Donau ook een verwachting; Duitse punten tonen de stand op de peilschaal (cm pegel) en hebben geen astronomisch getij.
+= German stations (PEGELONLINE from the German waterways authority): switch on Germany under Countries in the settings. Over 40 stations on the Rhine, Elbe, Oder and Danube also have a forecast; German stations show the level on the gauge board (cm gauge) and have no astronomical tide.
+Per land een schakelaar: van een land dat uit staat worden geen meetpunten getoond en geen gegevens opgehaald.
+= A switch per country: for a country that is switched off no stations are shown and no data is fetched.
+Meetpunt kiezen op de kaart: tik in de meetpuntenlijst rechtsboven op het kaartje. Tik op een speld en dan op Kies.
+= Choose a station on the map: in the station list tap the map at the top right. Tap a pin and then Choose.
+Knijp de grafiek helemaal uit tot 4 dagen: 48 uur terug tot 48 uur vooruit in één beeld.
+= Pinch the chart all the way out to 4 days: 48 hours back to 48 hours ahead in one view.
+Uren terug en vooruit in de instellingen nu tot 48 (per uur tot 12, daarna 18, 24, 36 en 48).
+= Hours back and ahead in the settings now up to 48 (per hour up to 12, then 18, 24, 36 and 48).
+Schuif je de lijn naar de toekomst, dan staat "Verwacht" niet meer dubbel onder het grote getal.
+= When you move the line into the future, "Forecast" no longer appears twice below the big number.
+De grafiek springt niet meer op en neer bij het schuiven bij meetpunten zonder astronomisch getij, zoals Antwerpen.
+= The chart no longer jumps up and down when panning at stations without astronomical tide, such as Antwerp.
+Onderaan de instellingen een uitgebreidere bronvermelding met een link naar de uitleg van Rijkswaterstaat over deze open data. In de vaarplanner zijn de bronnen (RWSOS en Open-Meteo) nu links.
+= At the bottom of the settings a more detailed source attribution with a link to the Rijkswaterstaat explanation of this open data. In the trip planner the sources (RWSOS and Open-Meteo) are now links.
+Bij rivierpunten loopt de verwachting van Rijkswaterstaat ongeveer 32 uur vooruit; het astronomisch getij altijd de volle 48 uur.
+= At river stations the Rijkswaterstaat forecast runs about 32 hours ahead; the astronomical tide always the full 48 hours.
+Widgets voor het beginscherm: klein met de waterstand, klein met een grafiekje, en breed met waterstand, grafiek en het volgende hoog- en laagwater.
+= Home Screen widgets: small with the water level, small with a little chart, and wide with water level, chart and the next high and low water.
+Per widget kies je het meetpunt (automatisch het dichtstbijzijnde, of vast) en hoe ver de grafiek terug en vooruit kijkt. Houd de widget ingedrukt en kies Wijzig widget.
+= For each widget you choose the station (automatically the nearest, or fixed) and how far the chart looks back and ahead. Press and hold the widget and choose Edit Widget.
+Voorbij een grens van Rijkswaterstaat kleurt het getal in de widget in de kleur van die grens. Tik op de widget om de app bij dat meetpunt te openen.
+= Beyond a Rijkswaterstaat threshold the number in the widget takes the colour of that threshold. Tap the widget to open the app at that station.
+Schuif je de lijn terug naar een moment dat al gemeten is, dan staat daar de gemeten waterstand (blauw), niet meer wat er destijds verwacht werd. De verwachting alleen waar nog geen meting is.
+= When you move the line back to a moment that has already been measured, it shows the measured water level (blue), no longer what was forecast at the time. The forecast only where there is no measurement yet.
+In het gemeten verleden laat de legenda geen "Verwacht" meer zien, wel astronomisch en de opzet.
+= In the measured past the legend no longer shows "Forecast", but it does show astronomical and the surge.
+Maanscherm (tik op de maan): burgerlijke en nautische schemering, van eerste licht tot donker.
+= Moon screen (tap the moon): civil and nautical twilight, from first light to dark.
+Nieuw op het maanscherm: het getijverschil bij jouw meetpunt, vandaag tegenover gemiddeld, met staafjes per dag voor de komende vier weken.
+= New on the moon screen: the tidal range at your station, today compared to the average, with bars per day for the next four weeks.
+Springtij en doodtij met datum, uit het astronomisch getij van Rijkswaterstaat voor dit meetpunt zelf (dat kan een paar dagen afwijken van de maanstand).
+= Spring tide and neap tide with dates, from the Rijkswaterstaat astronomical tide for this station itself (it can differ a few days from the moon phase).
+Voorbij een grens houden de lijnen hun eigen kleur (blauw = gemeten, oranje = verwachting). Het vlak tussen de lijn en de grens kleurt in de kleur van die grens.
+= Beyond a threshold the lines keep their own colour (blue = measured, orange = forecast). The area between the line and the threshold takes the colour of that threshold.
+Verlaagde waterstand is nu paars, zodat hij niet meer lijkt op de blauwe meting.
+= Low water level is now purple, so it no longer looks like the blue measurement.
+Sneller: de drie reeksen (meting, verwachting, astronomisch) worden tegelijk opgehaald in plaats van na elkaar.
+= Faster: the three series (measurement, forecast, astronomical) are fetched at the same time instead of one after the other.
+Bij starten en bij vegen naar een ander meetpunt staat de grafiek meteen, uit de laatst opgehaalde gegevens; daarna wordt bijgewerkt.
+= On start-up and when swiping to another station the chart appears immediately, from the last fetched data; it is updated afterwards.
+Verversen haalt alleen op wat nieuw is: ruim driekwart minder data per keer.
+= Refreshing only fetches what is new: over three quarters less data each time.
+Nieuw: regel onder hoog- en laagwater met de watertemperatuur en de afvoer van Rijn (Lobith) en Maas (Megen). De pijl toont of de afvoer de komende 24 uur stijgt of daalt.
+= New: a line below high and low water with the water temperature and the discharge of the Rhine (Lobith) and Meuse (Megen). The arrow shows whether the discharge will rise or fall in the next 24 hours.
+De temperatuur komt van het dichtstbijzijnde meetpunt dat die meet (tot 40 km); bij Dordrecht is dat Kinderdijk. Tik op de regel voor tijd, afstand, verwachting en hoogste afvoer.
+= The temperature comes from the nearest station that measures it (up to 40 km); for Dordrecht that is Kinderdijk. Tap the line for time, distance, forecast and highest discharge.
+Uit te zetten in de instellingen.
+= Can be switched off in the settings.
+Nieuw: Vaarplanner (bootje onderaan). Beste vertrektijd van de Prins Clausbrug (Wantij) naar de Kilmonding bij Bruggehof en terug, of hoe laat je moet vertrekken om op tijd aan te komen.
+= New: trip planner (boat at the bottom). Best departure time from the Prins Clausbrug (Wantij) to the mouth of the Kil at Bruggehof and back, or what time to leave to arrive on time.
+Rekent met de stroomverwachting van Rijkswaterstaat op de Merwede, de Oude Maas en de Kil, de windverwachting, het donker en de Prins Hendrikbrug (bedieningstijden en doorvaarthoogte bij de verwachte waterstand).
+= Uses the Rijkswaterstaat current forecast for the Merwede, the Oude Maas and the Kil, the wind forecast, darkness and the Prins Hendrikbrug (opening times and clearance at the forecast water level).
+Grafiek: sleep met één vinger de lijn zelf naar een tijdstip, ook tot aan de randen; het grote getal loopt mee.
+= Chart: drag the line itself to a moment with one finger, right up to the edges; the big number follows.
+Twee vingers: knijpen om te zoomen en samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug.
+= Two fingers: pinch to zoom and move sideways together to pan. Double-tap or ↺ Now takes you back.
+Geen vaste zoomstanden meer bij een tik. De grafiek start op 12 uur terug en 12 uur vooruit; links en rechts eronder staat hoe ver hij reikt (bijv. −12 uur, +1,5 dag).
+= No more fixed zoom levels on a tap. The chart starts at 12 hours back and 12 hours ahead; below it on the left and right it shows how far it reaches (e.g. −12 h, +1.5 days).
+Alarm: kies Uit, RWS of Eigen. Alle vijf de grenzen van Rijkswaterstaat (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem) als lijn, zodra ze binnen de grafiek vallen. Onder de ondergrens: "Verlaagde waterstand".
+= Alarm: choose Off, RWS or Own. All five Rijkswaterstaat thresholds (low, slightly raised, raised, high water, extreme) as a line, as soon as they fall within the chart. Below the lower threshold: "Low water level".
+Bij een grens staat in de bovenste regel de tijd van de meting en de melding, zonder de waterstand (die staat al groot in beeld).
+= At a threshold the top line shows the time of the measurement and the warning, without the water level (which is already shown large).
+Veeg over de naam of het getal voor het volgende of vorige meetpunt op afstand.
+= Swipe over the name or the number for the next or previous station by distance.
+Nachtmodus Uit, Aan of Auto: rood en gedimd; Auto volgt het donkere thema van je telefoon.
+= Night mode Off, On or Auto: red and dimmed; Auto follows your phone's dark mode.
+Eerste versie voor iPhone en iPad, met alles van de Android-app (versie 1.8).
+= First version for iPhone and iPad, with everything from the Android app (version 1.8).
+Waterstand van het dichtstbijzijnde meetpunt met meting, verwachting en astronomisch getij, hoog- en laagwater met agger, opzet, maan, zon en alarmgrenzen.
+= Water level of the nearest station with measurement, forecast and astronomical tide, high and low water with agger, surge, moon, sun and alarm thresholds.
+Grafiek: knijp om te zoomen (1 tot 48 uur), sleep om terug of vooruit te kijken; het grote getal en de legenda volgen de cursor, in de kleur van de lijn (blauw gemeten, rood verwacht). Dubbeltik of ↺ nu brengt je terug.
+= Chart: pinch to zoom (1 to 48 hours), drag to look back or ahead; the big number and the legend follow the cursor, in the colour of the line (blue measured, red forecast). Double-tap or ↺ now takes you back.
+Lange meetpuntnaam: tik erop en hij schuift een keer door. Lang drukken op de naam: meetpunt kiezen.
+= Long station name: tap it and it scrolls once. Long press on the name: choose a station.
+Meetpuntenlijst op naam of afstand, met zoeken.
+= Station list by name or distance, with search.
+
+# ---------- Alleen Android ----------
+aanvraag mislukt
+= request failed
+Water
+= Water
+Locatie onbekend: kies een meetpunt in de lijst
+= Location unknown: choose a station from the list
+op zee, cm MSL
+= at sea, cm MSL
+Dit meetpunt is nu gekozen.
+= This station is currently selected.
+Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt en de afvoer van Rijn en Maas
+= Line below high and low water: temperature from the nearest station and the discharge of the Rhine and Meuse
+Informatie: handleiding en uitleg over het getij
+= Information: manual and how tides work
+Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.
+= Chart: drag the cursor line with one finger, pinch or pan with two fingers, double-tap to go back to now. Swipe over the name or the number for another station. Tap the moon for sun and moon.
+Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.
+= Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.
+Normale kleuren
+= Normal colours
+Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo.
+= Sources: current forecast Rijkswaterstaat (RWSOS), water level Rijkswaterstaat, wind Open-Meteo.
+Instellingen planner
+= Planner settings
+geen internetverbinding
+= no internet connection
+geen verbinding
+= no connection
+(tik om te wijzigen)
+= (tap to change)
+Verversen mislukt: {0}
+= Refresh failed: {0}
+© OpenStreetMap-bijdragers
+= © OpenStreetMap contributors
+Geen locatie. Open de app, of kies een meetpunt bij de widget.
+= No location. Open the app, or choose a station for the widget.
+Widget: waterstand en grafiek
+= Widget: water level and chart
+Widget: grafiek
+= Widget: chart
+Widget: waterstand
+= Widget: water level
+Grafiek: uren terug en vooruit
+= Chart: hours back and ahead
+Standaard
+= Default
+Meetpunt
+= Station
+Zoeken
+= Search
+Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL.
+= The big number is the latest measured water level in cm relative to NAP (the Dutch reference level, close to mean sea level), with an arrow showing whether the water is rising or falling. For Belgian stations it is cm TAW, for German ones the level on the gauge board (cm gauge), at sea cm MSL.
+Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken op de grafiek opent de instellingen.
+= Double-tap the chart or tap ↺ Now to go back to now. A long press on the chart opens the settings.
+In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.
+= In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. If you pick a station yourself, it stays; choose "automatic" (or the location arrow on the map) to follow the nearest one again.
+Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt; tik op de widget om de app te openen.
+= Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget; tap the widget to open the app.
+
+# ---------- Wat is er nieuw (Android) ----------
+De widgets volgen de taal van de app.
+= The widgets follow the language of the app.
+Widgets: zet de waterstand op je beginscherm. Er zijn drie soorten: alleen het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt (of automatisch het dichtstbij) en voor de grafieken een eigen aantal uren. Tik op een widget om de app op dat meetpunt te openen.
+= Widgets: put the water level on your home screen. There are three kinds: just the number with high and low water, a small chart and a wide chart. Each widget gets its own station (or automatically the nearest) and, for the charts, its own number of hours. Tap a widget to open the app at that station.
+Stromingplanner (test): met het bootje bovenin reken je uit wanneer je het best tussen Dordrecht en de Kil vaart, met de stroming mee. Kies vertrekken of aankomen om, je vaarsnelheid (km/u of knopen) en de hoogte van je boot boven water (voor de brug). Nog een testfunctie.
+= Current planner (test): with the boat at the top you work out the best time to sail between Dordrecht and the Kil, with the current. Choose depart or arrive by, your speed (km/h or knots) and the height of your boat above the water (for the bridge). Still a test feature.
+Zon en maan uitgebreid: burgerlijke en nautische schemering, en het getijverschil bij je meetpunt voor de komende vier weken als staafjes. Je ziet hoe groot het verschil tussen hoog- en laagwater vandaag is tegenover gemiddeld, en op welke dag het hier springtij en doodtij is (uit het astronomisch getij van Rijkswaterstaat).
+= Sun and moon extended: civil and nautical twilight, and the tidal range at your station for the next four weeks as bars. You can see how big the difference between high and low water is today compared to the average, and on which day it is spring tide and neap tide here (from the Rijkswaterstaat astronomical tide).
+Informatie: met de i-knop onderaan (of vanuit de instellingen) een handleiding van de app en uitleg over het getij: eb en vloed, springtij en doodtij, opzet door wind, luchtdruk en rivier, en wat een agger is.
+= Information: with the i button at the bottom (or from the settings) a manual for the app and an explanation of tides: ebb and flood, spring tide and neap tide, surge from wind, air pressure and river, and what an agger is.
+Sneller: de grafiek staat bij het openen en bij vegen naar een ander meetpunt meteen klaar uit het geheugen. De eerste keer komen meting, verwachting en astronomisch getij in één verzoek; daarna haalt de app alleen het nieuwe stuk op (ruim driekwart minder gegevens).
+= Faster: when opening and when swiping to another station the chart is ready immediately from memory. The first time, measurement, forecast and astronomical tide arrive in one request; after that the app only fetches the new part (over three quarters less data).
+Watertemperatuur en afvoer: onder hoog- en laagwater de temperatuur van het dichtstbijzijnde meetpunt (de minst diepe opname) en de afvoer van de Rijn bij Lobith en de Maas bij Megen, met een pijl voor de verwachting. Tik erop voor details. Uit te zetten in de instellingen.
+= Water temperature and discharge: below high and low water the temperature from the nearest station (the shallowest sensor) and the discharge of the Rhine at Lobith and the Meuse at Megen, with an arrow for the forecast. Tap it for details. Can be switched off in the settings.
+Schuif je de lijn naar het verleden, dan zie je wat er gemeten is (niet wat er toen verwacht werd); "Verwacht" staat daar niet meer in de legenda.
+= When you move the line into the past, you see what was measured (not what was forecast at the time); "Forecast" no longer appears in the legend there.
+Voorbij een grens houden de lijnen hun eigen kleur (blauw gemeten, oranje verwacht); het vlak tussen lijn en grens krijgt de kleur van de grens. Verlaagde waterstand is nu paars, zodat hij niet op de blauwe meting lijkt.
+= Beyond a threshold the lines keep their own colour (blue measured, orange forecast); the area between the line and the threshold takes the colour of the threshold. Low water level is now purple, so it does not look like the blue measurement.
+Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar.
+= Ready for Google Play: suitable for Android 16, and the back button also closes the sun and moon screen with the new back gesture.
+Epen Geul Cottessen (ruim 119 m boven NAP) toont nu zijn metingen, en de getallen links van de grafiek passen ook bij zulke hoge standen.
+= Epen Geul Cottessen (over 119 m above NAP) now shows its measurements, and the numbers to the left of the chart also fit such high levels.
+Zon en maan: rechtsboven een kruisje om terug te gaan. Ergens tikken of de terugknop werkt ook nog.
+= Sun and moon: a cross at the top right to go back. Tapping anywhere or the back button still works too.
+Het maantje naast het grote getal heeft een lichte rand, zodat je ook bij nieuwe maan ziet dat het de maan is. Eronder staat nu "nieuwe maan", "volle maan" of bijvoorbeeld "wassend 34%".
+= The moon next to the big number has a light outline, so you can see it is the moon even at new moon. Below it now says "new moon", "full moon" or, for example, "waxing 34%".
+Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet België aan bij Landen in de instellingen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.
+= Belgian tidal stations (HIC, Flanders Hydraulics): switch on Belgium under Countries in the settings. 27 stations on the coast and along the Zeeschelde, Durme, Nete, Dijle and Zenne, with measurement, forecast and astronomical tide, in cm TAW.
+Duitse meetpunten (PEGELONLINE): zet Duitsland aan. Stand op de peilschaal (cm pegel), verwachting bij ruim 40 punten aan Rijn, Elbe, Oder en Donau. Aan de Noordzeekust en langs Elbe, Weser en Ems ook astronomisch getij en verwachting van het BSH (getij vanaf vandaag 9:00).
+= German stations (PEGELONLINE): switch on Germany. Level on the gauge board (cm gauge), forecast at over 40 stations on the Rhine, Elbe, Oder and Danube. On the North Sea coast and along the Elbe, Weser and Ems also astronomical tide and forecast from the BSH (tide from 9:00 today).
+Meetpunt kiezen op de kaart: tik in de meetpuntenlijst op Kaart, dan op een stip. Het gekozen meetpunt is groen.
+= Choose a station on the map: in the station list tap Map, then a dot. The chosen station is green.
+De grafiek springt niet meer op en neer als de tekst naast het grote getal langer wordt.
+= The chart no longer jumps up and down when the text next to the big number gets longer.
+Onderaan de instellingen een uitgebreidere bronvermelding: de gegevens zijn open data van Rijkswaterstaat. Tik erop voor de uitleg van Rijkswaterstaat over deze gegevens.
+= At the bottom of the settings a more detailed source attribution: the data is open data from Rijkswaterstaat. Tap it for the Rijkswaterstaat explanation of this data.
+Grafiek zoals op het grote ESP32-scherm en iOS: sleep met een vinger de cursorlijn (tot aan de randen), het grote getal loopt mee. Knijp of schuif met twee vingers. Dubbeltik of ↺ Nu brengt je terug; een gewone tik doet niets meer.
+= Chart as on the large ESP32 screen and iOS: drag the cursor line with one finger (right up to the edges), the big number follows. Pinch or pan with two fingers. Double-tap or ↺ Now takes you back; a normal tap no longer does anything.
+Start op 12 uur terug en 12 uur vooruit; links en rechts onder de grafiek staat hoe ver hij reikt ("−12 uur", "+1,5 dag").
+= Starts at 12 hours back and 12 hours ahead; below the chart on the left and right it shows how far it reaches ("−12 h", "+1.5 days").
+Alarm Uit / RWS / Eigen. Met RWS gelden alle vijf de grenzen van Rijkswaterstaat, ook verlaagde waterstand; een lijn verschijnt als die binnen de grafiek valt.
+= Alarm Off / RWS / Own. With RWS all five Rijkswaterstaat thresholds apply, including low water level; a line appears when it falls within the chart.
+Statusregel: tijd van de meting met de melding erachter, met dag ("21:00 · Verlaagde waterstand om zo 18:20").
+= Status line: time of the measurement followed by the warning, with the day ("21:00 · Low water level at Sun 18:20").
+Veeg over de naam of het getal voor het volgende of vorige meetpunt.
+= Swipe over the name or the number for the next or previous station.
+Nachtmodus Uit / Aan / Auto: alles rood en gedimd; Auto volgt het donkere thema van je telefoon.
+= Night mode Off / On / Auto: everything red and dimmed; Auto follows your phone's dark theme.
+Bij schuiven heeft het grote getal de kleur van de lijn: blauw voor gemeten, rood voor verwacht, grijs voor astro.
+= When panning the big number takes the colour of the line: blue for measured, red for forecast, grey for astro.
+Schuiven in de grafiek: de lijnen springen niet meer op en neer; de schaal loopt vloeiend mee.
+= Panning the chart: the lines no longer jump up and down; the scale follows smoothly.
+Verschuif je de grafiek, dan horen het grote getal en de legenda bij het tijdstip onder de cursorlijn (gemeten, anders verwacht), zoals op het grote ESP32-scherm.
+= When you pan the chart, the big number and the legend belong to the moment under the cursor line (measured, otherwise forecast), as on the large ESP32 screen.
+Lange meetpuntnaam: tik erop en hij schuift een keer door, zodat je de rest ziet.
+= Long station name: tap it and it scrolls once, so you can see the rest.
+Meetpunt kiezen: lang drukken op de naam of tik op de regel eronder.
+= Choose a station: long press on the name or tap the line below it.
+Grafiek: knijp met twee vingers om traploos te zoomen (1 tot 48 uur), sleep met een vinger om terug of vooruit te kijken.
+= Chart: pinch with two fingers to zoom smoothly (1 to 48 hours), drag with one finger to look back or ahead.
+Dubbeltik of de knop ↺ nu brengt je terug naar nu.
+= Double-tap or the ↺ now button takes you back to now.
+De app haalt nu 48 uur terug en vooruit op; middernacht staat als dag in de grafiek.
+= The app now fetches 48 hours back and ahead; midnight is shown as the day in the chart.
+Versie, maker en licentie onderaan de instellingen.
+= Version, maker and licence at the bottom of the settings.
+Knop "Wat is er nieuw" met deze lijst.
+= "What's new" button with this list.
+Verwacht en Astro in de legenda horen nu bij het tijdstip van de meting, net als de opzet.
+= Forecast and Astro in the legend now belong to the time of the measurement, like the surge.
+Meetpunten met alleen een meting (152 stuks op meren, kanalen en bij sluizen) staan achter een schakelaar in de instellingen, standaard uit.
+= Stations with measurements only (152 of them on lakes, canals and at locks) are behind a switch in the settings, off by default.
+Meetpuntenlijst sorteren op naam of op afstand.
+= Sort the station list by name or by distance.
+307 meetpunten: alle plekken waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet, ook op meren en kanalen.
+= 307 stations: every place where Rijkswaterstaat measures the water height relative to NAP, including on lakes and canals.
+Plusteken bij een positieve waterstand.
+= Plus sign for a positive water level.
+Geen astronomisch getij bij een meetpunt? Dan komt het van een meetpunt binnen 15 km, of de lijn blijft weg.
+= No astronomical tide at a station? Then it comes from a station within 15 km, or the line is left out.
+De automatische keuze slaat meetpunten zonder actuele meting over.
+= The automatic choice skips stations without a recent measurement.
+Eerste versie: waterstand van het dichtstbijzijnde meetpunt met meting, verwachting en astronomisch getij, hoog- en laagwater met agger, opzet, maan, zon en alarmgrenzen.
+= First version: water level of the nearest station with measurement, forecast and astronomical tide, high and low water with agger, surge, moon, sun and alarm thresholds.
+
+# ---------- Getijkalender ----------
+Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027.
+= Tide calendar (calendar button at the bottom, or from the moon screen): pick a date and see high and low water per day with time and height, the tidal range, spring tide (S) and neap tide (N), the moon phases and sun and moon rise and set. Based on the astronomical tide from Rijkswaterstaat, currently up to the end of 2027.
+Tik op een dag voor de dagkaart, en op Dag bekijken voor de getijlijn van die dag. Veeg over de kalender voor de vorige of volgende maand of dag.
+= Tap a day for its summary, and View day for that day's tide curve. Swipe across the calendar for the previous or next month or day.
+Getijkalender
+= Tide calendar
+morgen springtij
+= spring tide tomorrow
+morgen doodtij
+= neap tide tomorrow
+over {0} dagen springtij
+= spring tide in {0} days
+over {0} dagen doodtij
+= neap tide in {0} days
+astronomisch getij
+= astronomical tide
+Vorige maand
+= Previous month
+Volgende maand
+= Next month
+Kies een datum
+= Choose a date
+getijverschil {0} cm
+= tidal range {0} cm
+S
+= S
+D
+= N
+Rijkswaterstaat heeft voor deze maand (nog) geen astronomisch getij.
+= Rijkswaterstaat has no astronomical tide for this month (yet).
+Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen.
+= Could not fetch data from Rijkswaterstaat. Tap to try again.
+staafje = getijverschil
+= bar = tidal range
+getijverschil {0} cm (gemiddeld {1})
+= tidal range {0} cm (average {1})
+Dag bekijken
+= View day
+Datum
+= Date
+Kalender
+= Calendar
+Vorige dag
+= Previous day
+Volgende dag
+= Next day
+Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.
+= Astronomical tide from Rijkswaterstaat: only the influence of the sun and moon. Wind and river discharge can make the actual water level tens of centimetres higher or lower.
+Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij.
+= Rijkswaterstaat has no astronomical tide for this date (yet).
+gemiddeld {0}
+= average {0}
+astronomisch
+= astronomical
+donker = nacht
+= dark = night
+lijn niet opgehaald
+= curve not fetched
+laagwater
+= low water
+zon op
+= sunrise
+maan op
+= moonrise

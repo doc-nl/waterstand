@@ -97,8 +97,8 @@ final class VaarplannerModel: ObservableObject {
         let pool = trips.filter { !daylightOnly || !$0.dark }
         let run = Vaarplanner.plateau(pool, around: t)
         guard let first = run.first, let last = run.last, last.depart > first.depart else { return nil }
-        var s = "Even snel tussen \(PlannerFormat.clock(first.depart)) en \(PlannerFormat.clock(last.depart))"
-        if daylightOnly, Vaarplanner.justAfterSunrise(first.depart) { s += " (vanaf zonsopkomst)" }
+        var s = L("Even snel tussen {0} en {1}", PlannerFormat.clock(first.depart), PlannerFormat.clock(last.depart))
+        if daylightOnly, Vaarplanner.justAfterSunrise(first.depart) { s += " " + L("(vanaf zonsopkomst)") }
         return s
     }
 
@@ -119,23 +119,23 @@ struct VaarplannerView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("Richting", selection: $vm.direction) {
-                        Text("Naar de Kil").tag(Vaarplanner.Direction.toKil)
-                        Text("Naar Dordrecht").tag(Vaarplanner.Direction.toDordrecht)
+                    Picker(L("Richting"), selection: $vm.direction) {
+                        Text(L("Naar de Kil")).tag(Vaarplanner.Direction.toKil)
+                        Text(L("Naar Dordrecht")).tag(Vaarplanner.Direction.toDordrecht)
                     }
                     .pickerStyle(.segmented)
                     Text(vm.direction == .toKil
-                         ? "Prins Clausbrug (Wantij) \u{2192} Kilmonding bij Bruggehof"
-                         : "Kilmonding bij Bruggehof \u{2192} Prins Clausbrug (Wantij)")
+                         ? L("Prins Clausbrug (Wantij) → Kilmonding bij Bruggehof")
+                         : L("Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)"))
                         .font(.system(size: 14))
                         .foregroundColor(Theme.dim)
 
-                    Picker("Vraag", selection: $vm.mode) {
-                        ForEach(VaarplannerModel.Mode.allCases) { Text($0.rawValue).tag($0) }
+                    Picker(L("Vraag"), selection: $vm.mode) {
+                        ForEach(VaarplannerModel.Mode.allCases) { Text(L($0.rawValue)).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     if vm.mode == .aankomen {
-                        DatePicker("Aankomen om", selection: $vm.target,
+                        DatePicker(L("Aankomen om"), selection: $vm.target,
                                    in: Date()...Date().addingTimeInterval(5 * 86400))
                             .foregroundColor(Theme.text)
                     }
@@ -143,7 +143,7 @@ struct VaarplannerView: View {
                     answerCard
 
                     if !vm.trips.isEmpty {
-                        Text("Vaartijd per vertrektijd (knijp om te zoomen)")
+                        Text(L("Vaartijd per vertrektijd (knijp om te zoomen)"))
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(Theme.leg)
                         PlannerChart(trips: vm.trips, selected: $vm.selected)
@@ -155,14 +155,12 @@ struct VaarplannerView: View {
 
                     // Markdown-links; Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
                     // Eén letterlijke string, anders leest SwiftUI de Markdown niet
-                    Text("Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).")
+                    Text(LocalizedStringKey(L("Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).")))
                         .font(.system(size: 12))
                         .foregroundColor(Theme.dim)
                         .tint(Theme.meas)
                         .padding(.top, 8)
-                    Text("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten "
-                         + "of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. "
-                         + "Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.")
+                    Text(L("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit."))
                         .font(.system(size: 12))
                         .foregroundColor(Theme.dim)
                         .padding(.top, 8)
@@ -170,26 +168,26 @@ struct VaarplannerView: View {
                 .padding(16)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Stromingplanner")
+            .navigationTitle(L("Stromingplanner"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Titel met klein "test" eronder: "Stromingplanner (test)" past niet tussen de knoppen.
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
-                        Text("Stromingplanner").font(.headline)
-                        Text("test").font(.caption2).foregroundColor(Theme.dim)
+                        Text(L("Stromingplanner")).font(.headline)
+                        Text(L("test")).font(.caption2).foregroundColor(Theme.dim)
                     }
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("Stromingplanner (test)")
+                    .accessibilityLabel(L("Stromingplanner (test)"))
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Sluiten") { dismiss() }
+                    Button(L("Sluiten")) { dismiss() }
                 }
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button { vm.fetch() } label: { Image(systemName: "arrow.clockwise") }
-                        .accessibilityLabel("Verversen")
+                        .accessibilityLabel(L("Verversen"))
                     Button { showSettings = true } label: { Image(systemName: "slider.horizontal.3") }
-                        .accessibilityLabel("Instellingen stromingplanner")
+                        .accessibilityLabel(L("Instellingen stromingplanner"))
                 }
             }
             .sheet(isPresented: $showSettings) { PlannerSettings(vm: vm) }
@@ -205,18 +203,18 @@ struct VaarplannerView: View {
             if vm.loading && vm.data == nil {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Verwachting ophalen\u{2026}").foregroundColor(Theme.leg)
+                    Text(L("Verwachting ophalen…")).foregroundColor(Theme.leg)
                 }
             } else if let e = vm.error, vm.data == nil {
-                Text("Ophalen mislukt: \(e)").foregroundColor(Theme.err)
+                Text(L("Ophalen mislukt: {0}", e)).foregroundColor(Theme.err)
             } else if let a = vm.answer {
-                Text(vm.mode == .vertrekken ? "Beste vertrek (komende 24 uur)" : "Uiterlijk vertrekken")
+                Text(vm.mode == .vertrekken ? L("Beste vertrek (komende 24 uur)") : L("Uiterlijk vertrekken"))
                     .font(.system(size: 14))
                     .foregroundColor(Theme.dim)
-                Text("\(PlannerFormat.dayClock(a.depart)) \u{2192} aankomst \(PlannerFormat.clock(a.arrive))")
+                Text(L("{0} → aankomst {1}", PlannerFormat.dayClock(a.depart), PlannerFormat.clock(a.arrive)))
                     .font(.system(size: 22, weight: .bold))
                     .foregroundColor(PlannerFormat.color(a.rating))
-                Text("vaartijd \(PlannerFormat.duration(a.minutes))")
+                Text(L("vaartijd {0}", PlannerFormat.duration(a.minutes)))
                     .foregroundColor(Theme.leg)
                 if vm.mode == .vertrekken, let r = vm.window(a) {
                     Text(r)
@@ -233,7 +231,7 @@ struct VaarplannerView: View {
                         vm.selected = d.depart
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Bij daglicht: \(PlannerFormat.dayClock(d.depart)) \u{2192} \(PlannerFormat.clock(d.arrive)) (\(PlannerFormat.duration(d.minutes)))")
+                            Text(L("Bij daglicht: {0} → {1} ({2})", PlannerFormat.dayClock(d.depart), PlannerFormat.clock(d.arrive), PlannerFormat.duration(d.minutes)))
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundColor(PlannerFormat.color(d.rating))
                             if let r = vm.window(d, daylightOnly: true) {
@@ -248,8 +246,8 @@ struct VaarplannerView: View {
                 }
             } else if vm.data != nil {
                 Text(vm.mode == .aankomen
-                     ? "Geen tocht gevonden die op tijd aankomt binnen de verwachting."
-                     : "Geen verwachting beschikbaar.")
+                     ? L("Geen tocht gevonden die op tijd aankomt binnen de verwachting.")
+                     : L("Geen verwachting beschikbaar."))
                     .foregroundColor(Theme.warn)
             }
             ForEach(vm.data?.notes ?? [], id: \.self) { n in
@@ -266,10 +264,10 @@ struct VaarplannerView: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
-            legendItem(Theme.up, "goed")
-            legendItem(Theme.warn, "matig")
-            legendItem(Theme.err, "afraden")
-            legendItem(Color.white.opacity(0.12), "nacht")
+            legendItem(Theme.up, L("goed"))
+            legendItem(Theme.warn, L("matig"))
+            legendItem(Theme.err, L("afraden"))
+            legendItem(Color.white.opacity(0.12), L("nacht"))
         }
         .font(.system(size: 13))
         .foregroundColor(Theme.dim)
@@ -286,7 +284,7 @@ struct VaarplannerView: View {
 
     private func tripDetail(_ trip: Vaarplanner.Trip) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Vertrek \(PlannerFormat.dayClock(trip.depart)), aankomst \(PlannerFormat.clock(trip.arrive)) (\(PlannerFormat.duration(trip.minutes)))")
+            Text(L("Vertrek {0}, aankomst {1} ({2})", PlannerFormat.dayClock(trip.depart), PlannerFormat.clock(trip.arrive), PlannerFormat.duration(trip.minutes)))
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(Theme.text)
             ForEach(Array(trip.legs.enumerated()), id: \.offset) { _, leg in
@@ -302,7 +300,7 @@ struct VaarplannerView: View {
                         Text(PlannerFormat.current(leg.along, knots: vm.knots))
                             .foregroundColor(leg.along.map { $0 >= 0 ? Theme.up : Theme.err } ?? Theme.dim)
                         if let b = leg.windBft, let f = leg.windFrom {
-                            Text("wind \(b) Bft \(Vaarplanner.compass(f))\(leg.windAgainst ? ", tegen stroom" : "")")
+                            Text(L("wind {0} Bft {1}", b, Vaarplanner.compass(f)) + (leg.windAgainst ? L(", tegen stroom") : ""))
                                 .font(.system(size: 13))
                                 .foregroundColor(leg.windAgainst ? Theme.warn : Theme.dim)
                         }
@@ -324,10 +322,10 @@ struct VaarplannerView: View {
     }
 
     private func bridgeLine(_ trip: Vaarplanner.Trip) -> some View {
-        var s = "Prins Hendrikbrug om \(PlannerFormat.clock(trip.bridgeTime)): "
-        s += trip.bridgeOpen ? "draait op afroep" : "draait niet"
+        var s = L("Prins Hendrikbrug om {0}:", PlannerFormat.clock(trip.bridgeTime)) + " "
+        s += trip.bridgeOpen ? L("draait op afroep") : L("draait niet")
         if let c = trip.bridgeClearance {
-            s += ", doorvaarthoogte dicht (indicatief) ca. " + String(format: "%.1f", c).replacingOccurrences(of: ".", with: ",") + " m"
+            s += L(", doorvaarthoogte dicht (indicatief) ca. {0} m", Taal.decimaal(c))
         }
         return Text(s)
             .font(.system(size: 13))
@@ -480,37 +478,35 @@ struct PlannerSettings: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Eenheid", selection: $vm.knots) {
-                        Text("km/u").tag(false)
-                        Text("knopen").tag(true)
+                    Picker(L("Eenheid"), selection: $vm.knots) {
+                        Text(L("km/u")).tag(false)
+                        Text(L("knopen")).tag(true)
                     }
                     .pickerStyle(.segmented)
-                    Stepper("Snelheid door het water: \(PlannerFormat.dec(vm.speedShown)) \(vm.knots ? "kn" : "km/u")",
+                    Stepper(L("Snelheid door het water: {0} {1}", PlannerFormat.dec(vm.speedShown), vm.knots ? "kn" : L("km/u")),
                             value: $vm.speedShown, in: vm.knots ? 1.5...13.5 : 3...25, step: vm.knots ? 0.1 : 0.5)
                 } footer: {
-                    Text("Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom.")
+                    Text(L("Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom."))
                 }
                 Section {
-                    Stepper("Hoogte boven water: \(PlannerFormat.dec(vm.boatHeight)) m",
+                    Stepper(L("Hoogte boven water: {0} m", PlannerFormat.dec(vm.boatHeight)),
                             value: $vm.boatHeight, in: 0.5...20, step: 0.1)
-                    Stepper("Referentiepeil brug: NAP \(PlannerFormat.dec(vm.refLevel)) m",
+                    Stepper(L("Referentiepeil brug: NAP {0} m", PlannerFormat.dec(vm.refLevel)),
                             value: $vm.refLevel, in: -1...3, step: 0.01)
                 } header: {
                     Text("Prins Hendrikbrug")
                 } footer: {
-                    Text("Doorvaarthoogte dicht 4,2 m bij het referentiepeil (volgens Waterkaart NAP +1,97 m, nog te bevestigen). "
-                         + "De planner rekent met de verwachte waterstand in Dordrecht. Bediening op afroep om xx:10 en xx:40, "
-                         + "08:00\u{2013}12:00, 12:30\u{2013}18:00 en 18:30\u{2013}21:30.")
+                    Text(L("Doorvaarthoogte dicht 4,2 m bij het referentiepeil (volgens Waterkaart NAP +1,97 m, nog te bevestigen). De planner rekent met de verwachte waterstand in Dordrecht. Bediening op afroep om xx:10 en xx:40, 08:00–12:00, 12:30–18:00 en 18:30–21:30."))
                 }
                 Section {
-                    Text("Waarschuwing bij wind vanaf 4 Bft tegen de stroom in, of vanaf 5 Bft uit elke richting.")
+                    Text(L("Waarschuwing bij wind vanaf 4 Bft tegen de stroom in, of vanaf 5 Bft uit elke richting."))
                         .foregroundColor(Theme.dim)
                 }
             }
-            .navigationTitle("Instellingen stromingplanner")
+            .navigationTitle(L("Instellingen stromingplanner"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Klaar") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button(L("Klaar")) { dismiss() } }
             }
         }
         .preferredColorScheme(.dark)
@@ -523,11 +519,11 @@ enum PlannerFormat {
     static func dayClock(_ t: Int) -> String { "\(Format.weekday(t)) \(Format.clock(t))" }
 
     static func duration(_ m: Int) -> String {
-        m >= 60 ? "\(m / 60) u \(String(format: "%02d", m % 60))" : "\(m) min"
+        m >= 60 ? L("{0} u {1}", m / 60, String(format: "%02d", m % 60)) : "\(m) min"
     }
 
     static func shortDuration(_ m: Int) -> String {
-        m % 60 == 0 ? "\(m / 60)u" : "\(m / 60):\(String(format: "%02d", m % 60))"
+        m % 60 == 0 ? L("{0}u", m / 60) : "\(m / 60):\(String(format: "%02d", m % 60))"
     }
 
     /// Middernacht als weekdag, anders het uur ("12" of "15:00" bij uurstappen).
@@ -540,18 +536,17 @@ enum PlannerFormat {
     static func dec(_ v: Double) -> String {
         let s = v == v.rounded() ? String(format: "%.0f", v)
             : abs(v * 10 - (v * 10).rounded()) < 0.001 ? String(format: "%.1f", v) : String(format: "%.2f", v)
-        return s.replacingOccurrences(of: ".", with: ",")
+        return s.replacingOccurrences(of: ".", with: Taal.huidig.komma)
     }
 
     static let kmhPerKnot = 1.852
 
     /// "2,2 km/u mee" of "1,2 kn tegen", in de eenheid uit de instellingen.
     static func current(_ along: Double?, knots: Bool = UserDefaults.standard.bool(forKey: "vp_knots")) -> String {
-        guard let a = along else { return "stroom onbekend" }
+        guard let a = along else { return L("stroom onbekend") }
         let v = abs(a) * (knots ? 3.6 / kmhPerKnot : 3.6)
-        if v < 0.1 { return "geen stroom" }
-        return String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
-            + (knots ? " kn " : " km/u ") + (a >= 0 ? "mee" : "tegen")
+        if v < 0.1 { return L("geen stroom") }
+        return Taal.decimaal(v) + " " + (knots ? "kn" : L("km/u")) + " " + (a >= 0 ? L("mee") : L("tegen"))
     }
 
     static func color(_ r: Vaarplanner.Rating) -> Color {

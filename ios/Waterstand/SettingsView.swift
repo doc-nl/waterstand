@@ -14,12 +14,12 @@ struct SettingsView: View {
                         StationPickerView(standalone: false)
                     } label: {
                         VStack(spacing: 4) {
-                            Text(model.station?.naam ?? "Meetpunt kiezen")
+                            Text(model.station?.naam ?? L("Meetpunt kiezen"))
                                 .font(.system(size: 17, weight: .medium))
                                 .foregroundColor(Theme.text)
                             Text(model.autoStation
-                                 ? (model.hasHome ? "automatisch, dichtstbij" : "automatisch, locatie onbekend")
-                                 : "zelf gekozen \(Format.dot) tik om te wijzigen")
+                                 ? (model.hasHome ? L("automatisch, dichtstbij") : L("automatisch, locatie onbekend"))
+                                 : L("zelf gekozen · tik om te wijzigen"))
                                 .font(.system(size: 14))
                                 .foregroundColor(Theme.dim)
                         }
@@ -31,77 +31,84 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
 
-                    StepperRow(name: "Uren terug", value: "\(model.hoursBack)") {
+                    StepperRow(name: L("Uren terug"), value: "\(model.hoursBack)") {
                         model.setWindow(AppModel.stepHours(model.hoursBack, $0), model.hoursAhead)
                     }
-                    StepperRow(name: "Uren vooruit", value: "\(model.hoursAhead)") {
+                    StepperRow(name: L("Uren vooruit"), value: "\(model.hoursAhead)") {
                         model.setWindow(model.hoursBack, AppModel.stepHours(model.hoursAhead, $0))
                     }
-                    SegmentRow(name: "Alarm", options: ["Uit", "RWS", "Eigen"], selected: model.warnKind) {
+                    SegmentRow(name: L("Alarm"), options: [L("Uit"), L("RWS"), L("Eigen")], selected: model.warnKind) {
                         model.setWarnKind($0)
                     }
                     if model.warnKind == 2 {
-                        StepperRow(name: "Eigen grens", value: model.warnLabel) { model.stepCustom($0) }
+                        StepperRow(name: L("Eigen grens"), value: model.warnLabel) { model.stepCustom($0) }
                     }
                     centered(model.warnSub)
 
-                    SegmentRow(name: "Nachtmodus", options: ["Uit", "Aan", "Auto"], selected: model.nightMode) {
+                    SegmentRow(name: L("Nachtmodus"), options: [L("Uit"), L("Aan"), L("Auto")], selected: model.nightMode) {
                         model.setNightMode($0)
                     }
-                    centered(model.nightMode == 1 ? "Altijd rood en gedimd"
-                             : model.nightMode == 2 ? "Rood en gedimd als je telefoon op donker staat"
-                             : "Gewone kleuren")
+                    centered(model.nightMode == 1 ? L("Altijd rood en gedimd")
+                             : model.nightMode == 2 ? L("Rood en gedimd als je telefoon op donker staat")
+                             : L("Gewone kleuren"))
+
+                    SegmentRow(name: L("Taal"), options: [L("Auto")] + Taal.allCases.map { $0.rawValue.uppercased() },
+                               selected: model.taalKeuze) {
+                        model.setTaal($0)
+                    }
+                    centered(model.taalKeuze == 0 ? L("Volgt de taal van je telefoon ({0})", Taal.toestel.naam)
+                             : Taal.huidig.naam)
 
                     Toggle(isOn: Binding(get: { model.extraOn }, set: { model.extraOn = $0 })) {
-                        Text("Watertemperatuur en afvoer").font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Watertemperatuur en afvoer")).font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
-                    small("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt dat die meet, en de afvoer van Rijn (Lobith) en Maas (Megen). Tik erop voor meer.")
+                    small(L("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt dat die meet, en de afvoer van Rijn (Lobith) en Maas (Megen). Tik erop voor meer."))
 
                     Toggle(isOn: Binding(get: { model.keepOn }, set: { model.keepOn = $0 })) {
-                        Text("Scherm aan laten").font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Scherm aan laten")).font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
-                    small("Handig als vaste waterstandsklok aan de lader")
+                    small(L("Handig als vaste waterstandsklok aan de lader"))
 
-                    Text("Landen").font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.stn)
+                    Text(L("Landen")).font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.stn)
                         .padding(.top, 20)
-                    small("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald.")
+                    small(L("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald."))
                     Toggle(isOn: Binding(get: { model.landOn(.nl) }, set: { model.setLand(.nl, $0) })) {
-                        Text("Nederland").font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Nederland")).font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
-                    small("Rijkswaterstaat: \(Stations.nl.count) meetpunten, met verwachting en astronomisch getij")
+                    small(L("Rijkswaterstaat: {0} meetpunten, met verwachting en astronomisch getij", Stations.nl.count))
                     Toggle(isOn: Binding(get: { model.landOn(.de) }, set: { model.setLand(.de, $0) })) {
-                        Text("Duitsland").font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Duitsland")).font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
                     small(germanText)
                     Toggle(isOn: Binding(get: { model.landOn(.be) }, set: { model.setLand(.be, $0) })) {
-                        Text("België").font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("België")).font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
-                    small("HIC (Waterbouwkundig Laboratorium): \(Hic.stations.count) getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).")
+                    small(L("HIC (Waterbouwkundig Laboratorium): {0} getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", Hic.stations.count))
 
                     Toggle(isOn: Binding(get: { model.showBare }, set: { model.showBare = $0 })) {
-                        Text("Meetpunten met alleen een meting").font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Meetpunten met alleen een meting")).font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
-                    small("\(Stations.all.filter { !$0.full }.count) extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij")
+                    small(L("{0} extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij", Stations.all.filter { !$0.full }.count))
 
-                    small("Grafiek: sleep met één vinger de lijn naar een tijdstip, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of \u{21BA} Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan.")
+                    small(L("Grafiek: sleep met één vinger de lijn naar een tijdstip, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan."))
                         .padding(.top, 16)
 
                     NavigationLink {
                         InfoView(standalone: false)
                     } label: {
-                        Label("Handleiding en uitleg over het getij", systemImage: "info.circle")
+                        Label(L("Handleiding en uitleg over het getij"), systemImage: "info.circle")
                             .font(.system(size: 16, weight: .medium))
                             .foregroundColor(Theme.meas)
                             .frame(maxWidth: .infinity)
@@ -114,7 +121,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ChangelogView()
                     } label: {
-                        Label("Wat is er nieuw in \(model.versionName)", systemImage: "sparkles")
+                        Label(L("Wat is er nieuw in {0}", model.versionName), systemImage: "sparkles")
                             .font(.system(size: 16, weight: .medium))
                             .foregroundColor(Theme.meas)
                             .frame(maxWidth: .infinity)
@@ -126,32 +133,29 @@ struct SettingsView: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Waterstand \(model.versionName)")
-                        Text("Gemaakt door \(AppModel.maker), met Claude (Claude Opus 5.5, Anthropic)")
-                        Text("Vrije software onder de GPL-3.0-licentie")
+                        Text(L("Gemaakt door {0}, met Claude (Claude Opus 5.5, Anthropic)", AppModel.maker))
+                        Text(L("Vrije software onder de GPL-3.0-licentie"))
                         if model.landOn(.de) {
-                            Link("Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0", destination: Pegel.infoURL)
+                            Link(L("Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0"), destination: Pegel.infoURL)
                                 .foregroundColor(Theme.meas)
                         }
                         if model.landOn(.de) && Pegel.stations.contains(where: { $0.has(Stations.A) }) {
-                            Link("Duits getij aan de kust: \(Bsh.bron), CC BY 4.0", destination: Bsh.infoURL)
+                            Link(L("Duits getij aan de kust: {0}, CC BY 4.0", Bsh.bron), destination: Bsh.infoURL)
                                 .foregroundColor(Theme.meas)
                         }
                         if model.landOn(.be) {
-                            Link("België: \(Hic.bron)", destination: Hic.infoURL)
+                            Link(L("België: {0}", Hic.bron), destination: Hic.infoURL)
                                 .foregroundColor(Theme.meas)
                         }
                         Link(AppModel.repoURL.absoluteString.replacingOccurrences(of: "https://", with: ""),
                              destination: AppModel.repoURL)
                             .foregroundColor(Theme.meas)
 
-                        Text("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de "
-                             + "Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de vaarplanner uit "
-                             + "RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van "
-                             + "Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.")
+                        Text(L("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de vaarplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl."))
                             .padding(.top, 10)
-                        Link("Over deze gegevens: rijkswaterstaatdata.nl", destination: AppModel.rwsDataURL)
+                        Link(L("Over deze gegevens: rijkswaterstaatdata.nl"), destination: AppModel.rwsDataURL)
                             .foregroundColor(Theme.meas)
-                        Text("Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)")
+                        Text(L("Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)"))
                             .padding(.top, 6)
                         Link("open-meteo.com", destination: AppModel.openMeteoURL)
                             .foregroundColor(Theme.meas)
@@ -165,19 +169,19 @@ struct SettingsView: View {
                 .padding(.top, 8)
             }
             .background(Theme.panel.ignoresSafeArea())
-            .navigationTitle("Instellingen")
+            .navigationTitle(L("Instellingen"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     NavigationLink {
                         ChangelogView()
                     } label: {
-                        Label("Nieuw", systemImage: "sparkles").labelStyle(.titleAndIcon)
+                        Label(L("Nieuw"), systemImage: "sparkles").labelStyle(.titleAndIcon)
                     }
                     .foregroundColor(Theme.meas)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Klaar") { dismiss() }.foregroundColor(Theme.meas)
+                    Button(L("Klaar")) { dismiss() }.foregroundColor(Theme.meas)
                 }
             }
         }
@@ -186,15 +190,15 @@ struct SettingsView: View {
     }
 
     private var germanText: String {
-        if model.germanLoading { return "Lijst met Duitse meetpunten ophalen…" }
+        if model.germanLoading { return L("Lijst met Duitse meetpunten ophalen…") }
         if let e = model.germanError, Pegel.stations.isEmpty { return e }
         let n = Pegel.stations.count, v = Pegel.stations.filter { $0.has(Stations.V) }.count
         let a = Pegel.stations.filter { $0.has(Stations.A) }.count
-        let lijst = n > 0 ? "\(n) meetpunten, \(v) met verwachting (Rijn, Elbe, Oder, Donau en de kust)"
-                          : "Meetpunten van de Duitse waterwegen"
-        let getij = a > 0 ? "\(a) aan de Noordzeekust en langs Elbe, Weser en Ems met astronomisch getij van het BSH (vanaf vandaag 9:00)"
-                          : "astronomisch getij aan de Noordzeekust van het BSH"
-        return "PEGELONLINE: \(lijst); \(getij). Stand op de peilschaal (cm pegel)."
+        let lijst = n > 0 ? L("{0} meetpunten, {1} met verwachting (Rijn, Elbe, Oder, Donau en de kust)", n, v)
+                          : L("Meetpunten van de Duitse waterwegen")
+        let getij = a > 0 ? L("{0} aan de Noordzeekust en langs Elbe, Weser en Ems met astronomisch getij van het BSH (vanaf vandaag 9:00)", a)
+                          : L("astronomisch getij aan de Noordzeekust van het BSH")
+        return L("PEGELONLINE: {0}; {1}. Stand op de peilschaal (cm pegel).", lijst, getij)
     }
 
     private func centered(_ s: String) -> some View {
@@ -285,7 +289,7 @@ struct ChangelogView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(Changelog.versions) { version in
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Versie \(version.name)")
+                        Text(L("Versie {0}", version.name))
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(Theme.text)
                         ForEach(version.lines, id: \.self) { line in
@@ -303,7 +307,7 @@ struct ChangelogView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Theme.panel.ignoresSafeArea())
-        .navigationTitle("Wat is er nieuw")
+        .navigationTitle(L("Wat is er nieuw"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -11,7 +11,7 @@ struct MeetpuntEntity: AppEntity {
 
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(naam)") }
 
-    static let automatisch = MeetpuntEntity(id: "", naam: "Automatisch (dichtstbij)")
+    static var automatisch: MeetpuntEntity { MeetpuntEntity(id: "", naam: L("Automatisch (dichtstbij)")) }
 
     init(id: String, naam: String) {
         self.id = id

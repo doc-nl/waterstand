@@ -106,7 +106,7 @@ struct ContentView: View {
 
     private var header: some View {
         VStack(spacing: 0) {
-            StationName(text: model.station?.naam ?? "Meetpunt kiezen") { model.showPicker = true }
+            StationName(text: model.station?.naam ?? L("Meetpunt kiezen")) { model.showPicker = true }
                 .padding(.top, 8)
                 .padding(.bottom, 4)
             let status = model.status
@@ -144,7 +144,7 @@ struct ContentView: View {
                 .frame(width: 76)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Zon en maan, \(Astro.phaseName(WaterData.moonPhase(model.now)))")
+            .accessibilityLabel(L("Zon en maan, {0}", Astro.phaseName(WaterData.moonPhase(model.now))))
 
             Text(v.number)
                 .font(.system(size: numberSize, weight: .black))
@@ -181,9 +181,9 @@ struct ContentView: View {
         let sn = WaterData.springNeap(model.now)
         let name = Astro.phaseName(p)
         let pct = Int((WaterData.moonIllumination(p) * 100).rounded())
-        var lines = [name == "Nieuwe maan" || name == "Volle maan" ? name.lowercased()
-                     : (p < 0.5 ? "wassend" : "afnemend") + " \(pct)%"]
-        if sn != 0 { lines.append(sn > 0 ? "springtij" : "doodtij") }
+        var lines = [name == L("Nieuwe maan") || name == L("Volle maan") ? name.lowercased()
+                     : (p < 0.5 ? L("wassend {0}%", pct) : L("afnemend {0}%", pct))]
+        if sn != 0 { lines.append(sn > 0 ? L("springtij") : L("doodtij")) }
         return lines
     }
 
@@ -209,11 +209,11 @@ struct ContentView: View {
             if v == WaterData.noValue { src = WaterData.astronomisch; v = d.valueAt(src, cursor) }
             let t = model.cursorLabel(cursor)
             if v == WaterData.noValue {
-                r.trend = "geen data \(t)"
+                r.trend = L("geen data {0}", t)
                 r.trendColor = Theme.dim
             } else {
                 r.number = Format.signed(v)
-                let what = src == WaterData.meting ? "gemeten" : src == WaterData.verwachting ? "verwacht" : "astro"
+                let what = src == WaterData.meting ? L("gemeten") : src == WaterData.verwachting ? L("verwacht") : L("astro")
                 let col = src == WaterData.meting ? Theme.meas : src == WaterData.verwachting ? Theme.fcst : Theme.leg
                 r.trend = "\(what) \(t)"
                 r.trendColor = col
@@ -224,7 +224,7 @@ struct ContentView: View {
             let rate = d.ratePerHour()
             if rate != WaterData.noValue {
                 let arrow = rate > 0 ? "\u{2191}" : rate < 0 ? "\u{2193}" : "\u{2192}"
-                r.trend = "\(arrow) \(abs(rate)) cm/u"
+                r.trend = "\(arrow) " + L("{0} cm/u", abs(rate))
                 r.trendColor = rate > 0 ? Theme.up : rate < 0 ? Theme.down : Theme.stn
             }
         }
@@ -258,18 +258,18 @@ struct ContentView: View {
             // De regel houdt altijd zijn hoogte, ook als er niets in staat (bijv. Antwerpen:
             // geen astronomisch getij), anders springt de grafiek op en neer bij het schuiven
             ZStack {
-                legendText("Astro 0", Theme.leg).hidden()
+                legendText(L("Astro") + " 0", Theme.leg).hidden()
                 HStack(spacing: 0) {
                     if hasF {
                         Swatch(color: Theme.fcst, dashed: false)
-                        legendText("Verwacht " + (f != WaterData.noValue ? Format.signed(f) : "?"), Theme.leg)
+                        legendText(L("Verwacht") + " " + (f != WaterData.noValue ? Format.signed(f) : "?"), Theme.leg)
                     }
                     if hasA {
                         Swatch(color: Theme.astro, dashed: true)
-                        legendText("Astro " + (a != WaterData.noValue ? Format.signed(a) : "?"), Theme.leg)
+                        legendText(L("Astro") + " " + (a != WaterData.noValue ? Format.signed(a) : "?"), Theme.leg)
                     }
                     if m != WaterData.noValue && aM != WaterData.noValue {
-                        legendText("opzet " + Format.signed(m - aM), Theme.stn)
+                        legendText(L("opzet") + " " + Format.signed(m - aM), Theme.stn)
                     }
                 }
             }
@@ -292,14 +292,14 @@ struct ContentView: View {
         let hasM = d.hasSeries(WaterData.meting)
         if let from = d.astroFrom {
             let km = Format.km(Stations.distanceKm(station.lat, station.lon, from))
-            return "astronomisch getij van \(from.naam) (\(km) km)"
+            return L("astronomisch getij van {0} ({1} km)", from.naam, km)
         }
         if !hasM || (!hasF && station.has(Stations.V)) || (!hasA && station.has(Stations.T)) {
             var parts: [String] = []
-            if !hasM { parts.append("geen metingen") }
-            if !hasF { parts.append("geen verwachting") }
-            if !hasA { parts.append("geen astronomisch getij") }
-            return parts.joined(separator: ", ") + " van Rijkswaterstaat voor dit meetpunt"
+            if !hasM { parts.append(L("geen metingen")) }
+            if !hasF { parts.append(L("geen verwachting")) }
+            if !hasA { parts.append(L("geen astronomisch getij")) }
+            return L("{0} van Rijkswaterstaat voor dit meetpunt", parts.joined(separator: ", "))
         }
         return nil
     }
@@ -320,9 +320,9 @@ struct ContentView: View {
         let d = model.shown
         let ti = d.valid ? d.nextTides(d.fetchedAt) : WaterData.TideInfo()
         var line = Text("")
-        if ti.hw.valid { line = line + tide("HW", ti.hw) }
+        if ti.hw.valid { line = line + tide(L("HW"), ti.hw) }
         if ti.hw.valid && ti.lw.valid { line = line + Text("   \(Format.dot)   ") }
-        if ti.lw.valid { line = line + tide("LW", ti.lw) }
+        if ti.lw.valid { line = line + tide(L("LW"), ti.lw) }
         return VStack(spacing: 2) {
             line
                 .font(.system(size: 17, weight: .medium))
@@ -331,8 +331,8 @@ struct ContentView: View {
                 .minimumScaleFactor(0.7)
             if ti.agger && ti.lw2.valid {
                 let t = "\(Format.clock(ti.lw2.time)) \(Format.signed(ti.lw2.value))"
-                Text(ti.lw2.time > ti.lw.time ? "agger \(Format.dot) 2e laagwater \(t)"
-                     : "agger \(Format.dot) 1e laagwater was \(t)")
+                Text(ti.lw2.time > ti.lw.time ? L("agger · 2e laagwater {0}", t)
+                     : L("agger · 1e laagwater was {0}", t))
                     .font(.system(size: 14))
                     .foregroundColor(Theme.dim)
             }
@@ -363,7 +363,7 @@ struct ContentView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Details over watertemperatuur en afvoer")
+            .accessibilityHint(L("Details over watertemperatuur en afvoer"))
         } else if model.extraOn && (model.station?.land ?? .nl) == .nl {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
             Text(" ")
@@ -380,7 +380,7 @@ struct ContentView: View {
                          + Text(" " + Extra.celsius(t.value)))
         }
         for f in e.flows {
-            parts.append(Text(f.river.label + " ").foregroundColor(Theme.dim)
+            parts.append(Text(L(f.river.label) + " ").foregroundColor(Theme.dim)
                          + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
         }
         guard let first = parts.first else { return Text("") }
@@ -398,7 +398,7 @@ struct ContentView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .frame(width: 56, height: 44)
             }
-            .accessibilityLabel("Verversen")
+            .accessibilityLabel(L("Verversen"))
             Button {
                 showPlanner = true
             } label: {
@@ -406,7 +406,7 @@ struct ContentView: View {
                     .font(.system(size: 22))
                     .frame(width: 56, height: 44)
             }
-            .accessibilityLabel("Stromingplanner (test)")
+            .accessibilityLabel(L("Stromingplanner (test)"))
             Button {
                 showKalender = true
             } label: {
@@ -414,7 +414,7 @@ struct ContentView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .frame(width: 56, height: 44)
             }
-            .accessibilityLabel("Getijkalender")
+            .accessibilityLabel(L("Getijkalender"))
             Button {
                 showInfo = true
             } label: {
@@ -422,7 +422,7 @@ struct ContentView: View {
                     .font(.system(size: 22, weight: .semibold))
                     .frame(width: 56, height: 44)
             }
-            .accessibilityLabel("Informatie en uitleg over het getij")
+            .accessibilityLabel(L("Informatie en uitleg over het getij"))
             Button {
                 model.showSettings = true
             } label: {
@@ -430,7 +430,7 @@ struct ContentView: View {
                     .font(.system(size: 22))
                     .frame(width: 56, height: 44)
             }
-            .accessibilityLabel("Instellingen")
+            .accessibilityLabel(L("Instellingen"))
         }
         .foregroundColor(Theme.gear)
         .padding(.top, 4)
@@ -499,7 +499,7 @@ struct StationName: View {
         .onTapGesture { if !scrollOnce() { onPick() } }
         .onLongPressGesture { onPick() }
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint("Meetpunt kiezen")
+        .accessibilityHint(L("Meetpunt kiezen"))
     }
 
     /// Laat de naam één keer doorschuiven; false als de naam al past.

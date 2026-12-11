@@ -93,7 +93,7 @@ public final class Rws {
                     try {
                         body = requestBody(p.code, p.series, p.from, p.to);
                     } catch (JSONException e) {
-                        throw new RwsException(seriesName(p.series) + ": aanvraag mislukt");
+                        throw new RwsException(seriesName(p.series) + ": " + L.t("aanvraag mislukt"));
                     }
                     return post(body, seriesName(p.series));
                 }
@@ -113,7 +113,7 @@ public final class Rws {
                 try {
                     storeMeasurements(payload, parts[i].series, out);
                 } catch (JSONException e) {
-                    throw new RwsException(seriesName(parts[i].series) + ": onleesbaar antwoord");
+                    throw new RwsException(seriesName(parts[i].series) + ": " + L.t("onleesbaar antwoord"));
                 }
             }
         } catch (InterruptedException e) {
@@ -353,7 +353,7 @@ public final class Rws {
         int n;
         while ((n = in.read(b)) > 0) {
             buf.write(b, 0, n);
-            if (buf.size() > MAX_RESPONSE_BYTES) throw new RwsException(name + ": antwoord te groot");
+            if (buf.size() > MAX_RESPONSE_BYTES) throw new RwsException(name + ": " + L.t("antwoord te groot"));
         }
         return new String(buf.toByteArray(), StandardCharsets.UTF_8);
     }

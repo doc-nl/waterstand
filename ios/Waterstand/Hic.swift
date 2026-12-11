@@ -15,7 +15,7 @@ import os
 enum Hic {
     static let base = "https://hicws.vlaanderen.be/KiWIS/KiWIS?service=kisters&type=queryServices&datasource=4&format=json"
     static let infoURL = URL(string: "https://hicws.vlaanderen.be/")!
-    static let bron = "Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum"
+    static var bron: String { L("Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum") }
     static let prefix = "be."
 
     static let log = Logger(subsystem: "io.github.docnl.waterstand", category: "hic")
@@ -67,7 +67,7 @@ enum Hic {
 
     /// Alle drie de reeksen in één verzoek, 48 uur terug tot 48 uur vooruit.
     static func fetchAll(_ code: String, now: Int) async throws -> WaterData {
-        guard let r = reeksen[code] else { throw Rws.RwsError(message: "HIC: onbekend meetpunt") }
+        guard let r = reeksen[code] else { throw Rws.RwsError(message: "HIC: \(L("onbekend meetpunt"))") }
         let d = WaterData(now: now)
         let start = Date()
         let path = "&request=getTimeseriesValues&ts_id=\(r.meting),\(r.verwachting),\(r.astro)"
@@ -78,9 +78,9 @@ enum Hic {
         let (data, response) = try await session.data(for: req)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status != 200 { throw Rws.RwsError(message: "HIC: HTTP \(status)") }
-        if data.count > Rws.maxResponseBytes { throw Rws.RwsError(message: "HIC: antwoord te groot") }
+        if data.count > Rws.maxResponseBytes { throw Rws.RwsError(message: "HIC: \(L("antwoord te groot"))") }
         guard let lijst = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
-            throw Rws.RwsError(message: "HIC: onleesbaar antwoord")
+            throw Rws.RwsError(message: "HIC: \(L("onleesbaar antwoord"))")
         }
         for reeks in lijst {
             guard let id = reeks["ts_id"] as? String, let rows = reeks["data"] as? [[Any]] else { continue }

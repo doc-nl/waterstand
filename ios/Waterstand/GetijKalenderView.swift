@@ -71,7 +71,9 @@ final class KalenderModel: ObservableObject {
     }
 
     var weekdaySymbols: [String] {
-        let s = cal.shortStandaloneWeekdaySymbols
+        var c = cal
+        c.locale = Taal.huidig.locale
+        let s = c.shortStandaloneWeekdaySymbols
         let f = cal.firstWeekday - 1
         return Array(s[f...] + s[..<f])
     }
@@ -169,8 +171,8 @@ final class KalenderModel: ObservableObject {
 
     /// "springtij", "doodtij", "morgen springtij" of "over 5 dagen doodtij" (binnen de geladen maanden).
     func tag(_ d: GetijKalender.Day) -> (text: String, color: Color)? {
-        if d.spring { return (String(localized: "springtij"), Theme.warn) }
-        if d.neap { return (String(localized: "doodtij"), Theme.down) }
+        if d.spring { return (L("springtij"), Theme.warn) }
+        if d.neap { return (L("doodtij"), Theme.down) }
         var days: [GetijKalender.Day] = []
         let (y, m) = monthOf(d.start)
         for k in 0...1 {
@@ -182,16 +184,16 @@ final class KalenderModel: ObservableObject {
         let n = Int((Double(next.start - d.start) / 86400).rounded())
         let springNext = next.spring
         if n == 1 {
-            return (springNext ? String(localized: "morgen springtij") : String(localized: "morgen doodtij"), Theme.stn)
+            return (springNext ? L("morgen springtij") : L("morgen doodtij"), Theme.stn)
         }
-        return (springNext ? String(localized: "over \(n) dagen springtij") : String(localized: "over \(n) dagen doodtij"), Theme.stn)
+        return (springNext ? L("over {0} dagen springtij", n) : L("over {0} dagen doodtij", n), Theme.stn)
     }
 
     // MARK: - Opmaak
 
     static func format(_ template: String, _ t: Int) -> String {
         let f = DateFormatter()
-        f.locale = .current
+        f.locale = Taal.huidig.locale
         f.setLocalizedDateFormatFromTemplate(template)
         return f.string(from: Date(timeIntervalSince1970: TimeInterval(t)))
     }
@@ -246,7 +248,7 @@ struct GetijKalenderView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text("Getijkalender")
+                Text(L("Getijkalender"))
                     .font(.system(size: 26, weight: .bold))
                     .foregroundColor(Theme.text)
                 Spacer()
@@ -260,9 +262,9 @@ struct GetijKalenderView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Sluiten")
+                .accessibilityLabel(L("Sluiten"))
             }
-            Text("\(k.naam) \(Format.dot) astronomisch getij")
+            Text(k.naam + " " + Format.dot + " " + L("astronomisch getij"))
                 .font(.system(size: 14))
                 .foregroundColor(Theme.stn)
         }
@@ -270,7 +272,7 @@ struct GetijKalenderView: View {
 
     private var monthNav: some View {
         HStack {
-            navButton("chevron.left", "Vorige maand") { k.shiftMonth(-1) }
+            navButton("chevron.left", L("Vorige maand")) { k.shiftMonth(-1) }
             Spacer()
             Button { k.showPicker = true } label: {
                 HStack(spacing: 8) {
@@ -286,9 +288,9 @@ struct GetijKalenderView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Kies een datum")
+            .accessibilityHint(L("Kies een datum"))
             Spacer()
-            navButton("chevron.right", "Volgende maand") { k.shiftMonth(1) }
+            navButton("chevron.right", L("Volgende maand")) { k.shiftMonth(1) }
         }
     }
 
@@ -329,22 +331,22 @@ struct GetijKalenderView: View {
             barHeight = hi > lo ? 6 + CGFloat(r - lo) / CGFloat(hi - lo) * 28 : 20
         }
         var label = "\(number) \(KalenderModel.format("MMMM", start))"
-        if let r = day?.range { label += ", " + String(localized: "getijverschil \(r) cm") }
-        if day?.spring == true { label += ", " + String(localized: "springtij") }
-        if day?.neap == true { label += ", " + String(localized: "doodtij") }
+        if let r = day?.range { label += ", " + L("getijverschil {0} cm", r) }
+        if day?.spring == true { label += ", " + L("springtij") }
+        if day?.neap == true { label += ", " + L("doodtij") }
         return Button { k.selected = start } label: {
             VStack(spacing: 0) {
                 HStack(spacing: 2) {
-                    Text("\(number)")
+                    Text(String(number))
                         .font(.system(size: 14, weight: isToday ? .heavy : .semibold))
                         .foregroundColor(isToday ? Theme.meas : Theme.text)
                     Spacer(minLength: 0)
                     if let q = day?.quarter {
                         MoonView(phase: q).frame(width: 11, height: 11).accessibilityHidden(true)
                     } else if day?.spring == true {
-                        Text("S").font(.system(size: 11, weight: .heavy)).foregroundColor(Theme.warn)
+                        Text(L("S")).font(.system(size: 11, weight: .heavy)).foregroundColor(Theme.warn)
                     } else if day?.neap == true {
-                        Text("D").font(.system(size: 11, weight: .heavy)).foregroundColor(Theme.down)
+                        Text(L("D")).font(.system(size: 11, weight: .heavy)).foregroundColor(Theme.down)
                     }
                 }
                 Spacer(minLength: 0)
@@ -370,21 +372,21 @@ struct GetijKalenderView: View {
         switch k.state {
         case .loading:
             if k.code != nil {
-                Text("astronomisch getij ophalen\u{2026}")
+                Text(L("astronomisch getij ophalen…"))
                     .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
             } else {
-                Text("Geen astronomisch getij voor dit meetpunt.")
+                Text(L("Geen astronomisch getij voor dit meetpunt."))
                     .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
             }
         case .none:
-            Text(k.code == nil ? "Geen astronomisch getij voor dit meetpunt."
-                 : "Rijkswaterstaat heeft voor deze maand (nog) geen astronomisch getij.")
+            Text(k.code == nil ? L("Geen astronomisch getij voor dit meetpunt.")
+                 : L("Rijkswaterstaat heeft voor deze maand (nog) geen astronomisch getij."))
                 .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
         case .failed:
             Button {
                 Task { await k.load(k.year, k.month) }
             } label: {
-                Text("Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen.")
+                Text(L("Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen."))
                     .font(.system(size: 14)).foregroundColor(Theme.err)
                     .frame(minHeight: 44, alignment: .leading)
             }
@@ -392,7 +394,7 @@ struct GetijKalenderView: View {
             .padding(.top, 4)
         case .ready(let mo):
             if !mo.tidal {
-                Text("Hier is nauwelijks getij (gemiddeld \(mo.mean) cm).")
+                Text(L("Hier is nauwelijks getij (gemiddeld {0} cm).", mo.mean))
                     .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
             }
         }
@@ -402,10 +404,10 @@ struct GetijKalenderView: View {
     private var legend: some View {
         if case .ready(let mo) = k.state, mo.tidal {
             HStack(spacing: 14) {
-                Text("staafje = getijverschil")
-                (Text("S").bold().foregroundColor(Theme.warn) + Text(" springtij"))
-                (Text("D").bold().foregroundColor(Theme.down) + Text(" doodtij"))
-                Text("gemiddeld \(mo.mean) cm")
+                Text(L("staafje = getijverschil"))
+                (Text(L("S")).bold().foregroundColor(Theme.warn) + Text(" " + L("springtij")))
+                (Text(L("D")).bold().foregroundColor(Theme.down) + Text(" " + L("doodtij")))
+                Text(L("gemiddeld {0} cm", mo.mean))
             }
             .font(.system(size: 12))
             .foregroundColor(Theme.stn)
@@ -428,7 +430,7 @@ struct GetijKalenderView: View {
                     }
                 }
                 if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                    Text("getijverschil \(r) cm (gemiddeld \(mo.mean))")
+                    Text(L("getijverschil {0} cm (gemiddeld {1})", r, mo.mean))
                         .font(.system(size: 13))
                         .foregroundColor(Theme.stn)
                         .padding(.top, 2)
@@ -437,12 +439,12 @@ struct GetijKalenderView: View {
                           alignment: .leading, spacing: 6) {
                     ForEach(d.extremes, id: \.t) { e in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(e.high ? "HW" : "LW")
+                            Text(e.high ? L("HW") : L("LW"))
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundColor(e.high ? Theme.meas : Theme.leg)
                                 .frame(width: 26, alignment: .leading)
                             Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
-                            Text("\(Format.signed(e.cm)) cm").monospacedDigit().foregroundColor(Theme.stn)
+                            Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
                         }
                         .font(.system(size: 16))
                         .accessibilityElement(children: .combine)
@@ -453,7 +455,7 @@ struct GetijKalenderView: View {
                     Spacer()
                     Button { showDay = true } label: {
                         HStack(spacing: 6) {
-                            Text("Dag bekijken")
+                            Text(L("Dag bekijken"))
                             Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold))
                         }
                         .font(.system(size: 15, weight: .semibold))
@@ -474,7 +476,7 @@ struct GetijKalenderView: View {
 
 /// Knop met een pijltje, voor vorige/volgende maand of dag.
 @MainActor
-private func navButton(_ icon: String, _ label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+private func navButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         Image(systemName: icon)
             .font(.system(size: 16, weight: .bold))
@@ -496,20 +498,20 @@ struct DatumKiezer: View {
     var body: some View {
         NavigationStack {
             VStack {
-                DatePicker("Datum", selection: $date, displayedComponents: .date)
+                DatePicker(L("Datum"), selection: $date, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .tint(Theme.meas)
                     .padding(.horizontal)
-                Button("Vandaag") { date = Date(timeIntervalSince1970: TimeInterval(k.today)) }
+                Button(L("Vandaag")) { date = Date(timeIntervalSince1970: TimeInterval(k.today)) }
                     .frame(minHeight: 44)
                 Spacer()
             }
-            .navigationTitle("Kies een datum")
+            .navigationTitle(L("Kies een datum"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Annuleer") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(L("Annuleren")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Klaar") {
+                    Button(L("Klaar")) {
                         k.select(date)
                         dismiss()
                     }
@@ -544,7 +546,7 @@ struct KalenderDagView: View {
                     Button { dismiss() } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "chevron.left").font(.system(size: 16, weight: .bold))
-                            Text("Kalender").font(.system(size: 16))
+                            Text(L("Kalender")).font(.system(size: 16))
                         }
                         .foregroundColor(Theme.meas)
                         .frame(minHeight: 44)
@@ -560,11 +562,11 @@ struct KalenderDagView: View {
                             .background(RoundedRectangle(cornerRadius: 12).fill(Theme.btn))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Kies een datum")
+                    .accessibilityLabel(L("Kies een datum"))
                 }
 
                 HStack(spacing: 8) {
-                    navButton("chevron.left", "Vorige dag") { k.shiftDay(-1) }
+                    navButton("chevron.left", L("Vorige dag")) { k.shiftDay(-1) }
                     VStack(spacing: 2) {
                         Text(KalenderModel.format("EEEEdMMMMyyyy", k.selected))
                             .font(.system(size: 18, weight: .bold))
@@ -578,7 +580,7 @@ struct KalenderDagView: View {
                             .minimumScaleFactor(0.7)
                     }
                     .frame(maxWidth: .infinity)
-                    navButton("chevron.right", "Volgende dag") { k.shiftDay(1) }
+                    navButton("chevron.right", L("Volgende dag")) { k.shiftDay(1) }
                 }
 
                 if let d {
@@ -590,7 +592,7 @@ struct KalenderDagView: View {
                 }
                 sunMoon(sun: sun, moon: moon, phase: phase)
 
-                Text("Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.")
+                Text(L("Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."))
                     .font(.system(size: 12))
                     .foregroundColor(Theme.stn)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -617,13 +619,13 @@ struct KalenderDagView: View {
         let st = k.states["\(y)-\(m)"]
         Group {
             if k.code == nil {
-                Text("Geen astronomisch getij voor dit meetpunt.")
+                Text(L("Geen astronomisch getij voor dit meetpunt."))
             } else if case .some(.none) = st {
-                Text("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij.")
+                Text(L("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij."))
             } else if case .some(.failed) = st {
-                Text("Ophalen bij Rijkswaterstaat lukte niet.").foregroundColor(Theme.err)
+                Text(L("Ophalen bij Rijkswaterstaat lukte niet.")).foregroundColor(Theme.err)
             } else {
-                Text("astronomisch getij ophalen\u{2026}")
+                Text(L("astronomisch getij ophalen…"))
             }
         }
         .font(.system(size: 14))
@@ -641,7 +643,7 @@ struct KalenderDagView: View {
                     .background(Capsule().fill(Theme.panel))
             }
             if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                Text("getijverschil \(r) cm \(Format.dot) gemiddeld \(mo.mean)")
+                Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0}", mo.mean))
                     .font(.system(size: 13))
                     .foregroundColor(Theme.leg)
                     .lineLimit(1)
@@ -657,9 +659,9 @@ struct KalenderDagView: View {
             KalenderDagChart(day: d, curve: k.curveFor == d.start ? k.curve : nil, sun: sun, now: AppModel.nowS())
                 .frame(height: 190)
             HStack(spacing: 14) {
-                Text("\(k.unit), astronomisch")
-                Text("donker = nacht")
-                if k.curveFailed { Text("lijn niet opgehaald").foregroundColor(Theme.err) }
+                Text(k.unit + ", " + L("astronomisch"))
+                Text(L("donker = nacht"))
+                if k.curveFailed { Text(L("lijn niet opgehaald")).foregroundColor(Theme.err) }
             }
             .font(.system(size: 12))
             .foregroundColor(Theme.stn)
@@ -668,20 +670,20 @@ struct KalenderDagView: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(d.extremes.map { "\($0.high ? String(localized: "hoogwater") : String(localized: "laagwater")) \(Format.clock($0.t)), \($0.cm) cm" }.joined(separator: "; "))
+        .accessibilityLabel(d.extremes.map { "\($0.high ? L("hoogwater") : L("laagwater")) \(Format.clock($0.t)), \($0.cm) cm" }.joined(separator: "; "))
     }
 
     private func extremes(_ d: GetijKalender.Day) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(d.extremes.enumerated()), id: \.element.t) { i, e in
                 HStack {
-                    Text(e.high ? "hoogwater" : "laagwater")
+                    Text(e.high ? L("hoogwater") : L("laagwater"))
                         .font(.system(size: 13, weight: .bold))
                         .foregroundColor(e.high ? Theme.meas : Theme.leg)
                         .frame(width: 92, alignment: .leading)
                     Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
                     Spacer()
-                    Text("\(Format.signed(e.cm)) cm").monospacedDigit().foregroundColor(Theme.stn)
+                    Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
                 }
                 .font(.system(size: 17))
                 .frame(height: 38)
@@ -699,18 +701,18 @@ struct KalenderDagView: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Image(systemName: "sun.max.fill").foregroundColor(Theme.warn).frame(width: 20)
-                (Text("zon op ").foregroundColor(Theme.stn)
+                (Text(L("zon op") + " ").foregroundColor(Theme.stn)
                     + Text(sun.rise != 0 ? Format.clock(sun.rise) : dash).bold()
-                    + Text(" \(Format.dot) onder ").foregroundColor(Theme.stn)
+                    + Text(" " + Format.dot + " " + L("onder") + " ").foregroundColor(Theme.stn)
                     + Text(sun.set != 0 ? Format.clock(sun.set) : dash).bold())
             }
             HStack(spacing: 10) {
                 MoonView(phase: phase).frame(width: 18, height: 18).frame(width: 20)
-                (Text("maan op ").foregroundColor(Theme.stn)
+                (Text(L("maan op") + " ").foregroundColor(Theme.stn)
                     + Text(moon.rise != 0 ? Format.clock(moon.rise) : dash).bold()
-                    + Text(" \(Format.dot) onder ").foregroundColor(Theme.stn)
+                    + Text(" " + Format.dot + " " + L("onder") + " ").foregroundColor(Theme.stn)
                     + Text(moon.set != 0 ? Format.clock(moon.set) : dash).bold()
-                    + Text(" \(Format.dot) \(Int((WaterData.moonIllumination(phase) * 100).rounded()))% verlicht").foregroundColor(Theme.stn))
+                    + Text(" " + Format.dot + " " + L("{0}% verlicht", Int((WaterData.moonIllumination(phase) * 100).rounded()))).foregroundColor(Theme.stn))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
