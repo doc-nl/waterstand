@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
     static final String MAKER = "Marc Elvery";
     /** Uitleg van Rijkswaterstaat over waterdata (Centraal Toegangspunt Data). */
     static final String RWS_DATA_URL = "https://rijkswaterstaatdata.nl/onze-data/waterdata/";
-    static final String REPO_URL = "https://github.com/doc-nl/waterstand-esp32";
+    static final String REPO_URL = "https://github.com/doc-nl/waterstand";
 
     private String versionName() {
         try {

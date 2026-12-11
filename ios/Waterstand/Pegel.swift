@@ -71,7 +71,7 @@ enum Pegel {
     static func refreshStations() async throws {
         async let all = getJSON("stations.json?timeseries=W")
         async let wv = getJSON("stations.json?timeseries=WV")
-        guard let lijst = try await all as? [[String: Any]] else { throw Rws.RwsError(message: "PEGELONLINE: onleesbare lijst") }
+        guard let lijst = try await all as? [[String: Any]] else { throw Rws.RwsError(message: "PEGELONLINE: \(L("onleesbare lijst"))") }
         let metVerwachting = Set(((try? await wv) as? [[String: Any]] ?? []).compactMap { $0["number"] as? String })
         var rows = [[Any]]()
         var list = [Stations.Station]()
@@ -90,7 +90,7 @@ enum Pegel {
             list.append(Stations.Station(prefix + nr, naam, lat, lon, flags | Bsh.flags(nr), nil, land: .de,
                                          water: water))
         }
-        guard list.count > 100 else { throw Rws.RwsError(message: "PEGELONLINE: maar \(list.count) meetpunten") }
+        guard list.count > 100 else { throw Rws.RwsError(message: "PEGELONLINE: \(L("maar {0} meetpunten", list.count))") }
         let fm = FileManager.default
         try? fm.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONSerialization.data(withJSONObject: rows) {
@@ -230,9 +230,9 @@ enum Pegel {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 && missingOK { return nil }
         if status != 200 { throw Rws.RwsError(message: "PEGELONLINE: HTTP \(status)") }
-        if data.count > Rws.maxResponseBytes { throw Rws.RwsError(message: "PEGELONLINE: antwoord te groot") }
+        if data.count > Rws.maxResponseBytes { throw Rws.RwsError(message: "PEGELONLINE: \(L("antwoord te groot"))") }
         guard let json = try? JSONSerialization.jsonObject(with: data) else {
-            throw Rws.RwsError(message: "PEGELONLINE: onleesbaar antwoord")
+            throw Rws.RwsError(message: "PEGELONLINE: \(L("onleesbaar antwoord"))")
         }
         return json
     }

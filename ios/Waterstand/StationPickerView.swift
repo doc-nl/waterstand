@@ -32,7 +32,7 @@ struct StationPickerView: View {
             func key(_ s: Stations.Station) -> String { s.naam.hasPrefix("'s-") ? String(s.naam.dropFirst(3)) : s.naam }
             l.sort {
                 key($0).compare(key($1), options: [.caseInsensitive, .diacriticInsensitive],
-                                locale: Locale(identifier: "nl_NL")) == .orderedAscending
+                                locale: Taal.huidig.locale) == .orderedAscending
             }
         } else {
             let lat = model.homeLat, lon = model.homeLon
@@ -58,7 +58,7 @@ struct StationPickerView: View {
         .buttonStyle(.plain)
         .padding(.trailing, 16)
         .padding(.bottom, 24)
-        .accessibilityLabel("Automatisch: dichtstbijzijnde meetpunt")
+        .accessibilityLabel(L("Automatisch: dichtstbijzijnde meetpunt"))
     }
 
     var body: some View {
@@ -76,24 +76,24 @@ struct StationPickerView: View {
                 listView
             }
         }
-        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Zoek meetpunt")
-        .navigationTitle(showMap ? "Meetpunt op de kaart" : byName ? "Meetpunt (op naam)" : "Meetpunt (op afstand)")
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(L("Zoek meetpunt")))
+        .navigationTitle(showMap ? L("Meetpunt op de kaart") : byName ? L("Meetpunt (op naam)") : L("Meetpunt (op afstand)"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if model.hasHome && !showMap {
-                    Button(byName ? "Op afstand" : "Op naam") { model.sortByName.toggle() }
+                    Button(byName ? L("Op afstand") : L("Op naam")) { model.sortByName.toggle() }
                 }
                 Button {
                     showMap.toggle()
                 } label: {
                     Image(systemName: showMap ? "list.bullet" : "map")
                 }
-                .accessibilityLabel(showMap ? "Lijst" : "Kaart")
+                .accessibilityLabel(showMap ? L("Lijst") : L("Kaart"))
             }
             if standalone {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuleren") { dismiss() }
+                    Button(L("Annuleren")) { dismiss() }
                 }
             }
         }
@@ -105,12 +105,12 @@ struct StationPickerView: View {
         let km = model.hasHome ? Format.km(Stations.distanceKm(model.homeLat, model.homeLon, s)) + " km" : nil
         let waar = s.land == .nl ? nil : [s.land.naam, s.water].compactMap { $0 }.joined(separator: ", ")
         let wat: String?
-        if !s.full { wat = "alleen meting" }
-        else if s.has(Stations.M) { wat = "op zee, cm t.o.v. gemiddeld zeeniveau" }
+        if !s.full { wat = L("alleen meting") }
+        else if s.has(Stations.M) { wat = L("op zee, cm t.o.v. gemiddeld zeeniveau") }
         else if s.land != .de { wat = nil }
         else {
-            let heeft = [s.has(Stations.V) ? "verwachting" : nil, s.has(Stations.A) ? "getij" : nil].compactMap { $0 }
-            wat = heeft.isEmpty ? nil : "met " + heeft.joined(separator: " en ")
+            let heeft = [s.has(Stations.V) ? L("verwachting") : nil, s.has(Stations.A) ? L("getij") : nil].compactMap { $0 }
+            wat = heeft.isEmpty ? nil : L("met {0}", heeft.joined(separator: " " + L("en") + " "))
         }
         let r = [km, waar, wat].compactMap { $0 }.joined(separator: "  \(Format.dot)  ")
         return r.isEmpty ? nil : r
@@ -124,8 +124,8 @@ struct StationPickerView: View {
                     dismiss()
                 } label: {
                     row(model.hasHome
-                        ? "Automatisch: dichtstbijzijnde (\(Stations.nearest(model.homeLat, model.homeLon, includeBare: model.showBare)?.naam ?? "?"))"
-                        : "Automatisch: dichtstbijzijnde (locatie nodig)",
+                        ? L("Automatisch: dichtstbijzijnde ({0})", Stations.nearest(model.homeLat, model.homeLon, includeBare: model.showBare)?.naam ?? "?")
+                        : L("Automatisch: dichtstbijzijnde (locatie nodig)"),
                         sub: nil, selected: model.autoStation)
                 }
                 .listRowBackground(Theme.panel)

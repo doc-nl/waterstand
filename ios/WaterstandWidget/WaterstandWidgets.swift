@@ -6,6 +6,9 @@ import WidgetKit
 /// meetpunt (automatisch het dichtstbijzijnde, of vast gekozen).
 @main
 struct WaterstandWidgets: WidgetBundle {
+    /// Widgets volgen de taal van het toestel (ze kunnen de instelling van de app niet lezen).
+    init() { Taal.pasToe() }
+
     var body: some Widget {
         GetalWidget()
         GrafiekWidget()
@@ -21,8 +24,8 @@ struct GetalWidget: Widget {
                 .containerBackground(Theme.bg, for: .widget)
                 .widgetURL(entry.openURL)
         }
-        .configurationDisplayName("Waterstand")
-        .description("De laatst gemeten waterstand met de trend.")
+        .configurationDisplayName(L("Waterstand"))
+        .description(L("De laatst gemeten waterstand met de trend."))
         .supportedFamilies([.systemSmall])
     }
 }
@@ -35,8 +38,8 @@ struct GrafiekWidget: Widget {
                 .containerBackground(Theme.bg, for: .widget)
                 .widgetURL(entry.openURL)
         }
-        .configurationDisplayName("Grafiek")
-        .description("Gemeten, verwachting en astronomisch getij rond nu.")
+        .configurationDisplayName(L("Grafiek"))
+        .description(L("Gemeten, verwachting en astronomisch getij rond nu."))
         .supportedFamilies([.systemSmall])
     }
 }
@@ -49,8 +52,8 @@ struct BreedWidget: Widget {
                 .containerBackground(Theme.bg, for: .widget)
                 .widgetURL(entry.openURL)
         }
-        .configurationDisplayName("Waterstand en grafiek")
-        .description("Waterstand, grafiek en het volgende hoog- en laagwater.")
+        .configurationDisplayName(L("Waterstand en grafiek"))
+        .description(L("Waterstand, grafiek en het volgende hoog- en laagwater."))
         .supportedFamilies([.systemMedium])
     }
 }
