@@ -270,13 +270,18 @@ struct ContentView: View {
                     if m != WaterData.noValue && aM != WaterData.noValue {
                         legendText("opzet " + Format.signed(m - aM), Theme.stn)
                     }
-                    if let depth = model.depthText(valueInfo.raw) {
-                        legendText(depth, Theme.meas)
-                    }
                 }
             }
             .padding(.vertical, 6)
             .opacity(d.valid ? 1 : 0)
+            // Echte waterdiepte (ALAT aan en kaartdiepte ingevuld) op een eigen regel: in de
+            // legenda zelf werd "Verwacht" dan afgekapt
+            if d.valid, let depth = model.depthText(valueInfo.raw) {
+                Text(depth)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Theme.meas)
+                    .padding(.bottom, 4)
+            }
             if let note {
                 Text(note)
                     .font(.system(size: 13))
