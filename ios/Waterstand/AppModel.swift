@@ -7,7 +7,7 @@ import UIKit
 @MainActor
 final class AppModel: NSObject, ObservableObject {
     static let maker = "Marc Elvery"
-    static let repoURL = URL(string: "https://github.com/doc-nl/waterstand-esp32")!
+    static let repoURL = URL(string: "https://github.com/doc-nl/waterstand")!
     /// Uitleg van Rijkswaterstaat over waterdata (Centraal Toegangspunt Data).
     static let rwsDataURL = URL(string: "https://rijkswaterstaatdata.nl/onze-data/waterdata/")!
     /// Windverwachting (vaarplanner); Open-Meteo vraagt een vermelding met link (CC BY 4.0).

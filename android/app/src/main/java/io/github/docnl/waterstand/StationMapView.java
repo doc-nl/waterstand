@@ -38,7 +38,7 @@ public final class StationMapView extends View {
     }
 
     static final String TILE_URL = "https://tile.openstreetmap.org/%d/%d/%d.png";
-    static final String USER_AGENT = "Waterstand-Android (+https://github.com/doc-nl/waterstand-esp32)";
+    static final String USER_AGENT = "Waterstand-Android (+https://github.com/doc-nl/waterstand)";
     private static final int TILE = 256;
     private static final double MIN_ZOOM = 5, MAX_ZOOM = 16;
 
