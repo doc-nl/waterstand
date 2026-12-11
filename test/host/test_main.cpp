@@ -220,6 +220,16 @@ static lv_obj_t *findButton(lv_obj_t *parent, const char *prefix) {
   return nullptr;
 }
 
+// Het sluitkruisje (Klaar/Terug in vroegere versies): de klikbare knop die niet meeschuift.
+static lv_obj_t *findClose(lv_obj_t *parent) {
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
+    lv_obj_t *o = lv_obj_get_child(parent, i);
+    if (lv_obj_has_flag(o, LV_OBJ_FLAG_FLOATING) && lv_obj_has_flag(o, LV_OBJ_FLAG_CLICKABLE)) return o;
+    if (lv_obj_t *f = findClose(o)) return f;
+  }
+  return nullptr;
+}
+
 // Label dat `part` ergens in de tekst heeft
 static lv_obj_t *findText(lv_obj_t *parent, const char *part) {
   for (uint32_t i = 0; i < lv_obj_get_child_cnt(parent); ++i) {
@@ -518,7 +528,7 @@ int main(int argc, char **argv) {
   render();
   savePpm("scherm_instellingen_bron.ppm");
   lv_obj_scroll_to_y(settingsObj, 0, LV_ANIM_OFF);
-  lv_obj_t *klaar = findButton(settingsObj, "Klaar");
+  lv_obj_t *klaar = findClose(settingsObj);
   if (klaar) lv_event_send(klaar, LV_EVENT_CLICKED, nullptr);
 
   // Naam van het meetpunt staat stil; tikken laat hem een keer voorbij schuiven
@@ -596,7 +606,7 @@ int main(int argc, char **argv) {
     render();
     savePpm("scherm_instellingen_alarm.ppm");
     lv_obj_scroll_to_y(settingsW, 0, LV_ANIM_OFF);
-    if (lv_obj_t *k = findButton(settingsW, "Klaar")) lv_event_send(k, LV_EVENT_CLICKED, nullptr);
+    if (lv_obj_t *k = findClose(settingsW)) lv_event_send(k, LV_EVENT_CLICKED, nullptr);
   }
   ui::setWarnLevel(0);
 
@@ -755,7 +765,7 @@ int main(int argc, char **argv) {
   savePpm("scherm_meetpunt_standaard.ppm");
   CHECK(findButton(lv_obj_get_child(scr, -1), "Nijkerk, Nuldernauw") == nullptr);
   CHECK(findButton(lv_obj_get_child(scr, -1), "Nijkerk, Nijkerkernauw") != nullptr);
-  if (lv_obj_t *t = findButton(lv_obj_get_child(scr, -1), "Terug")) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
+  if (lv_obj_t *t = findClose(lv_obj_get_child(scr, -1))) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
   ui::setAllStations(true);
   lv_obj_t *pill2 = findButton(scr, "Meetpunt:");
   if (pill2) lv_event_send(pill2, LV_EVENT_CLICKED, nullptr);
@@ -779,9 +789,9 @@ int main(int argc, char **argv) {
   CHECK(findButton(lv_obj_get_child(scr, -1), "Op afstand") != nullptr);
   savePpm("scherm_meetpunt_naam.ppm");
   if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);  // terug naar afstand
-  lv_obj_t *terug = findButton(lv_obj_get_child(scr, -1), "Terug");
+  lv_obj_t *terug = findClose(lv_obj_get_child(scr, -1));
   if (terug) lv_event_send(terug, LV_EVENT_CLICKED, nullptr);
-  lv_obj_t *klaar2 = findButton(lv_obj_get_parent(pill2), "Klaar");
+  lv_obj_t *klaar2 = findClose(lv_obj_get_parent(pill2));
   if (klaar2) lv_event_send(klaar2, LV_EVENT_CLICKED, nullptr);
   ui::setHome(51.8133, 4.6901, "");
   // Ver weg gekozen meetpunt (Delfzijl, ruim 150e op afstand): bovenaan in de lijst,
@@ -797,7 +807,7 @@ int main(int argc, char **argv) {
     lv_obj_t *dl = dz ? lv_obj_get_parent(dz) : nullptr;
     CHECK(dl && lv_obj_get_index(dz) == 1);                  // direct onder Automatisch
     CHECK(dl && lv_obj_get_child_cnt(dl) <= 1 + 1 + 40 + 1);  // geen honderden rijen
-    if (lv_obj_t *t = findButton(lv_obj_get_child(scr, -1), "Terug")) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
+    if (lv_obj_t *t = findClose(lv_obj_get_child(scr, -1))) lv_event_send(t, LV_EVENT_CLICKED, nullptr);
   }
   ui::setHome(51.8133, 4.6901, "");
   render();
