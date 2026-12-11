@@ -359,8 +359,11 @@ void renderValue() {
     int prev = valueAt(METING, last - SLOTS_PER_HOUR);
     if (prev != NO_VALUE) {
       int rate = shown.lastMeasurement - prev;  // cm per uur
-      const char *arrow = rate > 0 ? "\xE2\x86\x91" : rate < 0 ? "\xE2\x86\x93" : "\xE2\x86\x92";
-      lv_label_set_text_fmt(lblTrend, "%s %d cm/u", arrow, rate < 0 ? -rate : rate);
+      // De lettertypes hebben alleen pijl omhoog en omlaag (geen ->): bij 0 geen pijl
+      if (rate == 0)
+        lv_label_set_text(lblTrend, "0 cm/u");
+      else
+        lv_label_set_text_fmt(lblTrend, "%s %d cm/u", rate > 0 ? "\xE2\x86\x91" : "\xE2\x86\x93", rate < 0 ? -rate : rate);
       lv_obj_set_style_text_color(lblTrend, c(rate >= 0 ? UP : DOWN), 0);
     } else {
       lv_label_set_text(lblTrend, "");
