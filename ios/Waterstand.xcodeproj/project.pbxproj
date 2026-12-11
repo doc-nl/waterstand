@@ -50,6 +50,8 @@
 				ChartView.swift,
 				ContentView.swift,
 				ExtraView.swift,
+				GetijKalender.swift,
+				GetijKalenderView.swift,
 				GetijMaand.swift,
 				InfoView.swift,
 				MoonScreen.swift,
