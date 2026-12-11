@@ -30,7 +30,10 @@ JSON_JAR="${JSON_JAR:-$OUT/json.jar}"
 host_test() {
   mkdir -p "$OUT/test"
   if [ ! -f "$JSON_JAR" ]; then
-    curl -sfL -o "$JSON_JAR" https://repo.maven.apache.org/maven2/org/json/json/20250517/json-20250517.jar
+    # Maven Central weigert soms even (HTTP 403/429 op CI): opnieuw proberen, ook via de tweede host
+    local pad=org/json/json/20250517/json-20250517.jar
+    curl -sfL --retry 4 --retry-delay 5 --retry-all-errors -o "$JSON_JAR" "https://repo.maven.apache.org/maven2/$pad" ||
+      curl -sfL --retry 4 --retry-delay 5 --retry-all-errors -o "$JSON_JAR" "https://repo1.maven.org/maven2/$pad"
   fi
   local J=$SRC/java/io/github/docnl/waterstand
   javac -nowarn -d "$OUT/test" -cp "$JSON_JAR" \
