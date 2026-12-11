@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Zon en maan: op- en ondergang, schemering, maanfase, getijklok (springtij/doodtij) en het
-/// getijverschil bij het meetpunt een maand vooruit. Tik om terug te gaan.
+/// getijverschil bij het meetpunt een maand vooruit. Kruisje rechtsboven (of tik ergens) om terug te gaan.
 struct MoonScreen: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -13,7 +13,7 @@ struct MoonScreen: View {
     /// Meetpunt waarvan het astronomisch getij komt: het eigen, of de buur die de app er al voor gebruikt.
     private var astroCode: String? {
         if let from = model.shown.astroFrom { return from.code }
-        guard let st = model.station, st.has(Stations.A) else { return nil }
+        guard let st = model.station, st.has(Stations.A), st.land == .nl else { return nil }  // maandoverzicht komt van RWS
         return st.code
     }
 
@@ -92,11 +92,6 @@ struct MoonScreen: View {
                 key(Theme.astro, "doodtij (1 tot 4 dagen na een kwartier)").padding(.top, 6)
 
                 tideSection.padding(.top, 32)
-
-                Text("tik om terug te gaan")
-                    .font(.system(size: 14))
-                    .foregroundColor(Theme.dim)
-                    .padding(.top, 32)
             }
             .padding(.horizontal, 16)
             .padding(.top, 32)
@@ -105,9 +100,26 @@ struct MoonScreen: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .contentShape(Rectangle())
-        .onTapGesture { dismiss() }
+        .onTapGesture { dismiss() }   // tik ergens blijft ook werken
+        .overlay(alignment: .topTrailing) { closeButton }
         .preferredColorScheme(.dark)
         .task(id: astroCode) { await loadGetij() }
+    }
+
+    /// Kruisje rechtsboven, blijft staan als je scrolt.
+    private var closeButton: some View {
+        Button { dismiss() } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundColor(Theme.text)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Color.white.opacity(0.15)))
+                .frame(width: 44, height: 44)   // groter tikvlak
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 8)
+        .accessibilityLabel("Sluiten")
     }
 
     private func loadGetij() async {

@@ -1,16 +1,19 @@
-// Meetpunten van Rijkswaterstaat met een gemeten waterhoogte t.o.v. NAP (307 stuks), met
-// welke andere reeksen ze leveren (1 = verwachting, 2 = astronomisch, 4 = getijstation) en de
-// grenswaarden van Waterinfo (licht verhoogd, verhoogd, hoogwater, extreem; 0 = geen).
+// Meetpunten van Rijkswaterstaat met een gemeten waterhoogte (323 stuks), met welke andere
+// reeksen ze leveren (1 = verwachting, 2 = astronomisch, 4 = getijstation, 8 = op zee, 16 = hoogte
+// t.o.v. gemiddeld zeeniveau (MSL) in plaats van NAP) en de grenswaarden van Waterinfo (licht
+// verhoogd, verhoogd, hoogwater, extreem; 0 = geen).
 // Automatisch gegenereerd door ios/tools/genereer_stations.py. Niet met de hand aanpassen.
 
 extension Stations {
-    static let all: [Station] = [
+    static let nl: [Station] = [
+        s("a12", "A12 platform", 55.383333, 3.8, 26),
         s("aadorp", "Aadorp", 52.3726, 6.6333, 0),
         s("aarlerixtel.schabbert.beneden", "Aarle Rixtel, Schabbert, beneden", 51.5212, 5.6534, 0),
         s("aarlerixtel.schabbert.boven", "Aarle Rixtel, Schabbert, boven", 51.5205, 5.6542, 0),
         s("almen", "Almen", 52.165824, 6.28472, 0),
         s("almere.hollandsebrug", "Almere, Hollandse brug", 52.3265, 5.1376, 1),
         s("ameland.nes", "Ameland, Nes", 53.429766, 5.759448, 7, [230, 245, 310, 380]),
+        s("ameland.westgat", "Ameland Westgat", 53.491639, 5.941194, 26),
         s("amerongen.beneden", "Amerongen, beneden", 51.974, 5.404, 1),
         s("amerongen.boven", "Amerongen, boven", 51.9753, 5.4125, 1),
         s("amsterdam.schellingwouderbrug", "Amsterdam, Schellingwouderbrug", 52.378673, 4.967545, 1),
@@ -23,10 +26,12 @@ extension Stations {
         s("belfeld.boven", "Belfeld, boven", 51.3189, 6.1123, 1),
         s("bommenede", "Bommenede", 51.738709, 3.974298, 1),
         s("borssele", "Borssele", 51.410924, 3.735446, 1),
+        s("borsselealpha", "Borssele Windpark Alpha platform", 51.699921, 3.056707, 24),
         s("botlek.geulhaven", "Botlek Geulhaven", 51.891814, 4.312531, 6),
         s("breda", "Breda", 51.59401, 4.77129, 0),
         s("breskens.handelshaven", "Breskens, Handelshaven", 51.396709, 3.565798, 1),
         s("brouwersdam.brouwershavensegat.2", "Brouwersdam Brouwershavense Gat 2", 51.766527, 3.621747, 7, [240, 260, 320, 380]),
+        s("brouwersdam.brouwershavensegat.8", "Brouwersdam Brouwershavense Gat 8", 51.74644, 3.81472, 7),
         s("brouwersdam.spui.binnen.schuif6", "Brouwersdam spuisluis binnen schuif6", 51.748217, 3.827374, 0),
         s("brouwersdam.spui.buiten.schuif2", "Brouwersdam spuisluis buiten schuif2", 51.748584, 3.82584, 0),
         s("brouwershavensche.gat.08", "Brouwershavensche Gat 08", 51.750756, 3.811484, 1),
@@ -69,11 +74,15 @@ extension Stations {
         s("eisdenmazenhove.maesbempdergreend", "Maasbeemder Greend", 50.978472, 5.735139, 0),
         s("elburg.elburgerbrug", "Elburg Elburgerbrug", 52.457466, 5.817102, 0),
         s("elsloo.maas", "Elsloo", 50.957736, 5.755318, 1),
+        s("epen.geul.cottessen", "Epen Geul Cottessen", 50.758151, 5.934304, 0),
         s("erp.sluis5.beneden", "Erp, sluis 5, beneden", 51.577442, 5.586153, 0),
         s("erp.sluis5.boven", "Erp, sluis 5, boven", 51.576461, 5.587317, 0),
+        s("europlatform", "Europlatform", 51.99781, 3.275071, 26),
         s("europoort.hartelbrug", "Europoort, Hartelbrug", 51.86635, 4.307781, 6),
+        s("f3", "F3 platform", 54.853199, 4.726133, 26),
         s("genemuiden", "Genemuiden", 52.633395, 6.033154, 0),
         s("gennep", "Gennep", 51.697, 5.9574, 1),
+        s("goeree.lichteiland", "Goeree, lichteiland", 51.925034, 3.668416, 26),
         s("gouda.hollandscheijssel", "Gouda Hollandsche IJssel", 52.00658, 4.71972, 7, [210, 230, 250, 285]),
         s("grave.beneden", "Grave, beneden", 51.775, 5.72, 1),
         s("grave.boven", "Grave, boven", 51.761, 5.743, 1),
@@ -103,6 +112,8 @@ extension Stations {
         s("hengelo.sluis.boven", "Hengelo, sluis, boven", 52.2459, 6.8064, 0),
         s("herenlaak", "Maaseik Herenlaak", 51.101167, 5.81875, 0),
         s("hoekvanholland", "Hoek van Holland", 51.976899, 4.119827, 7, [200, 220, 280, 365]),
+        s("hollandsekust.noord.alpha", "Hollandse Kust Noord Alpha", 52.69777, 4.2935, 24),
+        s("hollandsekust.zuid.alpha", "Hollandse Kust Zuid platform Alpha", 52.232547, 4.19569, 24),
         s("holtheme.vecht", "Holtheme Vecht", 52.620833, 6.698485, 0),
         s("holwerd.vaargeul", "Holwerd vaargeul", 53.39828, 5.882389, 0),
         s("huibertgat", "Huibertgat", 53.57375, 6.398433, 7, [195, 220, 270, 330]),
@@ -111,6 +122,9 @@ extension Stations {
         s("ijmuiden.buitenhaven", "IJmuiden, buitenhaven", 52.463, 4.555, 7, [180, 200, 280, 340]),
         s("ijmuiden.noordersluis.oost", "IJmuiden, noordersluis, oost", 52.4672, 4.614, 0),
         s("ijmuiden.noordersluis.west", "IJmuiden, noordersluis, west", 52.4678, 4.604, 5, [180, 200, 280, 345]),
+        s("j6", "J6 platform", 53.816632, 2.95001, 26),
+        s("k13a", "K13a platform", 53.217016, 3.218922, 26),
+        s("k14", "K14 platform", 53.266667, 3.633333, 26),
         s("kadoelen.zwanediep", "Kadoelen, Zwanediep", 52.658243, 5.981641, 1),
         s("kampen.ijssel", "Kampen, IJssel", 52.552, 5.9264, 1),
         s("kampen.keteldiep", "Kampen, Keteldiep", 52.5816, 5.8467, 1),
@@ -123,8 +137,10 @@ extension Stations {
         s("kornwerderzand.waddenzee.buitenhaven", "Kornwerderzand Waddenzee buitenhaven", 53.07459, 5.334757, 7),
         s("krabbersgat.ijsselmeer", "Krabbersgat, IJsselmeer", 52.694, 5.284, 1),
         s("krabbersgat.markermeer", "Krabbersgat, Markermeer", 52.691226, 5.279974, 1),
+        s("kralendijk.plazabeachterminal", "Kralendijk (Bonaire), Plazabeach Terminal", 12.149638, -68.277813, 24),
         s("krimpenaandeijssel.hollandscheijssel", "Krimpen aan de IJssel, Hollandsche IJssel", 51.9165, 4.579, 7, [180, 200, 260, 310]),
         s("krimpenaandelek.lek", "Krimpen aan de Lek, Lek", 51.890722, 4.628906, 7, [210, 230, 280, 310]),
+        s("l9", "L9 platform", 53.616667, 4.966667, 26),
         s("lanaken", "Lanaken-Smeermaas", 50.889528, 5.683083, 1),
         s("lauwersoog.waddenzee", "Lauwersoog, Waddenzee", 53.408334, 6.196046, 7, [230, 250, 340, 400]),
         s("lelystad.houtribsluis.noord", "Lelystad, Houtribsluis, noord", 52.531, 5.435, 1),
@@ -232,6 +248,7 @@ extension Stations {
         s("shertogenbosch.engelen", "'s-Hertogenbosch Engelen", 51.73365, 5.273041, 0),
         s("shertogenbosch.poeldonk.aa", "'s-Hertogenbosch, Poeldonk, aa", 51.683645, 5.353944, 0),
         s("shertogenbosch.poeldonk.zuidwillemsvaart", "'s-Hertogenbosch, Poeldonk, Zuid-Willemsvaart", 51.683, 5.3537, 0),
+        s("sintannaland.havensteiger", "Sint Annaland, Haven Steiger", 51.603596, 4.109586, 7),
         s("slochtersluis.boven", "Slochtersluis", 53.23631, 6.65056, 0),
         s("smeermaas.zuidwillemsvaart", "Smeermaas, Zuid-Willemsvaart", 50.874748, 5.678438, 0),
         s("someren.sluis11.beneden", "Someren, sluis 11, beneden", 51.39615, 5.7264, 0),
