@@ -1,0 +1,230 @@
+package io.github.docnl.waterstand;
+
+import java.io.IOException;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TimeZone;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Getijverschil per dag, een maand vooruit, uit het astronomisch getij van Rijkswaterstaat:
+ * vandaag tegenover gemiddeld, en de eerstvolgende springtij- en doodtijdag bij dit meetpunt.
+ * Die vallen een paar dagen na nieuwe/volle maan en de kwartieren, en hoeveel precies verschilt
+ * per plek; daarom uit het getij zelf in plaats van uit de maanstand. Zelfde logica als
+ * GetijMaand.swift van de iOS-app.
+ */
+public final class GetijMaand {
+    private GetijMaand() {}
+
+    /** Dagen terug (om een springtij van gisteren niet voor een van vandaag te houden) en vooruit. */
+    static final int DAYS_BACK = 5, DAYS_AHEAD = 30;
+    static final int SLOT = 600;
+    /** Halve getijperiode (6 u 12 min): het venster rond elk uur bevat één hoog- en één laagwater. */
+    static final int HALF_WINDOW_SLOTS = 37;
+    static final int NONE = Integer.MIN_VALUE;
+
+    public static final class Info {
+        public final String code;
+        /** Begin (lokale middernacht) van elke dag; ranges hoort erbij. */
+        public final long[] dayStarts;
+        /** Gemiddeld getijverschil per dag in cm (hoogwater min laagwater), NONE als onbekend. */
+        public final int[] ranges;
+        /** Index van vandaag; spring/neap: eerstvolgende springtij- en doodtijdag, of -1. */
+        public final int today, mean, spring, neap;
+
+        Info(String code, long[] dayStarts, int[] ranges, int today, int mean, int spring, int neap) {
+            this.code = code;
+            this.dayStarts = dayStarts;
+            this.ranges = ranges;
+            this.today = today;
+            this.mean = mean;
+            this.spring = spring;
+            this.neap = neap;
+        }
+
+        public int todayRange() {
+            return ranges[today];
+        }
+
+        /** Te weinig getij om over springtij en doodtij te praten (bovenrivieren, meren). */
+        public boolean tidal() {
+            return mean >= 10;
+        }
+
+        public int known() {
+            int n = 0;
+            for (int r : ranges) if (r != NONE) n++;
+            return n;
+        }
+    }
+
+    /**
+     * Rekent het getijverschil per dag uit een reeks op een raster van 10 minuten vanaf t0
+     * (ontbrekend = WaterData.NO_VALUE). dayStarts heeft één element meer dan het aantal dagen.
+     */
+    static Info compute(String code, long t0, int[] values, long[] dayStarts, int today) {
+        int n = dayStarts.length - 1;
+        if (n <= 0 || today < 0 || today >= n) return null;
+        int[] ranges = new int[n];
+        int knownCount = 0;
+        long knownSum = 0;
+        for (int d = 0; d < n; ++d) {
+            ranges[d] = NONE;
+            long sum = 0;
+            int count = 0;
+            for (long t = dayStarts[d] + 1800; t < dayStarts[d + 1]; t += 3600) {
+                int r = rangeAround(t, t0, values);
+                if (r != NONE) {
+                    sum += r;
+                    count++;
+                }
+            }
+            // Minstens 20 van de (meestal) 24 uren, anders is het daggemiddelde scheef
+            if (count >= 20) {
+                ranges[d] = (int) Math.round((double) sum / count);
+                knownSum += ranges[d];
+                knownCount++;
+            }
+        }
+        if (knownCount < 7) return null;
+        int mean = (int) Math.round((double) knownSum / knownCount);
+        // Over drie dagen gemiddeld, zodat het verschil tussen dag- en nachttij niet stoort
+        double[] smooth = new double[n];
+        for (int d = 0; d < n; ++d) {
+            double sum = 0;
+            int c = 0;
+            for (int k = Math.max(0, d - 1); k <= Math.min(n - 1, d + 1); ++k) {
+                if (ranges[k] != NONE) {
+                    sum += ranges[k];
+                    c++;
+                }
+            }
+            smooth[d] = c >= 2 ? sum / c : Double.NaN;
+        }
+        long[] starts = new long[n];
+        System.arraycopy(dayStarts, 0, starts, 0, n);
+        return new Info(code, starts, ranges, today, mean, extreme(smooth, today, true), extreme(smooth, today, false));
+    }
+
+    /** Eerste dag vanaf from die de hoogste (of laagste) is van vier dagen ervoor tot vier erna. */
+    static int extreme(double[] s, int from, boolean highest) {
+        final int w = 4;
+        for (int d = from; d < s.length; ++d) {
+            double v = s[d];
+            if (Double.isNaN(v) || d - w < 0 || d + w >= s.length) continue;
+            boolean best = true;
+            for (int k = d - w; k <= d + w; ++k) {
+                if (k == d || Double.isNaN(s[k])) continue;
+                double o = s[k];
+                // Bij gelijke waarden telt de eerste dag
+                if (highest ? (o > v || (o == v && k < d)) : (o < v || (o == v && k < d))) {
+                    best = false;
+                    break;
+                }
+            }
+            if (best) return d;
+        }
+        return -1;
+    }
+
+    /** Hoogste min laagste waarde in een halve getijperiode voor en na t, of NONE bij gaten. */
+    static int rangeAround(long t, long t0, int[] values) {
+        int c = (int) ((t - t0) / SLOT);
+        int a = c - HALF_WINDOW_SLOTS, b = c + HALF_WINDOW_SLOTS;
+        if (a < 0 || b >= values.length) return NONE;
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE + 1, missing = 0;
+        for (int i = a; i <= b; ++i) {
+            int v = values[i];
+            if (v == WaterData.NO_VALUE) {
+                missing++;
+                continue;
+            }
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, v);
+        }
+        if (missing > 6 || hi < lo) return NONE;
+        return hi - lo;
+    }
+
+    /** Zet een antwoord van Rijkswaterstaat op het raster vanaf t0. */
+    static int[] parse(String payload, long t0, int count) throws JSONException {
+        int[] out = new int[count];
+        java.util.Arrays.fill(out, WaterData.NO_VALUE);
+        JSONObject doc = new JSONObject(payload);
+        JSONArray lijst = doc.optJSONArray("WaarnemingenLijst");
+        if (lijst == null) return out;
+        for (int w = 0; w < lijst.length(); ++w) {
+            JSONArray metingen = lijst.getJSONObject(w).optJSONArray("MetingenLijst");
+            if (metingen == null) continue;
+            for (int i = 0; i < metingen.length(); ++i) {
+                JSONObject m = metingen.getJSONObject(i);
+                JSONObject mw = m.optJSONObject("Meetwaarde");
+                if (mw == null || !mw.has("Waarde_Numeriek") || mw.isNull("Waarde_Numeriek")) continue;
+                long t = WaterData.parseIsoTime(m.optString("Tijdstip", ""));
+                if (t == Long.MIN_VALUE) continue;
+                long k = (t - t0) / SLOT;
+                double v = mw.getDouble("Waarde_Numeriek");
+                if ((t - t0) % SLOT == 0 && k >= 0 && k < count && Math.abs(v) < 100000) out[(int) k] = (int) Math.round(v);
+            }
+        }
+        return out;
+    }
+
+    /** Begin van elke dag van DAYS_BACK terug tot DAYS_AHEAD vooruit, plus het eind van de laatste. */
+    static long[] dayStarts(long now, TimeZone tz) {
+        Calendar cal = Calendar.getInstance(tz);
+        cal.setTimeInMillis(now * 1000L);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        cal.add(Calendar.DAY_OF_MONTH, -DAYS_BACK);
+        long[] r = new long[DAYS_BACK + DAYS_AHEAD + 1];
+        for (int k = 0; k < r.length; ++k) {
+            r[k] = cal.getTimeInMillis() / 1000L;
+            cal.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return r;
+    }
+
+    private static final Map<String, Info> CACHE = new HashMap<>();
+
+    /**
+     * Haalt het astronomisch getij van ruim een maand op (ongeveer 1,7 MB, één keer per dag per
+     * meetpunt; daarna uit het geheugen) en rekent het getijverschil uit. null als er geen is.
+     * Blokkeert: niet op de hoofdthread aanroepen.
+     */
+    public static Info load(String code, long now, TimeZone tz) throws IOException {
+        long[] starts = dayStarts(now, tz);
+        String key = code + "|" + starts[DAYS_BACK];
+        synchronized (CACHE) {
+            if (CACHE.containsKey(key)) return CACHE.get(key);
+        }
+        long margin = (long) (HALF_WINDOW_SLOTS + 1) * SLOT;
+        long t0 = (starts[0] - margin) / SLOT * SLOT;
+        long t1 = starts[starts.length - 1] + margin;
+        String payload;
+        try {
+            payload = Rws.post(Rws.requestBody(code, WaterData.ASTRONOMISCH, t0, t1), "astronomisch");
+        } catch (JSONException e) {
+            throw new Rws.RwsException("astronomisch: aanvraag mislukt");
+        }
+        if (payload == null) return null;
+        Info info;
+        try {
+            info = compute(code, t0, parse(payload, t0, (int) ((t1 - t0) / SLOT) + 1), starts, DAYS_BACK);
+        } catch (JSONException e) {
+            throw new Rws.RwsException("astronomisch: onleesbaar antwoord");
+        }
+        if (info != null) {
+            synchronized (CACHE) {
+                CACHE.put(key, info);
+            }
+        }
+        return info;
+    }
+}

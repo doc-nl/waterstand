@@ -13,7 +13,7 @@ final class Theme {
     static final int[] CLASS_COLORS = {0xFFF6C04F, 0xFFFF9F43, 0xFFFF7A6B, 0xFFFF5A5A};
 
     /** Verlaagde waterstand (onder de ondergrens). */
-    static final int LOW = 0xFF7CC8FF;
+    static final int LOW = 0xFFC084FC;
 
     private Theme() {}
 }

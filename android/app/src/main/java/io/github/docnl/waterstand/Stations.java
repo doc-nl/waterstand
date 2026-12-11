@@ -1,10 +1,14 @@
 package io.github.docnl.waterstand;
 
 /**
- * Meetpunten van Rijkswaterstaat met een gemeten waterhoogte t.o.v. NAP (307 stuks), met
+ * Meetpunten van Rijkswaterstaat met een gemeten waterhoogte t.o.v. NAP of, op de Noordzee,
+ * t.o.v. gemiddeld zeeniveau (MSL) (323 stuks), met
  * welke andere reeksen ze leveren en de grenswaarden van Waterinfo (licht verhoogd,
  * verhoogd, hoogwater, extreem; 0 = geen).
  * Automatisch gegenereerd door tools/genereer_stations.py. Niet met de hand aanpassen.
+ *
+ * Duitsland (PEGELONLINE, Pegel.java) en België (HIC, Hic.java) komen erbij als die landen in
+ * de instellingen aan staan: {@link #ALL} bevat alleen de meetpunten van actieve landen.
  */
 public final class Stations {
     /** Levert een verwachting. */
@@ -13,20 +17,57 @@ public final class Stations {
     public static final int A = 2;
     /** Getijstation volgens de catalogus: ontbreekt het astronomisch getij even, dan mag dat van een buur komen. */
     public static final int T = 4;
+    /** Aan zee of in getijwater zonder verwachting (Duitse kust): telt toch als volwaardig meetpunt. */
+    public static final int K = 8;
+    /** Hoogte t.o.v. gemiddeld zeeniveau (MSL) in plaats van NAP: de platforms op de Noordzee. */
+    public static final int M = 16;
+
+    /** Landen: code, naam, standaard aan. */
+    public static final String NL = "nl", DE = "de", BE = "be";
+    public static final String[] LANDEN = {NL, DE, BE};
+
+    public static String landNaam(String land) {
+        return DE.equals(land) ? "Duitsland" : BE.equals(land) ? "België" : "Nederland";
+    }
 
     public static final class Station {
         public final String code, naam;
         public final double lat, lon;
         public final int flags;
         public final int[] grenzen;
+        /** "nl", "de" of "be". */
+        public final String land;
+        /** Water (rivier, kanaal) als extra regel in de lijst, of null. */
+        public final String water;
 
         Station(String code, String naam, double lat, double lon, int flags, int... grenzen) {
+            this(code, naam, lat, lon, flags, NL, null, grenzen);
+        }
+
+        Station(String code, String naam, double lat, double lon, int flags, String land, String water,
+                int... grenzen) {
             this.code = code;
             this.naam = naam;
             this.lat = lat;
             this.lon = lon;
             this.flags = flags;
             this.grenzen = grenzen.length == 4 ? grenzen : null;
+            this.land = land;
+            this.water = water;
+        }
+
+        /** Eenheid naast het grote getal: NAP (op zee MSL), in Duitsland de peilschaal, in België TAW. */
+        public String eenheid() {
+            return DE.equals(land) ? "cm pegel" : BE.equals(land) ? "cm TAW" : has(M) ? "cm MSL" : "cm NAP";
+        }
+
+        /** Hoedanigheid bij Rijkswaterstaat: NAP, of MSL op de Noordzee. */
+        public String hoedanigheid() {
+            return has(M) ? "MSL" : "NAP";
+        }
+
+        public boolean isNl() {
+            return NL.equals(land);
         }
 
         public boolean has(int flag) {
@@ -35,17 +76,20 @@ public final class Stations {
 
         /** Meer dan alleen een meting: geschikt als automatisch gekozen meetpunt. */
         public boolean full() {
-            return (flags & (V | A)) != 0;
+            return (flags & (V | A | K)) != 0;
         }
     }
 
-    public static final Station[] ALL = {
+    /** Nederlandse meetpunten van Rijkswaterstaat. */
+    public static final Station[] NL_STATIONS = {
+        new Station("a12", "A12 platform", 55.383333, 3.8, A | K | M),
         new Station("aadorp", "Aadorp", 52.3726, 6.6333, 0),
         new Station("aarlerixtel.schabbert.beneden", "Aarle Rixtel, Schabbert, beneden", 51.5212, 5.6534, 0),
         new Station("aarlerixtel.schabbert.boven", "Aarle Rixtel, Schabbert, boven", 51.5205, 5.6542, 0),
         new Station("almen", "Almen", 52.165824, 6.28472, 0),
         new Station("almere.hollandsebrug", "Almere, Hollandse brug", 52.3265, 5.1376, V),
         new Station("ameland.nes", "Ameland, Nes", 53.429766, 5.759448, V | A | T, 230, 245, 310, 380),
+        new Station("ameland.westgat", "Ameland Westgat", 53.491639, 5.941194, A | K | M),
         new Station("amerongen.beneden", "Amerongen, beneden", 51.974, 5.404, V),
         new Station("amerongen.boven", "Amerongen, boven", 51.9753, 5.4125, V),
         new Station("amsterdam.schellingwouderbrug", "Amsterdam, Schellingwouderbrug", 52.378673, 4.967545, V),
@@ -58,10 +102,12 @@ public final class Stations {
         new Station("belfeld.boven", "Belfeld, boven", 51.3189, 6.1123, V),
         new Station("bommenede", "Bommenede", 51.738709, 3.974298, V),
         new Station("borssele", "Borssele", 51.410924, 3.735446, V),
+        new Station("borsselealpha", "Borssele Windpark Alpha platform", 51.699921, 3.056707, K | M),
         new Station("botlek.geulhaven", "Botlek Geulhaven", 51.891814, 4.312531, A | T),
         new Station("breda", "Breda", 51.59401, 4.77129, 0),
         new Station("breskens.handelshaven", "Breskens, Handelshaven", 51.396709, 3.565798, V),
         new Station("brouwersdam.brouwershavensegat.2", "Brouwersdam Brouwershavense Gat 2", 51.766527, 3.621747, V | A | T, 240, 260, 320, 380),
+        new Station("brouwersdam.brouwershavensegat.8", "Brouwersdam Brouwershavense Gat 8", 51.74644, 3.81472, V | A | T),
         new Station("brouwersdam.spui.binnen.schuif6", "Brouwersdam spuisluis binnen schuif6", 51.748217, 3.827374, 0),
         new Station("brouwersdam.spui.buiten.schuif2", "Brouwersdam spuisluis buiten schuif2", 51.748584, 3.82584, 0),
         new Station("brouwershavensche.gat.08", "Brouwershavensche Gat 08", 51.750756, 3.811484, V),
@@ -104,11 +150,15 @@ public final class Stations {
         new Station("eisdenmazenhove.maesbempdergreend", "Maasbeemder Greend", 50.978472, 5.735139, 0),
         new Station("elburg.elburgerbrug", "Elburg Elburgerbrug", 52.457466, 5.817102, 0),
         new Station("elsloo.maas", "Elsloo", 50.957736, 5.755318, V),
+        new Station("epen.geul.cottessen", "Epen Geul Cottessen", 50.758151, 5.934304, 0),
         new Station("erp.sluis5.beneden", "Erp, sluis 5, beneden", 51.577442, 5.586153, 0),
         new Station("erp.sluis5.boven", "Erp, sluis 5, boven", 51.576461, 5.587317, 0),
+        new Station("europlatform", "Europlatform", 51.99781, 3.275071, A | K | M),
         new Station("europoort.hartelbrug", "Europoort, Hartelbrug", 51.86635, 4.307781, A | T),
+        new Station("f3", "F3 platform", 54.853199, 4.726133, A | K | M),
         new Station("genemuiden", "Genemuiden", 52.633395, 6.033154, 0),
         new Station("gennep", "Gennep", 51.697, 5.9574, V),
+        new Station("goeree.lichteiland", "Goeree, lichteiland", 51.925034, 3.668416, A | K | M),
         new Station("gouda.hollandscheijssel", "Gouda Hollandsche IJssel", 52.00658, 4.71972, V | A | T, 210, 230, 250, 285),
         new Station("grave.beneden", "Grave, beneden", 51.775, 5.72, V),
         new Station("grave.boven", "Grave, boven", 51.761, 5.743, V),
@@ -138,6 +188,8 @@ public final class Stations {
         new Station("hengelo.sluis.boven", "Hengelo, sluis, boven", 52.2459, 6.8064, 0),
         new Station("herenlaak", "Maaseik Herenlaak", 51.101167, 5.81875, 0),
         new Station("hoekvanholland", "Hoek van Holland", 51.976899, 4.119827, V | A | T, 200, 220, 280, 365),
+        new Station("hollandsekust.noord.alpha", "Hollandse Kust Noord Alpha", 52.69777, 4.2935, K | M),
+        new Station("hollandsekust.zuid.alpha", "Hollandse Kust Zuid platform Alpha", 52.232547, 4.19569, K | M),
         new Station("holtheme.vecht", "Holtheme Vecht", 52.620833, 6.698485, 0),
         new Station("holwerd.vaargeul", "Holwerd vaargeul", 53.39828, 5.882389, 0),
         new Station("huibertgat", "Huibertgat", 53.57375, 6.398433, V | A | T, 195, 220, 270, 330),
@@ -146,6 +198,9 @@ public final class Stations {
         new Station("ijmuiden.buitenhaven", "IJmuiden, buitenhaven", 52.463, 4.555, V | A | T, 180, 200, 280, 340),
         new Station("ijmuiden.noordersluis.oost", "IJmuiden, noordersluis, oost", 52.4672, 4.614, 0),
         new Station("ijmuiden.noordersluis.west", "IJmuiden, noordersluis, west", 52.4678, 4.604, V | T, 180, 200, 280, 345),
+        new Station("j6", "J6 platform", 53.816632, 2.95001, A | K | M),
+        new Station("k13a", "K13a platform", 53.217016, 3.218922, A | K | M),
+        new Station("k14", "K14 platform", 53.266667, 3.633333, A | K | M),
         new Station("kadoelen.zwanediep", "Kadoelen, Zwanediep", 52.658243, 5.981641, V),
         new Station("kampen.ijssel", "Kampen, IJssel", 52.552, 5.9264, V),
         new Station("kampen.keteldiep", "Kampen, Keteldiep", 52.5816, 5.8467, V),
@@ -158,8 +213,10 @@ public final class Stations {
         new Station("kornwerderzand.waddenzee.buitenhaven", "Kornwerderzand Waddenzee buitenhaven", 53.07459, 5.334757, V | A | T),
         new Station("krabbersgat.ijsselmeer", "Krabbersgat, IJsselmeer", 52.694, 5.284, V),
         new Station("krabbersgat.markermeer", "Krabbersgat, Markermeer", 52.691226, 5.279974, V),
+        new Station("kralendijk.plazabeachterminal", "Kralendijk (Bonaire), Plazabeach Terminal", 12.149638, -68.277813, K | M),
         new Station("krimpenaandeijssel.hollandscheijssel", "Krimpen aan de IJssel, Hollandsche IJssel", 51.9165, 4.579, V | A | T, 180, 200, 260, 310),
         new Station("krimpenaandelek.lek", "Krimpen aan de Lek, Lek", 51.890722, 4.628906, V | A | T, 210, 230, 280, 310),
+        new Station("l9", "L9 platform", 53.616667, 4.966667, A | K | M),
         new Station("lanaken", "Lanaken-Smeermaas", 50.889528, 5.683083, V),
         new Station("lauwersoog.waddenzee", "Lauwersoog, Waddenzee", 53.408334, 6.196046, V | A | T, 230, 250, 340, 400),
         new Station("lelystad.houtribsluis.noord", "Lelystad, Houtribsluis, noord", 52.531, 5.435, V),
@@ -267,6 +324,7 @@ public final class Stations {
         new Station("shertogenbosch.engelen", "'s-Hertogenbosch Engelen", 51.73365, 5.273041, 0),
         new Station("shertogenbosch.poeldonk.aa", "'s-Hertogenbosch, Poeldonk, aa", 51.683645, 5.353944, 0),
         new Station("shertogenbosch.poeldonk.zuidwillemsvaart", "'s-Hertogenbosch, Poeldonk, Zuid-Willemsvaart", 51.683, 5.3537, 0),
+        new Station("sintannaland.havensteiger", "Sint Annaland, Haven Steiger", 51.603596, 4.109586, V | A | T),
         new Station("slochtersluis.boven", "Slochtersluis", 53.23631, 6.65056, 0),
         new Station("smeermaas.zuidwillemsvaart", "Smeermaas, Zuid-Willemsvaart", 50.874748, 5.678438, 0),
         new Station("someren.sluis11.beneden", "Someren, sluis 11, beneden", 51.39615, 5.7264, 0),
@@ -349,11 +407,26 @@ public final class Stations {
         new Station("zwolle.zwartewater.kanaal", "Zwolle, Zwarte Water, kanaal", 52.509831, 6.054957, V),
     };
 
+    /** Meetpunten van de landen die aan staan (minstens een). */
+    public static volatile Station[] ALL = NL_STATIONS;
+
     private Stations() {}
 
+    /** Opnieuw samenstellen na een andere landkeuze of een nieuwe Duitse lijst. */
+    public static void setActive(boolean nl, boolean de, boolean be) {
+        java.util.List<Station> l = new java.util.ArrayList<>();
+        if (nl) l.addAll(java.util.Arrays.asList(NL_STATIONS));
+        if (de) l.addAll(java.util.Arrays.asList(Pegel.stations()));
+        if (be) l.addAll(java.util.Arrays.asList(Hic.STATIONS));
+        ALL = l.isEmpty() ? NL_STATIONS : l.toArray(new Station[0]);
+    }
+
+    /** Zoekt in alle landen, ook die uit staan: een vast gekozen meetpunt blijft zo vindbaar. */
     public static Station find(String code) {
         if (code == null) return null;
-        for (Station s : ALL) if (s.code.equals(code)) return s;
+        Station[] in = code.startsWith(Pegel.PREFIX) ? Pegel.stations()
+                : code.startsWith(Hic.PREFIX) ? Hic.STATIONS : NL_STATIONS;
+        for (Station s : in) if (s.code.equals(code)) return s;
         return null;
     }
 

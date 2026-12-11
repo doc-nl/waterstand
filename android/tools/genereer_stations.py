@@ -13,6 +13,12 @@ Invoer (in tools/):
                                 de 61 meetpunten die volgens de catalogus meting, verwachting
                                 en astronomisch getij hebben (de lijst van de firmware). Die
                                 blijven er altijd in, ook als een reeks even niet geleverd wordt.
+  stations_extra_2026-12-10.json
+                                meetpunten die op 10 december 2026 bij een nieuwe scan van de
+                                catalogus live bleken maar in de lijst van 4 december ontbraken:
+                                de platforms op de Noordzee (hoogte t.o.v. MSL in plaats van NAP,
+                                vlag m; k = op zee, telt als volwaardig) en o.a. Epen Geul Cottessen
+                                (waarden boven 9000 cm NAP werden eerder als foutwaarde gezien).
   grenzen_2026-12-02.json       grenswaarden van Waterinfo (zie de firmware).
 
 De lijst is gemaakt door de catalogus (METADATASERVICES/OphalenCatalogus) op te halen,
@@ -38,6 +44,8 @@ def main():
 
     getij = {s[0] for s in drie}  # volgens de catalogus een getijstation
     rijen = {s[0]: list(s) for s in actief}
+    for s in json.loads((TOOLS / "stations_extra_2026-12-10.json").read_text()):
+        rijen.setdefault(s[0], list(s))
     for code, naam, lat, lon in drie:
         if code not in rijen:
             rijen[code] = [code, naam, lat, lon, "va"]
@@ -50,8 +58,12 @@ def main():
             vlag.append("V")
         if "a" in f:
             vlag.append("A")
-        if code in getij or "a" in f:
+        if (code in getij or "a" in f) and "m" not in f:
             vlag.append("T")
+        if "k" in f:
+            vlag.append("K")
+        if "m" in f:
+            vlag.append("M")
         flags = " | ".join(vlag) if vlag else "0"
         g = grenzen.get(code)
         extra = ", " + ", ".join(str(x) for x in g) if g else ""
@@ -64,10 +76,14 @@ def main():
 TEMPLATE = """package io.github.docnl.waterstand;
 
 /**
- * Meetpunten van Rijkswaterstaat met een gemeten waterhoogte t.o.v. NAP (%N% stuks), met
+ * Meetpunten van Rijkswaterstaat met een gemeten waterhoogte t.o.v. NAP of, op de Noordzee,
+ * t.o.v. gemiddeld zeeniveau (MSL) (%N% stuks), met
  * welke andere reeksen ze leveren en de grenswaarden van Waterinfo (licht verhoogd,
  * verhoogd, hoogwater, extreem; 0 = geen).
  * Automatisch gegenereerd door tools/genereer_stations.py. Niet met de hand aanpassen.
+ *
+ * Duitsland (PEGELONLINE, Pegel.java) en België (HIC, Hic.java) komen erbij als die landen in
+ * de instellingen aan staan: {@link #ALL} bevat alleen de meetpunten van actieve landen.
  */
 public final class Stations {
     /** Levert een verwachting. */
@@ -76,20 +92,57 @@ public final class Stations {
     public static final int A = 2;
     /** Getijstation volgens de catalogus: ontbreekt het astronomisch getij even, dan mag dat van een buur komen. */
     public static final int T = 4;
+    /** Aan zee of in getijwater zonder verwachting (Duitse kust): telt toch als volwaardig meetpunt. */
+    public static final int K = 8;
+    /** Hoogte t.o.v. gemiddeld zeeniveau (MSL) in plaats van NAP: de platforms op de Noordzee. */
+    public static final int M = 16;
+
+    /** Landen: code, naam, standaard aan. */
+    public static final String NL = "nl", DE = "de", BE = "be";
+    public static final String[] LANDEN = {NL, DE, BE};
+
+    public static String landNaam(String land) {
+        return DE.equals(land) ? "Duitsland" : BE.equals(land) ? "België" : "Nederland";
+    }
 
     public static final class Station {
         public final String code, naam;
         public final double lat, lon;
         public final int flags;
         public final int[] grenzen;
+        /** "nl", "de" of "be". */
+        public final String land;
+        /** Water (rivier, kanaal) als extra regel in de lijst, of null. */
+        public final String water;
 
         Station(String code, String naam, double lat, double lon, int flags, int... grenzen) {
+            this(code, naam, lat, lon, flags, NL, null, grenzen);
+        }
+
+        Station(String code, String naam, double lat, double lon, int flags, String land, String water,
+                int... grenzen) {
             this.code = code;
             this.naam = naam;
             this.lat = lat;
             this.lon = lon;
             this.flags = flags;
             this.grenzen = grenzen.length == 4 ? grenzen : null;
+            this.land = land;
+            this.water = water;
+        }
+
+        /** Eenheid naast het grote getal: NAP (op zee MSL), in Duitsland de peilschaal, in België TAW. */
+        public String eenheid() {
+            return DE.equals(land) ? "cm pegel" : BE.equals(land) ? "cm TAW" : has(M) ? "cm MSL" : "cm NAP";
+        }
+
+        /** Hoedanigheid bij Rijkswaterstaat: NAP, of MSL op de Noordzee. */
+        public String hoedanigheid() {
+            return has(M) ? "MSL" : "NAP";
+        }
+
+        public boolean isNl() {
+            return NL.equals(land);
         }
 
         public boolean has(int flag) {
@@ -98,19 +151,35 @@ public final class Stations {
 
         /** Meer dan alleen een meting: geschikt als automatisch gekozen meetpunt. */
         public boolean full() {
-            return (flags & (V | A)) != 0;
+            return (flags & (V | A | K)) != 0;
         }
     }
 
-    public static final Station[] ALL = {
+    /** Nederlandse meetpunten van Rijkswaterstaat. */
+    public static final Station[] NL_STATIONS = {
 %RIJEN%
     };
 
+    /** Meetpunten van de landen die aan staan (minstens een). */
+    public static volatile Station[] ALL = NL_STATIONS;
+
     private Stations() {}
 
+    /** Opnieuw samenstellen na een andere landkeuze of een nieuwe Duitse lijst. */
+    public static void setActive(boolean nl, boolean de, boolean be) {
+        java.util.List<Station> l = new java.util.ArrayList<>();
+        if (nl) l.addAll(java.util.Arrays.asList(NL_STATIONS));
+        if (de) l.addAll(java.util.Arrays.asList(Pegel.stations()));
+        if (be) l.addAll(java.util.Arrays.asList(Hic.STATIONS));
+        ALL = l.isEmpty() ? NL_STATIONS : l.toArray(new Station[0]);
+    }
+
+    /** Zoekt in alle landen, ook die uit staan: een vast gekozen meetpunt blijft zo vindbaar. */
     public static Station find(String code) {
         if (code == null) return null;
-        for (Station s : ALL) if (s.code.equals(code)) return s;
+        Station[] in = code.startsWith(Pegel.PREFIX) ? Pegel.stations()
+                : code.startsWith(Hic.PREFIX) ? Hic.STATIONS : NL_STATIONS;
+        for (Station s : in) if (s.code.equals(code)) return s;
         return null;
     }
 
