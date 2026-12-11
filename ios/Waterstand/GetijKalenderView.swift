@@ -1,0 +1,807 @@
+import SwiftUI
+
+extension AppModel {
+    /// Meetpunt waarvan de getijkalender het astronomisch getij haalt: het eigen, of de buur die de
+    /// app er al voor gebruikt. nil buiten Nederland of zonder astronomisch getij.
+    var kalenderStation: Stations.Station? {
+        if let from = shown.astroFrom { return from }
+        guard let st = station, st.has(Stations.A), st.land == .nl else { return nil }
+        return st
+    }
+}
+
+/// Toestand van de kalender: gekozen maand en dag, opgehaalde maanden en de lijn van de gekozen dag.
+@MainActor
+final class KalenderModel: ObservableObject {
+    enum State {
+        case loading, ready(GetijKalender.Month), none, failed
+    }
+
+    let code: String?
+    let msl: Bool
+    let naam: String
+    let lat: Double, lon: Double
+    let unit: String
+    let today: Int
+
+    @Published var year: Int
+    @Published var month: Int
+    /// Begin (lokale middernacht) van de gekozen dag.
+    @Published var selected: Int
+    @Published var showPicker = false
+    @Published private(set) var states: [String: State] = [:]
+    @Published private(set) var curve: [Int]?
+    @Published private(set) var curveFor = 0
+    @Published private(set) var curveFailed = false
+
+    let cal = Calendar.current
+
+    init(station: Stations.Station?, fallbackName: String, now: Int) {
+        code = station?.code
+        msl = station?.has(Stations.M) ?? false
+        naam = station?.naam ?? fallbackName
+        lat = station?.lat ?? 52.0
+        lon = station?.lon ?? 4.3
+        unit = msl ? "cm MSL" : "cm NAP"
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(now)))
+        today = Int(start.timeIntervalSince1970)
+        selected = today
+        let c = cal.dateComponents([.year, .month], from: start)
+        year = c.year ?? 2026
+        month = c.month ?? 1
+    }
+
+    private func key(_ y: Int, _ m: Int) -> String { "\(y)-\(m)" }
+
+    var state: State { states[key(year, month)] ?? .loading }
+
+    var monthDate: Date { cal.date(from: DateComponents(year: year, month: month, day: 1)) ?? Date() }
+
+    /// Begin van elke dag van de gekozen maand.
+    var dayStarts: [Int] {
+        let first = monthDate
+        let n = cal.range(of: .day, in: .month, for: first)?.count ?? 30
+        return (0..<n).map { Int((cal.date(byAdding: .day, value: $0, to: first) ?? first).timeIntervalSince1970) }
+    }
+
+    /// Lege vakjes voor de eerste dag (maandag eerst in Nederland, volgens de taal van de telefoon).
+    var leadingBlanks: Int {
+        (cal.component(.weekday, from: monthDate) - cal.firstWeekday + 7) % 7
+    }
+
+    var weekdaySymbols: [String] {
+        var c = cal
+        c.locale = Taal.huidig.locale
+        let s = c.shortStandaloneWeekdaySymbols
+        let f = cal.firstWeekday - 1
+        return Array(s[f...] + s[..<f])
+    }
+
+    func monthOf(_ start: Int) -> (Int, Int) {
+        let c = cal.dateComponents([.year, .month], from: Date(timeIntervalSince1970: TimeInterval(start)))
+        return (c.year ?? year, c.month ?? month)
+    }
+
+    /// De gegevens van een dag, als die maand al binnen is.
+    func day(_ start: Int) -> GetijKalender.Day? {
+        let (y, m) = monthOf(start)
+        guard case .ready(let mo) = states[key(y, m)] ?? .loading else { return nil }
+        return mo.days.first { $0.start == start }
+    }
+
+    func monthData(_ start: Int) -> GetijKalender.Month? {
+        let (y, m) = monthOf(start)
+        if case .ready(let mo) = states[key(y, m)] ?? .loading { return mo }
+        return nil
+    }
+
+    func load(_ y: Int, _ m: Int) async {
+        let k = key(y, m)
+        if let s = states[k] {
+            switch s {
+            case .ready, .none: return
+            case .loading, .failed: break
+            }
+        }
+        guard let code else {
+            states[k] = State.none
+            return
+        }
+        states[k] = .loading
+        do {
+            if let mo = try await GetijKalender.month(code: code, msl: msl, year: y, month: m, calendar: cal) {
+                states[k] = .ready(mo)
+            } else {
+                states[k] = State.none
+            }
+        } catch {
+            states[k] = .failed
+        }
+    }
+
+    func loadSelectedMonth() async {
+        let (y, m) = monthOf(selected)
+        await load(y, m)
+    }
+
+    func shiftMonth(_ k: Int) {
+        guard let d = cal.date(byAdding: .month, value: k, to: monthDate) else { return }
+        let c = cal.dateComponents([.year, .month], from: d)
+        year = c.year ?? year
+        month = c.month ?? month
+        // Zelfde dagnummer in de nieuwe maand (of de laatste dag)
+        let dayNo = cal.component(.day, from: Date(timeIntervalSince1970: TimeInterval(selected)))
+        let n = cal.range(of: .day, in: .month, for: d)?.count ?? 28
+        if let s = cal.date(byAdding: .day, value: min(dayNo, n) - 1, to: monthDate) {
+            selected = Int(s.timeIntervalSince1970)
+        }
+    }
+
+    func shiftDay(_ k: Int) {
+        let cur = Date(timeIntervalSince1970: TimeInterval(selected))
+        guard let d = cal.date(byAdding: .day, value: k, to: cur) else { return }
+        select(d)
+    }
+
+    func select(_ date: Date) {
+        let s = cal.startOfDay(for: date)
+        selected = Int(s.timeIntervalSince1970)
+        let c = cal.dateComponents([.year, .month], from: s)
+        year = c.year ?? year
+        month = c.month ?? month
+    }
+
+    func loadCurve() async {
+        let start = selected
+        guard let code else { return }
+        if curveFor == start && curve != nil { return }
+        curve = nil
+        curveFailed = false
+        curveFor = start
+        let end = Int((cal.date(byAdding: .day, value: 1, to: Date(timeIntervalSince1970: TimeInterval(start)))
+                       ?? Date(timeIntervalSince1970: TimeInterval(start + 86400))).timeIntervalSince1970)
+        do {
+            let c = try await GetijKalender.curve(code: code, from: start, to: end)
+            if curveFor == start { curve = c }
+        } catch {
+            if curveFor == start { curveFailed = true }
+        }
+    }
+
+    /// "springtij", "doodtij", "morgen springtij" of "over 5 dagen doodtij" (binnen de geladen maanden).
+    func tag(_ d: GetijKalender.Day) -> (text: String, color: Color)? {
+        if d.spring { return (L("springtij"), Theme.warn) }
+        if d.neap { return (L("doodtij"), Theme.down) }
+        var days: [GetijKalender.Day] = []
+        let (y, m) = monthOf(d.start)
+        for k in 0...1 {
+            guard let dt = cal.date(byAdding: .month, value: k, to: cal.date(from: DateComponents(year: y, month: m, day: 1)) ?? Date()) else { continue }
+            let c = cal.dateComponents([.year, .month], from: dt)
+            if case .ready(let mo) = states[key(c.year ?? 0, c.month ?? 0)] ?? .loading { days += mo.days }
+        }
+        guard let next = days.first(where: { $0.start > d.start && ($0.spring || $0.neap) }) else { return nil }
+        let n = Int((Double(next.start - d.start) / 86400).rounded())
+        let springNext = next.spring
+        if n == 1 {
+            return (springNext ? L("morgen springtij") : L("morgen doodtij"), Theme.stn)
+        }
+        return (springNext ? L("over {0} dagen springtij", n) : L("over {0} dagen doodtij", n), Theme.stn)
+    }
+
+    // MARK: - Opmaak
+
+    static func format(_ template: String, _ t: Int) -> String {
+        let f = DateFormatter()
+        f.locale = Taal.huidig.locale
+        f.setLocalizedDateFormatFromTemplate(template)
+        return f.string(from: Date(timeIntervalSince1970: TimeInterval(t)))
+    }
+
+    var monthTitle: String { Self.format("LLLLyyyy", Int(monthDate.timeIntervalSince1970)) }
+}
+
+// MARK: - Maandoverzicht
+
+/// Getijkalender: per maand het getijverschil per dag, springtij en doodtij, maanfasen, en per dag de
+/// hoog- en laagwatertijden. Tik op de maandnaam om een datum te kiezen.
+struct GetijKalenderView: View {
+    @StateObject private var k: KalenderModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var showDay = false
+
+    init(station: Stations.Station?, fallbackName: String, now: Int) {
+        _k = StateObject(wrappedValue: KalenderModel(station: station, fallbackName: fallbackName, now: now))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    monthNav.padding(.top, 14)
+                    grid.padding(.top, 10)
+                    status
+                    legend.padding(.top, 10)
+                    card.padding(.top, 14)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 20)
+            }
+            .background(Theme.bg.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showDay) { KalenderDagView(k: k) }
+        }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $k.showPicker) { DatumKiezer(k: k) }
+        .task(id: "\(k.year)-\(k.month)") {
+            await k.load(k.year, k.month)
+            // De volgende maand alvast, voor "over 3 dagen springtij" aan het eind van de maand
+            if let d = k.cal.date(byAdding: .month, value: 1, to: k.monthDate) {
+                let c = k.cal.dateComponents([.year, .month], from: d)
+                await k.load(c.year ?? 0, c.month ?? 0)
+            }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(L("Getijkalender"))
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundColor(Theme.text)
+                Spacer()
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(Theme.text)
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Color.white.opacity(0.15)))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Sluiten"))
+            }
+            Text(k.naam + " " + Format.dot + " " + L("astronomisch getij"))
+                .font(.system(size: 14))
+                .foregroundColor(Theme.stn)
+        }
+    }
+
+    private var monthNav: some View {
+        HStack {
+            navButton("chevron.left", L("Vorige maand")) { k.shiftMonth(-1) }
+            Spacer()
+            Button { k.showPicker = true } label: {
+                HStack(spacing: 8) {
+                    Text(k.monthTitle)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundColor(Theme.text)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(Theme.gear)
+                }
+                .frame(minHeight: 44)
+                .padding(.horizontal, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(L("Kies een datum"))
+            Spacer()
+            navButton("chevron.right", L("Volgende maand")) { k.shiftMonth(1) }
+        }
+    }
+
+    private var grid: some View {
+        let cols = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
+        let mo: GetijKalender.Month? = { if case .ready(let m) = k.state { return m } else { return nil } }()
+        let ranges = mo?.days.compactMap(\.range) ?? []
+        let lo = ranges.min() ?? 0, hi = ranges.max() ?? 1
+        return VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                ForEach(Array(k.weekdaySymbols.enumerated()), id: \.offset) { _, s in
+                    Text(s).font(.system(size: 12)).foregroundColor(Theme.dim).frame(maxWidth: .infinity)
+                }
+            }
+            LazyVGrid(columns: cols, spacing: 6) {
+                // Negatieve id's voor de lege vakjes, zodat ze niet botsen met de dagen
+                ForEach(Array(-k.leadingBlanks..<0), id: \.self) { _ in
+                    Color.clear.frame(height: 64)
+                }
+                ForEach(Array(k.dayStarts.enumerated()), id: \.element) { i, start in
+                    dayCell(number: i + 1, start: start, day: mo?.days.first(where: { $0.start == start }),
+                            tidal: mo?.tidal ?? false, lo: lo, hi: hi)
+                }
+            }
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { v in
+            let w = v.translation.width
+            if abs(w) > 60 && abs(w) > abs(v.translation.height) * 1.5 { k.shiftMonth(w < 0 ? 1 : -1) }
+        })
+    }
+
+    private func dayCell(number: Int, start: Int, day: GetijKalender.Day?, tidal: Bool, lo: Int, hi: Int) -> some View {
+        let on = start == k.selected
+        let isToday = start == k.today
+        let barColor: Color = day?.spring == true ? Theme.warn : day?.neap == true ? Theme.down : on ? Theme.meas : Theme.astro
+        var barHeight: CGFloat = 0
+        if tidal, let r = day?.range {
+            barHeight = hi > lo ? 6 + CGFloat(r - lo) / CGFloat(hi - lo) * 28 : 20
+        }
+        var label = "\(number) \(KalenderModel.format("MMMM", start))"
+        if let r = day?.range { label += ", " + L("getijverschil {0} cm", r) }
+        if day?.spring == true { label += ", " + L("springtij") }
+        if day?.neap == true { label += ", " + L("doodtij") }
+        return Button { k.selected = start } label: {
+            VStack(spacing: 0) {
+                HStack(spacing: 2) {
+                    Text(String(number))
+                        .font(.system(size: 14, weight: isToday ? .heavy : .semibold))
+                        .foregroundColor(isToday ? Theme.meas : Theme.text)
+                    Spacer(minLength: 0)
+                    if let q = day?.quarter {
+                        MoonView(phase: q).frame(width: 11, height: 11).accessibilityHidden(true)
+                    } else if day?.spring == true {
+                        Text(L("S")).font(.system(size: 11, weight: .heavy)).foregroundColor(Theme.warn)
+                    } else if day?.neap == true {
+                        Text(L("D")).font(.system(size: 11, weight: .heavy)).foregroundColor(Theme.down)
+                    }
+                }
+                Spacer(minLength: 0)
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(barColor)
+                    .frame(width: 8, height: barHeight)
+            }
+            .padding(.horizontal, 5)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity)
+            .frame(height: 64)
+            .background(RoundedRectangle(cornerRadius: 10).fill(on ? Theme.btn : Theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Theme.meas : Color.clear, lineWidth: 2))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        switch k.state {
+        case .loading:
+            if k.code != nil {
+                Text(L("astronomisch getij ophalen…"))
+                    .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
+            } else {
+                Text(L("Geen astronomisch getij voor dit meetpunt."))
+                    .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
+            }
+        case .none:
+            Text(k.code == nil ? L("Geen astronomisch getij voor dit meetpunt.")
+                 : L("Rijkswaterstaat heeft voor deze maand (nog) geen astronomisch getij."))
+                .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
+        case .failed:
+            Button {
+                Task { await k.load(k.year, k.month) }
+            } label: {
+                Text(L("Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen."))
+                    .font(.system(size: 14)).foregroundColor(Theme.err)
+                    .frame(minHeight: 44, alignment: .leading)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        case .ready(let mo):
+            if !mo.tidal {
+                Text(L("Hier is nauwelijks getij (gemiddeld {0} cm).", mo.mean))
+                    .font(.system(size: 14)).foregroundColor(Theme.dim).padding(.top, 10)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var legend: some View {
+        if case .ready(let mo) = k.state, mo.tidal {
+            HStack(spacing: 14) {
+                Text(L("staafje = getijverschil"))
+                (Text(L("S")).bold().foregroundColor(Theme.warn) + Text(" " + L("springtij")))
+                (Text(L("D")).bold().foregroundColor(Theme.down) + Text(" " + L("doodtij")))
+                Text(L("gemiddeld {0} cm", mo.mean))
+            }
+            .font(.system(size: 12))
+            .foregroundColor(Theme.stn)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        }
+    }
+
+    @ViewBuilder
+    private var card: some View {
+        if let d = k.day(k.selected) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(KalenderModel.format("EEEEdMMMM", d.start))
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundColor(Theme.text)
+                    Spacer()
+                    if let t = k.tag(d) {
+                        Text(t.text).font(.system(size: 13, weight: .semibold)).foregroundColor(t.color)
+                    }
+                }
+                if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
+                    Text(L("getijverschil {0} cm (gemiddeld {1})", r, mo.mean))
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.stn)
+                        .padding(.top, 2)
+                }
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
+                          alignment: .leading, spacing: 6) {
+                    ForEach(d.extremes, id: \.t) { e in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(e.high ? L("HW") : L("LW"))
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(e.high ? Theme.meas : Theme.leg)
+                                .frame(width: 26, alignment: .leading)
+                            Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
+                            Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
+                        }
+                        .font(.system(size: 16))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.top, 10)
+                HStack {
+                    Spacer()
+                    Button { showDay = true } label: {
+                        HStack(spacing: 6) {
+                            Text(L("Dag bekijken"))
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold))
+                        }
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(Theme.meas)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+        }
+    }
+}
+
+/// Knop met een pijltje, voor vorige/volgende maand of dag.
+@MainActor
+private func navButton(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+        Image(systemName: icon)
+            .font(.system(size: 16, weight: .bold))
+            .foregroundColor(Theme.text)
+            .frame(width: 44, height: 44)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.btn))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(label)
+}
+
+// MARK: - Datum kiezen
+
+struct DatumKiezer: View {
+    @ObservedObject var k: KalenderModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var date = Date()
+
+    var body: some View {
+        NavigationStack {
+            VStack {
+                DatePicker(L("Datum"), selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .tint(Theme.meas)
+                    .padding(.horizontal)
+                Button(L("Vandaag")) { date = Date(timeIntervalSince1970: TimeInterval(k.today)) }
+                    .frame(minHeight: 44)
+                Spacer()
+            }
+            .navigationTitle(L("Kies een datum"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(L("Annuleren")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Klaar")) {
+                        k.select(date)
+                        dismiss()
+                    }
+                    .bold()
+                }
+            }
+            .background(Theme.bg.ignoresSafeArea())
+        }
+        .preferredColorScheme(.dark)
+        .presentationDetents([.large])
+        .onAppear { date = Date(timeIntervalSince1970: TimeInterval(k.selected)) }
+    }
+}
+
+// MARK: - Dag
+
+/// Eén dag: getijlijn, hoog- en laagwater, getijverschil, zon en maan. Pijltjes of vegen voor de
+/// vorige of volgende dag.
+struct KalenderDagView: View {
+    @ObservedObject var k: KalenderModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let d = k.day(k.selected)
+        let mid = k.selected + 12 * 3600
+        let sun = Astro.sun(mid, k.lat, k.lon)
+        let moon = Astro.moon(mid, k.lat, k.lon)
+        let phase = WaterData.moonPhase(mid)
+        return ScrollView {
+            VStack(spacing: 12) {
+                HStack {
+                    Button { dismiss() } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "chevron.left").font(.system(size: 16, weight: .bold))
+                            Text(L("Kalender")).font(.system(size: 16))
+                        }
+                        .foregroundColor(Theme.meas)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Spacer()
+                    Button { k.showPicker = true } label: {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(Theme.gear)
+                            .frame(width: 44, height: 44)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.btn))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("Kies een datum"))
+                }
+
+                HStack(spacing: 8) {
+                    navButton("chevron.left", L("Vorige dag")) { k.shiftDay(-1) }
+                    VStack(spacing: 2) {
+                        Text(KalenderModel.format("EEEEdMMMMyyyy", k.selected))
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundColor(Theme.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(k.naam)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.stn)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                    navButton("chevron.right", L("Volgende dag")) { k.shiftDay(1) }
+                }
+
+                if let d {
+                    pills(d)
+                    chart(d, sun: sun)
+                    extremes(d)
+                } else {
+                    missing
+                }
+                sunMoon(sun: sun, moon: moon, phase: phase)
+
+                Text(L("Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."))
+                    .font(.system(size: 12))
+                    .foregroundColor(Theme.stn)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { v in
+            let w = v.translation.width
+            if abs(w) > 60 && abs(w) > abs(v.translation.height) * 1.5 { k.shiftDay(w < 0 ? 1 : -1) }
+        })
+        .task(id: k.selected) {
+            await k.loadSelectedMonth()
+            await k.loadCurve()
+        }
+    }
+
+    @ViewBuilder
+    private var missing: some View {
+        let (y, m) = k.monthOf(k.selected)
+        let st = k.states["\(y)-\(m)"]
+        Group {
+            if k.code == nil {
+                Text(L("Geen astronomisch getij voor dit meetpunt."))
+            } else if case .some(.none) = st {
+                Text(L("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij."))
+            } else if case .some(.failed) = st {
+                Text(L("Ophalen bij Rijkswaterstaat lukte niet.")).foregroundColor(Theme.err)
+            } else {
+                Text(L("astronomisch getij ophalen…"))
+            }
+        }
+        .font(.system(size: 14))
+        .foregroundColor(Theme.dim)
+        .frame(maxWidth: .infinity, minHeight: 120)
+    }
+
+    private func pills(_ d: GetijKalender.Day) -> some View {
+        HStack(spacing: 8) {
+            if let t = k.tag(d) {
+                Text(t.text)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(t.color)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Capsule().fill(Theme.panel))
+            }
+            if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
+                Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0}", mo.mean))
+                    .font(.system(size: 13))
+                    .foregroundColor(Theme.leg)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Capsule().fill(Theme.panel))
+            }
+        }
+    }
+
+    private func chart(_ d: GetijKalender.Day, sun: Astro.RiseSet) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            KalenderDagChart(day: d, curve: k.curveFor == d.start ? k.curve : nil, sun: sun, now: AppModel.nowS())
+                .frame(height: 190)
+            HStack(spacing: 14) {
+                Text(k.unit + ", " + L("astronomisch"))
+                Text(L("donker = nacht"))
+                if k.curveFailed { Text(L("lijn niet opgehaald")).foregroundColor(Theme.err) }
+            }
+            .font(.system(size: 12))
+            .foregroundColor(Theme.stn)
+            .padding(.horizontal, 4)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(d.extremes.map { "\($0.high ? L("hoogwater") : L("laagwater")) \(Format.clock($0.t)), \($0.cm) cm" }.joined(separator: "; "))
+    }
+
+    private func extremes(_ d: GetijKalender.Day) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(d.extremes.enumerated()), id: \.element.t) { i, e in
+                HStack {
+                    Text(e.high ? L("hoogwater") : L("laagwater"))
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(e.high ? Theme.meas : Theme.leg)
+                        .frame(width: 92, alignment: .leading)
+                    Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
+                    Spacer()
+                    Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
+                }
+                .font(.system(size: 17))
+                .frame(height: 38)
+                .accessibilityElement(children: .combine)
+                if i < d.extremes.count - 1 { Theme.grid.frame(height: 1) }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+    }
+
+    private func sunMoon(sun: Astro.RiseSet, moon: Astro.RiseSet, phase: Double) -> some View {
+        let dash = "\u{2013}"
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: "sun.max.fill").foregroundColor(Theme.warn).frame(width: 20)
+                (Text(L("zon op") + " ").foregroundColor(Theme.stn)
+                    + Text(sun.rise != 0 ? Format.clock(sun.rise) : dash).bold()
+                    + Text(" " + Format.dot + " " + L("onder") + " ").foregroundColor(Theme.stn)
+                    + Text(sun.set != 0 ? Format.clock(sun.set) : dash).bold())
+            }
+            HStack(spacing: 10) {
+                MoonView(phase: phase).frame(width: 18, height: 18).frame(width: 20)
+                (Text(L("maan op") + " ").foregroundColor(Theme.stn)
+                    + Text(moon.rise != 0 ? Format.clock(moon.rise) : dash).bold()
+                    + Text(" " + Format.dot + " " + L("onder") + " ").foregroundColor(Theme.stn)
+                    + Text(moon.set != 0 ? Format.clock(moon.set) : dash).bold()
+                    + Text(" " + Format.dot + " " + L("{0}% verlicht", Int((WaterData.moonIllumination(phase) * 100).rounded()))).foregroundColor(Theme.stn))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .font(.system(size: 15))
+        .foregroundColor(Theme.text)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
+    }
+}
+
+/// Getijlijn van één dag (astronomisch, gestippeld zoals in de grafiek), met de nacht donkerder en
+/// hoog- en laagwater met hun tijd.
+struct KalenderDagChart: View {
+    let day: GetijKalender.Day
+    let curve: [Int]?
+    let sun: Astro.RiseSet
+    let now: Int
+
+    var body: some View {
+        Canvas { ctx, size in
+            let left: CGFloat = 34, right: CGFloat = 6, top: CGFloat = 18, bottom: CGFloat = 22
+            let w = size.width - left - right, h = size.height - top - bottom
+            let span = CGFloat(max(1, day.end - day.start))
+            func x(_ t: Int) -> CGFloat { left + CGFloat(t - day.start) / span * w }
+
+            var vals = day.extremes.map(\.cm)
+            if let c = curve { vals += c.filter { $0 != WaterData.noValue } }
+            guard let vmin = vals.min(), let vmax = vals.max() else { return }
+            let pad = max(5, Double(vmax - vmin) * 0.12)
+            let lo = Double(vmin) - pad, hi = Double(vmax) + pad
+            func y(_ v: Double) -> CGFloat { top + h - CGFloat((v - lo) / (hi - lo)) * h }
+
+            // Nacht
+            let night = Theme.bg.opacity(0.8)
+            if sun.rise != 0 { ctx.fill(Path(CGRect(x: left, y: top, width: x(sun.rise) - left, height: h)), with: .color(night)) }
+            if sun.set != 0 { ctx.fill(Path(CGRect(x: x(sun.set), y: top, width: left + w - x(sun.set), height: h)), with: .color(night)) }
+
+            // Hulplijnen op ronde waarden
+            let range = hi - lo
+            let step = [5.0, 10, 20, 25, 50, 100, 200, 250, 500].first { range / $0 <= 4 } ?? 1000
+            var v = (lo / step).rounded(.up) * step
+            while v <= hi {
+                let yy = y(v)
+                var p = Path()
+                p.move(to: CGPoint(x: left, y: yy))
+                p.addLine(to: CGPoint(x: left + w, y: yy))
+                ctx.stroke(p, with: .color(v == 0 ? Theme.zero : Theme.grid), lineWidth: 1)
+                ctx.draw(Text(Format.signed(Int(v))).font(.system(size: 11)).foregroundColor(Theme.stn),
+                         at: CGPoint(x: left - 6, y: yy), anchor: .trailing)
+                v += step
+            }
+            for hr in stride(from: 0, through: 24, by: 6) {
+                ctx.draw(Text(String(format: "%02d", hr)).font(.system(size: 11)).foregroundColor(Theme.stn),
+                         at: CGPoint(x: left + w * CGFloat(hr) / 24, y: top + h + 12), anchor: .center)
+            }
+
+            // Lijn
+            if let c = curve {
+                var p = Path()
+                var pen = false
+                for (i, val) in c.enumerated() {
+                    guard val != WaterData.noValue else { pen = false; continue }
+                    let pt = CGPoint(x: x(day.start + i * GetijKalender.slot), y: y(Double(val)))
+                    if pen { p.addLine(to: pt) } else { p.move(to: pt); pen = true }
+                }
+                ctx.stroke(p, with: .color(Theme.astro), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [5, 5]))
+            }
+
+            // Nu
+            if now >= day.start && now < day.end {
+                var p = Path()
+                p.move(to: CGPoint(x: x(now), y: top))
+                p.addLine(to: CGPoint(x: x(now), y: top + h))
+                ctx.stroke(p, with: .color(Theme.text.opacity(0.5)), lineWidth: 1)
+            }
+
+            // Hoog- en laagwater
+            for e in day.extremes {
+                let c = e.high ? Theme.meas : Theme.leg
+                let pt = CGPoint(x: x(e.t), y: y(Double(e.cm)))
+                ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 4, y: pt.y - 4, width: 8, height: 8)), with: .color(c))
+                let ly = e.high ? max(top - 6, pt.y - 11) : min(top + h + 4, pt.y + 12)
+                let lx = min(max(pt.x, left + 16), left + w - 16)
+                ctx.draw(Text(Format.clock(e.t)).font(.system(size: 11, weight: .bold)).foregroundColor(c),
+                         at: CGPoint(x: lx, y: ly), anchor: .center)
+            }
+        }
+    }
+}
