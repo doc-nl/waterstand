@@ -31,7 +31,8 @@ final class StationsTests: XCTestCase {
         XCTAssertGreaterThan(Stations.all.count, 300)
         XCTAssertEqual(Set(Stations.all.map(\.code)).count, Stations.all.count, "dubbele codes")
         for s in Stations.all {
-            XCTAssertTrue((50.5...54).contains(s.lat) && (2.5...7.5).contains(s.lon), s.code)
+            XCTAssertTrue(((50.5...56).contains(s.lat) && (2...7.5).contains(s.lon))  // Nederland en Noordzee
+                          || ((11...19).contains(s.lat) && (-70 ... -62).contains(s.lon)), s.code)  // Caribisch NL
             XCTAssertFalse(s.naam.isEmpty)
         }
         XCTAssertNil(Stations.find("bestaatniet"))
