@@ -80,7 +80,7 @@ struct StationPickerView: View {
         .navigationTitle(showMap ? L("Meetpunt op de kaart") : byName ? L("Meetpunt (op naam)") : L("Meetpunt (op afstand)"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 if model.hasHome && !showMap {
                     Button(byName ? L("Op afstand") : L("Op naam")) { model.sortByName.toggle() }
                 }

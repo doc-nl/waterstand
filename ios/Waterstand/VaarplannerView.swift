@@ -186,6 +186,7 @@ struct VaarplannerView: View {
                     Button { showSettings = true } label: { Image(systemName: "slider.horizontal.3") }
                         .accessibilityLabel(L("Instellingen stromingplanner"))
                 }
+                SluitToolbarItem { dismiss() }
             }
             .sheet(isPresented: $showSettings) { PlannerSettings(vm: vm) }
         }
