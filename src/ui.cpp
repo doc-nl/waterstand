@@ -2,10 +2,10 @@
 //   meetpunt en status bovenaan, groot getal met trend, legenda met actuele
 //   verwachting/astro/opzet, grafiek (x 82-408, y 214-370), eerstvolgend HW/LW
 //   onderaan en een tandwiel voor de instellingen.
-// Bediening van de grafiek: tik = volgend vast zoomniveau, dubbeltik of de knop "Nu" =
-// terug naar nu, slepen = terug of vooruit in de tijd (het grote getal toont dan de
-// stand op dat moment), knijpen met twee vingers = traploos zoomen, lang drukken =
-// instellingen. Veeg over naam of getal = volgend of vorig meetpunt op afstand.
+// Bediening van de grafiek: een vinger = cursor (het grote getal toont de stand op dat
+// moment), twee vingers = knijpen en schuiven, dubbeltik of de knop "Nu" = terug naar nu,
+// een enkele tik doet niets, lang drukken = instellingen. Veeg over naam of getal =
+// volgend of vorig meetpunt op afstand.
 //
 // Op een breed scherm (800x480) staan meetpunt, getal, maan en HW/LW in een
 // band bovenaan en loopt de grafiek over de hele breedte eronder. De

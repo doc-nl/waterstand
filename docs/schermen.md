@@ -1,0 +1,198 @@
+# Waterstand op een ESP32-scherm
+
+*[Terug naar het overzicht](../README.md) · [English summary](#english)*
+
+Firmware voor drie touchschermen van Waveshare (rond, breed en klein) die de actuele waterstand tonen van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van meting, verwachting en astronomisch getij. Het scherm is een vaste waterstandsklok: aansluiten op een USB-lader en hij ververst zichzelf.
+
+![Het ronde scherm met gegevens van Hoek van Holland](scherm.png)
+
+*Schermafdruk uit de pc-simulatie met echte gegevens van Hoek van Holland. Onderaan staat een agger: een dubbel laagwater.*
+
+![Hetzelfde op het brede 4,3 inch scherm](scherm_breed.png)
+
+*Op het brede scherm (800×480) loopt de grafiek over de hele breedte.*
+
+![Hetzelfde op het kleine 2,8 inch scherm](scherm_klein.png)
+
+*Op het kleine scherm (320×240, liggend) staat alles compacter: HW en LW naast het getal, de grafiek eronder.*
+
+## Wat het doet
+
+- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij de locatie die je instelt, of een meetpunt dat je op het scherm kiest.
+- Toont de laatst gemeten waterstand in cm t.o.v. NAP (op zee t.o.v. gemiddeld zeeniveau, cm MSL), met tijdstip, afstand tot het meetpunt en hoe snel het water stijgt of daalt (cm per uur).
+- Toont de verwachting en het astronomisch getij, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
+- Tekent een grafiek met drie lijnen:
+  - **meting** (blauw, dik): gemeten waterstand
+  - **verwachting** (koraalrood): voorspelde waterstand
+  - **astronomisch** (grijs, gestippeld): astronomisch getij
+- Toont het eerstvolgende **hoogwater** en **laagwater**. Bij een **agger** (dubbel laagwater, zoals bij Hoek van Holland) staat daaronder het andere laagwater van het paar.
+- Toont de **maan** met het verlichte percentage en **springtij** of **doodtij**. Tik erop voor zon en maan op/onder, schemering en een getijklok.
+- **Alarm** met de grenswaarden van Rijkswaterstaat (of een eigen niveau), **nachtmodus**, en de **watertemperatuur** en **afvoer** van Rijn en Maas.
+- De grafiek start op 12 uur terug en 12 uur vooruit (instelbaar van 1 tot 24 uur elk). Met twee vingers zoom je van 1 tot 48 uur in beeld; er is gegevens voor 48 uur terug en 48 uur vooruit.
+- Haalt elke 5 minuten nieuwe gegevens op (Rijkswaterstaat meet elke 10 minuten). Zijn de gegevens ouder dan 25 minuten, dan wordt de statusregel geel.
+
+Wat de schermen wel en niet hebben vergeleken met de apps, staat in de [functietabel](../README.md#functies-per-platform).
+
+## Hardware
+
+Je kiest het board met de PlatformIO-environment (zie *Flashen*).
+
+| | Rond | Breed | Klein |
+|---|---|---|---|
+| Board | [ESP32-S3-Touch-LCD-2.8C](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2.8C) | [ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | [ESP32-C5-Touch-LCD-2.8](https://docs.waveshare.com/ESP32-C5-Touch-LCD-2.8) |
+| Chip | ESP32-S3 | ESP32-S3 | ESP32-C5 (RISC-V, wifi 2,4 en 5 GHz) |
+| Scherm | rond, 2,8 inch, 480×480, ST7701S | 4,3 inch, 800×480, ST7262 | 2,8 inch, 240×320, ST7789 (SPI), liggend gebruikt als 320×240 |
+| Touch | GT911 | GT911 | CST3530 |
+| IO-expander | TCA9554 | CH422G | CH32V003 |
+| Helderheid | dimbaar (PWM) | verlichting alleen aan/uit; dimmen gebeurt in software | dimbaar (PWM) |
+| Environment | `waveshare-2_8c` (standaard) | `waveshare-4_3b` | `waveshare-c5-2_8` |
+
+Alle drie hebben 8 MB PSRAM en minstens 16 MB flash. Verder heb je alleen een USB-C-kabel nodig.
+
+## Installatie
+
+### 1. Software
+
+1. Installeer [Visual Studio Code](https://code.visualstudio.com/).
+2. Installeer daarin de extensie **PlatformIO IDE**.
+3. Download dit project: `git clone https://github.com/doc-nl/waterstand-esp32.git` (of via *Code → Download ZIP* op GitHub).
+4. Open de map in VS Code. PlatformIO downloadt de eerste keer zelf de compiler, het Arduino-framework (Arduino-ESP32 3.3 via [pioarduino](https://github.com/pioarduino/platform-espressif32)) en de bibliotheken (LVGL 8.3 en ArduinoJson 7). Dat kan een paar minuten duren.
+
+### 2. Configuratie
+
+Kopieer `include/secrets.example.h` naar `include/secrets.h` en vul in:
+
+```c
+#define WIFI_SSID     "jouw-netwerk"
+#define WIFI_PASSWORD "jouw-wachtwoord"
+#define LOCATION_LAT  52.0   // jouw breedtegraad
+#define LOCATION_LON  4.3    // jouw lengtegraad
+```
+
+Je coördinaten vind je bijvoorbeeld in Google Maps: klik met rechts op je huis en klik op de getallen bovenaan het menu. Het scherm heeft geen gps; deze plek gebruikt hij om het dichtstbijzijnde meetpunt te kiezen en voor zon, maan en de automatische nachtmodus.
+
+Wil je zelf een meetpunt kiezen? Zet dan ook `#define STATION_CODE "hoekvanholland"` in `secrets.h`. Alle codes staan in [`include/stations.h`](../include/stations.h).
+
+Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan met uitleg in [`include/config.h`](../include/config.h). Je kunt ze overschrijven door ze in `secrets.h` te definiëren.
+
+`secrets.h` staat in `.gitignore`, dus je wifiwachtwoord komt nooit op GitHub.
+
+### 3. Flashen
+
+1. Sluit het board aan met USB-C.
+2. Kies het board: klik in de blauwe balk onderaan VS Code op de environment (`env:waveshare-2_8c`) en kies `env:waveshare-4_3b` als je het brede 4,3 inch scherm hebt, of `env:waveshare-c5-2_8` voor het kleine ESP32-C5-scherm.
+3. Klik in de blauwe balk op **→ (Upload)**, of draai `pio run -e waveshare-2_8c -t upload` (rond), `pio run -e waveshare-4_3b -t upload` (breed) of `pio run -e waveshare-c5-2_8 -t upload` (klein).
+4. Lukt uploaden niet? Houd de **BOOT**-knop ingedrukt, druk kort op **RESET** en laat BOOT los. Probeer dan opnieuw.
+5. Staat het beeld op het kleine scherm ondersteboven? Zet dan `#define SCHERM_DRAAIING 3` in `secrets.h` en flash opnieuw (standaard is 1).
+6. Via **Serial Monitor** (stekkertje in de blauwe balk, 115200 baud) zie je welk meetpunt gekozen is en of het ophalen lukt.
+
+## Bediening
+
+- **Sleep met één vinger** over de grafiek: de cursorlijn loopt mee, en het grote getal en de legenda tonen de stand op dat tijdstip (in de kleur van de lijn).
+- **Twee vingers**: knijp om traploos te zoomen (1 tot 48 uur in beeld) en beweeg samen opzij om te schuiven. **Dubbeltik**, of tik op de knop **Nu**, om terug te gaan naar nu. Een gewone tik doet niets.
+- **Veeg over de naam of het getal** voor het volgende (naar links) of vorige meetpunt op afstand.
+- **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door zodat je de rest ziet.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel**: instellingen. Daar kies je het meetpunt, het aantal uren terug en vooruit (1 tot 24), de helderheid, de nachtmodus, het alarm, **Alle meetpunten** en **Water en afvoer**. Onder **Uitleg** staan de kleuren, de bediening, de agger en de bronnen. Tik op **Klaar** om op te slaan.
+- **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst gesorteerd op afstand tot je locatie, 40 per keer; met **Meer meetpunten** blader je verder. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
+- **Tik op de maan**: *Zon en maan* met zon op/onder, burgerlijke en nautische schemering, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij. Op het kleine scherm staat de maan klein naast het tandwiel; tik erop voor alles.
+- **Water en afvoer**: onder hoog- en laagwater staat bijvoorbeeld "6,2 °C · Rijn 1.110↑ · Maas 230": de watertemperatuur bij het meetpunt en de afvoer van de Rijn (Lobith) en de Maas (Megen) in m³/s, met een pijl als die de komende 24 uur meer dan 5% stijgt of daalt. Tik op de regel voor details. Uit te zetten in de instellingen.
+- **Nachtmodus** (Uit, Aan of Auto): alles wordt rood en gedimd, zodat het scherm je ogen 's nachts niet verblindt. Auto doet dat van zonsondergang tot zonsopgang op je locatie. Een tik geeft 30 seconden de gewone kleuren. De nachthelderheid staat in `include/config.h`.
+- **Alarm** (Uit, RWS of Eigen): standaard **RWS**, de grenswaarden die Rijkswaterstaat op Waterinfo voor het meetpunt gebruikt (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem). Je kunt ook een eigen niveau in cm NAP kiezen. Haalt de meting of de verwachting zo'n grens, dan verschijnt een gekleurde stippellijn in de grafiek, kleurt het vlak tussen lijn en grens mee en staat in de statusregel wanneer, bijvoorbeeld "Verlaagde waterstand om zo 18:20". De grenzen staan in `include/grenzen.h` en worden gemaakt met `tools/genereer_grenzen.py`.
+- De gestippelde verticale lijn markeert **nu**. Links daarvan zie je wat er gemeten is, rechts (iets lichter) de verwachting.
+- Bij een probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
+
+![Het instellingenscherm](instellingen.png) ![Zon en maan](maan.png)
+
+Op het brede scherm staan de instellingen in twee kolommen, zonder schuiven:
+
+![Instellingen op het brede scherm](instellingen_breed.png)
+
+Op het kleine scherm schuiven de instellingen verticaal, net als op het ronde scherm:
+
+![Instellingen op het kleine scherm](instellingen_klein.png) ![Zon en maan op het kleine scherm](maan_klein.png)
+
+*De schermafdrukken komen uit de pc-simulatie (`test/host/run.sh`) en kunnen op details afwijken van de nieuwste firmware.*
+
+## Hoe het werkt
+
+### Databron
+
+De gegevens komen uit de openbare Waterwebservices van Rijkswaterstaat (`ddapi20-waterwebservices.rijkswaterstaat.nl`); zie [Bronnen](../README.md#bronnen). Er is geen account of API-sleutel nodig. De verbinding is versleuteld (HTTPS) en de firmware controleert het certificaat van de server tegen een paar vaste rootcertificaten in [`include/rws_ca.h`](../include/rws_ca.h) (nu DigiCert Global Root G2), zodat niemand op je wifi valse waterstanden kan tonen. Verandert Rijkswaterstaat ooit van certificaatuitgever, maak het bestand dan opnieuw met `python3 tools/genereer_rws_ca.py`.
+
+De eerste keer haalt de firmware meting, verwachting en astronomisch getij in één aanvraag op (`ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen` zonder procestype, grootheid `WATHTE` t.o.v. `NAP` in compartiment `OW`; op zee t.o.v. `MSL`), voor 48 uur terug tot 48 uur vooruit. Daarna haalt hij bij elke verversing alleen het nieuwe stuk op: de meting vanaf een uur voor de laatste meting en de verwachting vanaf drie uur terug. Elke drie uur weer alles. Eén aanvraag is één versleutelde verbinding, en juist het opzetten daarvan kost op de ESP32 de meeste tijd.
+
+Watertemperatuur en afvoer komen ook van Rijkswaterstaat, elke 15 minuten: de temperatuur van het dichtstbijzijnde meetpunt dat die meet (tot 40 km, lijst in `include/temperatuur.h`), de afvoer van Lobith en Megen met de verwachting.
+
+### Hoog- en laagwater, agger en maan
+
+Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of uit het astronomisch getij als er geen verwachting is). Een hoogwater is het hoogste punt binnen twee uur aan beide kanten. Laagwaters zoekt de firmware per periode tussen twee hoogwaters. Liggen er in zo'n periode twee duidelijke dieptepunten met een opleving van minstens 5 cm ertussen, dan is het een agger. Een vlak stuk tijdens het zakken (zoals bij Dordrecht) telt niet als laagwater. Zon, maan en schemering worden berekend uit de datum en de plek; daar is geen internet voor nodig.
+
+### Meetpunten
+
+De catalogus van Rijkswaterstaat is enkele megabytes groot, te veel voor de ESP32. Daarom staat een lijst van meetpunten in [`include/stations.h`](../include/stations.h): 323 meetpunten waar Rijkswaterstaat de waterhoogte meet, ook op meren, rivieren en kanalen. Daarvan liggen er 13 op zee (12 platforms en meetpalen op de Noordzee en Kralendijk op Bonaire); die meten t.o.v. gemiddeld zeeniveau (MSL). Per meetpunt staat erbij of het ook een verwachting en een astronomisch getij levert.
+
+- Standaard gebruikt de firmware de 170 meetpunten met een verwachting, een astronomisch getij of op zee, voor de automatische keuze en in de keuzelijst.
+- Zet je in de instellingen **Alle meetpunten** aan, dan staan ook de meetpunten met alleen een meting in de lijst (zoals Nijkerk, Nuldernauw), met "alleen meting" eronder. Je ziet dan de gemeten lijn, zonder hoog- en laagwater. **Automatisch** neemt zo'n meetpunt alleen als het minstens 5 km dichterbij ligt dan het dichtstbijzijnde meetpunt met verwachting.
+- Levert een getijstation even geen astronomisch getij, dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km dat het wel heeft (niet op zee: een platform leent geen getij van een buur).
+- Duitse en Belgische meetpunten staan bewust alleen in de apps, niet op de schermen.
+
+Dezelfde lijst staat in de Android- en iOS-app; `tools/controleer_samenhang.py` controleert dat. Header opnieuw maken uit de bewaarde bestanden in `tools/`:
+
+```sh
+python3 tools/genereer_stations.py
+```
+
+### Code
+
+```
+src/main.cpp          opstarten, wifi, tijd, ophaaltaak
+src/board.h           wat de firmware van het board gebruikt (scherm, touch, verlichting)
+src/board_2_8c.cpp    rond 2.8C: ST7701S + RGB, IO-expander TCA9554
+src/board_4_3b.cpp    breed 4.3B: ST7262 RGB, IO-expander CH422G
+src/board_c5_2_8.cpp  klein C5: ST7789 via SPI, touch CST3530, IO-expander CH32V003
+src/gt911.*           touchcontroller (rond en breed)
+src/rws.*             aanvragen bij Rijkswaterstaat
+src/rws_parse.h       JSON-antwoord verwerken
+src/extra.*           watertemperatuur en afvoer
+src/waterdata.*       tijdraster, hoog- en laagwater, agger, grenzen, dichtstbijzijnde meetpunt
+src/astro.*           zon en maan op/onder, schemering, maanfase
+src/ui.*              scherm met LVGL 8 (opmaak voor rond, breed en klein)
+src/fonts/            lettertypen (Montserrat), gemaakt met tools/genereer_fonts.sh
+include/config.h      instellingen met standaardwaarden
+include/stations.h    gegenereerde lijst met meetpunten
+include/grenzen.h     gegenereerde alarmgrenzen per meetpunt
+include/temperatuur.h gegenereerde lijst met temperatuurmeetpunten
+include/rws_ca.h      rootcertificaten voor de HTTPS-verbinding
+tools/                scripts voor meetpunten, grenzen, certificaten en lettertypen
+test/                 pc-tests en schermsimulatie met echte gegevens
+```
+
+### Tests op de pc
+
+De logica en het scherm kun je zonder board testen. Je hebt een C/C++-compiler, [LVGL 8.3.11](https://github.com/lvgl/lvgl/tree/v8.3.11) en [ArduinoJson 7](https://github.com/bblanchon/ArduinoJson) nodig:
+
+```sh
+LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh
+```
+
+Dit schrijft ook schermafdrukken (`.ppm`) naar `test/host/`, voor het ronde scherm, (met voorvoegsel `breed_`) voor het brede scherm en (met voorvoegsel `klein_`) voor het kleine scherm. Alleen de logica (zonder LVGL, in een paar seconden, met AddressSanitizer): `ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh logica`. Een overzicht van alle tests van het project staat in de [README](../README.md#tests).
+
+### Een ander board toevoegen
+
+Maak `src/board_<naam>.cpp` met de functies uit `src/board.h`, voeg in `board.h` de schermmaat toe en maak in `platformio.ini` een environment die `-DBOARD_WAVESHARE_<NAAM>` zet. De opmaak van het scherm volgt uit de breedte en hoogte: is het scherm duidelijk breder dan hoog, dan krijg je de brede opmaak, en is het hoogstens 400×300, dan de kleine. Een staand paneel kun je liggend gebruiken met `LCD_ROTATION` in `board.h`; LVGL draait dan beeld en touch mee.
+
+## Aannames en beperkingen
+
+- De pinnen en de initialisatie van het scherm komen uit de Waveshare wiki en de demo-code van Waveshare (2.8C), uit de boardconfiguratie van [ESP32_Display_Panel](https://github.com/esp-arduino-libs/ESP32_Display_Panel) (4.3B) en uit de [Arduino-voorbeelden van Waveshare](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) (C5).
+- Op het kleine scherm wordt het beeld in software gedraaid (het paneel is staand) en bij meer dan 22 uur in beeld toont de grafiek een punt per 20 minuten in plaats van per 10.
+- Op de 4.3B kan de achtergrondverlichting alleen aan of uit. Helderheid en de nachtstand worden daar gemaakt door de kleuren donkerder te maken; zwart blijft dan iets lichter dan op het ronde scherm.
+- Het venster blijft op de schermen 1 tot 24 uur terug en vooruit (in de apps tot 48), omdat zoomen op een ESP32 trager gaat.
+- Alleen Nederlandse meetpunten van Rijkswaterstaat; geen Duitse of Belgische.
+
+---
+
+## English
+
+Firmware for three Waveshare touch displays: the round ESP32-S3-Touch-LCD-2.8C (480×480, environment `waveshare-2_8c`, the default), the wide ESP32-S3-Touch-LCD-4.3B (800×480, `waveshare-4_3b`) and the small ESP32-C5-Touch-LCD-2.8 (320×240 landscape, `waveshare-c5-2_8`). It shows the current water level of the nearest Rijkswaterstaat gauge with a graph of the measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase with spring/neap tide, warning levels, night mode, water temperature and Rhine/Meuse discharge. Drag one finger for a cursor, pinch with two fingers to zoom (1 to 48 hours), double-tap to return to now, swipe over the name for the next station, long-press for settings.
+
+**Quick start:** install VS Code with PlatformIO, copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi and location, pick the environment for your board and click Upload. On the small screen set `SCHERM_DRAAIING 3` if the picture is upside down.
