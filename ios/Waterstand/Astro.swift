@@ -93,13 +93,13 @@ enum Astro {
 
     static func phaseName(_ p: Double) -> String {
         let day = 1.5 / 29.53
-        if p < day || p > 1 - day { return "Nieuwe maan" }
-        if abs(p - 0.25) < day { return "Eerste kwartier" }
-        if abs(p - 0.5) < day { return "Volle maan" }
-        if abs(p - 0.75) < day { return "Laatste kwartier" }
-        if p < 0.25 { return "Wassende sikkel" }
-        if p < 0.5 { return "Wassende maan" }
-        if p < 0.75 { return "Afnemende maan" }
-        return "Afnemende sikkel"
+        if p < day || p > 1 - day { return L("Nieuwe maan") }
+        if abs(p - 0.25) < day { return L("Eerste kwartier") }
+        if abs(p - 0.5) < day { return L("Volle maan") }
+        if abs(p - 0.75) < day { return L("Laatste kwartier") }
+        if p < 0.25 { return L("Wassende sikkel") }
+        if p < 0.5 { return L("Wassende maan") }
+        if p < 0.75 { return L("Afnemende maan") }
+        return L("Afnemende sikkel")
     }
 }

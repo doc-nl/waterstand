@@ -75,9 +75,9 @@ public final class Vaarplanner {
         double v = s.value(t);
         if (Double.isNaN(v)) return null;
         double ebb = v * s.ebbSign(1);
-        if (Math.abs(ebb) < 0.05) return "Wantij bij de Prins Clausbrug: stil water (kentering, geschat)";
-        return ebb > 0 ? "Wantij bij de Prins Clausbrug: eb, het water loopt naar de Merwede (geschat)"
-                : "Wantij bij de Prins Clausbrug: vloed, het water loopt het Wantij in (geschat)";
+        if (Math.abs(ebb) < 0.05) return L.t("Wantij bij de Prins Clausbrug: stil water (kentering, geschat)");
+        return ebb > 0 ? L.t("Wantij bij de Prins Clausbrug: eb, het water loopt naar de Merwede (geschat)")
+                : L.t("Wantij bij de Prins Clausbrug: vloed, het water loopt het Wantij in (geschat)");
     }
 
     // ---- Prins Hendrikbrug (Wantij) ----------------------------------------------------------
@@ -224,7 +224,7 @@ public final class Vaarplanner {
     static String compass(double deg) {
         String[] names = {"N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"};
         int i = (int) Math.floor(((deg % 360) + 360 + 22.5) / 45) % 8;
-        return names[i];
+        return L.t(names[i]);
     }
 
     static double angleDiff(double a, double b) {
@@ -330,21 +330,21 @@ public final class Vaarplanner {
         }
         if (strong) {
             r = POOR;
-            w.add("Stroom tegen is sterker dan de boot vaart");
+            w.add(L.t("Stroom tegen is sterker dan de boot vaart"));
         }
         if (maxBft >= s.windAnyBft) {
             r = POOR;
-            w.add("Wind " + maxBft + " Bft");
+            w.add(L.t("Wind {0} Bft", maxBft));
         } else if (againstLeg != null) {
             r = Math.max(r, FAIR);
-            w.add("Wind tegen stroom op " + againstLeg.segment.name + " (" + againstLeg.windBft + " Bft)");
+            w.add(L.t("Wind tegen stroom op {0} ({1} Bft)", againstLeg.segment.name, againstLeg.windBft));
         }
         if (!Double.isNaN(tr.bridgeClearance) && s.boatHeight > tr.bridgeClearance) {
             if (!tr.bridgeOpen) {
                 r = POOR;
-                w.add("Prins Hendrikbrug draait dan niet en de doorvaarthoogte is " + dec1(tr.bridgeClearance) + " m");
+                w.add(L.t("Prins Hendrikbrug draait dan niet en de doorvaarthoogte is {0} m", dec1(tr.bridgeClearance)));
             } else {
-                w.add("Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)");
+                w.add(L.t("Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)"));
             }
         }
         Astro.RiseSet sun1 = Astro.sun(tr.depart, LAT, LON, tz), sun2 = Astro.sun(tr.arrive, LAT, LON, tz);
@@ -352,14 +352,14 @@ public final class Vaarplanner {
         boolean darkEnd = sun2.rise > 0 && sun2.set > 0 && (tr.arrive < sun2.rise || tr.arrive > sun2.set);
         if (darkStart || darkEnd) {
             tr.dark = true;  // de nacht staat grijs in de grafiek; geen slechtere kleur
-            w.add(darkStart && darkEnd ? "In het donker" : "Deels in het donker");
+            w.add(darkStart && darkEnd ? L.t("In het donker") : L.t("Deels in het donker"));
         }
         tr.rating = r;
         tr.warnings = w;
     }
 
     static String dec1(double v) {
-        return String.format(Locale.ROOT, "%.1f", v).replace('.', ',');
+        return L.decimaal("%.1f", v);
     }
 
     /** Laatste vertrektijd waarmee je uiterlijk om target aankomt. */
@@ -467,12 +467,12 @@ public final class Vaarplanner {
                 d.current.put(e.getKey(), e.getValue().get());
             } catch (Exception ex) {
                 Throwable c = ex.getCause() != null ? ex.getCause() : ex;
-                failed.put(e.getKey(), c.getMessage() != null ? c.getMessage() : "stroom " + e.getKey() + ": geen antwoord");
+                failed.put(e.getKey(), c.getMessage() != null ? c.getMessage() : L.t("stroom {0}: geen antwoord", e.getKey()));
             }
         }
         if (failed.size() == STATION_CODES.length) {
             String m = failed.get(STATION_CODES[0]);
-            throw new Rws.RwsException(m != null ? m : "geen stroomverwachting");
+            throw new Rws.RwsException(m != null ? m : L.t("geen stroomverwachting"));
         }
         for (String code : STATION_CODES) {
             if (d.current.containsKey(code)) continue;
@@ -481,12 +481,12 @@ public final class Vaarplanner {
             Series c = loadSeries(code, saved);
             if (c != null && c.last() >= now + 24 * 3600) {
                 d.current.put(code, c);
-                d.notes.add("Stroom " + name + ": RWS gaf geen antwoord, verwachting van " + dayClock(saved[0]) + " gebruikt.");
+                d.notes.add(L.t("Stroom {0}: RWS gaf geen antwoord, verwachting van {1} gebruikt.", name, dayClock(saved[0])));
             } else {
                 String sub = SUBSTITUTE.get(code);
                 if (sub != null && d.current.containsKey(sub)) {
                     d.current.put(code, d.current.get(sub));
-                    d.notes.add("Stroom " + name + ": RWS gaf geen antwoord, geschat met " + STATION_NAMES.get(sub) + ".");
+                    d.notes.add(L.t("Stroom {0}: RWS gaf geen antwoord, geschat met {1}.", name, STATION_NAMES.get(sub)));
                 }
             }
         }
@@ -505,7 +505,7 @@ public final class Vaarplanner {
 
     /** Eén stroompunt, met twee nieuwe pogingen bij een fout. Een goede reeks wordt bewaard als reserve. */
     static Series currentWithRetry(String code, long now) throws IOException {
-        IOException last = new Rws.RwsException("stroom " + code + ": geen antwoord");
+        IOException last = new Rws.RwsException(L.t("stroom {0}: geen antwoord", code));
         for (int attempt = 0; attempt < 3; ++attempt) {
             if (attempt > 0) {
                 try {
@@ -560,7 +560,7 @@ public final class Vaarplanner {
         List<Double> vals = new ArrayList<>();
         try {
             JSONArray results = new JSONObject(body).optJSONArray("results");
-            if (results == null) throw new Rws.RwsException("stroom " + code + ": onleesbaar antwoord");
+            if (results == null) throw new Rws.RwsException(L.t("stroom {0}: onleesbaar antwoord", code));
             // Niet alleen het eerste resultaat: soms staat er een leeg resultaat voor
             for (int r = 0; r < results.length(); ++r) {
                 JSONArray ev = results.getJSONObject(r).optJSONArray("events");
@@ -581,7 +581,7 @@ public final class Vaarplanner {
                 }
             }
         } catch (JSONException e) {
-            throw new Rws.RwsException("stroom " + code + ": onleesbaar antwoord");
+            throw new Rws.RwsException(L.t("stroom {0}: onleesbaar antwoord", code));
         }
         Collections.sort(pairs, new Comparator<long[]>() {
             @Override
@@ -595,7 +595,7 @@ public final class Vaarplanner {
             s.t.add(p[0]);
             s.v.add(vals.get((int) p[1]));
         }
-        if (s.isEmpty()) throw new Rws.RwsException("stroom " + code + ": geen verwachting");
+        if (s.isEmpty()) throw new Rws.RwsException(L.t("stroom {0}: geen verwachting", code));
         return s;
     }
 
@@ -696,20 +696,18 @@ public final class Vaarplanner {
 
     // ---- Opmaak -----------------------------------------------------------------------------------
 
-    static final String[] DAYS = {"zo", "ma", "di", "wo", "do", "vr", "za"};
-
     static String dayClock(long t) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(t * 1000L);
-        return DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + " " + Format.clock(t);
+        return Format.days()[c.get(Calendar.DAY_OF_WEEK) - 1] + " " + Format.clock(t);
     }
 
     static String duration(int m) {
-        return m >= 60 ? (m / 60) + " u " + String.format(Locale.ROOT, "%02d", m % 60) : m + " min";
+        return m >= 60 ? L.t("{0} u {1}", m / 60, String.format(Locale.ROOT, "%02d", m % 60)) : m + " min";
     }
 
     static String shortDuration(int m) {
-        return m % 60 == 0 ? (m / 60) + "u" : (m / 60) + ":" + String.format(Locale.ROOT, "%02d", m % 60);
+        return m % 60 == 0 ? L.t("{0}u", m / 60) : (m / 60) + ":" + String.format(Locale.ROOT, "%02d", m % 60);
     }
 
     static String dec(double v) {
@@ -717,17 +715,17 @@ public final class Vaarplanner {
         if (v == Math.rint(v)) s = String.format(Locale.ROOT, "%.0f", v);
         else if (Math.abs(v * 10 - Math.rint(v * 10)) < 0.001) s = String.format(Locale.ROOT, "%.1f", v);
         else s = String.format(Locale.ROOT, "%.2f", v);
-        return s.replace('.', ',');
+        return s.replace('.', L.komma());
     }
 
     static final double KMH_PER_KNOT = 1.852;
 
     /** "2,2 km/u mee" of "1,2 kn tegen". */
     static String current(double along, boolean knots) {
-        if (Double.isNaN(along)) return "stroom onbekend";
+        if (Double.isNaN(along)) return L.t("stroom onbekend");
         double v = Math.abs(along) * (knots ? 3.6 / KMH_PER_KNOT : 3.6);
-        if (v < 0.1) return "geen stroom";
-        return dec1(v) + (knots ? " kn " : " km/u ") + (along >= 0 ? "mee" : "tegen");
+        if (v < 0.1) return L.t("geen stroom");
+        return dec1(v) + " " + (knots ? "kn" : L.t("km/u")) + " " + (along >= 0 ? L.t("mee") : L.t("tegen"));
     }
 
     static int color(int rating) {

@@ -24,7 +24,7 @@ final class WidgetRender {
 
     /** Afgeleide teksten en kleuren. */
     private static final class Info {
-        String naam = "Waterstand", getal = Format.MINUS, trend = "", eenheid = "cm NAP";
+        String naam = L.t("Waterstand"), getal = Format.MINUS, trend = "", eenheid = "cm NAP";
         int getalKleur = Theme.MEAS, trendKleur = Theme.STN;
         WaterData.Tide hw = new WaterData.Tide(), lw = new WaterData.Tide();
 
@@ -40,7 +40,7 @@ final class WidgetRender {
             getalKleur = kleur(v, e.station != null ? e.station.code : null);
             int rate = d.ratePerHour();
             if (rate != WaterData.NO_VALUE) {
-                trend = (rate > 0 ? "↑" : rate < 0 ? "↓" : "→") + " " + Math.abs(rate) + " cm/u";
+                trend = (rate > 0 ? "↑" : rate < 0 ? "↓" : "→") + " " + L.t("{0} cm/u", Math.abs(rate));
                 trendKleur = rate > 0 ? Theme.UP : rate < 0 ? Theme.DOWN : Theme.STN;
             }
             WaterData.TideInfo ti = d.nextTides(e.now);
@@ -115,7 +115,7 @@ final class WidgetRender {
 
     private static void melding(Canvas c, Entry e, float x, float y, float w, float h) {
         font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
-        String m = e.melding != null ? e.melding : "Ophalen…";
+        String m = e.melding != null ? e.melding : L.t("Ophalen…");
         android.text.StaticLayout l = new android.text.StaticLayout(m, new android.text.TextPaint(P), (int) w,
                 android.text.Layout.Alignment.ALIGN_CENTER, 1f, 0f, false);
         c.save();
@@ -170,8 +170,8 @@ final class WidgetRender {
         font(12.5f, Theme.TEXT, "sans-serif-medium", Typeface.NORMAL);
         lineW = P.measureText("HW 00:00 +000");
         float rx = Math.max(0, (w - lineW) / 2);
-        if (i.hw.valid) ry = getijRegel(c, "HW", i.hw, rx, ry);
-        if (i.lw.valid) getijRegel(c, "LW", i.lw, rx, ry);
+        if (i.hw.valid) ry = getijRegel(c, L.t("HW"), i.hw, rx, ry);
+        if (i.lw.valid) getijRegel(c, L.t("LW"), i.lw, rx, ry);
     }
 
     // ---- Klein: grafiek ---------------------------------------------------------------------
@@ -206,8 +206,8 @@ final class WidgetRender {
         }
         int regels = (i.hw.valid ? 1 : 0) + (i.lw.valid ? 1 : 0);
         float ry = h - regels * 17;
-        if (i.hw.valid) ry = getijRegel(c, "HW", i.hw, 0, ry);
-        if (i.lw.valid) getijRegel(c, "LW", i.lw, 0, ry);
+        if (i.hw.valid) ry = getijRegel(c, L.t("HW"), i.hw, 0, ry);
+        if (i.lw.valid) getijRegel(c, L.t("LW"), i.lw, 0, ry);
         grafiek(c, e.data, e.now, e.uren > 0 ? e.uren : 12, true, i, lw + 12, 0, w - lw - 12, h);
     }
 
@@ -302,7 +302,7 @@ final class WidgetRender {
         }
         // Volgend hoog- en laagwater
         WaterData.Tide[] ts = {gt.hw, gt.lw};
-        String[] wat = {"HW", "LW"};
+        String[] wat = {L.t("HW"), L.t("LW")};
         for (int k = 0; k < 2; ++k) {
             WaterData.Tide t = ts[k];
             if (!t.valid || t.time > tot) continue;
@@ -321,11 +321,11 @@ final class WidgetRender {
         if (breed) {
             font(9, Theme.DIM, "sans-serif", Typeface.NORMAL);
             float ty = height - 1 - P.getFontMetrics().descent;
-            c.drawText(Format.MINUS + uren + " u", links, ty, P);
+            c.drawText(Format.MINUS + L.t("{0} u", uren), links, ty, P);
             P.setTextAlign(Paint.Align.CENTER);
-            c.drawText("nu", nx, ty, P);
+            c.drawText(L.t("nu"), nx, ty, P);
             P.setTextAlign(Paint.Align.RIGHT);
-            c.drawText("+" + uren + " u", rechts, ty, P);
+            c.drawText("+" + L.t("{0} u", uren), rechts, ty, P);
             P.setTextAlign(Paint.Align.LEFT);
         }
         c.restore();

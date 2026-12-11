@@ -27,7 +27,7 @@ public final class Stations {
     public static final String[] LANDEN = {NL, DE, BE};
 
     public static String landNaam(String land) {
-        return DE.equals(land) ? "Duitsland" : BE.equals(land) ? "België" : "Nederland";
+        return DE.equals(land) ? L.t("Duitsland") : BE.equals(land) ? L.t("België") : L.t("Nederland");
     }
 
     public static final class Station {
@@ -58,7 +58,7 @@ public final class Stations {
 
         /** Eenheid naast het grote getal: NAP (op zee MSL), in Duitsland de peilschaal, in België TAW. */
         public String eenheid() {
-            return DE.equals(land) ? "cm pegel" : BE.equals(land) ? "cm TAW" : has(M) ? "cm MSL" : "cm NAP";
+            return DE.equals(land) ? L.t("cm pegel") : BE.equals(land) ? "cm TAW" : has(M) ? "cm MSL" : "cm NAP";
         }
 
         /** Hoedanigheid bij Rijkswaterstaat: NAP, of MSL op de Noordzee. */

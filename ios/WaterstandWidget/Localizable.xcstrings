@@ -1,0 +1,116 @@
+{
+  "sourceLanguage": "nl",
+  "strings": {
+    "12 uur terug en vooruit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 hours back and ahead"
+          }
+        }
+      }
+    },
+    "24 uur terug en vooruit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 hours back and ahead"
+          }
+        }
+      }
+    },
+    "3 uur terug en vooruit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 hours back and ahead"
+          }
+        }
+      }
+    },
+    "6 uur terug en vooruit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 hours back and ahead"
+          }
+        }
+      }
+    },
+    "Grafiek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chart"
+          }
+        }
+      }
+    },
+    "Kies het meetpunt en hoe ver de grafiek terug en vooruit kijkt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the station and how far the chart looks back and ahead."
+          }
+        }
+      }
+    },
+    "Kies het meetpunt van deze widget.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the station for this widget."
+          }
+        }
+      }
+    },
+    "Meetpunt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Station"
+          }
+        }
+      }
+    },
+    "Meetpunt en grafiek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Station and chart"
+          }
+        }
+      }
+    },
+    "Standaard (klein 6 uur, breed 12 uur)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default (small 6 hours, wide 12 hours)"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

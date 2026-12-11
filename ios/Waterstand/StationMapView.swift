@@ -107,7 +107,7 @@ struct StationMapView: UIViewRepresentable {
                 m.rightCalloutAccessoryView = nil  // al gekozen: alleen naam en water
             } else {
                 let kies = UIButton(type: .system)
-                kies.setTitle("Kies", for: .normal)
+                kies.setTitle(L("Kies"), for: .normal)
                 kies.titleLabel?.font = .systemFont(ofSize: 16, weight: .semibold)
                 kies.sizeToFit()
                 m.rightCalloutAccessoryView = kies

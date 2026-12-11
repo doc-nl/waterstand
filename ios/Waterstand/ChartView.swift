@@ -32,7 +32,7 @@ struct ChartView: View {
                         Button {
                             model.resetView()
                         } label: {
-                            Text("\u{21BA} Nu")
+                            Text("\u{21BA} " + L("Nu"))
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundColor(Theme.meas)
                                 .padding(.horizontal, 12)
@@ -41,12 +41,12 @@ struct ChartView: View {
                         }
                         .padding(.top, plot.top + 4)
                         .padding(.trailing, geo.size.width - plot.right + 4)
-                        .accessibilityLabel("Terug naar nu")
+                        .accessibilityLabel(L("Terug naar nu"))
                     }
                 }
         }
         .accessibilityElement()
-        .accessibilityLabel("Grafiek van de waterstand")
+        .accessibilityLabel(L("Grafiek van de waterstand"))
         .onAppear { settle(animated: false) }
         .onChange(of: model.dataVersion) { settle(animated: rangeSet) }
         .onChange(of: model.viewFrom) { viewChanged() }

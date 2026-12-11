@@ -84,6 +84,7 @@ public abstract class WaterWidget extends AppWidgetProvider {
 
     /** Meetpunten, landen en cache zoals in de app; ook als alleen de widget draait. */
     static void init(Context c) {
+        Taal.pasToe(c);
         if (Pegel.file == null) Pegel.file = new java.io.File(c.getFilesDir(), "pegel-meetpunten.json");
         if (Cache.dir == null) Cache.dir = new java.io.File(c.getCacheDir(), "waterdata");
         SharedPreferences p = c.getSharedPreferences("waterstand", Context.MODE_PRIVATE);
@@ -168,8 +169,8 @@ public abstract class WaterWidget extends AppWidgetProvider {
         e.uren = uren(c, id);
         e.station = st;
         if (st == null) {
-            e.melding = auto ? "Geen locatie. Open de app, of kies een meetpunt bij de widget."
-                    : "Meetpunt onbekend. Kies een ander meetpunt.";
+            e.melding = auto ? L.t("Geen locatie. Open de app, of kies een meetpunt bij de widget.")
+                    : L.t("Meetpunt onbekend. Kies een ander meetpunt.");
         } else {
             WaterData cached = Cache.load(st.code, now);
             if (fetch) {
@@ -183,11 +184,11 @@ public abstract class WaterWidget extends AppWidgetProvider {
                 } catch (Exception ex) {
                     // Geen verbinding: de laatst bekende gegevens als die er zijn
                     e.data = cached;
-                    if (cached == null) e.melding = "Geen verbinding";
+                    if (cached == null) e.melding = L.t("Geen verbinding");
                 }
             } else {
                 e.data = cached;
-                if (cached == null) e.melding = "Ophalen…";
+                if (cached == null) e.melding = L.t("Ophalen…");
             }
         }
         draw(c, mgr, id, kind, e, auto);

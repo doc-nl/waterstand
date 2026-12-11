@@ -55,18 +55,18 @@ enum VaarplannerData {
             }
         }
         if failed.count == Vaarplanner.stationCodes.count {
-            throw FetchError(message: failed[Vaarplanner.stationCodes[0]] ?? "geen stroomverwachting")
+            throw FetchError(message: failed[Vaarplanner.stationCodes[0]] ?? L("geen stroomverwachting"))
         }
         for code in Vaarplanner.stationCodes where d.current[code] == nil {
             let name = stationNames[code] ?? code
             // 1. de laatst opgehaalde verwachting, als die nog ver genoeg vooruit reikt
             if let c = SeriesCache.load(code), let last = c.series.last, last >= now + 24 * 3600 {
                 d.current[code] = c.series
-                d.notes.append("Stroom \(name): RWS gaf geen antwoord, verwachting van \(Format.weekday(c.savedAt)) \(Format.clock(c.savedAt)) gebruikt.")
+                d.notes.append(L("Stroom {0}: RWS gaf geen antwoord, verwachting van {1} gebruikt.", name, Format.weekday(c.savedAt) + " " + Format.clock(c.savedAt)))
             // 2. anders het buurpunt
             } else if let sub = substitute[code], let s = d.current[sub] {
                 d.current[code] = s
-                d.notes.append("Stroom \(name): RWS gaf geen antwoord, geschat met \(stationNames[sub] ?? sub).")
+                d.notes.append(L("Stroom {0}: RWS gaf geen antwoord, geschat met {1}.", name, stationNames[sub] ?? sub))
             }
         }
         d.level = (try? await lvl) ?? Vaarplanner.Series()
@@ -77,7 +77,7 @@ enum VaarplannerData {
     /// Haalt één stroompunt op, met twee nieuwe pogingen bij een fout (RWSOS geeft soms een
     /// leeg of afgebroken antwoord). Een goede reeks wordt bewaard als reserve.
     static func currentWithRetry(_ code: String, now: Int) async -> Result<Vaarplanner.Series, FetchError> {
-        var lastError = FetchError(message: "stroom \(code): geen antwoord")
+        var lastError = FetchError(message: L("stroom {0}: geen antwoord", code))
         for attempt in 0..<3 {
             if attempt > 0 {
                 try? await Task.sleep(nanoseconds: UInt64(attempt) * 800_000_000)
@@ -111,10 +111,10 @@ enum VaarplannerData {
         let (data, resp) = try await session.data(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw FetchError(message: "stroom \(code): HTTP \(status)") }
-        guard data.count <= Rws.maxResponseBytes else { throw FetchError(message: "stroom \(code): antwoord te groot") }
+        guard data.count <= Rws.maxResponseBytes else { throw FetchError(message: L("stroom {0}: antwoord te groot", code)) }
         guard let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let results = doc["results"] as? [[String: Any]] else {
-            throw FetchError(message: "stroom \(code): onleesbaar antwoord")
+            throw FetchError(message: L("stroom {0}: onleesbaar antwoord", code))
         }
         var pairs: [(Int, Double)] = []
         // Niet alleen het eerste resultaat: soms staat er een leeg resultaat voor.
@@ -135,7 +135,7 @@ enum VaarplannerData {
             s.t.append(p.0)
             s.v.append(p.1)
         }
-        if s.isEmpty { throw FetchError(message: "stroom \(code): geen verwachting") }
+        if s.isEmpty { throw FetchError(message: L("stroom {0}: geen verwachting", code)) }
         return s
     }
 

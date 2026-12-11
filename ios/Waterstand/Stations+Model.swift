@@ -9,9 +9,9 @@ enum Stations {
 
         var naam: String {
             switch self {
-            case .nl: return "Nederland"
-            case .de: return "Duitsland"
-            case .be: return "België"
+            case .nl: return L("Nederland")
+            case .de: return L("Duitsland")
+            case .be: return L("België")
             }
         }
 
@@ -71,7 +71,7 @@ enum Stations {
         var eenheid: String {
             switch land {
             case .nl: return has(M) ? "cm MSL" : "cm NAP"
-            case .de: return "cm pegel"
+            case .de: return L("cm pegel")
             case .be: return "cm TAW"
             }
         }
