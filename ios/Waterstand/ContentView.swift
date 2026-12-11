@@ -9,6 +9,7 @@ struct ContentView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showPlanner = false
     @State private var showInfo = false
+    @State private var showKalender = false
 
     var body: some View {
         GeometryReader { geo in
@@ -64,6 +65,10 @@ struct ContentView: View {
         }
         .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
         .sheet(isPresented: $showInfo) { InfoView().nightFilter(model.nightActive) }
+        .fullScreenCover(isPresented: $showKalender) {
+            GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
+                .nightFilter(model.nightActive)
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
@@ -154,7 +159,7 @@ struct ContentView: View {
                 .padding(.trailing, 12)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(model.station?.eenheid ?? "cm NAP")
+                Text(model.unitShown)
                     .font(.system(size: 17, weight: .medium))
                     .foregroundColor(Theme.stn)
                 Text(v.trend)
@@ -187,6 +192,8 @@ struct ContentView: View {
         var numberColor = Theme.text
         var trend = ""
         var trendColor = Theme.up
+        /// Waarde achter het grote getal in cm NAP (voor de waterdiepte).
+        var raw = WaterData.noValue
     }
 
     /// Groot getal en trend. Zonder schuiven: de laatste meting met trend. Is de grafiek
@@ -207,7 +214,8 @@ struct ContentView: View {
                 r.trend = L("geen data {0}", t)
                 r.trendColor = Theme.dim
             } else {
-                r.number = Format.signed(v)
+                r.number = Format.signed(model.display(v))
+                r.raw = v
                 let what = src == WaterData.meting ? L("gemeten") : src == WaterData.verwachting ? L("verwacht") : L("astro")
                 let col = src == WaterData.meting ? Theme.meas : src == WaterData.verwachting ? Theme.fcst : Theme.leg
                 r.trend = "\(what) \(t)"
@@ -215,7 +223,8 @@ struct ContentView: View {
                 r.numberColor = col  // in de kleur van de lijn: blauw gemeten, rood verwacht, grijs astro
             }
         } else if d.valid && d.lastSlot >= 0 {
-            r.number = Format.signed(d.lastMeasurement)
+            r.number = Format.signed(model.display(d.lastMeasurement))
+            r.raw = d.lastMeasurement
             let rate = d.ratePerHour()
             if rate != WaterData.noValue {
                 let arrow = rate > 0 ? "\u{2191}" : rate < 0 ? "\u{2193}" : "\u{2192}"
@@ -257,11 +266,11 @@ struct ContentView: View {
                 HStack(spacing: 0) {
                     if hasF {
                         Swatch(color: Theme.fcst, dashed: false)
-                        legendText(L("Verwacht") + " " + (f != WaterData.noValue ? Format.signed(f) : "?"), Theme.leg)
+                        legendText(L("Verwacht") + " " + (f != WaterData.noValue ? Format.signed(model.display(f)) : "?"), Theme.leg)
                     }
                     if hasA {
                         Swatch(color: Theme.astro, dashed: true)
-                        legendText(L("Astro") + " " + (a != WaterData.noValue ? Format.signed(a) : "?"), Theme.leg)
+                        legendText(L("Astro") + " " + (a != WaterData.noValue ? Format.signed(model.display(a)) : "?"), Theme.leg)
                     }
                     if m != WaterData.noValue && aM != WaterData.noValue {
                         legendText(L("opzet") + " " + Format.signed(m - aM), Theme.stn)
@@ -270,6 +279,14 @@ struct ContentView: View {
             }
             .padding(.vertical, 6)
             .opacity(d.valid ? 1 : 0)
+            // Echte waterdiepte (ALAT aan en kaartdiepte ingevuld) op een eigen regel: in de
+            // legenda zelf werd "Verwacht" dan afgekapt
+            if d.valid, let depth = model.depthText(valueInfo.raw) {
+                Text(depth)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Theme.meas)
+                    .padding(.bottom, 4)
+            }
             if let note {
                 Text(note)
                     .font(.system(size: 13))
@@ -325,7 +342,7 @@ struct ContentView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if ti.agger && ti.lw2.valid {
-                let t = "\(Format.clock(ti.lw2.time)) \(Format.signed(ti.lw2.value))"
+                let t = "\(Format.clock(ti.lw2.time)) \(Format.signed(model.display(ti.lw2.value)))"
                 Text(ti.lw2.time > ti.lw.time ? L("agger · 2e laagwater {0}", t)
                      : L("agger · 1e laagwater was {0}", t))
                     .font(.system(size: 14))
@@ -337,7 +354,7 @@ struct ContentView: View {
     }
 
     private func tide(_ what: String, _ t: WaterData.Tide) -> Text {
-        Text(what).foregroundColor(Theme.dim) + Text(" \(Format.clock(t.time)) \(Format.signed(t.value))")
+        Text(what).foregroundColor(Theme.dim) + Text(" \(Format.clock(t.time)) \(Format.signed(model.display(t.value)))")
     }
 
     // MARK: - Watertemperatuur en afvoer
@@ -385,7 +402,7 @@ struct ContentView: View {
     // MARK: - Knoppen
 
     private var buttons: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
             Button {
                 if !model.fetching { model.fetch() }
             } label: {
@@ -402,6 +419,14 @@ struct ContentView: View {
                     .frame(width: 56, height: 44)
             }
             .accessibilityLabel(L("Stromingplanner (test)"))
+            Button {
+                showKalender = true
+            } label: {
+                Image(systemName: "calendar")
+                    .font(.system(size: 22, weight: .semibold))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel(L("Getijkalender"))
             Button {
                 showInfo = true
             } label: {

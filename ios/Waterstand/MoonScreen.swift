@@ -7,6 +7,7 @@ struct MoonScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var getij: GetijMaand.Info?
     @State private var getijState = GetijState.loading
+    @State private var showKalender = false
 
     enum GetijState { case loading, ready, none, failed }
 
@@ -92,6 +93,20 @@ struct MoonScreen: View {
                 key(Theme.astro, L("doodtij (1 tot 4 dagen na een kwartier)")).padding(.top, 6)
 
                 tideSection.padding(.top, 32)
+
+                Button { showKalender = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "calendar")
+                        Text(L("Getijkalender"))
+                    }
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(Theme.meas)
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 16)
+                    .background(Capsule().fill(Theme.btn))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 20)
             }
             .padding(.horizontal, 16)
             .padding(.top, 32)
@@ -104,6 +119,10 @@ struct MoonScreen: View {
         .overlay(alignment: .topTrailing) { closeButton }
         .preferredColorScheme(.dark)
         .task(id: astroCode) { await loadGetij() }
+        .fullScreenCover(isPresented: $showKalender) {
+            GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
+                .nightFilter(model.nightActive)
+        }
     }
 
     /// Kruisje rechtsboven, blijft staan als je scrolt.
