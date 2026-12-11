@@ -99,8 +99,9 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken op de grafiek opent de instellingen."));
         bullet(L.t("Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige."));
         bullet(L.t("Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen."));
-        bullet(L.t("Tik op de maan voor zon en maan: op- en ondergang, schemering, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is."));
+        bullet(L.t("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is."));
         bullet(L.t("Tik op de regel met temperatuur en afvoer voor de details."));
+        bullet(L.t("Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar."));
         section(L.t("Meetpunt kiezen"));
         para(L.t("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen."));
         para(L.t("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen)."));
@@ -109,12 +110,22 @@ final class InfoView extends LinearLayout {
         if (planner) bullet("⛵ " + L.t("Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug."));
         bullet("ⓘ " + L.t("Deze informatie."));
         bullet("⚙ " + L.t("Instellingen."));
+        if (planner) {
+            section(L.t("Stromingplanner (test)"));
+            para(L.t("Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee."));
+            bullet(L.t("Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen."));
+            bullet(L.t("In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug."));
+            bullet(L.t("De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af."));
+            para(L.t("Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit."));
+        }
         section(L.t("Instellingen"));
         bullet(L.t("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."));
         bullet(L.t("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."));
+        bullet(L.t("Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit."));
         bullet(L.t("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."));
         bullet(L.t("Scherm aan laten: handig als waterstandsklok aan de lader."));
         bullet(L.t("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."));
+        bullet(L.t("Wat is er nieuw: per versie wat er veranderd is."));
         if (MainActivity.WIDGETS) section(L.t("Widgets"));
         if (MainActivity.WIDGETS) para(L.t("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt; tik op de widget om de app te openen."));
         section(L.t("Gegevens"));

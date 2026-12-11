@@ -629,8 +629,6 @@ Het hoofdscherm
 = The main screen
 Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding.
 = At the top is the station, by default the nearest Rijkswaterstaat station with a measurement. Below it the time of the latest measurement and, when a threshold is exceeded, the warning.
-Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel).
-= The big number is the latest measured water level in cm relative to NAP (the Dutch reference level, close to mean sea level), with an arrow showing whether the water is rising or falling. For Belgian stations it is cm TAW, for German ones the level on the gauge board (cm gauge).
 Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.
 = Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if you have it switched on, the water temperature and the discharge of the Rhine and Meuse.
 De lijnen in de grafiek
@@ -653,14 +651,10 @@ Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de 
 = Drag one finger over the chart to a moment. The big number and the legend follow, in the colour of the line.
 Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.
 = Pinch with two fingers to zoom in or out, up to 48 hours back and 48 hours ahead. Move two fingers sideways together to pan.
-Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu.
-= Double-tap the chart or tap ↺ Now to go back to now.
 Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige.
 = Swipe left over the name or the big number for the next station (further away), right for the previous one.
 Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.
 = Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.
-Tik op de maan voor zon en maan: op- en ondergang, schemering, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.
-= Tap the moon for sun and moon: rise and set, twilight, today's tidal range and that of the next four weeks, and when it is spring tide and neap tide.
 Tik op de regel met temperatuur en afvoer voor de details.
 = Tap the line with temperature and discharge for the details.
 In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" om weer het dichtstbijzijnde te volgen.
@@ -693,6 +687,39 @@ Gegevens
 = Data
 Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.
 = All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.
+
+Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.
+= Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.
+Sluit een scherm met het kruisje rechtsboven.
+= Close a screen with the cross at the top right.
+Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar.
+= Close a screen with the cross at the top right or with the back gesture.
+Getijkalender: hoog- en laagwater op elke dag die je kiest.
+= Tide calendar: high and low water on any day you choose.
+Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij.
+= The calendar button at the bottom, or the moon screen, opens the tide calendar for your station. For each day you see high and low water with time and height, a bar for the tidal range, the moon phases, and S for spring tide and N for neap tide.
+Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.
+= Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.
+Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil.
+= Tap a day for the day card with high and low water and the tidal range.
+Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag.
+= View day shows that day's tide curve and sun and moon rise and set. Swipe or tap the arrows for the previous or next day.
+De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.
+= The calendar shows the astronomical tide from Rijkswaterstaat, currently up to the end of 2027: only the effect of sun and moon. Wind and river discharge can make the real water level tens of centimetres higher or lower.
+Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee.
+= With the boat at the bottom you work out when best to sail between the Prins Clausbrug (Wantij) in Dordrecht and the mouth of the Kil at Bruggehof, going with the current.
+Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen.
+= Choose the direction (to the Kil or to Dordrecht) and whether you want to depart, or arrive by a certain time.
+In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug.
+= In the planner settings you set your speed through the water (km/h or knots) and the height of your boat above the water, for the Prins Hendrikbrug.
+De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af.
+= The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.
+Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit.
+= This is still a test feature: the result is an aid, always keep a good lookout yourself.
+Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit.
+= Water temperature and discharge: the line below high and low water, on or off.
+Wat is er nieuw: per versie wat er veranderd is.
+= What's new: what changed in each version.
 
 # ---------- Informatie: over het getij ----------
 Eb en vloed
@@ -751,6 +778,8 @@ Schets van een getijkromme met twee laagwaters kort na elkaar
 = Sketch of a tide curve with two low waters shortly after each other
 
 # ---------- Wat is er nieuw (iOS) ----------
+Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, de stromingplanner, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL).
+= Information (i button) updated with everything added recently: the tide calendar, the current planner, the close cross, the tide clock on the moon screen and stations at sea (cm MSL).
 Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren.
 = The same close cross at the top right everywhere to close a screen, instead of buttons such as Done, Close or Cancel.
 Getijkalender: tik op een dag in de datumkiezer en hij is meteen gekozen.

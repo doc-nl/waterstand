@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(802);
+        HashMap<String, String> t = new HashMap<>(818);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -62,6 +62,7 @@ final class TaalEN {
         t.put("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen.", "The legend above the chart gives the values at the same moment as the big number. \"Surge\" is the difference between measured and astronomical: how much the weather and the river push the water up or down.");
         t.put("De lijnen in de grafiek", "The lines in the chart");
         t.put("De maan trekt aan het water van de oceanen. Aan de kant van de aarde die naar de maan gekeerd is ontstaat zo een bult water, en aan de andere kant ook een. De aarde draait daar onderdoor, dus komen er per dag (24 uur en 50 minuten) twee hoogwaters en twee laagwaters langs.", "The moon pulls on the water of the oceans. This creates a bulge of water on the side of the earth facing the moon, and another one on the opposite side. The earth turns underneath them, so each day (24 hours and 50 minutes) two high waters and two low waters pass by.");
+        t.put("De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af.", "The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.");
         t.put("De widgets volgen de taal van de app.", "The widgets follow the language of the app.");
         t.put("Deels in het donker", "Partly in the dark");
         t.put("Deze informatie.", "This information.");
@@ -118,12 +119,14 @@ final class TaalEN {
         t.put("Het getij komt vanuit de Atlantische Oceaan als een golf de Noordzee in en draait daar tegen de klok in rond. Daarom is het in Vlissingen eerder hoogwater dan in Hoek van Holland, en daar weer eerder dan in Den Helder en Delfzijl. Het verschil tussen hoog en laag (het tijverschil) is bij Vlissingen bijna 4 meter, bij Den Helder ruim 1 meter.", "The tide enters the North Sea from the Atlantic Ocean as a wave and travels around it anticlockwise. That is why high water comes earlier at Vlissingen than at Hoek van Holland, and earlier there than at Den Helder and Delfzijl. The difference between high and low (the tidal range) is almost 4 metres at Vlissingen and just over 1 metre at Den Helder.");
         t.put("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL.", "The big number is the latest measured water level in cm relative to NAP (the Dutch reference level, close to mean sea level), with an arrow showing whether the water is rising or falling. For Belgian stations it is cm TAW, for German ones the level on the gauge board (cm gauge), at sea cm MSL.");
         t.put("Het hoofdscherm", "The main screen");
+        t.put("Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit.", "This is still a test feature: the result is an aid, always keep a good lookout yourself.");
         t.put("Het maantje naast het grote getal heeft een lichte rand, zodat je ook bij nieuwe maan ziet dat het de maan is. Eronder staat nu \"nieuwe maan\", \"volle maan\" of bijvoorbeeld \"wassend 34%\".", "The moon next to the big number has a light outline, so you can see it is the moon even at new moon. Below it now says \"new moon\", \"full moon\" or, for example, \"waxing 34%\".");
         t.put("Het ontstaat doordat de getijgolf in de ondiepe Noordzee vervormt. Naast het gewone getij van twee keer per dag ontstaan dan kleinere getijden van vier en zes keer per dag. Waar die op een bepaalde manier samenvallen, krijgt de getijkromme een extra deuk rond laagwater.", "It happens because the tidal wave is distorted in the shallow North Sea. Besides the normal twice-daily tide, smaller tides of four and six times a day arise. Where these combine in a particular way, the tide curve gets an extra dent around low water.");
         t.put("Het verschil tussen meting en astronomisch heet opzet (of afzet als het water lager staat).", "The difference between measurement and astronomical tide is called surge (or negative surge when the water is lower).");
         t.put("Hier is nauwelijks getij (gemiddeld {0} cm).", "There is hardly any tide here (average {0} cm).");
         t.put("Hoogte boven water: {0} m", "Height above water: {0} m");
         t.put("Hoogwater", "High water");
+        t.put("In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug.", "In the planner settings you set your speed through the water (km/h or knots) and the height of your boat above the water, for the Prins Hendrikbrug.");
         t.put("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).", "In the settings you switch Belgium and Germany on or off, and the stations that only have measurements (lakes, canals, locks).");
         t.put("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.", "In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. If you pick a station yourself, it stays; choose \"automatic\" (or the location arrow on the map) to follow the nearest one again.");
         t.put("In het donker", "In the dark");
@@ -136,6 +139,7 @@ final class TaalEN {
         t.put("Kaart", "Map");
         t.put("Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je.", "Map: the location arrow at the bottom right takes you back to automatic, the station nearest to you.");
         t.put("Kies", "Choose");
+        t.put("Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen.", "Choose the direction (to the Kil or to Dordrecht) and whether you want to depart, or arrive by a certain time.");
         t.put("Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)", "Mouth of the Kil at Bruggehof → Prins Clausbrug (Wantij)");
         t.put("Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar.", "Ready for Google Play: suitable for Android 16, and the back button also closes the sun and moon screen with the new back gesture.");
         t.put("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.", "Colour: green up to 20 minutes longer than the fastest trip in the next 48 hours, orange up to 45 minutes or wind against current, red above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.");
@@ -166,6 +170,7 @@ final class TaalEN {
         t.put("Meetpunten met alleen een meting (152 stuks op meren, kanalen en bij sluizen) staan achter een schakelaar in de instellingen, standaard uit.", "Stations with measurements only (152 of them on lakes, canals and at locks) are behind a switch in the settings, off by default.");
         t.put("Meetpunten van de Duitse waterwegen", "Stations on the German waterways");
         t.put("Meetpuntenlijst sorteren op naam of op afstand.", "Sort the station list by name or by distance.");
+        t.put("Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee.", "With the boat at the bottom you work out when best to sail between the Prins Clausbrug (Wantij) in Dordrecht and the mouth of the Kil at Bruggehof, going with the current.");
         t.put("Meting", "Measurement");
         t.put("N", "N");
         t.put("NO", "NE");
@@ -222,6 +227,7 @@ final class TaalEN {
         t.put("Schuif je de lijn naar het verleden, dan zie je wat er gemeten is (niet wat er toen verwacht werd); \"Verwacht\" staat daar niet meer in de legenda.", "When you move the line into the past, you see what was measured (not what was forecast at the time); \"Forecast\" no longer appears in the legend there.");
         t.put("Schuiven in de grafiek: de lijnen springen niet meer op en neer; de schaal loopt vloeiend mee.", "Panning the chart: the lines no longer jump up and down; the scale follows smoothly.");
         t.put("Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn.", "Drag one finger over the chart to a moment. The big number and the legend follow, in the colour of the line.");
+        t.put("Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar.", "Close a screen with the cross at the top right or with the back gesture.");
         t.put("Sluiten", "Close");
         t.put("Snelheid door het water: {0} {1}", "Speed through the water: {0} {1}");
         t.put("Sneller: de grafiek staat bij het openen en bij vegen naar een ander meetpunt meteen klaar uit het geheugen. De eerste keer komen meting, verwachting en astronomisch getij in één verzoek; daarna haalt de app alleen het nieuwe stuk op (ruim driekwart minder gegevens).", "Faster: when opening and when swiping to another station the chart is ready immediately from memory. The first time, measurement, forecast and astronomical tide arrive in one request; after that the app only fetches the new part (over three quarters less data).");
@@ -240,7 +246,7 @@ final class TaalEN {
         t.put("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels.", "Language: Auto follows your phone's language; or choose Dutch or English yourself.");
         t.put("Temperatuur en afvoer", "Temperature and discharge");
         t.put("Tik hier om een meetpunt te kiezen", "Tap here to choose a station");
-        t.put("Tik op de maan voor zon en maan: op- en ondergang, schemering, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.", "Tap the moon for sun and moon: rise and set, twilight, today's tidal range and that of the next four weeks, and when it is spring tide and neap tide.");
+        t.put("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.", "Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.");
         t.put("Tik op de regel met temperatuur en afvoer voor de details.", "Tap the line with temperature and discharge for the details.");
         t.put("Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.", "Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.");
         t.put("Uit", "Off");
@@ -280,11 +286,13 @@ final class TaalEN {
         t.put("Wassende sikkel", "Waxing crescent");
         t.put("Wat is een agger?", "What is an agger?");
         t.put("Wat is er nieuw", "What's new");
+        t.put("Wat is er nieuw: per versie wat er veranderd is.", "What's new: what changed in each version.");
         t.put("Water", "Water");
         t.put("Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum", "Flanders Hydraulics (Waterbouwkundig Laboratorium), measurements and forecasts from the database of the Hydrological Information Centre (HIC)");
         t.put("Waterstand", "Water level");
         t.put("Watertemperatuur", "Water temperature");
         t.put("Watertemperatuur en afvoer", "Water temperature and discharge");
+        t.put("Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit.", "Water temperature and discharge: the line below high and low water, on or off.");
         t.put("Watertemperatuur en afvoer: onder hoog- en laagwater de temperatuur van het dichtstbijzijnde meetpunt (de minst diepe opname) en de afvoer van de Rijn bij Lobith en de Maas bij Megen, met een pijl voor de verwachting. Tik erop voor details. Uit te zetten in de instellingen.", "Water temperature and discharge: below high and low water the temperature from the nearest station (the shallowest sensor) and the discharge of the Rhine at Lobith and the Meuse at Megen, with an arrow for the forecast. Tap it for details. Can be switched off in the settings.");
         t.put("Widget: grafiek", "Widget: chart");
         t.put("Widget: waterstand", "Widget: water level");
