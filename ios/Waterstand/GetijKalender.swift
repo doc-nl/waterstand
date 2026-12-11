@@ -182,10 +182,13 @@ enum GetijKalender {
         for i in 0..<n {
             let hi = perDay[i].filter { $0.high }.map(\.cm), lo = perDay[i].filter { !$0.high }.map(\.cm)
             guard !hi.isEmpty, !lo.isEmpty else { continue }
-            ranges[i] = Int((Double(hi.reduce(0, +)) / Double(hi.count) - Double(lo.reduce(0, +)) / Double(lo.count)).rounded())
+            let meanHi = Double(hi.reduce(0, +)) / Double(hi.count)
+            let meanLo = Double(lo.reduce(0, +)) / Double(lo.count)
+            ranges[i] = Int((meanHi - meanLo).rounded())
         }
         let known = ranges.compactMap { $0 }
-        let mean = known.isEmpty ? 0 : Int((Double(known.reduce(0, +)) / Double(known.count)).rounded())
+        let total = Double(known.reduce(0, +))
+        let mean = known.isEmpty ? 0 : Int((total / Double(known.count)).rounded())
         // Over drie dagen gemiddeld (zoals op het maanscherm), zodat dag- en nachttij niet storen
         var smooth = [Double?](repeating: nil, count: n)
         for i in 0..<n {
