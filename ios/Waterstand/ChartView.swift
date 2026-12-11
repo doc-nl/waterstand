@@ -19,11 +19,13 @@ struct ChartView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let plot = ChartLayout(size: geo.size, maxAbs: max(abs(lo), abs(hi)))
+            let shift = Double(model.displayShift)
+            let plot = ChartLayout(size: geo.size, maxAbs: max(abs(lo + shift), abs(hi + shift)))
             ChartCanvas(data: model.shown, lo: lo, hi: hi, viewFrom: model.viewFrom, viewTo: model.viewTo,
                         cursorSlot: model.cursorLineSlot, levelLines: model.levelLines,
                         activeLevel: model.warning.active ? model.warning.level : nil,
-                        activeLow: model.warning.low, activeColor: model.warning.color, layout: plot)
+                        activeLow: model.warning.low, activeColor: model.warning.color,
+                        shift: model.displayShift, layout: plot)
                 .overlay {
                     TouchSurface { event in handle(event, plot) }
                 }
@@ -318,6 +320,8 @@ struct ChartCanvas: View, Animatable {
     let activeLevel: Int?
     let activeLow: Bool
     let activeColor: Color
+    /// Opgeteld bij de labels van de y-as: NAP boven ALAT als de hoogte t.o.v. ALAT getoond wordt.
+    var shift = 0
     let layout: ChartLayout
 
     var animatableData: AnimatablePair<Double, Double> {
@@ -362,9 +366,10 @@ struct ChartCanvas: View, Animatable {
         func x(_ i: Int) -> CGFloat { x0 + CGFloat(i) * dx }
 
         // Rasterlijnen en labels links
-        var v = Int((lo / Double(step)).rounded(.up)) * step
-        while Double(v) <= hi {
-            let yy = y(v)
+        // In getoonde waarden (cm ALAT of NAP), zodat de labels ronde getallen zijn
+        var v = Int(((lo + Double(shift)) / Double(step)).rounded(.up)) * step
+        while Double(v - shift) <= hi {
+            let yy = y(v - shift)
             var p = Path()
             p.move(to: CGPoint(x: left, y: yy))
             p.addLine(to: CGPoint(x: right, y: yy))

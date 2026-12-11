@@ -52,6 +52,18 @@ struct SettingsView: View {
                              : model.nightMode == 2 ? "Rood en gedimd als je telefoon op donker staat"
                              : "Gewone kleuren")
 
+                    Toggle(isOn: Binding(get: { model.alatOn }, set: { model.alatOn = $0 })) {
+                        Text("Hoogte t.o.v. ALAT (zeekaart)").font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 16)
+                    .padding(.bottom, 4)
+                    small(alatText)
+                    if model.alatOn && model.alatOffset != nil {
+                        StepperRow(name: "Kaartdiepte", value: model.chartDepth == 0 ? "uit"
+                                   : AppModel.meters(model.chartDepth)) { model.stepChartDepth($0) }
+                        small("De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT.")
+                    }
+
                     Toggle(isOn: Binding(get: { model.extraOn }, set: { model.extraOn = $0 })) {
                         Text("Watertemperatuur en afvoer").font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
@@ -151,6 +163,11 @@ struct SettingsView: View {
                             .padding(.top, 10)
                         Link("Over deze gegevens: rijkswaterstaatdata.nl", destination: AppModel.rwsDataURL)
                             .foregroundColor(Theme.meas)
+                        if model.alatOn {
+                            Link("NAP\u{2013}ALAT: \(Alat.bron)", destination: Alat.infoURL)
+                                .foregroundColor(Theme.meas)
+                                .padding(.top, 6)
+                        }
                         Text("Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)")
                             .padding(.top, 6)
                         Link("open-meteo.com", destination: AppModel.openMeteoURL)
@@ -183,6 +200,15 @@ struct SettingsView: View {
         }
         .tint(Theme.meas)
         .preferredColorScheme(.dark)
+    }
+
+    /// Uitleg onder de schakelaar ALAT, met de waarde bij het huidige meetpunt.
+    private var alatText: String {
+        let uitleg = "ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. "
+            + "Alleen bij \(Alat.napBovenAlat.count) getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg."
+        guard let st = model.station else { return uitleg }
+        guard let o = model.alatOffset else { return uitleg + " Bij \(st.naam) blijft het \(st.eenheid)." }
+        return uitleg + " Bij \(st.naam) ligt NAP \(o) cm boven ALAT."
     }
 
     private var germanText: String {
