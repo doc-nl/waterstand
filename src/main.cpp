@@ -13,6 +13,7 @@
 #include "config.h"  // voor board.h: secrets.h kan SCHERM_DRAAIING zetten
 #include "astro.h"
 #include "board.h"
+#include "extra.h"
 #include "grenzen.h"
 #include "rws.h"
 #include "ui.h"
@@ -24,6 +25,9 @@ namespace {
 SemaphoreHandle_t lock;
 waterdata::Data fetched;  // laatste resultaat van de ophaaltaak
 bool fetchedNew = false;
+waterdata::Extra fetchedExtra;  // laatste temperatuur en afvoer
+bool extraNew = false;
+bool extraOn = true;  // instelling "Temperatuur en afvoer"
 char statusText[96] = "";
 ui::Status statusKind = ui::Status::Info;
 bool statusNew = false;
@@ -177,8 +181,15 @@ void lvglBegin() {
   lv_init();
   const size_t lines = 48 * 480 / board::LCD_WIDTH;  // ongeveer 45 kB, ook op het brede scherm
   const size_t bytes = board::LCD_WIDTH * lines * sizeof(lv_color_t);
+#ifdef BOARD_WAVESHARE_C5_2_8
+  // De C5 heeft weinig intern RAM, en wifi en de TLS-versleuteling (mbedTLS) mogen
+  // daar alleen intern geheugen gebruiken. Daarom staat de tekenbuffer hier in PSRAM.
+  void *buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+  if (!buf) buf = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+#else
   void *buf = heap_caps_malloc(bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
   if (!buf) buf = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+#endif
   lv_disp_draw_buf_init(&drawBuf, buf, nullptr, board::LCD_WIDTH * lines);
 
   lv_disp_drv_init(&dispDrv);
@@ -236,6 +247,12 @@ void onAllStationsChanged(bool on) {
 
 void onWarnLevelChanged(int mode) { prefs.putShort("alarm", mode); }
 
+void onExtraChanged(bool on) {
+  extraOn = on;
+  prefs.putBool("extra", on);
+  if (fetchHandle) xTaskNotifyGive(fetchHandle);  // meteen ophalen (of wissen)
+}
+
 // Grenswaarden van Rijkswaterstaat voor een meetpunt naar de UI.
 void sendRwsLevels(const char *code) {
   ui::setStationCode(code);
@@ -276,7 +293,7 @@ void fetchTask(void *) {
     ulTaskNotifyTake(pdTRUE, 0);  // een wissel van voor dit moment is hiermee verwerkt
 
     String error;
-    bool ok = rws::fetchAll(code, time(nullptr), data, error);
+    bool ok = rws::refresh(code, time(nullptr), data, error);
     xSemaphoreTake(lock, portMAX_DELAY);
     bool current = generation == stationGeneration;  // niet intussen van meetpunt gewisseld
     if (ok && current) {
@@ -285,6 +302,30 @@ void fetchTask(void *) {
     }
     xSemaphoreGive(lock);
     if (!current) continue;
+
+    // Watertemperatuur en afvoer: alleen in Nederland, hooguit elke 15 minuten en
+    // opnieuw bij een ander meetpunt (de temperatuur komt van een punt in de buurt).
+    static waterdata::Extra extraData;
+    bool nl = strncmp(code, "de.", 3) != 0 && strncmp(code, "be.", 3) != 0;
+    bool wantExtra = ok && extraOn && nl;
+    time_t now = time(nullptr);
+    if (wantExtra && (!extraData.valid || strcmp(extraData.forCode, code) != 0 ||
+                      now - extraData.fetchedAt >= extra::REFRESH_SECONDS)) {
+      extra::fetch(code, now, extraData);
+      xSemaphoreTake(lock, portMAX_DELAY);
+      if (generation == stationGeneration) {
+        fetchedExtra = extraData;
+        extraNew = true;
+      }
+      xSemaphoreGive(lock);
+    } else if (!wantExtra && ok && extraData.valid) {
+      extraData = waterdata::Extra();  // uit of buitenland: regel weghalen
+      xSemaphoreTake(lock, portMAX_DELAY);
+      fetchedExtra = extraData;
+      extraNew = true;
+      xSemaphoreGive(lock);
+    }
+
     if (!ok) {
       String msg = "Ophalen mislukt (" + error + ")";
       setStatus(msg.c_str(), ui::Status::Error);
@@ -314,6 +355,7 @@ void setup() {
   nightMode = prefs.getUChar("nachtmodus", prefs.getBool("nacht", false) ? ui::NIGHT_AUTO : ui::NIGHT_OFF);
   allStations = prefs.getBool("alle", false);
   int warnMode = prefs.getShort("alarm", -1);  // standaard: grenzen van Rijkswaterstaat
+  extraOn = prefs.getBool("extra", true);
 
   if (!board::begin(brightness)) Serial.println("[scherm] initialisatie mislukt");
   lvglBegin();
@@ -333,11 +375,13 @@ void setup() {
   callbacks.nightModeChanged = onNightModeChanged;
   callbacks.allStationsChanged = onAllStationsChanged;
   callbacks.warnLevelChanged = onWarnLevelChanged;
+  callbacks.extraChanged = onExtraChanged;
   ui::begin(st.name, st.km, st.fixed, back, ahead, brightness, callbacks);
   ui::setHome(LOCATION_LAT, LOCATION_LON, chosenCode);
   ui::setNightMode(nightMode);
   ui::setAllStations(allStations);
   ui::setWarnLevel(warnMode);
+  ui::setExtraOn(extraOn);
   sendRwsLevels(st.code);
   ui::showStatus("Verbinden met wifi...");
 
@@ -364,7 +408,14 @@ void loop() {
     strlcpy(status, statusText, sizeof(status));
     statusNew = false;
   }
+  static waterdata::Extra localExtra;
+  bool haveExtra = extraNew;
+  if (haveExtra) {
+    localExtra = fetchedExtra;
+    extraNew = false;
+  }
   xSemaphoreGive(lock);
+  if (haveExtra) ui::showExtra(localExtra);
 
   if (haveStatus) ui::showStatus(status, kind);
   if (haveData) ui::showData(local);  // na de status, zodat de meettijd zichtbaar blijft

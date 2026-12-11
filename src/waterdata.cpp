@@ -44,11 +44,31 @@ void Data::reset(time_t now) {
   lastMeasurement = NO_VALUE;
   valid = false;
   astroFrom = nullptr;
+  fullFetchAt = 0;
+  code[0] = 0;
+}
+
+void Data::rebase(time_t now) {
+  time_t newStart = (now / SLOT_SECONDS) * SLOT_SECONDS - (time_t)NOW_SLOT * SLOT_SECONDS;
+  long shift = (long)((newStart - gridStart) / SLOT_SECONDS);
+  fetchedAt = now;
+  if (shift == 0) return;
+  // Naar voren schuiven (shift > 0) van laag naar hoog, terug van hoog naar laag, zodat
+  // geen waarde wordt overschreven voordat hij verplaatst is.
+  for (int s = 0; s < SERIES_COUNT; ++s) {
+    for (int k = 0; k < GRID_SLOTS; ++k) {
+      int i = shift > 0 ? k : GRID_SLOTS - 1 - k;
+      long from = i + shift;
+      values[s][i] = from >= 0 && from < GRID_SLOTS ? values[s][from] : NO_VALUE;
+    }
+  }
+  gridStart = newStart;
 }
 
 bool Data::put(Series s, time_t t, double value) {
   // Rijkswaterstaat gebruikt grote getallen (bijv. 999999999) voor ontbrekende waarden.
-  if (isnan(value) || value > 5000 || value < -5000) return false;
+  // Epen Geul Cottessen ligt rond +11980 cm NAP; het raster is int16_t.
+  if (isnan(value) || value > 30000 || value < -30000) return false;
   time_t offset = t - gridStart;
   if (offset < 0) return false;
   long slot = (long)((offset + SLOT_SECONDS / 2) / SLOT_SECONDS);
@@ -137,6 +157,7 @@ const Station *nearestWith(const Station &from, uint8_t flag, double maxKm) {
   double bestDist = maxKm;
   for (int i = 0; i < AANTAL_STATIONS; ++i) {
     if (&STATIONS[i] == &from || !(STATIONS[i].flags & flag)) continue;
+    if ((STATIONS[i].flags & ST_MSL) != (from.flags & ST_MSL)) continue;  // geen NAP en MSL door elkaar
     double dist = distanceKm(from.lat, from.lon, STATIONS[i]);
     if (dist <= bestDist) {
       bestDist = dist;
@@ -157,6 +178,18 @@ const Station *findStation(const char *code) {
   for (int i = 0; i < AANTAL_STATIONS; ++i)
     if (strcmp(STATIONS[i].code, code) == 0) return &STATIONS[i];
   return nullptr;
+}
+
+const char *unitFor(const char *code) {
+  if (code && strncmp(code, "de.", 3) == 0) return "cm pegel";
+  if (code && strncmp(code, "be.", 3) == 0) return "cm TAW";
+  const Station *st = findStation(code);
+  return st && (st->flags & ST_MSL) ? "cm MSL" : "cm NAP";
+}
+
+const char *hoedanigheid(const char *code) {
+  const Station *st = findStation(code);
+  return st && (st->flags & ST_MSL) ? "MSL" : "NAP";
 }
 
 namespace {

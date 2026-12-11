@@ -9,6 +9,12 @@ Invoer (in tools/):
                                 met per meetpunt of de verwachting (v) en het astronomisch
                                 getij (a) toen ook geleverd werden.
                                 Velden: [code, naam, lat, lon, "va"]
+  stations_extra_2026-12-10.json
+                                16 meetpunten die op 10 december 2026 bij een nieuwe scan van
+                                de catalogus nog ontbraken: Noordzee-platforms die t.o.v.
+                                gemiddeld zeeniveau meten (MSL, vlag "m", op zee "k"), Epen Geul
+                                Cottessen (rond +11980 cm NAP) en enkele andere.
+                                Velden: [code, naam, lat, lon, "vakm"]
   stations_alle_drie_2026-12-02.json
                                 de 61 meetpunten die volgens de catalogus meting, verwachting
                                 en astronomisch getij hebben. Die blijven er altijd in, ook als
@@ -40,13 +46,15 @@ def main():
 
     getij = {s[0] for s in drie}
     rijen = {s[0]: list(s) for s in actief}
+    for s in json.loads((TOOLS / "stations_extra_2026-12-10.json").read_text()):
+        rijen[s[0]] = list(s)
     for code, naam, lat, lon in drie:
         if code not in rijen:
             rijen[code] = [code, naam, lat, lon, "va"]
 
     regels = [
         "// Automatisch gegenereerd door tools/genereer_stations.py. Niet met de hand aanpassen.",
-        f"// Meetpunten met een gemeten waterhoogte t.o.v. NAP ({len(rijen)} stuks), met welke",
+        f"// Meetpunten met een gemeten waterhoogte t.o.v. NAP of MSL ({len(rijen)} stuks), met welke",
         "// andere reeksen ze leveren.",
         "#pragma once",
         "",
@@ -56,6 +64,8 @@ def main():
         "  ST_VERWACHTING = 1,   // levert een verwachting",
         "  ST_ASTRONOMISCH = 2,  // levert een astronomisch getij",
         "  ST_GETIJ = 4,         // getijstation: ontbrekend astronomisch getij mag van een buur komen",
+        "  ST_ZEE = 8,           // op zee: ook zonder verwachting of astronomisch getij volwaardig",
+        "  ST_MSL = 16,          // hoogte t.o.v. gemiddeld zeeniveau (MSL) in plaats van NAP",
         "};",
         "",
         "struct Station {",
@@ -65,7 +75,7 @@ def main():
         "  float lon;",
         "  uint8_t flags;",
         "  // Meer dan alleen een meting: geschikt als automatisch gekozen meetpunt.",
-        "  bool full() const { return flags & (ST_VERWACHTING | ST_ASTRONOMISCH); }",
+        "  bool full() const { return flags & (ST_VERWACHTING | ST_ASTRONOMISCH | ST_ZEE); }",
         "};",
         "",
         "static const Station STATIONS[] = {",
@@ -79,6 +89,10 @@ def main():
             vlag.append("ST_ASTRONOMISCH")
         if code in getij or "a" in f:
             vlag.append("ST_GETIJ")
+        if "k" in f:
+            vlag.append("ST_ZEE")
+        if "m" in f:
+            vlag.append("ST_MSL")
         flags = " | ".join(vlag) if vlag else "0"
         naam = ascii(naam).replace('"', "'")
         regels.append(f'  {{"{code}", "{naam}", {lat:.6f}f, {lon:.6f}f, {flags}}},')
