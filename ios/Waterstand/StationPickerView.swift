@@ -9,7 +9,7 @@ struct StationPickerView: View {
     @State private var search = ""
     /// Kaart in plaats van lijst (onthouden).
     @AppStorage("pickerMap") private var showMap = false
-    /// Als los venster (met Annuleren); false als pagina in de instellingen.
+    /// Als los venster (met sluitkruisje); false als pagina in de instellingen.
     let standalone: Bool
 
     init(standalone: Bool = true) {
