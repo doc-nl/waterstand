@@ -106,6 +106,7 @@ struct StationPickerView: View {
         let waar = s.land == .nl ? nil : [s.land.naam, s.water].compactMap { $0 }.joined(separator: ", ")
         let wat: String?
         if !s.full { wat = "alleen meting" }
+        else if s.has(Stations.M) { wat = "op zee, cm t.o.v. gemiddeld zeeniveau" }
         else if s.land != .de { wat = nil }
         else {
             let heeft = [s.has(Stations.V) ? "verwachting" : nil, s.has(Stations.A) ? "getij" : nil].compactMap { $0 }

@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "2.3", lines: [
+            "Noordzee: 12 platforms en meetpalen op zee, zoals A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lichteiland, Ameland Westgat, Hollandse Kust Noord en Zuid en Borssele Windpark Alpha. Op zee meet Rijkswaterstaat t.o.v. gemiddeld zeeniveau (cm MSL) in plaats van NAP; de meeste hebben ook astronomisch getij, een verwachting is er niet.",
+            "Ook nieuw: Epen Geul Cottessen (alleen meting, zet \"Meetpunten met alleen een meting\" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire.",
+        ]),
         Version(name: "2.2", lines: [
             "Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet België aan bij Landen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.",
             "Duitse Noordzeekust, Elbe, Weser en Ems: nu ook astronomisch getij en een verwachting van het BSH. Het getij begint vandaag om 9:00; van eerder levert het BSH het niet. Aan de Oostzee alleen de verwachting (daar is nauwelijks getij).",

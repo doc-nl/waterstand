@@ -150,7 +150,8 @@ enum Rws {
         }
         if !d.hasSeries(WaterData.astronomisch) && st.has(Stations.T) {
             for other in Stations.byDistance(st.lat, st.lon) {
-                if other === st || !other.has(Stations.A) || other.land != .nl { continue }
+                if other === st || !other.has(Stations.A) || other.land != .nl
+                    || other.has(Stations.M) != st.has(Stations.M) { continue }  // geen NAP en MSL door elkaar
                 if Stations.distanceKm(st.lat, st.lon, other) > fallbackKm { break }
                 try await fetchParts([Part(code: other.code, series: WaterData.astronomisch,
                                            from: d.gridStart, to: d.gridEnd)], into: d)
@@ -170,7 +171,7 @@ enum Rws {
                 "AquoMetadata": [
                     "Compartiment": ["Code": "OW"],
                     "Grootheid": ["Code": "WATHTE"],
-                    "Hoedanigheid": ["Code": "NAP"],
+                    "Hoedanigheid": ["Code": Stations.find(code)?.hoedanigheid ?? "NAP"],
                     "ProcesType": procesType[series],
                 ],
             ],

@@ -19,7 +19,7 @@ struct ChartView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let plot = ChartLayout(size: geo.size)
+            let plot = ChartLayout(size: geo.size, maxAbs: max(abs(lo), abs(hi)))
             ChartCanvas(data: model.shown, lo: lo, hi: hi, viewFrom: model.viewFrom, viewTo: model.viewTo,
                         cursorSlot: model.cursorLineSlot, levelLines: model.levelLines,
                         activeLevel: model.warning.active ? model.warning.level : nil,
@@ -287,10 +287,17 @@ struct TouchSurface: UIViewRepresentable {
 /// Plek van het tekenvlak binnen de grafiek (ruimte voor de aslabels links en onder).
 struct ChartLayout {
     static let labelFont = UIFont.systemFont(ofSize: 12)
-    static let labelWidth = ("\u{2212}000" as NSString).size(withAttributes: [.font: labelFont]).width + 8
+
+    /// Breedte voor labels met zoveel cijfers plus teken (Epen Geul Cottessen: +11975).
+    static func width(digits: Int) -> CGFloat {
+        (("\u{2212}" + String(repeating: "0", count: max(3, digits))) as NSString)
+            .size(withAttributes: [.font: labelFont]).width + 8
+    }
 
     let size: CGSize
-    var left: CGFloat { ChartLayout.labelWidth }
+    /// Grootste absolute waarde op de y-as; bepaalt hoe breed de labels links zijn.
+    var maxAbs: Double = 999
+    var left: CGFloat { ChartLayout.width(digits: String(Int(maxAbs.rounded(.up))).count) }
     var right: CGFloat { size.width - 8 }
     var top: CGFloat { 8 }
     var bottom: CGFloat { size.height - ChartLayout.labelFont.lineHeight - 14 }
