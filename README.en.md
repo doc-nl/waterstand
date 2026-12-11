@@ -20,7 +20,7 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | | Where | Current version | How to get it |
 |---|---|---|---|
 | **ESP32 displays** | repository root (`src/`, `include/`, `platformio.ini`) | firmware on `main` | flash it yourself with VS Code and PlatformIO: [guide](docs/screens.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.5 (build 16) | build it yourself with Xcode: [guide](ios/README.md) (Dutch). An App Store listing is being prepared. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.7 (build 18) | build it yourself with Xcode: [guide](ios/README.md) (Dutch). An App Store listing is being prepared. |
 | **Android** | [`android/`](android/) | 3.2 (version code 23) | build it yourself with Android Studio or `build.sh`: [guide](android/README.md) (Dutch). Google Play follows after a test period. |
 
 ### Supported displays
@@ -61,6 +61,8 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | Tidal range for the next four weeks (bars) | – | ✓ | ✓ |
 | Water temperature and discharge of the Rhine and Meuse | ✓ | ✓ | ✓ |
 | Explanation of the tide and the controls | ✓ | ✓ | ✓ |
+| Tide calendar: high and low water, spring and neap tide for a date of your choice (up to 2027) | – | ✓ | – (coming) |
+| Height relative to LAT (ALAT, nautical chart) and real water depth from the chart depth | – | ✓ | – (coming) |
 | Language: Dutch and English (Auto follows the device) | – (Dutch) | ✓ | ✓ |
 | Home screen widgets, each with its own station | – | ✓ | ✓ |
 | Current planner (test): best departure time between Dordrecht and the Kil, with current, wind and the clearance under the bridge | – | ✓ | ✓ |

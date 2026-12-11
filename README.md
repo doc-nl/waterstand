@@ -16,7 +16,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | | Waar | Huidige versie | Hoe krijg je het |
 |---|---|---|---|
 | **ESP32-schermen** | hoofdmap (`src/`, `include/`, `platformio.ini`) | firmware op `main` | zelf flashen met VS Code en PlatformIO: [handleiding](docs/schermen.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.5 (build 16) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.7 (build 18) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
 | **Android** | [`android/`](android/) | 3.2 (versiecode 23) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
 
 ### Ondersteunde schermen
@@ -57,6 +57,8 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | Getijverschil voor de komende vier weken (staafjes) | – | ✓ | ✓ |
 | Watertemperatuur en afvoer van Rijn en Maas | ✓ | ✓ | ✓ |
 | Uitleg over het getij en de bediening | ✓ | ✓ | ✓ |
+| Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | – | ✓ | – (volgt) |
+| Hoogte t.o.v. ALAT (zeekaart) en echte waterdiepte uit de kaartdiepte | – | ✓ | – (volgt) |
 | Taal: Nederlands en Engels (Auto volgt het toestel) | – (Nederlands) | ✓ | ✓ |
 | Widgets op het beginscherm, elk met een eigen meetpunt | – | ✓ | ✓ |
 | Stromingplanner (test): beste vertrektijd tussen Dordrecht en de Kil, met stroming, wind en de doorvaarthoogte bij de brug | – | ✓ | ✓ |
