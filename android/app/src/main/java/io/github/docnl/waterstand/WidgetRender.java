@@ -1,0 +1,359 @@
+package io.github.docnl.waterstand;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.text.TextUtils;
+
+/** Tekent een widget als bitmap, zoals Views.swift van de iOS-widgets. Maten in dp. */
+final class WidgetRender {
+    private WidgetRender() {}
+
+    /** Wat een widget laat zien op één moment. */
+    static final class Entry {
+        long now;
+        int uren;  // 0 = standaard
+        Stations.Station station;
+        WaterData data;
+        String melding;
+    }
+
+    /** Afgeleide teksten en kleuren. */
+    private static final class Info {
+        String naam = "Waterstand", getal = Format.MINUS, trend = "", eenheid = "cm NAP";
+        int getalKleur = Theme.MEAS, trendKleur = Theme.STN;
+        WaterData.Tide hw = new WaterData.Tide(), lw = new WaterData.Tide();
+
+        Info(Entry e) {
+            if (e.station != null) {
+                naam = e.station.naam;
+                eenheid = e.station.eenheid();
+            }
+            WaterData d = e.data;
+            if (d == null || !d.valid || d.lastSlot() < 0) return;
+            int v = d.lastMeasurement;
+            getal = Format.signed(v);
+            getalKleur = kleur(v, e.station != null ? e.station.code : null);
+            int rate = d.ratePerHour();
+            if (rate != WaterData.NO_VALUE) {
+                trend = (rate > 0 ? "↑" : rate < 0 ? "↓" : "→") + " " + Math.abs(rate) + " cm/u";
+                trendKleur = rate > 0 ? Theme.UP : rate < 0 ? Theme.DOWN : Theme.STN;
+            }
+            WaterData.TideInfo ti = d.nextTides(e.now);
+            hw = ti.hw;
+            lw = ti.lw;
+        }
+
+        /** Blauw zoals de meting; voorbij een grens van Rijkswaterstaat in de kleur van die grens. */
+        static int kleur(int v, String code) {
+            int[] g = code != null ? Grenzen.of(code) : null;
+            if (g == null) return Theme.MEAS;
+            for (int i = 3; i >= 0; --i) if (g[i + 1] != Grenzen.NONE && v >= g[i + 1]) return Theme.CLASS_COLORS[i];
+            if (g[0] != Grenzen.NONE && v < g[0]) return Theme.LOW;
+            return Theme.MEAS;
+        }
+    }
+
+    private static float s;  // pixels per dp
+    private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    static Bitmap render(int kind, Entry e, int wDp, int hDp, float scale) {
+        s = scale;
+        Bitmap bmp = Bitmap.createBitmap(Math.max(1, Math.round(wDp * s)), Math.max(1, Math.round(hDp * s)),
+                Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        P.reset();
+        P.setAntiAlias(true);
+        P.setColor(Theme.BG);
+        c.drawRoundRect(new RectF(0, 0, bmp.getWidth(), bmp.getHeight()), 16 * s, 16 * s, P);
+        c.scale(s, s);
+        float pad = 12;
+        float w = wDp - 2 * pad, h = hDp - 2 * pad;
+        c.translate(pad, pad);
+        Info i = new Info(e);
+        if (kind == WaterWidget.GETAL) getal(c, e, i, w, h);
+        else if (kind == WaterWidget.GRAFIEK) kleineGrafiek(c, e, i, w, h);
+        else breed(c, e, i, w, h);
+        return bmp;
+    }
+
+    // ---- Tekst ---------------------------------------------------------------------------
+
+    private static void font(float size, int color, String family, int style) {
+        P.setShader(null);
+        P.setPathEffect(null);
+        P.setStyle(Paint.Style.FILL);
+        P.setTextSize(size);
+        P.setColor(color);
+        P.setTypeface(Typeface.create(family, style));
+        P.setTextAlign(Paint.Align.LEFT);
+    }
+
+    /** Tekst met de bovenkant op y; afgekapt op maxW. Geeft de onderkant. */
+    private static float text(Canvas c, String t, float x, float y, float maxW, Paint.Align align) {
+        Paint.FontMetrics fm = P.getFontMetrics();
+        String fit = TextUtils.ellipsize(t, new android.text.TextPaint(P), maxW, TextUtils.TruncateAt.END).toString();
+        P.setTextAlign(align);
+        c.drawText(fit, x, y - fm.ascent, P);
+        P.setTextAlign(Paint.Align.LEFT);
+        return y - fm.ascent + fm.descent;
+    }
+
+    /** Groot getal, kleiner gemaakt tot het past. */
+    private static float bigNumber(Canvas c, String t, int color, float size, float x, float y, float maxW, Paint.Align a) {
+        font(size, color, "sans-serif-black", Typeface.NORMAL);
+        while (P.measureText(t) > maxW && size > 14) {
+            size -= 2;
+            P.setTextSize(size);
+        }
+        return text(c, t, x, y, maxW, a);
+    }
+
+    private static void melding(Canvas c, Entry e, float x, float y, float w, float h) {
+        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
+        String m = e.melding != null ? e.melding : "Ophalen…";
+        android.text.StaticLayout l = new android.text.StaticLayout(m, new android.text.TextPaint(P), (int) w,
+                android.text.Layout.Alignment.ALIGN_CENTER, 1f, 0f, false);
+        c.save();
+        c.translate(x, y + Math.max(0, (h - l.getHeight()) / 2));
+        l.draw(c);
+        c.restore();
+    }
+
+    /** "HW 01:05 +92" */
+    private static float getijRegel(Canvas c, String wat, WaterData.Tide t, float x, float y) {
+        font(12.5f, Theme.DIM, "sans-serif", Typeface.NORMAL);
+        Paint.FontMetrics fm = P.getFontMetrics();
+        float base = y - fm.ascent;
+        c.drawText(wat + " ", x, base, P);
+        x += P.measureText(wat + " ");
+        font(12.5f, Theme.TEXT, "sans-serif-medium", Typeface.NORMAL);
+        String tijd = Format.clock(t.time) + " ";
+        c.drawText(tijd, x, base, P);
+        x += P.measureText(tijd);
+        font(12.5f, Theme.LEG, "sans-serif", Typeface.NORMAL);
+        c.drawText(Format.signed(t.value), x, base, P);
+        return base + fm.descent + 2;
+    }
+
+    private static float naam(Canvas c, String naam, float x, float y, float w) {
+        font(12, Theme.STN, "sans-serif-medium", Typeface.NORMAL);
+        return text(c, naam, x, y, w, Paint.Align.LEFT);
+    }
+
+    // ---- Klein: waterstand -----------------------------------------------------------------
+
+    private static void getal(Canvas c, Entry e, Info i, float w, float h) {
+        font(12, Theme.STN, "sans-serif-medium", Typeface.NORMAL);
+        float y = text(c, i.naam, w / 2, 0, w, Paint.Align.CENTER);
+        if (e.data == null) {
+            melding(c, e, 0, y, w, h - y);
+            return;
+        }
+        int regels = (i.hw.valid ? 1 : 0) + (i.lw.valid ? 1 : 0);
+        float onder = h - regels * 17;
+        float mid = (y + onder) / 2;
+        float size = Math.min(54, (onder - y) * 0.62f);
+        font(size, i.getalKleur, "sans-serif-black", Typeface.NORMAL);
+        Paint.FontMetrics fm = P.getFontMetrics();
+        float numH = fm.descent - fm.ascent;
+        float top = mid - (numH + 14) / 2;
+        float yy = bigNumber(c, i.getal, i.getalKleur, size, w / 2, top, w, Paint.Align.CENTER);
+        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
+        text(c, i.eenheid, w / 2, yy - 4, w, Paint.Align.CENTER);
+        float ry = onder;
+        float lineW = 0;
+        font(12.5f, Theme.TEXT, "sans-serif-medium", Typeface.NORMAL);
+        lineW = P.measureText("HW 00:00 +000");
+        float rx = Math.max(0, (w - lineW) / 2);
+        if (i.hw.valid) ry = getijRegel(c, "HW", i.hw, rx, ry);
+        if (i.lw.valid) getijRegel(c, "LW", i.lw, rx, ry);
+    }
+
+    // ---- Klein: grafiek ---------------------------------------------------------------------
+
+    private static void kleineGrafiek(Canvas c, Entry e, Info i, float w, float h) {
+        font(15, i.getalKleur, "sans-serif-black", Typeface.NORMAL);
+        float gw = e.data != null ? P.measureText(i.getal) : 0;
+        if (e.data != null) text(c, i.getal, w, -2, w, Paint.Align.RIGHT);
+        float y = naam(c, i.naam, 0, 0, w - gw - 6) + 4;
+        if (e.data == null) {
+            melding(c, e, 0, y, w, h - y);
+            return;
+        }
+        grafiek(c, e.data, e.now, e.uren > 0 ? e.uren : 6, false, i, 0, y, w, h - y);
+    }
+
+    // ---- Breed ---------------------------------------------------------------------------------
+
+    private static void breed(Canvas c, Entry e, Info i, float w, float h) {
+        float lw = 112;
+        float y = naam(c, i.naam, 0, 0, lw);
+        if (e.data == null) {
+            melding(c, e, lw + 12, 0, w - lw - 12, h);
+            return;
+        }
+        y = bigNumber(c, i.getal, i.getalKleur, 44, 0, y + 6, lw, Paint.Align.LEFT);
+        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
+        y = text(c, i.eenheid, 0, y - 4, lw, Paint.Align.LEFT);
+        if (!i.trend.isEmpty()) {
+            font(13, i.trendKleur, "sans-serif-medium", Typeface.NORMAL);
+            text(c, i.trend, 0, y + 2, lw, Paint.Align.LEFT);
+        }
+        int regels = (i.hw.valid ? 1 : 0) + (i.lw.valid ? 1 : 0);
+        float ry = h - regels * 17;
+        if (i.hw.valid) ry = getijRegel(c, "HW", i.hw, 0, ry);
+        if (i.lw.valid) getijRegel(c, "LW", i.lw, 0, ry);
+        grafiek(c, e.data, e.now, e.uren > 0 ? e.uren : 12, true, i, lw + 12, 0, w - lw - 12, h);
+    }
+
+    // ---- Grafiek ----------------------------------------------------------------------------------
+
+    /** Stap van de rasterlijnen: 2 tot 4 lijnen over het bereik. */
+    static int stap(int bereik) {
+        for (int st : new int[] {10, 25, 50, 100, 200, 500}) if (bereik <= st * 3) return st;
+        return 1000;
+    }
+
+    private static void grafiek(Canvas c, WaterData d, long now, int uren, boolean breed, Info gt,
+                                float ox, float oy, float width, float height) {
+        c.save();
+        c.translate(ox, oy);
+        final long van = now - uren * 3600L, tot = now + uren * 3600L;
+        int slot0 = (int) Math.max(0, (van - d.gridStart) / WaterData.SLOT_SECONDS);
+        int slot1 = (int) Math.min(WaterData.GRID_SLOTS - 1, (tot - d.gridStart + WaterData.SLOT_SECONDS - 1) / WaterData.SLOT_SECONDS);
+        if (slot1 <= slot0) {
+            c.restore();
+            return;
+        }
+        int laatste = d.lastSlot();
+        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+        for (int sr = 0; sr < WaterData.SERIES_COUNT; ++sr) {
+            for (int k = slot0; k <= slot1; ++k) {
+                int v = d.valueAt(sr, k);
+                if (v == WaterData.NO_VALUE) continue;
+                lo = Math.min(lo, v);
+                hi = Math.max(hi, v);
+            }
+        }
+        if (lo > hi) {
+            c.restore();
+            return;
+        }
+        int stap = stap(hi - lo);
+        final double yLo = Math.floor((double) lo / stap) * stap, yHi = Math.ceil((double) hi / stap) * stap;
+        final double span = Math.max(yHi - yLo, stap);
+        int maxTekens = Math.max(Format.signed((int) yLo).length(), Format.signed((int) yHi).length());
+        final float links = maxTekens * 5.6f + 5, rechts = width - 1;
+        final float boven = breed ? 6 : 13, onder = height - (breed ? 14 : 12);
+
+        // Rasterlijnen en schaal
+        Paint ln = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ln.setStyle(Paint.Style.STROKE);
+        ln.setStrokeWidth(1);
+        font(9, Theme.DIM, "sans-serif-medium", Typeface.NORMAL);
+        P.setTextAlign(Paint.Align.RIGHT);
+        Paint.FontMetrics fm = P.getFontMetrics();
+        for (double v = yLo; v <= yHi + 0.5; v += stap) {
+            float yy = y(v, yLo, span, boven, onder);
+            ln.setColor(v == 0 ? Theme.ZERO : Theme.GRID);
+            c.drawLine(links, yy, rechts, yy, ln);
+            c.drawText(Format.signed((int) v), links - 4, yy - (fm.ascent + fm.descent) / 2, P);
+        }
+        P.setTextAlign(Paint.Align.LEFT);
+
+        ln.setStrokeCap(Paint.Cap.ROUND);
+        ln.setStrokeJoin(Paint.Join.ROUND);
+        ln.setColor(Theme.ASTRO);
+        ln.setStrokeWidth(1.4f);
+        ln.setPathEffect(new DashPathEffect(new float[] {4, 4}, 0));
+        c.drawPath(lijn(d, WaterData.ASTRONOMISCH, slot0, slot1, van, tot, links, rechts, yLo, span, boven, onder), ln);
+        ln.setPathEffect(null);
+        ln.setColor(Theme.FCST);
+        ln.setStrokeWidth(2);
+        c.drawPath(lijn(d, WaterData.VERWACHTING, laatste >= 0 ? Math.max(slot0, laatste) : slot0, slot1, van, tot,
+                links, rechts, yLo, span, boven, onder), ln);
+        if (laatste >= 0) {
+            ln.setColor(Theme.MEAS);
+            ln.setStrokeWidth(2.6f);
+            c.drawPath(lijn(d, WaterData.METING, slot0, Math.min(slot1, laatste), van, tot, links, rechts, yLo, span,
+                    boven, onder), ln);
+        }
+        // Lijn bij nu
+        ln.setColor((Theme.LEG & 0x00FFFFFF) | 0xB3000000);
+        ln.setStrokeWidth(1);
+        ln.setStrokeCap(Paint.Cap.BUTT);
+        ln.setPathEffect(new DashPathEffect(new float[] {2, 3}, 0));
+        float nx = x(now, van, tot, links, rechts);
+        c.drawLine(nx, boven, nx, onder, ln);
+
+        Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (laatste >= 0 && d.lastMeasurementTime >= van) {
+            float cx = x(d.lastMeasurementTime, van, tot, links, rechts);
+            float cy = y(d.lastMeasurement, yLo, span, boven, onder);
+            dot.setColor(Theme.BG);
+            c.drawCircle(cx, cy, 5, dot);
+            dot.setColor(Theme.MEAS);
+            c.drawCircle(cx, cy, 3.5f, dot);
+        }
+        // Volgend hoog- en laagwater
+        WaterData.Tide[] ts = {gt.hw, gt.lw};
+        String[] wat = {"HW", "LW"};
+        for (int k = 0; k < 2; ++k) {
+            WaterData.Tide t = ts[k];
+            if (!t.valid || t.time > tot) continue;
+            float cx = x(t.time, van, tot, links, rechts), cy = y(t.value, yLo, span, boven, onder);
+            dot.setColor(Theme.FCST);
+            c.drawCircle(cx, cy, 2.5f, dot);
+            if (breed) font(9, Theme.LEG, "sans-serif", Typeface.NORMAL);
+            else font(10, Theme.TEXT, "sans-serif-medium", Typeface.NORMAL);
+            String label = breed ? wat[k] : Format.signed(t.value);
+            float lx = Math.min(Math.max(cx, links + 10), rechts - 10);
+            Paint.FontMetrics f2 = P.getFontMetrics();
+            P.setTextAlign(Paint.Align.CENTER);
+            c.drawText(label, lx, k == 0 ? cy - 4 - f2.descent : cy + 4 - f2.ascent, P);
+            P.setTextAlign(Paint.Align.LEFT);
+        }
+        if (breed) {
+            font(9, Theme.DIM, "sans-serif", Typeface.NORMAL);
+            float ty = height - 1 - P.getFontMetrics().descent;
+            c.drawText(Format.MINUS + uren + " u", links, ty, P);
+            P.setTextAlign(Paint.Align.CENTER);
+            c.drawText("nu", nx, ty, P);
+            P.setTextAlign(Paint.Align.RIGHT);
+            c.drawText("+" + uren + " u", rechts, ty, P);
+            P.setTextAlign(Paint.Align.LEFT);
+        }
+        c.restore();
+    }
+
+    private static float x(long t, long van, long tot, float links, float rechts) {
+        return links + (float) ((double) (t - van) / (tot - van)) * (rechts - links);
+    }
+
+    private static float y(double v, double yLo, double span, float boven, float onder) {
+        return onder - (float) ((v - yLo) / span) * (onder - boven);
+    }
+
+    private static Path lijn(WaterData d, int sr, int a, int b, long van, long tot, float links, float rechts,
+                             double yLo, double span, float boven, float onder) {
+        Path p = new Path();
+        boolean open = false;
+        for (int k = a; k <= b; ++k) {
+            int v = d.valueAt(sr, k);
+            if (v == WaterData.NO_VALUE) {
+                open = false;
+                continue;
+            }
+            float px = x(d.timeOf(k), van, tot, links, rechts), py = y(v, yLo, span, boven, onder);
+            if (open) p.lineTo(px, py);
+            else p.moveTo(px, py);
+            open = true;
+        }
+        return p;
+    }
+}

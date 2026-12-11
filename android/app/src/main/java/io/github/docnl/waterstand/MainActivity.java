@@ -14,6 +14,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -34,6 +35,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -52,6 +54,12 @@ import java.util.concurrent.Executors;
  * met grafiek, hoog- en laagwater, opzet en maan. Opmaak zoals op het ronde ESP32-scherm.
  */
 public class MainActivity extends Activity {
+    /** Stromingplanner (test) in de app (knop onderaan); false tot die er is. */
+    static final boolean PLANNER = true;
+    /** Widgets op het beginscherm; false tot die er zijn. */
+    static final boolean WIDGETS = true;
+    /** Meetpuntcode in de intent van een widget met een vast meetpunt. */
+    static final String EXTRA_STATION = "station";
     private static final long REFRESH_MS = 5 * 60 * 1000L;  // Rijkswaterstaat meet elke 10 minuten
     private static final long RETRY_MS = 60 * 1000L;
     private static final int MAX_HOURS = 48, DEFAULT_HOURS = 12;
@@ -72,7 +80,19 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private WaterData shown;
+    /** Meetpunt waar `shown` bij hoort (ook als het uit de cache komt), of null. */
+    private Stations.Station shownFor;
+    /** Watertemperatuur en afvoer (zie Extra.java); null = nog niet opgehaald. */
+    private Extra.Info extra;
+    private String extraFor = "";
+    private boolean extraFetching;
+    /** Temperatuur en afvoer per meetpunt in het geheugen, zodat de regel bij vegen meteen staat. */
+    private final java.util.Map<String, Extra.Info> extraCache = new java.util.HashMap<>();
+    private TextView tvExtra;
     private Stations.Station station;
+    private TextView tvUnit;
+    private boolean germanLoading;
+    private String germanError;
     private Stations.Station autoReplaced;  // dichtstbijzijnde meetpunt dat geen metingen gaf
     private double homeLat = Double.NaN, homeLon = Double.NaN;
     private int hoursBack, hoursAhead, warnMode, customLevel, nightMode;
@@ -113,19 +133,50 @@ public class MainActivity extends Activity {
             homeLon = Double.longBitsToDouble(prefs.getLong("lon", 0));
         }
         shown = new WaterData(nowMs() / 1000L);
+        Pegel.file = new java.io.File(getFilesDir(), "pegel-meetpunten.json");
+        Cache.dir = new java.io.File(getCacheDir(), "waterdata");
+        try {
+            // Kaarttegels bewaren (vraagt de gebruiksregels van OpenStreetMap)
+            if (android.net.http.HttpResponseCache.getInstalled() == null) {
+                android.net.http.HttpResponseCache.install(new java.io.File(getCacheDir(), "http"), 30L * 1024 * 1024);
+            }
+        } catch (java.io.IOException ignored) {
+        }
+        applyLands();
 
         getWindow().setStatusBarColor(Theme.BG);
         getWindow().setNavigationBarColor(Theme.BG);
         applyKeepScreenOn();
         buildUi();
+        openFromWidget(getIntent());
         chooseStation();
         render();
+        loadGermanStations();
 
         if (!hasLocationPermission()) {
             requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
                     Manifest.permission.ACCESS_FINE_LOCATION}, 1);
         } else {
             updateLocation();
+        }
+    }
+
+    /** Tik op een widget met een vast meetpunt: dat meetpunt kiezen (zoals op iOS). */
+    private boolean openFromWidget(Intent i) {
+        String code = i != null ? i.getStringExtra(EXTRA_STATION) : null;
+        if (code == null || Stations.find(code) == null) return false;
+        if (station != null && code.equals(station.code)) return false;
+        prefs.edit().putString("station", code).apply();
+        return true;
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (openFromWidget(i)) {
+            chooseStation();
+            render();
         }
     }
 
@@ -149,8 +200,35 @@ public class MainActivity extends Activity {
         executor.shutdownNow();
     }
 
+    /** Terug-gebaar sluit het maanscherm. Vanaf Android 13 via OnBackInvokedCallback
+     *  (bij targetSdk 36 roept Android onBackPressed niet meer aan). */
+    private Object moonBack;
+
+    private void setMoonBack(boolean on) {
+        if (Build.VERSION.SDK_INT < 33) return;
+        android.window.OnBackInvokedDispatcher d = getOnBackInvokedDispatcher();
+        if (on && moonBack == null) {
+            android.window.OnBackInvokedCallback cb = new android.window.OnBackInvokedCallback() {
+                @Override
+                public void onBackInvoked() {
+                    if (plannerScreen != null) closePlanner();
+                    else closeMoon();
+                }
+            };
+            d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            moonBack = cb;
+        } else if (!on && moonBack != null) {
+            d.unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) moonBack);
+            moonBack = null;
+        }
+    }
+
     @Override
     public void onBackPressed() {
+        if (plannerScreen != null) {
+            closePlanner();
+            return;
+        }
         if (moonScreen != null) {
             closeMoon();
             return;
@@ -199,18 +277,86 @@ public class MainActivity extends Activity {
         return !Double.isNaN(homeLat);
     }
 
+    // ---- Landen -----------------------------------------------------------------------------
+
+    boolean landOn(String land) {
+        return prefs.getBoolean("land_" + land, Stations.NL.equals(land));
+    }
+
+    private void applyLands() {
+        Stations.setActive(landOn(Stations.NL), landOn(Stations.DE), landOn(Stations.BE));
+    }
+
+    /** Land aan of uit; minstens een land blijft aan. Van een land dat uit staat wordt niets opgehaald. */
+    private boolean setLand(String land, boolean on) {
+        if (!on) {
+            boolean other = false;
+            for (String l : Stations.LANDEN) if (!l.equals(land) && landOn(l)) other = true;
+            if (!other) return false;
+        }
+        prefs.edit().putBoolean("land_" + land, on).apply();
+        applyLands();
+        chooseStation();
+        render();
+        if (on && Stations.DE.equals(land)) loadGermanStations();
+        return true;
+    }
+
+    /** Haalt de Duitse meetpuntenlijst als Duitsland aan staat en de lijst ontbreekt of ouder is dan een week. */
+    private void loadGermanStations() {
+        if (!landOn(Stations.DE) || !Pegel.needsRefresh() || germanLoading) return;
+        germanLoading = true;
+        germanError = null;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                String err = null;
+                try {
+                    Pegel.refreshStations();
+                } catch (Exception e) {
+                    err = e instanceof Rws.RwsException ? e.getMessage() : "Geen verbinding met PEGELONLINE";
+                }
+                final String error = err;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        germanLoading = false;
+                        germanError = error;
+                        applyLands();
+                        chooseStation();
+                        render();
+                    }
+                });
+            }
+        });
+    }
+
+    private static String bron(Stations.Station s) {
+        return Stations.DE.equals(s.land) ? "PEGELONLINE" : Stations.BE.equals(s.land) ? "HIC" : "Rijkswaterstaat";
+    }
+
     /** Kiest het meetpunt: vast gekozen, of het dichtstbijzijnde bij de bekende locatie. */
     private void chooseStation() {
         Stations.Station st = autoStation() ? (hasHome() ? Stations.nearest(homeLat, homeLon, showBare()) : null)
                 : Stations.find(prefs.getString("station", ""));
+        if (st != null && !landOn(st.land)) st = null;  // land staat uit: niets meer ophalen
         if (st == null && !autoStation() && hasHome()) st = Stations.nearest(homeLat, homeLon, showBare());
         // Automatisch gekozen meetpunt zonder metingen is al vervangen door een buur: die houden
         if (autoStation() && st != null && st == autoReplaced && station != null) st = station;
         boolean changed = st != station;
         station = st;
+        if (tvUnit != null) tvUnit.setText(st != null ? st.eenheid() : "cm NAP");
         if (changed) {
             fetchGeneration++;
-            shown = new WaterData(nowMs() / 1000L);
+            // Uit de cache: de grafiek staat meteen, verversen haalt daarna alleen het nieuwe stuk
+            WaterData cached = st != null ? Cache.load(st.code, nowMs() / 1000L) : null;
+            shown = cached != null ? cached : new WaterData(nowMs() / 1000L);
+            shownFor = cached != null ? st : null;
+            Extra.Info ce = st != null ? extraCache.get(st.code) : null;
+            if (ce != null) {
+                extra = ce;
+                extraFor = st.code;
+            }
             statusText = "";
             statusKind = Kind.INFO;
             render();
@@ -310,18 +456,35 @@ public class MainActivity extends Activity {
         final double lat = homeLat, lon = homeLon;
         final int generation = fetchGeneration;
         if (!shown.valid) setStatus("Gegevens ophalen…", Kind.INFO);
+        // Alleen het nieuwe stuk ophalen als de getoonde gegevens bij dit meetpunt horen en vers genoeg zijn
+        final WaterData prev = shownFor == requested && Rws.canUpdate(shown, nowMs() / 1000L) ? shown : null;
         executor.execute(new Runnable() {
             @Override
             public void run() {
                 Rws.Result d = null;
                 String error = null;
                 try {
-                    d = Rws.fetchWithFallback(requested, auto, lat, lon, nowMs() / 1000L);
+                    long n = nowMs() / 1000L;
+                    d = prev != null ? new Rws.Result(requested, Rws.update(requested, prev, n))
+                            : Rws.fetchWithFallback(requested, auto, lat, lon, n);
+                    final Cache.Snapshot snap = new Cache.Snapshot(d.data, d.station.code);
+                    Rws.POOL.execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            Cache.save(snap);
+                            // Widgets met dit meetpunt meteen bijwerken (uit de cache, zonder netwerk)
+                            try {
+                                WaterWidget.refreshAll(getApplicationContext(), false, snap.code);
+                            } catch (RuntimeException ignored) {
+                                // widgets zijn bijzaak
+                            }
+                        }
+                    });
                 } catch (Exception e) {
                     error = e instanceof Rws.RwsException ? "Ophalen mislukt (" + e.getMessage() + ")"
                             : e instanceof java.net.UnknownHostException ? "Geen internetverbinding"
-                            : e instanceof java.net.SocketTimeoutException ? "Rijkswaterstaat reageert niet"
-                            : "Geen verbinding met Rijkswaterstaat";
+                            : e instanceof java.net.SocketTimeoutException ? bron(requested) + " reageert niet"
+                            : "Geen verbinding met " + bron(requested);
                 }
                 final Rws.Result result = d;
                 final String err = error;
@@ -334,9 +497,11 @@ public class MainActivity extends Activity {
                             autoReplaced = result.station != requested ? requested : null;
                             station = result.station;  // automatisch: eventueel een meetpunt met metingen
                             shown = result.data;
+                            shownFor = result.station;
                             statusText = "";
                             statusKind = Kind.INFO;
                             render();
+                            fetchExtra();
                         } else {
                             setStatus(err, Kind.ERROR);
                         }
@@ -344,6 +509,148 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    /** Watertemperatuur en afvoer: hooguit elke 15 minuten, of meteen bij een ander meetpunt. */
+    private void fetchExtra() {
+        final Stations.Station st = station;
+        if (!extraOn() || st == null || extraFetching) return;
+        // Temperatuur en Rijn/Maas-afvoer komen van Rijkswaterstaat: zeggen niets in België of Duitsland
+        if (!st.isNl()) {
+            extra = null;
+            extraFor = st.code;
+            renderExtra();
+            return;
+        }
+        final long t = nowMs() / 1000L;
+        if (st.code.equals(extraFor) && extra != null && t - extra.fetchedAt < 15 * 60) return;
+        if (!st.code.equals(extraFor)) {
+            extra = extraCache.get(st.code);
+            renderExtra();
+        }
+        extraFetching = true;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                final Extra.Info info = Extra.fetch(st.lat, st.lon, t);
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        extraFetching = false;
+                        if (station != st) return;
+                        extra = info;
+                        extraFor = st.code;
+                        if (!info.isEmpty()) extraCache.put(st.code, info);
+                        renderExtra();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Regel met watertemperatuur en afvoer onder hoog- en laagwater tonen (standaard aan). */
+    private boolean extraOn() {
+        return prefs.getBoolean("extra", true);
+    }
+
+    private void renderExtra() {
+        if (tvExtra == null) return;
+        boolean nl = station == null || station.isNl();
+        if (extraOn() && extra != null && !extra.isEmpty()) {
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            if (extra.temp != null) {
+                span(sb, "Water ", Theme.DIM);
+                sb.append(Extra.celsius(extra.temp.value));
+            }
+            for (Extra.Flow f : extra.flows) {
+                if (sb.length() > 0) span(sb, "   " + Format.DOT + "   ", Theme.DIM);
+                span(sb, f.river.label + " ", Theme.DIM);
+                sb.append(Extra.flow(f.value)).append(" ").append(Extra.arrow(f.value, f.in24h));
+            }
+            tvExtra.setText(sb);
+            tvExtra.setVisibility(View.VISIBLE);
+        } else if (extraOn() && nl) {
+            // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
+            tvExtra.setText(" ");
+            tvExtra.setVisibility(View.INVISIBLE);
+        } else {
+            tvExtra.setVisibility(View.GONE);
+        }
+    }
+
+    /** Details bij de regel met watertemperatuur en afvoer. */
+    private void showExtra() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(24), px(8), px(24), px(8));
+        Extra.Info e = extra;
+        if (e != null) {
+            extraTitle(box, "Watertemperatuur");
+            Extra.Temp t = e.temp;
+            if (t != null) {
+                extraBig(box, Extra.celsius(t.value));
+                extraLine(box, t.km < 1 ? "gemeten bij " + t.place.naam
+                        : t.place.naam + ", " + Format.km(t.km) + " km van " + (station != null ? station.naam : "het meetpunt"));
+                extraLine(box, "gemeten " + dayClock(t.time));
+                if (!Double.isNaN(t.change24h)) extraLine(box, Extra.signedCelsius(t.change24h) + " °C t.o.v. 24 uur eerder");
+            } else {
+                extraLine(box, "Geen meetpunt met watertemperatuur binnen " + (int) Extra.MAX_TEMP_KM + " km.");
+            }
+            for (Extra.Flow f : e.flows) {
+                extraTitle(box, "Afvoer " + f.river.label + " bij " + f.river.plaats);
+                extraBig(box, Extra.flow(f.value) + " " + Extra.arrow(f.value, f.in24h));
+                extraLine(box, "gemeten " + dayClock(f.time));
+                if (!Double.isNaN(f.in24h)) extraLine(box, "verwachting over 24 uur: " + Extra.flow(f.in24h));
+                if (!Double.isNaN(f.peak) && f.peak > f.value * 1.05)
+                    extraLine(box, "hoogste verwachting: " + Extra.flow(f.peak) + " " + dayClock(f.peakTime));
+                if (Double.isNaN(f.in24h)) extraLine(box, "geen verwachting beschikbaar");
+            }
+            if (e.flows.isEmpty()) extraNote(box, "Afvoer van Rijn en Maas is nu niet beschikbaar.");
+        } else {
+            extraNote(box, "Nog geen gegevens opgehaald.");
+        }
+        extraNote(box, "Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland "
+                + "binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden "
+                + "langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. "
+                + "Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.");
+        extraNote(box, "Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting.");
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Temperatuur en afvoer")
+                .setView(sv)
+                .setPositiveButton("Klaar", null)
+                .create());
+    }
+
+    private void extraTitle(LinearLayout box, String s) {
+        TextView t = text(16, Theme.TEXT, Typeface.BOLD);
+        t.setText(s);
+        t.setPadding(0, px(16), 0, px(4));
+        box.addView(t);
+    }
+
+    private void extraBig(LinearLayout box, String s) {
+        TextView t = text(32, Theme.MEAS, Typeface.NORMAL);
+        t.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        t.setText(s);
+        box.addView(t);
+    }
+
+    private void extraLine(LinearLayout box, String s) {
+        TextView t = text(15, Theme.STN, Typeface.NORMAL);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        t.setText(s);
+        t.setPadding(0, px(2), 0, 0);
+        box.addView(t);
+    }
+
+    private void extraNote(LinearLayout box, String s) {
+        TextView t = text(13, Theme.DIM, Typeface.NORMAL);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        t.setText(s);
+        t.setPadding(0, px(16), 0, 0);
+        box.addView(t);
     }
 
     // ---- Opbouw van het scherm --------------------------------------------------------------
@@ -505,8 +812,8 @@ public class MainActivity extends Activity {
 
         LinearLayout unit = new LinearLayout(this);
         unit.setOrientation(LinearLayout.VERTICAL);
-        TextView tvUnit = text(17, Theme.STN, Typeface.NORMAL);
-        tvUnit.setText("cm NAP");
+        tvUnit = text(17, Theme.STN, Typeface.NORMAL);
+        tvUnit.setText(station != null ? station.eenheid() : "cm NAP");
         unit.addView(tvUnit);
         tvTrend = text(17, Theme.UP, Typeface.NORMAL);
         tvTrend.setPadding(0, px(4), 0, 0);
@@ -519,6 +826,9 @@ public class MainActivity extends Activity {
         legend.setOrientation(LinearLayout.HORIZONTAL);
         legend.setGravity(Gravity.CENTER);
         legend.setPadding(0, px(6), 0, px(6));
+        // Vaste hoogte, ook als er niets in staat (bijv. Antwerpen: geen astronomisch getij),
+        // anders springt de grafiek op en neer bij het schuiven
+        legend.setMinimumHeight(px(6 + 6 + 20));
         swFcst = swatch(Theme.FCST, false);
         legend.addView(swFcst, new LinearLayout.LayoutParams(px(18), px(4)));
         tvFcst = legendText(Theme.LEG);
@@ -562,6 +872,19 @@ public class MainActivity extends Activity {
         tvAgger.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tvAgger.setGravity(Gravity.CENTER);
         col.addView(tvAgger, new LinearLayout.LayoutParams(-1, -2));
+        // Watertemperatuur en afvoer (tik: details)
+        tvExtra = text(15, Theme.LEG, Typeface.NORMAL);
+        tvExtra.setGravity(Gravity.CENTER);
+        tvExtra.setSingleLine(true);
+        tvExtra.setEllipsize(TextUtils.TruncateAt.END);
+        tvExtra.setPadding(0, px(6), 0, px(2));
+        tvExtra.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showExtra();
+            }
+        });
+        col.addView(tvExtra, new LinearLayout.LayoutParams(-1, -2));
 
         // Knoppen onderaan
         LinearLayout buttons = new LinearLayout(this);
@@ -570,6 +893,18 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 if (!fetching) fetch();
+            }
+        }));
+        buttons.addView(iconButton(R.drawable.ic_boat, "Stromingplanner (test)", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openPlanner();
+            }
+        }));
+        buttons.addView(iconButton(R.drawable.ic_info, "Informatie", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showInfo(InfoView.HANDLEIDING);
             }
         }));
         buttons.addView(iconButton(R.drawable.ic_settings, "Instellingen", new View.OnClickListener() {
@@ -688,6 +1023,7 @@ public class MainActivity extends Activity {
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
         moonScreen = null;
+        setMoonBack(false);
         buildUi();
         render();
     }
@@ -751,6 +1087,7 @@ public class MainActivity extends Activity {
         chart.setWindow(hoursBack, hoursAhead);
         renderWarning();
         renderTides();
+        renderExtra();
         renderMoon();
         renderStatus();
     }
@@ -765,8 +1102,9 @@ public class MainActivity extends Activity {
         int cursor = chart != null && shown.valid ? chart.cursorSlot() : -1;
         tvNum.setTextColor(Theme.TEXT);
         if (cursor >= 0) {
+            // In het verleden altijd de gemeten waarde (niet wat er destijds verwacht werd)
             int src = WaterData.METING;
-            int v = shown.valueAt(src, cursor);
+            int v = shown.measuredAt(cursor);
             if (v == WaterData.NO_VALUE) v = shown.valueAt(src = WaterData.VERWACHTING, cursor);
             if (v == WaterData.NO_VALUE) v = shown.valueAt(src = WaterData.ASTRONOMISCH, cursor);
             String t = cursorLabel(cursor);
@@ -799,6 +1137,10 @@ public class MainActivity extends Activity {
         legend.setVisibility(shown.valid ? View.VISIBLE : View.INVISIBLE);
         // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal (de laatste meting)
         int at = cursor >= 0 ? cursor : last >= 0 ? last : WaterData.NOW_SLOT;
+        // Cursor in het gemeten verleden: daar telt de meting, niet wat er destijds verwacht
+        // werd, dus geen "Verwacht" in de legenda (wel astro en opzet)
+        boolean pastCursor = cursor >= 0 && shown.isMeasuredPast(cursor)
+                && shown.measuredAt(cursor) != WaterData.NO_VALUE;
         int f = shown.valueAt(WaterData.VERWACHTING, at);
         int a = shown.valueAt(WaterData.ASTRONOMISCH, at);
         tvFcst.setText("Verwacht " + (f != WaterData.NO_VALUE ? Format.signed(f) : "?"));
@@ -807,9 +1149,9 @@ public class MainActivity extends Activity {
         boolean hasF = shown.hasSeries(WaterData.VERWACHTING), hasA = shown.hasSeries(WaterData.ASTRONOMISCH);
         // Cursor waar nog geen meting is: het grote getal is dan al de verwachting, dus niet nog
         // eens "Verwacht" met dezelfde waarde in de legenda
-        boolean numberIsForecast = cursor >= 0 && shown.valueAt(WaterData.METING, cursor) == WaterData.NO_VALUE
+        boolean numberIsForecast = cursor >= 0 && !pastCursor && shown.measuredAt(cursor) == WaterData.NO_VALUE
                 && f != WaterData.NO_VALUE;
-        boolean showF = hasF && !numberIsForecast;
+        boolean showF = hasF && !numberIsForecast && !pastCursor;
         swFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
         tvFcst.setVisibility(showF ? View.VISIBLE : View.GONE);
         swAstro.setVisibility(hasA ? View.VISIBLE : View.GONE);
@@ -830,7 +1172,7 @@ public class MainActivity extends Activity {
             tvNote.setVisibility(View.GONE);
         }
         int mSlot = cursor >= 0 ? cursor : last;
-        int m = cursor >= 0 ? shown.valueAt(WaterData.METING, cursor) : last >= 0 ? shown.lastMeasurement : WaterData.NO_VALUE;
+        int m = cursor >= 0 ? shown.measuredAt(cursor) : last >= 0 ? shown.lastMeasurement : WaterData.NO_VALUE;
         int aLast = shown.valueAt(WaterData.ASTRONOMISCH, mSlot);
         tvOpzet.setText(m != WaterData.NO_VALUE && aLast != WaterData.NO_VALUE
                 ? "opzet " + Format.signed(m - aLast) : "");
@@ -967,8 +1309,17 @@ public class MainActivity extends Activity {
         double phase = WaterData.moonPhase(now);
         moon.setPhase(phase);
         int sn = WaterData.springNeap(now);
-        tvMoon.setText(Math.round(WaterData.moonIllumination(phase) * 100) + "%"
-                + (sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : ""));
+        // "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%"; alleen "0%" zei weinig
+        String name = Astro.phaseName(phase);
+        String first = name.equals("Nieuwe maan") || name.equals("Volle maan") ? name.toLowerCase()
+                : (phase < 0.5 ? "wassend " : "afnemend ") + Math.round(WaterData.moonIllumination(phase) * 100) + "%";
+        // Past de eerste regel niet in de kolom, dan iets kleiner
+        tvMoon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        float room = px(76 - 8);
+        float w = tvMoon.getPaint().measureText(first);
+        if (w > room) tvMoon.setTextSize(TypedValue.COMPLEX_UNIT_PX, tvMoon.getTextSize() * room / w);
+        tvMoon.setText(first + (sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : ""));
+        ((View) tvMoon.getParent()).setContentDescription("Zon en maan, " + name);
     }
 
     private void setStatus(String text, Kind kind) {
@@ -1080,7 +1431,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < list.size(); ++i) {
             Stations.Station s = list.get(i);
             String km = hasHome() ? "  " + Format.DOT + "  " + Format.km(Stations.distanceKm(homeLat, homeLon, s)) + " km" : "";
-            items[i + 1] = s.naam + km + (s.full() ? "" : "  " + Format.DOT + "  alleen meting");
+            String waar = s.isNl() ? "" : "  " + Format.DOT + "  " + Stations.landNaam(s.land)
+                    + (s.water != null ? ", " + s.water : "");
+            items[i + 1] = s.naam + km + waar + (!s.full() ? "  " + Format.DOT + "  alleen meting"
+                    : s.has(Stations.M) ? "  " + Format.DOT + "  op zee, cm MSL" : "");
         }
         AlertDialog.Builder pb = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle(byName ? "Meetpunt (op naam)" : "Meetpunt (op afstand)");
@@ -1093,6 +1447,12 @@ public class MainActivity extends Activity {
                 }
             });
         }
+        pb.setPositiveButton("Kaart", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface d, int which) {
+                showMap();
+            }
+        });
         AlertDialog picker = pb
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override
@@ -1115,6 +1475,120 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Annuleren", null)
                 .create();
         showStyled(picker);
+    }
+
+    /** Kaart met alle meetpunten van de landen die aan staan; tik op een stip om te kiezen. */
+    private void showMap() {
+        final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        FrameLayout root = new FrameLayout(this);
+        final StationMapView map = new StationMapView(this);
+        final List<Stations.Station> list = new ArrayList<>();
+        for (Stations.Station s : Stations.ALL) if (s.full() || showBare() || s == station) list.add(s);
+        map.setStations(list.toArray(new Stations.Station[0]), station);
+        if (station != null) map.center(station.lat, station.lon, 10);
+        else if (hasHome()) map.center(homeLat, homeLon, 10);
+        else map.center(52.1, 5.3, 7);
+        root.addView(map, new FrameLayout.LayoutParams(-1, -1));
+        Button close = new Button(this);
+        close.setText("Sluiten");
+        close.setTextColor(Theme.TEXT);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xDD061018);
+        bg.setCornerRadius(px(20));
+        close.setBackground(bg);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, px(40), Gravity.TOP | Gravity.END);
+        lp.setMargins(0, px(36), px(12), 0);
+        close.setPadding(px(16), 0, px(16), 0);
+        root.addView(close, lp);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dlg.dismiss();
+            }
+        });
+        // Rechtsonder: terug naar automatisch, het meetpunt het dichtst bij je locatie
+        final boolean autoNu = autoStation();
+        View locate = new View(this) {
+            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Path arrow = new android.graphics.Path();
+
+            @Override
+            protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2f;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xF20C1C28);
+                c.drawCircle(w / 2, h / 2, r - px(1), p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(px(1));
+                p.setColor(0x26FFFFFF);
+                c.drawCircle(w / 2, h / 2, r - px(1), p);
+                // Pijltje zoals bij kaart-apps: naar rechtsboven
+                float a = r * 0.42f;
+                arrow.reset();
+                arrow.moveTo(w / 2 + a, h / 2 - a);
+                arrow.lineTo(w / 2 - a, h / 2 - a * 0.05f);
+                arrow.lineTo(w / 2 - a * 0.05f, h / 2 + a * 0.05f);
+                arrow.lineTo(w / 2 + a * 0.05f, h / 2 + a);
+                arrow.close();
+                p.setColor(Theme.MEAS);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                p.setStrokeWidth(px(2));
+                p.setStyle(autoNu ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
+                c.drawPath(arrow, p);
+            }
+        };
+        locate.setContentDescription("Automatisch: dichtstbijzijnde meetpunt");
+        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(px(52), px(52), Gravity.BOTTOM | Gravity.END);
+        llp.setMargins(0, 0, px(16), px(40));
+        root.addView(locate, llp);
+        locate.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putString("station", "").apply();
+                dlg.dismiss();
+                if (!hasLocationPermission()) {
+                    requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
+                            Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+                } else {
+                    updateLocation();
+                }
+                chooseStation();
+                render();
+            }
+        });
+        map.setListener(new StationMapView.Listener() {
+            @Override
+            public void onStation(final Stations.Station s) {
+                StringBuilder sub = new StringBuilder();
+                if (hasHome()) sub.append(Format.km(Stations.distanceKm(homeLat, homeLon, s))).append(" km");
+                if (!s.isNl()) {
+                    if (sub.length() > 0) sub.append("  ").append(Format.DOT).append("  ");
+                    sub.append(Stations.landNaam(s.land));
+                    if (s.water != null) sub.append(", ").append(s.water);
+                }
+                if (!s.full()) sub.append(sub.length() > 0 ? "  " + Format.DOT + "  " : "").append("alleen meting");
+                else if (s.has(Stations.M)) sub.append(sub.length() > 0 ? "  " + Format.DOT + "  " : "")
+                        .append("op zee, cm t.o.v. gemiddeld zeeniveau");
+                AlertDialog.Builder b = new AlertDialog.Builder(MainActivity.this, android.R.style.Theme_Material_Dialog_Alert)
+                        .setTitle(s.naam)
+                        .setMessage(s == station ? (sub.length() > 0 ? sub + "\n\n" : "") + "Dit meetpunt is nu gekozen." : sub)
+                        .setNegativeButton("Annuleren", null);
+                if (s != station) {
+                    b.setPositiveButton("Kies", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface d, int which) {
+                            prefs.edit().putString("station", s.code).apply();
+                            dlg.dismiss();
+                            chooseStation();
+                            render();
+                        }
+                    });
+                }
+                showStyled(b.create());
+            }
+        });
+        dlg.setContentView(root);
+        dlg.show();
     }
 
     /** "'s-Hertogenbosch" sorteert onder de H. */
@@ -1334,6 +1808,57 @@ public class MainActivity extends Activity {
         keepInfo.setText("Handig als vaste waterstandsklok aan de lader");
         box.addView(keepInfo);
 
+        final Switch extraSw = new Switch(this);
+        extraSw.setText("Watertemperatuur en afvoer");
+        extraSw.setTextColor(Theme.STN);
+        extraSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        extraSw.setChecked(extraOn());
+        extraSw.setPadding(0, px(16), 0, px(4));
+        box.addView(extraSw, new LinearLayout.LayoutParams(-1, -2));
+        TextView extraInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        extraInfo.setText("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt en de afvoer van Rijn en Maas");
+        box.addView(extraInfo);
+        extraSw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("extra", on).apply();
+                renderExtra();
+                if (on) fetchExtra();
+            }
+        });
+
+        TextView landen = text(16, Theme.STN, Typeface.BOLD);
+        landen.setText("Landen");
+        landen.setPadding(0, px(20), 0, 0);
+        box.addView(landen);
+        TextView landenInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        landenInfo.setText("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald.");
+        box.addView(landenInfo);
+        final String[] landCodes = {Stations.NL, Stations.DE, Stations.BE};
+        final Switch[] landSw = new Switch[3];
+        for (int i = 0; i < 3; i++) {
+            Switch sw = new Switch(this);
+            sw.setText(Stations.landNaam(landCodes[i]));
+            sw.setTextColor(Theme.STN);
+            sw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            sw.setChecked(landOn(landCodes[i]));
+            sw.setPadding(0, px(10), 0, px(4));
+            box.addView(sw, new LinearLayout.LayoutParams(-1, -2));
+            TextView info = text(13, Theme.DIM, Typeface.NORMAL);
+            info.setText(landText(landCodes[i]));
+            box.addView(info);
+            landSw[i] = sw;
+        }
+        for (int i = 0; i < 3; i++) {
+            final String land = landCodes[i];
+            landSw[i].setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                    if (!setLand(land, on)) b.setChecked(true);  // minstens een land aan
+                }
+            });
+        }
+
         final Switch bare = new Switch(this);
         bare.setText("Meetpunten met alleen een meting");
         bare.setTextColor(Theme.STN);
@@ -1346,6 +1871,11 @@ public class MainActivity extends Activity {
         TextView bareInfo = text(13, Theme.DIM, Typeface.NORMAL);
         bareInfo.setText(nBare + " extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij");
         box.addView(bareInfo);
+
+        TextView infoLink = text(15, Theme.MEAS, Typeface.NORMAL);
+        infoLink.setText(link("Informatie: handleiding en uitleg over het getij"));
+        infoLink.setPadding(0, px(20), 0, 0);
+        box.addView(infoLink);
 
         TextView about = text(12, Theme.DIM, Typeface.NORMAL);
         about.setText("Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.");
@@ -1385,6 +1915,11 @@ public class MainActivity extends Activity {
             }
         });
         box.addView(source);
+        if (landOn(Stations.DE)) {
+            addSourceLink(box, "Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0", Pegel.INFO_URL);
+            addSourceLink(box, "Duits getij aan de kust: " + Bsh.BRON + ", CC BY 4.0", Bsh.INFO_URL);
+        }
+        if (landOn(Stations.BE)) addSourceLink(box, "België: " + Hic.BRON, Hic.INFO_URL);
 
         final Runnable refresh = new Runnable() {
             @Override
@@ -1449,6 +1984,13 @@ public class MainActivity extends Activity {
                     }
                 })
                 .create();
+        infoLink.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                showInfo(InfoView.HANDLEIDING);
+            }
+        });
         pill.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1472,6 +2014,57 @@ public class MainActivity extends Activity {
             }
         });
         showStyled(dialog);
+    }
+
+    private void addSourceLink(LinearLayout box, String label, final String url) {
+        TextView t = text(12, Theme.DIM, Typeface.NORMAL);
+        t.setText(link(label));
+        t.setPadding(0, 0, 0, px(8));
+        t.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        box.addView(t);
+    }
+
+    private String landText(String land) {
+        if (Stations.BE.equals(land)) {
+            return "HIC (Waterbouwkundig Laboratorium): " + Hic.STATIONS.length + " getijpunten aan de kust en langs "
+                    + "Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW "
+                    + "(Belgisch peil, ongeveer 2,3 m onder NAP).";
+        }
+        if (Stations.DE.equals(land)) {
+            Stations.Station[] de = Pegel.stations();
+            if (germanLoading) return "Lijst met Duitse meetpunten ophalen…";
+            if (germanError != null && de.length == 0) return germanError;
+            int v = 0, a = 0;
+            for (Stations.Station s : de) {
+                if (s.has(Stations.V)) v++;
+                if (s.has(Stations.A)) a++;
+            }
+            String lijst = de.length > 0 ? de.length + " meetpunten, " + v + " met verwachting (Rijn, Elbe, Oder, Donau en de kust)"
+                    : "Meetpunten van de Duitse waterwegen";
+            String getij = a > 0 ? a + " aan de Noordzeekust en langs Elbe, Weser en Ems met astronomisch getij van het BSH (vanaf vandaag 9:00)"
+                    : "astronomisch getij aan de Noordzeekust van het BSH";
+            return "PEGELONLINE: " + lijst + "; " + getij + ". Stand op de peilschaal (cm pegel).";
+        }
+        return "Rijkswaterstaat: " + Stations.NL_STATIONS.length + " meetpunten, met verwachting en astronomisch getij";
+    }
+
+    /** Informatiepagina: handleiding en uitleg over het getij. */
+    private void showInfo(int tab) {
+        ScrollView sv = new ScrollView(this);
+        sv.addView(new InfoView(this, tab, PLANNER));
+        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("Informatie")
+                .setView(sv)
+                .setPositiveButton("Klaar", null)
+                .create());
     }
 
     private void showChangelog() {
@@ -1603,6 +2196,16 @@ public class MainActivity extends Activity {
         col.addView(centered(title), new LinearLayout.LayoutParams(-1, -2));
         col.addView(centered(riseSetRow("Zon", Astro.sun(now, lat, lon, tz))), new LinearLayout.LayoutParams(-1, -2));
         col.addView(centered(riseSetRow("Maan", Astro.moon(now, lat, lon, tz))), new LinearLayout.LayoutParams(-1, -2));
+        TextView tw1 = centered(twilightRow("Burgerlijke schemering", Astro.twilight(now, lat, lon, tz, 6)));
+        tw1.setPadding(0, px(13), 0, px(3));
+        col.addView(tw1, new LinearLayout.LayoutParams(-1, -2));
+        col.addView(centered(twilightRow("Nautische schemering", Astro.twilight(now, lat, lon, tz, 12))),
+                new LinearLayout.LayoutParams(-1, -2));
+        TextView twInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        twInfo.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        twInfo.setText("van eerste licht tot donker: zon 6\u00B0 of 12\u00B0 onder de horizon");
+        twInfo.setPadding(0, px(2), 0, 0);
+        col.addView(centered(twInfo), new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout pair = new LinearLayout(this);
         pair.setGravity(Gravity.CENTER);
@@ -1647,7 +2250,7 @@ public class MainActivity extends Activity {
         right.addView(centered(st));
         long days = Math.round(sn > 0 ? toNeap : sn < 0 ? toSpring : Math.min(toSpring, toNeap));
         String what = sn > 0 ? "doodtij" : sn < 0 ? "springtij" : (toSpring < toNeap ? "springtij" : "doodtij");
-        TextView sd = text(14, Theme.DIM, Typeface.NORMAL);
+        final TextView sd = text(14, Theme.DIM, Typeface.NORMAL);
         sd.setText(days <= 1 ? what + " over 1 dag" : what + " over " + days + " dagen");
         right.addView(centered(sd));
         pair.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1671,18 +2274,218 @@ public class MainActivity extends Activity {
         key2.addView(k2);
         col.addView(key2, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView hint = text(14, Theme.DIM, Typeface.NORMAL);
-        hint.setText("tik om terug te gaan");
-        hint.setPadding(0, px(32), 0, 0);
-        col.addView(centered(hint), new LinearLayout.LayoutParams(-1, -2));
+        // Getijverschil bij het meetpunt, een maand vooruit (alleen Nederland: komt van RWS)
+        final LinearLayout tideBox = new LinearLayout(this);
+        tideBox.setOrientation(LinearLayout.VERTICAL);
+        tideBox.setGravity(Gravity.CENTER_HORIZONTAL);
+        tideBox.setPadding(0, px(32), 0, 0);
+        col.addView(tideBox, new LinearLayout.LayoutParams(-1, -2));
+        TextView tt = text(20, Theme.TEXT, Typeface.BOLD);
+        tt.setText("Getijverschil");
+        tt.setPadding(0, 0, 0, px(4));
+        tideBox.addView(centered(tt));
+        TextView tName = text(14, Theme.DIM, Typeface.NORMAL);
+        tName.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        tName.setSingleLine(true);
+        tName.setEllipsize(TextUtils.TruncateAt.END);
+        tName.setText(shown.astroFrom != null ? shown.astroFrom.naam : station != null ? station.naam : "");
+        tName.setPadding(0, 0, 0, px(12));
+        tideBox.addView(centered(tName), new LinearLayout.LayoutParams(-1, -2));
+        final TextView tState = text(14, Theme.DIM, Typeface.NORMAL);
+        tState.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        tideBox.addView(centered(tState), new LinearLayout.LayoutParams(-1, -2));
+        final String astroCode = shown.astroFrom != null ? shown.astroFrom.code
+                : station != null && station.has(Stations.A) && station.isNl() ? station.code : null;
+        if (astroCode == null) {
+            tState.setText("Geen astronomisch getij voor dit meetpunt.");
+        } else {
+            tState.setText("astronomisch getij ophalen\u2026");
+            final View screenRef = col;
+            final long t = now;
+            final TimeZone tzz = tz;
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    GetijMaand.Info info = null;
+                    boolean failed = false;
+                    try {
+                        info = GetijMaand.load(astroCode, t, tzz);
+                    } catch (Exception e) {
+                        failed = true;
+                    }
+                    final GetijMaand.Info g = info;
+                    final boolean f = failed;
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (moonScreen == null || screenRef.getParent() == null) return;  // al gesloten
+                            if (f) {
+                                tState.setText("Ophalen bij Rijkswaterstaat lukte niet.");
+                                tState.setTextColor(Theme.ERR);
+                            } else if (g == null) {
+                                tState.setText("Geen astronomisch getij voor dit meetpunt.");
+                            } else {
+                                tideBox.removeView(tState);
+                                showTideMonth(tideBox, g, sd);
+                            }
+                        }
+                    });
+                }
+            });
+        }
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Theme.BG);
         scroll.setFillViewport(true);
         scroll.addView(col);
-        moonScreen = scroll;
+
+        // Kruisje rechtsboven, blijft staan bij scrollen; tik ergens anders blijft ook werken
+        FrameLayout screen = new FrameLayout(this);
+        screen.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        ImageButton close = new ImageButton(this);
+        close.setImageResource(R.drawable.ic_close);
+        close.setColorFilter(Theme.TEXT);
+        close.setContentDescription("Sluiten");
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(0x26FFFFFF);
+        InsetDrawable ring = new InsetDrawable(circle, px(6));
+        close.setBackground(ring);
+        close.setPadding(px(13), px(13), px(13), px(13));
+        close.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closeMoon();
+            }
+        });
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(px(48), px(48), Gravity.TOP | Gravity.END);
+        clp.setMargins(0, px(8), px(8), 0);
+        screen.addView(close, clp);
+        moonScreen = screen;
+        setMoonBack(true);
         root.addView(moonScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private static final String[] MONTHS = {"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"};
+
+    /** "vandaag", "morgen" of "di 29 dec". */
+    private static String tideDayText(int i, GetijMaand.Info g) {
+        if (i == g.today) return "vandaag";
+        if (i == g.today + 1) return "morgen";
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis((g.dayStarts[i] + 12 * 3600) * 1000L);
+        String[] days = {"zo", "ma", "di", "wo", "do", "vr", "za"};
+        return days[c.get(java.util.Calendar.DAY_OF_WEEK) - 1] + " " + c.get(java.util.Calendar.DAY_OF_MONTH) + " "
+                + MONTHS[c.get(java.util.Calendar.MONTH)];
+    }
+
+    /** Staafjes per dag, vandaag tegenover gemiddeld, en de springtij- en doodtijdag van dit meetpunt. */
+    private void showTideMonth(LinearLayout box, GetijMaand.Info g, TextView springNeapDays) {
+        if (!g.tidal()) {
+            TextView t = text(14, Theme.DIM, Typeface.NORMAL);
+            t.setText("Hier is nauwelijks getij (gemiddeld " + g.mean + " cm).");
+            box.addView(centered(t), new LinearLayout.LayoutParams(-1, -2));
+            return;
+        }
+        // De eerstvolgende springtij- of doodtijdag van hier; die kan een paar dagen schuiven t.o.v. de maan
+        int nextDay = -1;
+        String nextWhat = null;
+        if (g.spring > g.today) {
+            nextDay = g.spring;
+            nextWhat = "springtij";
+        }
+        if (g.neap > g.today && (nextDay < 0 || g.neap < nextDay)) {
+            nextDay = g.neap;
+            nextWhat = "doodtij";
+        }
+        if (nextDay > 0) {
+            int days = nextDay - g.today;
+            springNeapDays.setText(days <= 1 ? nextWhat + " over 1 dag" : nextWhat + " over " + days + " dagen");
+        }
+        RangeBarsView bars = new RangeBarsView(this, g);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, px(90));
+        bp.bottomMargin = px(12);
+        box.addView(bars, bp);
+        int r = g.todayRange();
+        if (r != GetijMaand.NONE) {
+            long pct = Math.round((double) (r - g.mean) / g.mean * 100);
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            span(sb, "Vandaag ", Theme.STN);
+            sb.append(r + " cm");
+            span(sb, "   gemiddeld " + g.mean + " cm", Theme.DIM);
+            if (pct != 0) span(sb, pct > 0 ? "  (" + pct + "% meer)" : "  (" + (-pct) + "% minder)", Theme.DIM);
+            box.addView(tideRow(sb), new LinearLayout.LayoutParams(-1, -2));
+        }
+        tideDayRow(box, "Springtij", g.spring, g, Theme.MEAS);
+        tideDayRow(box, "Doodtij", g.neap, g, Theme.ASTRO);
+        TextView note = text(13, Theme.DIM, Typeface.NORMAL);
+        note.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        note.setText("verschil tussen hoog- en laagwater per dag volgens het astronomisch getij van Rijkswaterstaat; "
+                + "gemiddeld over " + g.known() + " dagen");
+        note.setPadding(0, px(8), 0, 0);
+        box.addView(centered(note), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void tideDayRow(LinearLayout box, String label, int i, GetijMaand.Info g, int color) {
+        if (i < 0) return;
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        span(sb, label, color);
+        sb.append("   " + tideDayText(i, g));
+        if (g.ranges[i] != GetijMaand.NONE) span(sb, "   " + g.ranges[i] + " cm", Theme.DIM);
+        box.addView(tideRow(sb), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private TextView tideRow(CharSequence s) {
+        TextView t = text(17, Theme.TEXT, Typeface.NORMAL);
+        t.setText(s);
+        t.setPadding(0, px(4), 0, px(4));
+        return centered(t);
+    }
+
+    private TextView twilightRow(String what, Astro.RiseSet rs) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        span(sb, what, Theme.STN);
+        span(sb, "   ", Theme.DIM);
+        sb.append(rs.rise != 0 ? Format.clock(rs.rise) : "–");
+        span(sb, " tot ", Theme.DIM);
+        sb.append(rs.set != 0 ? Format.clock(rs.set) : "–");
+        TextView t = text(15, Theme.TEXT, Typeface.NORMAL);
+        t.setText(sb);
+        t.setSingleLine(true);
+        t.setPadding(0, px(3), 0, px(3));
+        return t;
+    }
+
+    private View plannerScreen;
+
+    /** Stromingplanner (test), over het hele scherm; terug-gebaar of Sluiten gaat terug. */
+    private void openPlanner() {
+        if (plannerScreen != null) return;
+        Vaarplanner.cacheDir = getCacheDir();
+        plannerScreen = new PlannerScreen(this, new PlannerScreen.Host() {
+            @Override
+            public void close() {
+                closePlanner();
+            }
+
+            @Override
+            public void style(AlertDialog d) {
+                showStyled(d);
+            }
+        }, executor);
+        root.addView(plannerScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        applyNight(plannerScreen);
+        setMoonBack(true);
+    }
+
+    private void closePlanner() {
+        if (plannerScreen == null) return;
+        root.removeView(plannerScreen);
+        plannerScreen = null;
+        if (moonScreen == null) setMoonBack(false);
     }
 
     private static TextView centered(TextView t) {
@@ -1694,6 +2497,7 @@ public class MainActivity extends Activity {
         if (moonScreen == null) return;
         root.removeView(moonScreen);
         moonScreen = null;
+        if (plannerScreen == null) setMoonBack(false);
     }
 
     private static double daysUntil(double phase, double target) {
