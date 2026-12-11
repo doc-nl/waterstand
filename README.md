@@ -1,6 +1,6 @@
 # Waterstand
 
-*[English below](#english)*
+*Nederlands · [English](README.en.md)*
 
 **De actuele waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van meting, verwachting en astronomisch getij. Voor iPhone en iPad, voor Android, en als vaste waterstandsklok op een ESP32-touchscherm.**
 
@@ -16,8 +16,8 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | | Waar | Huidige versie | Hoe krijg je het |
 |---|---|---|---|
 | **ESP32-schermen** | hoofdmap (`src/`, `include/`, `platformio.ini`) | firmware op `main` | zelf flashen met VS Code en PlatformIO: [handleiding](docs/schermen.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.3 (build 14) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
-| **Android** | [`android/`](android/) | 3.1 (versiecode 22) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.5 (build 16) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
+| **Android** | [`android/`](android/) | 3.2 (versiecode 23) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
 
 ### Ondersteunde schermen
 
@@ -57,6 +57,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | Getijverschil voor de komende vier weken (staafjes) | – | ✓ | ✓ |
 | Watertemperatuur en afvoer van Rijn en Maas | ✓ | ✓ | ✓ |
 | Uitleg over het getij en de bediening | ✓ | ✓ | ✓ |
+| Taal: Nederlands en Engels (Auto volgt het toestel) | – (Nederlands) | ✓ | ✓ |
 | Widgets op het beginscherm, elk met een eigen meetpunt | – | ✓ | ✓ |
 | Stromingplanner (test): beste vertrektijd tussen Dordrecht en de Kil, met stroming, wind en de doorvaarthoogte bij de brug | – | ✓ | ✓ |
 | Scherm aan laten (als vaste klok aan de lader) | altijd aan | ✓ | ✓ |
@@ -76,6 +77,7 @@ src/, include/, platformio.ini   firmware voor de ESP32-schermen (PlatformIO, Ar
 docs/                            handleiding en schermafdrukken van de schermen
 test/                            pc-tests en schermsimulatie, met echte antwoorden van Rijkswaterstaat
 tools/                           scripts: meetpunten, alarmgrenzen, certificaten, lettertypen, samenhang
+vertalingen/                     vertalingen van de apps (en.txt), zie tools/vertalingen.py
 ios/                             iOS-app (SwiftUI) met widgets en tests
 android/                         Android-app (Java, zonder bibliotheken) met widgets en tests
 .github/workflows/               tests en builds op GitHub voor alle drie
@@ -83,6 +85,10 @@ PRIVACY.md                       privacyverklaring voor de apps en de schermen
 ```
 
 De logica (raster van 10 minuten, hoog- en laagwater, agger, alarmgrenzen, maan) is op alle drie de platforms dezelfde, in C++, Swift en Java. De meetpunten en grenzen worden met scripts uit dezelfde bestanden gemaakt.
+
+### Vertalingen
+
+De teksten van de apps staan in het Nederlands in de code, met `L("...")` (iOS) of `L.t("...")` (Android) eromheen. De Engelse teksten staan in [`vertalingen/en.txt`](vertalingen/en.txt): steeds de Nederlandse regel met daaronder een regel die begint met `= ` en de Engelse tekst. `python3 tools/vertalingen.py` maakt daaruit de tabellen voor beide apps en meldt teksten zonder vertaling. Een nieuwe taal is een bestand zoals `vertalingen/de.txt` erbij en één regel in `Taal.swift` en `L.java`.
 
 ## Tests
 
@@ -142,14 +148,4 @@ Dit project is niet verbonden aan Rijkswaterstaat, Waveshare, Apple of Google.
 
 ## English
 
-**Waterstand** shows the current water level at the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of the measured level, the forecast and the astronomical tide. It runs on three platforms:
-
-- **ESP32 touch displays** from Waveshare (round 2.8C, wide 4.3B, small C5), as an always-on water level clock. Firmware in the repository root (PlatformIO, Arduino, LVGL 8); see [docs/schermen.md](docs/schermen.md).
-- **iOS** (iPhone and iPad, iOS 17+), SwiftUI, in [`ios/`](ios/). Build with Xcode.
-- **Android** (8.0+), plain Java without libraries, in [`android/`](android/). Build with Android Studio or `build.sh`.
-
-All three show the level with its trend, surge, the next high and low water (including the double low water, *agger*), moon phase with spring/neap tide, Rijkswaterstaat warning levels, night mode, water temperature and Rhine/Meuse discharge, for the same 323 Dutch gauges (13 of them at sea, relative to MSL). The apps add German (PEGELONLINE, BSH) and Belgian (HIC) gauges, a map, home screen widgets, a 4-week tidal range chart, zooming out to 4 days, and a test version of a current planner for boating between Dordrecht and the Kil. The displays keep a 1–24 hour window and Dutch gauges only. See the [feature table](#functies-per-platform) above.
-
-**Data:** source: Rijkswaterstaat (open data, no account or API key; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/), Dutch). Germany: PEGELONLINE/WSV (DL-DE Zero 2.0) and BSH (CC BY 4.0). Belgium: Hydrological Information Centre, Flanders Hydraulics. Wind: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Map on Android: © OpenStreetMap contributors.
-
-Made by Marc Elvery, with Claude (Claude Opus 5.5, Anthropic). No personal data is collected ([privacy policy](PRIVACY.md)). Not affiliated with Rijkswaterstaat, Waveshare, Apple or Google. License: GPL-3.0.
+The full English version of this page is in [README.en.md](README.en.md).
