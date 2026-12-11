@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 # Alle bestanden zonder SwiftUI/UIKit (de logica) gaan mee; nieuwe komen er vanzelf bij.
 FILES=()
-while IFS= read -r f; do FILES+=("$f"); done < <(grep -L -E "import (SwiftUI|UIKit)" Waterstand/*.swift)
+while IFS= read -r f; do FILES+=("$f"); done < <(grep -L -E "import (SwiftUI|UIKit|MapKit|WidgetKit)" Waterstand/*.swift)
 mkdir -p build
 swiftc -swift-version 5 -O -module-name WaterstandTests -o build/tests "${FILES[@]}" Tests/main.swift
 # Tijden en weekdagen zoals in Nederland, net als op de telefoon.
