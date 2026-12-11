@@ -1710,7 +1710,7 @@ void onOpenInfo(lv_event_t *) {
                 "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV "
                 "(DL-DE Zero 2.0) en het BSH (CC BY 4.0). Belgie: Waterbouwkundig Laboratorium, "
                 "hicws.vlaanderen.be. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
-                "github.com/doc-nl/waterstand-esp32");
+                "github.com/doc-nl/waterstand");
   lv_obj_t *done = lv_btn_create(infoScreen);
   styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
   lv_obj_set_style_radius(done, small ? 23 : 28, 0);

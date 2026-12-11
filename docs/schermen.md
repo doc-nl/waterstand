@@ -55,7 +55,7 @@ Alle drie hebben 8 MB PSRAM en minstens 16 MB flash. Verder heb je alleen een US
 
 1. Installeer [Visual Studio Code](https://code.visualstudio.com/).
 2. Installeer daarin de extensie **PlatformIO IDE**.
-3. Download dit project: `git clone https://github.com/doc-nl/waterstand-esp32.git` (of via *Code → Download ZIP* op GitHub).
+3. Download dit project: `git clone https://github.com/doc-nl/waterstand.git` (of via *Code → Download ZIP* op GitHub).
 4. Open de map in VS Code. PlatformIO downloadt de eerste keer zelf de compiler, het Arduino-framework (Arduino-ESP32 3.3 via [pioarduino](https://github.com/pioarduino/platform-espressif32)) en de bibliotheken (LVGL 8.3 en ArduinoJson 7). Dat kan een paar minuten duren.
 
 ### 2. Configuratie

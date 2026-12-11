@@ -134,7 +134,7 @@ Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wo
 
 Gemaakt door **Marc Elvery**, met Claude (Claude Opus 5.5, Anthropic).
 
-[GPL-3.0](LICENSE): je mag het vrij gebruiken en aanpassen, zolang afgeleide versies ook onder GPL-3.0 open source blijven. Vragen of ideeën? Maak een [issue](https://github.com/doc-nl/waterstand-esp32/issues) aan.
+[GPL-3.0](LICENSE): je mag het vrij gebruiken en aanpassen, zolang afgeleide versies ook onder GPL-3.0 open source blijven. Vragen of ideeën? Maak een [issue](https://github.com/doc-nl/waterstand/issues) aan.
 
 Dit project is niet verbonden aan Rijkswaterstaat, Waveshare, Apple of Google.
 

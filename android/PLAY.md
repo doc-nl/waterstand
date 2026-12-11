@@ -105,7 +105,7 @@ PRIVACY
 Geen account, geen reclame, geen tracking. Je locatie wordt alleen op je toestel gebruikt om het dichtstbijzijnde meetpunt te kiezen en wordt nergens naartoe gestuurd.
 
 VRIJE SOFTWARE
-Waterstand is gemaakt door Marc Elvery, met hulp van Claude (Anthropic). De broncode is open (GPL-3.0) en staat op GitHub, samen met een versie voor iPhone en voor ESP32-schermen: github.com/doc-nl/waterstand-esp32
+Waterstand is gemaakt door Marc Elvery, met hulp van Claude (Anthropic). De broncode is open (GPL-3.0) en staat op GitHub, samen met een versie voor iPhone en voor ESP32-schermen: github.com/doc-nl/waterstand
 
 BRONNEN
 Rijkswaterstaat (open data), Pegelonline (WSV) en BSH (Duitsland), Hydrologisch Informatiecentrum (België), kaart © OpenStreetMap-bijdragers.
@@ -128,7 +128,7 @@ Eerste testversie in Google Play. Nieuw sinds 2.0:
 ```
 
 **Overig:** categorie *Weer* (of *Kaarten en navigatie*), tags getij/varen, e-mailadres voor
-contact (verplicht, wordt openbaar getoond), website `https://github.com/doc-nl/waterstand-esp32`.
+contact (verplicht, wordt openbaar getoond), website `https://github.com/doc-nl/waterstand`.
 
 ## 6. Afbeeldingen
 

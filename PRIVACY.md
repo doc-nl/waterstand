@@ -40,7 +40,7 @@ De app is geschikt voor iedereen en verzamelt van niemand gegevens, ook niet van
 
 ## Contact
 
-Vragen? Maak een issue aan op https://github.com/doc-nl/waterstand-esp32/issues.
+Vragen? Maak een issue aan op https://github.com/doc-nl/waterstand/issues.
 Maker: Marc Elvery.
 
 ---
@@ -52,4 +52,4 @@ analytics. With your permission, your location is used on your device only, to p
 gauging station; it is never sent anywhere or stored. The app downloads public water level data
 from Rijkswaterstaat, Pegelonline/BSH, the Flemish Hydrological Information Centre, OpenStreetMap
 map tiles (OpenStreetMap on Android, Apple Maps on iOS) and, for the current planner, Open-Meteo, sending only the station and time period it needs. Settings
-and cached data stay on your device. Contact: https://github.com/doc-nl/waterstand-esp32/issues.
+and cached data stay on your device. Contact: https://github.com/doc-nl/waterstand/issues.
