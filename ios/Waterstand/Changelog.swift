@@ -8,7 +8,7 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
-        Version(name: "2.7", lines: [
+        Version(name: "2.8", lines: [
             L("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren."),
             L("Getijkalender: tik op een dag in de datumkiezer en hij is meteen gekozen."),
         ]),
