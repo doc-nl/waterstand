@@ -1,6 +1,6 @@
 # Waterstand op een ESP32-scherm
 
-*[Terug naar het overzicht](../README.md) · [English summary](#english)*
+*[Terug naar het overzicht](../README.md) · [English](screens.md)*
 
 Firmware voor drie touchschermen van Waveshare (rond, breed en klein) die de actuele waterstand tonen van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van meting, verwachting en astronomisch getij. Het scherm is een vaste waterstandsklok: aansluiten op een USB-lader en hij ververst zichzelf.
 
@@ -193,6 +193,4 @@ Maak `src/board_<naam>.cpp` met de functies uit `src/board.h`, voeg in `board.h`
 
 ## English
 
-Firmware for three Waveshare touch displays: the round ESP32-S3-Touch-LCD-2.8C (480×480, environment `waveshare-2_8c`, the default), the wide ESP32-S3-Touch-LCD-4.3B (800×480, `waveshare-4_3b`) and the small ESP32-C5-Touch-LCD-2.8 (320×240 landscape, `waveshare-c5-2_8`). It shows the current water level of the nearest Rijkswaterstaat gauge with a graph of the measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase with spring/neap tide, warning levels, night mode, water temperature and Rhine/Meuse discharge. Drag one finger for a cursor, pinch with two fingers to zoom (1 to 48 hours), double-tap to return to now, swipe over the name for the next station, long-press for settings.
-
-**Quick start:** install VS Code with PlatformIO, copy `include/secrets.example.h` to `include/secrets.h` and fill in your Wi-Fi and location, pick the environment for your board and click Upload. On the small screen set `SCHERM_DRAAIING 3` if the picture is upside down.
+The full English version of this guide is in [screens.md](screens.md).

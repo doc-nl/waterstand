@@ -47,9 +47,45 @@ Maker: Marc Elvery.
 
 # Privacy policy (English)
 
-Waterstand does not collect any personal data. There is no account, no ads, no tracking and no
-analytics. With your permission, your location is used on your device only, to pick the nearest
-gauging station; it is never sent anywhere or stored. The app downloads public water level data
-from Rijkswaterstaat, Pegelonline/BSH, the Flemish Hydrological Information Centre, OpenStreetMap
-map tiles (OpenStreetMap on Android, Apple Maps on iOS) and, for the current planner, Open-Meteo, sending only the station and time period it needs. Settings
-and cached data stay on your device. Contact: https://github.com/doc-nl/waterstand/issues.
+Applies to the *Waterstand* apps for Android and iOS and the firmware for the ESP32 displays.
+Last updated: 11 December 2026.
+
+## In short
+
+Waterstand does not collect any personal data. There is no account, no advertising, no tracking
+and no usage analytics. The maker never sees anything about you.
+
+## Location
+
+The ESP32 displays only use the fixed location you set yourself in `secrets.h`, and only fetch data from Rijkswaterstaat.
+
+If you give permission, the app uses your location to pick the nearest gauging station.
+This happens on your device only. Your location is never sent anywhere and is not stored.
+The app also works without permission; you then choose a station yourself.
+
+## What the app does fetch
+
+The app fetches public data from these services. It only sends which station and which time
+period it needs, never your location:
+
+- Rijkswaterstaat (water levels, forecasts, astronomical tide, water temperature, discharge)
+- Pegelonline (WSV) and BSH (Germany), Hydrological Information Centre (Belgium)
+- Map: OpenStreetMap on Android, Apple Maps on iOS (map tiles of the area you are looking at, only when you open the map)
+- Rijkswaterstaat RWSOS and Open-Meteo (current and wind, only in the current planner)
+
+As with any internet connection, these services see your device's IP address. What they do with
+it is described in their own privacy policies.
+
+## On your device
+
+Your settings (chosen station, alarm level, display, language) and a temporary copy of the
+fetched data are stored on your device only. If you delete the app, they are gone.
+
+## Children
+
+The app is suitable for everyone and collects no data from anyone, including children.
+
+## Contact
+
+Questions? Open an issue at https://github.com/doc-nl/waterstand/issues.
+Maker: Marc Elvery.
