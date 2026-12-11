@@ -386,7 +386,7 @@ struct ContentView: View {
                     .font(.system(size: 22))
                     .frame(width: 56, height: 44)
             }
-            .accessibilityLabel("Vaarplanner")
+            .accessibilityLabel("Stromingplanner (test)")
             Button {
                 model.showSettings = true
             } label: {
