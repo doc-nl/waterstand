@@ -12,6 +12,9 @@ enum Changelog {
             "Noordzee: 12 platforms en meetpalen op zee, zoals A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lichteiland, Ameland Westgat, Hollandse Kust Noord en Zuid en Borssele Windpark Alpha. Op zee meet Rijkswaterstaat t.o.v. gemiddeld zeeniveau (cm MSL) in plaats van NAP; de meeste hebben ook astronomisch getij, een verwachting is er niet.",
             "De vaarplanner heet nu Stromingplanner (bootje onderaan). Het is nog een testfunctie: de uitkomst is een hulpmiddel, controleer altijd zelf.",
             "Ook nieuw: Epen Geul Cottessen (alleen meting, zet \"Meetpunten met alleen een meting\" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire.",
+            "Nieuwe informatiepagina (i-knop onderaan) met een korte handleiding en uitleg over het getij.",
+            "Maanscherm: kruisje rechtsboven om te sluiten; het maantje heeft een rand en toont de naam van de fase, zodat ook nieuwe maan goed te zien is.",
+            "Sneller: de grafiek komt de eerste keer in één verzoek bij Rijkswaterstaat binnen. De watertemperatuur komt van de minst diepe meting.",
         ]),
         Version(name: "2.2", lines: [
             "Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet België aan bij Landen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.",
