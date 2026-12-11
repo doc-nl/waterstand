@@ -8,7 +8,7 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
-        Version(name: "2.4", lines: [
+        Version(name: "2.5", lines: [
             L("English: de hele app, de handleiding en de uitleg over het getij zijn nu ook in het Engels. Kies bij Taal in de instellingen Auto (volgt de taal van je telefoon), NL of EN."),
             L("Widgets volgen de taal van je telefoon."),
         ]),
