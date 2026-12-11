@@ -2,7 +2,7 @@
 // Automatisch gemaakt door tools/vertalingen.py uit vertalingen/en.txt. Niet met de hand aanpassen.
 
 extension Taal {
-    static let en: [String: String] = [
+    static let tabelEN: [String: String] = [
         "(vanaf zonsopkomst)": "(from sunrise)",
         "({0}% meer)": "({0}% more)",
         "({0}% minder)": "({0}% less)",

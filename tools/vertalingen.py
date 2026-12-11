@@ -78,7 +78,7 @@ def read(path):
 def swift(code, tab):
     lines = [f"// {code.upper()}-vertalingen van de app, sleutel = de Nederlandse tekst in de code.",
              f"// Automatisch gemaakt door tools/vertalingen.py uit vertalingen/{code}.txt. Niet met de hand aanpassen.",
-             "", "extension Taal {", f"    static let {code}: [String: String] = ["]
+             "", "extension Taal {", f"    static let tabel{code.upper()}: [String: String] = ["]
     lines += [f'        "{escape(k)}": "{escape(v)}",' for k, v in tab]
     lines += ["    ]", "}", ""]
     return "\n".join(lines)

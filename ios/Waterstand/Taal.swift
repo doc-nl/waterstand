@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Een taal toevoegen (bijvoorbeeld Duits):
 /// 1. een geval `de` in `Taal`, met `naam`, `locale` en `tabel`;
-/// 2. een bestand Taal+DE.swift met `static let de: [String: String]`, een kopie van Taal+EN.swift
+/// 2. een bestand Taal+DE.swift met `static let tabelDE: [String: String]`, een kopie van Taal+EN.swift
 ///    met Duitse waarden (de sleutels blijven Nederlands);
 /// 3. `python3 tools/controleer_vertalingen.py` om te zien of er teksten ontbreken.
 enum Taal: String, CaseIterable, Identifiable {
@@ -42,7 +42,7 @@ enum Taal: String, CaseIterable, Identifiable {
     fileprivate var tabel: [String: String]? {
         switch self {
         case .nl: return nil
-        case .en: return Taal.en
+        case .en: return Taal.tabelEN
         }
     }
 
