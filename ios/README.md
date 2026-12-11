@@ -79,6 +79,14 @@ Snelheid meten in de simulator: de app logt elke verversing ("3 verzoeken, 410 k
 xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "io.github.docnl.waterstand"'
 ```
 
+Daarnaast een snelle losse testset die ook op GitHub draait (zonder SwiftPM):
+
+```sh
+cd ios && ./test.sh
+```
+
+Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` en test die met dezelfde echte antwoorden van Rijkswaterstaat als de firmware en de Android-app, plus de rekenregels van de vaarplanner. Er is geen simulator voor nodig. Nieuwe logica-bestanden (zonder SwiftUI/UIKit) gaan vanzelf mee.
+
 ## Opbouw
 
 | Bestand | Wat |

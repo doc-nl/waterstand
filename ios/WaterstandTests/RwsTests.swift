@@ -101,14 +101,22 @@ final class RwsTests: XCTestCase {
 
     // MARK: Met nagebootst netwerk
 
-    /// Antwoordt per reeks met een vaste waarde op elk slot van de gevraagde periode.
+    /// Antwoordt per reeks met een vaste waarde op elk slot van de gevraagde periode. Een verzoek
+    /// zonder ProcesType ("waterstand") krijgt alle gevraagde reeksen in één antwoord.
     private func installSeries(_ values: [String: Double], status: [String: Int] = [:]) {
         StubProtocol.install { _, body in
-            let p = body.procesType ?? ""
+            let p = body.procesType ?? "waterstand"
             if let s = status[p] { return .init(status: s) }
-            guard let v = values[p], let (from, to) = body.periode else { return .init(status: 204) }
-            let pts = stride(from: (from + 599) / 600 * 600, through: to, by: 600).map { ($0, v) }
-            return .init(body: T.rwsJSON([pts]))
+            guard let (from, to) = body.periode else { return .init(status: 204) }
+            func pts(_ v: Double) -> [(Int, Double)] {
+                stride(from: (from + 599) / 600 * 600, through: to, by: 600).map { ($0, v) }
+            }
+            if body.procesType == nil {
+                let blocks = Rws.procesType.compactMap { n in values[n].map { (n, pts($0)) } }
+                return blocks.isEmpty ? .init(status: 204) : .init(body: T.rwsJSON(blocks))
+            }
+            guard let v = values[p] else { return .init(status: 204) }
+            return .init(body: T.rwsJSON([pts(v)]))
         }
     }
 
@@ -122,8 +130,8 @@ final class RwsTests: XCTestCase {
         XCTAssertTrue(d.hasSeries(WaterData.verwachting))
         XCTAssertEqual(d.valueAt(WaterData.astronomisch, WaterData.gridSlots - 1), 30)
         let reqs = StubProtocol.requests
-        XCTAssertEqual(reqs.count, 3)
-        XCTAssertEqual(Set(reqs.compactMap { $0.body.procesType }), ["meting", "verwachting", "astronomisch"])
+        XCTAssertEqual(reqs.count, 1)  // één verzoek zonder ProcesType geeft alle drie de reeksen
+        XCTAssertNil(reqs.first?.body.procesType)
         XCTAssertTrue(reqs.allSatisfy { $0.url == Rws.urlWaarnemingen && $0.body.locatie == "hoekvanholland" })
     }
 
@@ -137,12 +145,12 @@ final class RwsTests: XCTestCase {
     }
 
     func testFetchAllHttpError() async {
-        installSeries(["meting": 5, "astronomisch": 1], status: ["verwachting": 500])
+        installSeries(["meting": 5, "astronomisch": 1], status: ["waterstand": 500])
         do {
             _ = try await Rws.fetchAll("x", now: 1796211600)
             XCTFail("fout verwacht")
         } catch let e as Rws.RwsError {
-            XCTAssertEqual(e.message, "verwachting: HTTP 500")
+            XCTAssertEqual(e.message, "waterstand: HTTP 500")
         } catch {
             XCTFail("onverwachte fout \(error)")
         }
@@ -166,15 +174,16 @@ final class RwsTests: XCTestCase {
         } catch { XCTFail("\(error)") }
     }
 
-    /// De drie verzoeken gaan tegelijk: met 300 ms per antwoord duurt het geen 900 ms.
-    func testFetchAllRunsInParallel() async throws {
+    /// Bij verversen gaan de drie losse verzoeken tegelijk: met 300 ms per antwoord duurt het geen 900 ms.
+    func testUpdateRunsInParallel() async throws {
         StubProtocol.install { _, body in
             guard let (from, to) = body.periode else { return .init(status: 204) }
             let pts = stride(from: (from + 599) / 600 * 600, through: to, by: 600).map { ($0, 1.0) }
             return .init(body: T.rwsJSON([pts]), delay: 0.3)
         }
+        let now = 1796211600
         let start = Date()
-        _ = try await Rws.fetchAll("x", now: 1796211600)
+        _ = try await Rws.update("x", prev: fetched(now), now: now + 900)
         XCTAssertLessThan(Date().timeIntervalSince(start), 0.75)
         XCTAssertEqual(StubProtocol.maxRunning, 3)
     }
@@ -204,18 +213,24 @@ final class RwsTests: XCTestCase {
     /// binnen 15 km dat het wel levert.
     func testAstronomicalFromNeighbour() async throws {
         guard let (st, buur) = Stations.all.lazy.compactMap({ s -> (Stations.Station, Stations.Station)? in
-            guard s.has(Stations.T) else { return nil }
-            guard let b = Stations.byDistance(s.lat, s.lon).first(where: { $0 !== s && $0.has(Stations.A) }),
+            guard s.has(Stations.T), s.land == .nl else { return nil }
+            guard let b = Stations.byDistance(s.lat, s.lon).first(where: {
+                      $0 !== s && $0.has(Stations.A) && $0.land == .nl && $0.has(Stations.M) == s.has(Stations.M) }),
                   Stations.distanceKm(s.lat, s.lon, b) <= Rws.fallbackKm else { return nil }
             return (s, b)
         }).first else { throw XCTSkip("geen getijstation met buur in de lijst") }
         StubProtocol.install { _, body in
-            let p = body.procesType ?? ""
-            if p == "astronomisch" && body.locatie != buur.code { return .init(status: 204) }
             guard let (from, to) = body.periode else { return .init(status: 204) }
             let pts = stride(from: (from + 599) / 600 * 600, through: min(to, 1796211600), by: 600).map { ($0, 7.0) }
             let fut = stride(from: (from + 599) / 600 * 600, through: to, by: 600).map { ($0, 7.0) }
-            return .init(body: T.rwsJSON([p == "meting" ? pts : fut]))
+            switch body.procesType {
+            case nil:  // eigen meetpunt: meting en verwachting, geen astronomisch getij
+                return .init(body: T.rwsJSON([("meting", pts), ("verwachting", fut)]))
+            case "astronomisch" where body.locatie == buur.code:
+                return .init(body: T.rwsJSON([fut]))
+            default:
+                return .init(status: 204)
+            }
         }
         let r = try await Rws.fetchWithFallback(st, auto: false, lat: .nan, lon: .nan, now: 1796211600)
         XCTAssertTrue(r.station === st)

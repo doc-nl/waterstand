@@ -49,6 +49,16 @@ enum T {
         }
         return try! JSONSerialization.data(withJSONObject: ["WaarnemingenLijst": lijst])
     }
+
+    /// Antwoord op een verzoek zonder ProcesType: per blok het ProcesType in AquoMetadata.
+    static func rwsJSON(_ blocks: [(String, [(Int, Double)])]) -> Data {
+        let lijst: [[String: Any]] = blocks.map { b in
+            ["AquoMetadata": ["ProcesType": b.0],
+             "MetingenLijst": b.1.map { ["Tijdstip": WaterData.formatIsoTime($0.0),
+                                         "Meetwaarde": ["Waarde_Numeriek": $0.1]] }]
+        }
+        return try! JSONSerialization.data(withJSONObject: ["WaarnemingenLijst": lijst])
+    }
 }
 
 /// Nep-netwerk: onderschept alle verzoeken van `Rws.session` en antwoordt met wat de test

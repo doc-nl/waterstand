@@ -1,0 +1,91 @@
+# Test de logica en de schermopbouw van de firmware op een pc, en controleert dat de firmware
+# voor alle drie de schermen compileert. Ook: zelfde meetpunten/grenzen op alle platforms.
+name: Firmware
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  samenhang:
+    name: Zelfde gegevens op firmware, Android en iOS
+    runs-on: ubuntu-latest
+    steps:
+      # Deze repo gebruikt SHA-256-commits; actions/checkout kan die (nog) niet ophalen.
+      - name: Ophalen
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$REF" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git log -1 --oneline
+      - run: python3 tools/controleer_samenhang.py
+
+  pc-tests:
+    name: Tests op de pc (logica en scherm)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ophalen
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$REF" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git log -1 --oneline
+      - name: LVGL en ArduinoJson ophalen
+        run: |
+          git clone -q --depth 1 -b v8.3.11 https://github.com/lvgl/lvgl.git "$RUNNER_TEMP/lvgl"
+          git clone -q --depth 1 -b v7.2.1 https://github.com/bblanchon/ArduinoJson.git "$RUNNER_TEMP/ArduinoJson"
+      - name: Tests
+        run: LVGL_DIR="$RUNNER_TEMP/lvgl" ARDUINOJSON_DIR="$RUNNER_TEMP/ArduinoJson" test/host/run.sh
+      - name: Schermafdrukken als png
+        if: always()
+        run: |
+          cd test/host
+          python3 - <<'PY'
+          import glob, struct, zlib
+          for p in glob.glob("*.ppm"):
+              data = open(p, "rb").read()
+              head, rest = data.split(b"\n", 1)
+              size, rest = rest.split(b"\n", 1)
+              _, px = rest.split(b"\n", 1)
+              w, h = map(int, size.split())
+              raw = b"".join(b"\x00" + px[y * w * 3:(y + 1) * w * 3] for y in range(h))
+              def chunk(t, d):
+                  return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+              png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) \
+                  + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+              open(p[:-4] + ".png", "wb").write(png)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schermafdrukken
+          path: test/host/*.png
+
+  compileren:
+    name: Compileren ${{ matrix.env }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [waveshare-2_8c, waveshare-4_3b, waveshare-c5-2_8]
+    steps:
+      - name: Ophalen
+        env:
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: |
+          git clone --depth 1 --branch "$REF" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git log -1 --oneline
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.env }}-${{ hashFiles('platformio.ini') }}
+      - name: PlatformIO installeren
+        run: pip install --quiet platformio
+      - name: Compileren met voorbeeld-instellingen
+        run: |
+          cp include/secrets.example.h include/secrets.h
+          pio run -e ${{ matrix.env }}

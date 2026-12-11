@@ -29,4 +29,16 @@ enum Format {
         let wd = Calendar.current.component(.weekday, from: Date(timeIntervalSince1970: TimeInterval(t)))
         return days[(wd - 1) % 7]
     }
+
+    /// "−12 uur", "+1,5 dag", "+2 dagen", "nu": tijd ten opzichte van nu voor de randen.
+    static func reach(_ hours: Double) -> String {
+        let h = Int(hours.rounded())
+        if h == 0 { return "nu" }
+        let sign = h < 0 ? minus : "+"
+        if abs(h) < 24 { return "\(sign)\(abs(h)) uur" }
+        let tenths = Int((hours * 10 / 24).rounded())  // dagen in tienden
+        let a = abs(tenths)
+        if a % 10 == 0 { return "\(sign)\(a / 10) \(a == 10 ? "dag" : "dagen")" }
+        return "\(sign)\(a / 10),\(a % 10) dag"
+    }
 }

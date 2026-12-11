@@ -332,17 +332,8 @@ struct ChartCanvas: View, Animatable {
         Canvas { ctx, _ in draw(&ctx) }
     }
 
-    /// "−12 uur", "+1,5 dag", "+2 dagen", "nu": tijd ten opzichte van nu voor de randen.
-    static func reach(_ hours: Double) -> String {
-        let h = Int(hours.rounded())
-        if h == 0 { return "nu" }
-        let sign = h < 0 ? Format.minus : "+"
-        if abs(h) < 24 { return "\(sign)\(abs(h)) uur" }
-        let tenths = Int((hours * 10 / 24).rounded())  // dagen in tienden
-        let a = abs(tenths)
-        if a % 10 == 0 { return "\(sign)\(a / 10) \(a == 10 ? "dag" : "dagen")" }
-        return "\(sign)\(a / 10),\(a % 10) dag"
-    }
+    /// "−12 uur", "+1,5 dag", "+2 dagen", "nu" (zie Format.reach).
+    static func reach(_ hours: Double) -> String { Format.reach(hours) }
 
     private func label(_ s: String, _ color: Color = Theme.dim) -> Text {
         Text(s).font(.system(size: 12)).foregroundColor(color)

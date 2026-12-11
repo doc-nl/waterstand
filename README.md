@@ -162,6 +162,19 @@ LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh
 
 Dit schrijft ook schermafdrukken (`.ppm`) naar `test/host/`, voor het ronde scherm, (met voorvoegsel `breed_`) voor het brede scherm en (met voorvoegsel `klein_`) voor het kleine scherm.
 
+Alleen de logica (zonder LVGL, in een paar seconden, met AddressSanitizer): `ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh logica`.
+
+### Alle tests op een rij
+
+| Wat | Hoe | Test o.a. |
+|---|---|---|
+| Firmware | `test/host/run.sh` | tijd, raster, JSON van Rijkswaterstaat (ook kapotte antwoorden), HW/LW met agger (Hoek van Holland) en vlakke bodem (Dordrecht), grenzen en alarm, maan/zon, spring- en doodtij, meetpunten- en grenzentabel, schermopbouw en touch op alle drie de schermen |
+| Android | `cd android && ./build.sh test` | dezelfde logica in Java (`test/HostTest.java`, `test/LogicTest.java`) |
+| iOS | `cd ios && ./test.sh` (Mac met Xcode) | dezelfde logica in Swift plus de vaarplanner: stroom mee/tegen, te sterke stroom, Prins Hendrikbrug, beste vertrektijd, aankomen om (`Tests/main.swift`) |
+| Samenhang | `python3 tools/controleer_samenhang.py` | firmware, Android en iOS hebben dezelfde meetpunten, grenzen en testgegevens, en alleen https-adressen |
+
+Op GitHub draaien deze tests vanzelf bij elke push (workflows in `.github/workflows/`): firmware-tests en compileren voor alle drie de schermen, Android-tests en -build, en de iOS-tests op een Mac (alleen als er iets in `ios/` verandert).
+
 ### Een ander board toevoegen
 
 Maak `src/board_<naam>.cpp` met de functies uit `src/board.h`, voeg in `board.h` de schermmaat toe en maak in `platformio.ini` een environment die `-DBOARD_WAVESHARE_<NAAM>` zet. De opmaak van het scherm volgt uit de breedte en hoogte: is het scherm duidelijk breder dan hoog, dan krijg je de brede opmaak, en is het hoogstens 400×300, dan de kleine. Een staand paneel kun je liggend gebruiken met `LCD_ROTATION` in `board.h`; LVGL draait dan beeld en touch mee.
