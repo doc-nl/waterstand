@@ -1016,15 +1016,26 @@ const MoonLayout MOON_SMALL = {0, -1, 2, 22, 42, -1, 46, 72, 64, 0, 160, 140, 16
                                232, 190, 208, 20, 196, 20, 216, 221};
 
 // Rond knopje met een kruisje op het maanscherm
-void closeButton(lv_obj_t *parent, int x, int y, int size) {
+// Het ene sluitkruisje (zoals in de apps): rond vlakje met een kruis. Zonder onClick niet zelf
+// klikbaar (maanscherm: een tik valt door en sluit het scherm). Met onClick een knop die blijft
+// staan als de pagina schuift.
+void closeButton(lv_obj_t *parent, int x, int y, int size, lv_event_cb_t onClick = nullptr) {
   lv_obj_t *b = box(parent);
   lv_obj_set_size(b, size, size);
   lv_obj_set_pos(b, x, y);
   lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_color(b, c(TEXT), 0);
-  lv_obj_set_style_bg_opa(b, LV_OPA_20, 0);
-  // Niet zelf klikbaar: een tik valt door naar het maanscherm, dat dan sluit
-  lv_obj_clear_flag(b, LV_OBJ_FLAG_CLICKABLE);
+  // Dicht vlak in de kleur van 20% wit op de achtergrond, zodat schuivende tekst er niet door schijnt
+  lv_obj_set_style_bg_color(b, lv_color_mix(c(TEXT), c(BG), LV_OPA_20), 0);
+  lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+  if (onClick) {
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_FLOATING);  // schuift niet mee
+    lv_obj_set_ext_click_area(b, 10);
+    lv_obj_set_style_bg_color(b, c(BTN_PR), LV_STATE_PRESSED);
+    lv_obj_add_event_cb(b, onClick, LV_EVENT_CLICKED, nullptr);
+  } else {
+    lv_obj_clear_flag(b, LV_OBJ_FLAG_CLICKABLE);
+  }
   static lv_point_t pts[2][2];
   const lv_coord_t a = size * 3 / 10, e = size - a;
   pts[0][0] = {a, a}; pts[0][1] = {e, e};
@@ -1037,6 +1048,14 @@ void closeButton(lv_obj_t *parent, int x, int y, int size) {
     lv_obj_set_style_line_rounded(l, true, 0);
     lv_obj_clear_flag(l, LV_OBJ_FLAG_CLICKABLE);
   }
+}
+
+// Kruisje op de vaste plek: rond scherm bovenaan in het midden (de hoeken vallen weg), brede en
+// kleine schermen rechtsboven. Op elk scherm dat je kunt sluiten dezelfde plek en maat.
+void placeClose(lv_obj_t *parent, lv_event_cb_t onClick = nullptr) {
+  if (small) closeButton(parent, SCR_W - 38, 4, 32, onClick);
+  else if (wide) closeButton(parent, SCR_W - 60, 16, 40, onClick);
+  else closeButton(parent, (SCR_W - 36) / 2, 4, 36, onClick);
 }
 
 void onOpenMoon(lv_event_t *) {
@@ -1156,9 +1175,7 @@ void onOpenMoon(lv_event_t *) {
 
   // Kruisje om terug te gaan (tik ergens werkt ook): rond scherm bovenaan in het midden,
   // want de hoeken vallen weg; brede en kleine schermen rechtsboven.
-  if (small) closeButton(moonScreen, SCR_W - 38, 4, 32);
-  else if (wide) closeButton(moonScreen, SCR_W - 60, 16, 40);
-  else closeButton(moonScreen, (SCR_W - 36) / 2, 4, 36);
+  placeClose(moonScreen);
 }
 
 // ---- Instellingen ---------------------------------------------------------------------------
@@ -1584,7 +1601,7 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_clear_flag(picker, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(picker, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar de instellingen
   // Klein scherm: titel rechts naast de sorteerknop
-  if (small) lv_obj_align(label(picker, &font_sb18, TEXT, "Meetpunt"), LV_ALIGN_TOP_RIGHT, -16, 14);
+  if (small) lv_obj_align(label(picker, &font_sb18, TEXT, "Meetpunt"), LV_ALIGN_TOP_RIGHT, -48, 14);
   else lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, wide ? 16 : 40);
 
   // Bovenaan: sorteren op afstand of op naam
@@ -1598,7 +1615,7 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_add_event_cb(sort, onPickerSort, LV_EVENT_CLICKED, nullptr);
 
   lv_obj_t *list = box(picker);
-  const int yList = yCtl + (small ? 44 : 48), yBack = wide ? 412 : small ? 196 : 396;
+  const int yList = yCtl + (small ? 44 : 48), yBack = wide ? SCR_H - 8 : small ? SCR_H - 4 : 420;  // onderkant van de lijst
   lv_obj_set_size(list, rowW + 16, yBack - 10 - yList);
   lv_obj_set_pos(list, x0 - 8, yList);
   lv_obj_set_flex_flow(list, LV_FLEX_FLOW_COLUMN);
@@ -1610,13 +1627,7 @@ void onOpenPicker(lv_event_t *) {
   pickerList = list;
   fillPicker();
 
-  lv_obj_t *back = lv_btn_create(picker);
-  const int backW = small ? 140 : 180, backH = small ? 40 : 52;
-  styleRoundButton(back, backW, backH, BTN);
-  lv_obj_set_style_radius(back, backH / 2, 0);
-  lv_obj_set_pos(back, (SCR_W - backW) / 2, yBack);
-  lv_obj_center(label(back, fUnit, TEXT, "Terug"));
-  lv_obj_add_event_cb(back, onPickerBack, LV_EVENT_CLICKED, nullptr);
+  placeClose(picker, onPickerBack);
 }
 
 // Rij met naam, −, waarde en + (uren terug/vooruit, waarschuwing)
@@ -1711,19 +1722,14 @@ void onOpenInfo(lv_event_t *) {
                 "(DL-DE Zero 2.0) en het BSH (CC BY 4.0). Belgie: Waterbouwkundig Laboratorium, "
                 "hicws.vlaanderen.be. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
                 "github.com/doc-nl/waterstand");
-  lv_obj_t *done = lv_btn_create(infoScreen);
-  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
-  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
-  lv_obj_center(label(done, fUnit, TEXT, "Terug"));
-  lv_obj_add_event_cb(done, onCloseInfo, LV_EVENT_CLICKED, nullptr);
-  lv_obj_align(done, LV_ALIGN_TOP_MID, 0, y);
-  lv_obj_t *pad = box(infoScreen);
+  lv_obj_t *pad = box(infoScreen);  // ruimte onderaan, zodat de laatste tekst midden in beeld kan
   lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
-  lv_obj_set_pos(pad, 0, y + (small ? 46 : 56));
+  lv_obj_set_pos(pad, 0, y);
+  placeClose(infoScreen, onCloseInfo);
 }
 
 // ---- Water en afvoer (tik op de regel) ----------------------------------------------------
-// Zelfde soort scherm als de uitleg; sluiten met Terug.
+// Zelfde soort scherm als de uitleg; sluiten met het kruisje.
 void onOpenExtra(lv_event_t *) {
   if (infoScreen || !shownExtra.valid) return;
   infoScreen = lv_obj_create(lv_scr_act());
@@ -1780,15 +1786,10 @@ void onOpenExtra(lv_event_t *) {
                 "de rivieren, tot in de Biesbosch en rond Dordrecht, vooral samen met hoog tij. Gemiddeld voert "
                 "de Rijn zo'n 2.200 m\xC2\xB3/s af en de Maas zo'n 250 m\xC2\xB3/s.");
   y = infoBlock(infoScreen, y, x, w, "Bron", "Rijkswaterstaat (open data), elke 15 minuten opgehaald.");
-  lv_obj_t *done = lv_btn_create(infoScreen);
-  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
-  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
-  lv_obj_center(label(done, fUnit, TEXT, "Terug"));
-  lv_obj_add_event_cb(done, onCloseInfo, LV_EVENT_CLICKED, nullptr);
-  lv_obj_align(done, LV_ALIGN_TOP_MID, 0, y);
-  lv_obj_t *pad = box(infoScreen);
+  lv_obj_t *pad = box(infoScreen);  // ruimte onderaan, zodat de laatste tekst midden in beeld kan
   lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
-  lv_obj_set_pos(pad, 0, y + (small ? 46 : 56));
+  lv_obj_set_pos(pad, 0, y);
+  placeClose(infoScreen, onCloseInfo);
 }
 
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
@@ -1924,11 +1925,6 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_center(label(info, fUnit, TEXT, "Uitleg"));
   lv_obj_add_event_cb(info, onOpenInfo, LV_EVENT_CLICKED, nullptr);
 
-  lv_obj_t *done = lv_btn_create(settings);
-  styleRoundButton(done, wide ? 130 : small ? 150 : 180, wide ? 44 : small ? 46 : 56, DONE);
-  lv_obj_set_style_radius(done, wide ? 22 : small ? 23 : 28, 0);
-  lv_obj_center(label(done, fUnit, TEXT, "Klaar"));
-  lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
   // Bronvermelding onderaan (de gegevens zijn open data; meer in Uitleg)
   lv_obj_t *src = label(settings, fSmall, DIM, wide ? "Bron: Rijkswaterstaat (open data) \xC2\xB7 rijkswaterstaatdata.nl"
@@ -1936,26 +1932,24 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   lv_obj_set_style_text_align(src, LV_TEXT_ALIGN_CENTER, 0);
 
   if (wide) {
-    // Klaar rechtsboven en Uitleg linksboven, zodat alles op een scherm past
+    // Kruisje rechtsboven en Uitleg linksboven, zodat alles op een scherm past
     lv_obj_set_pos(info, 24, 12);
-    lv_obj_set_pos(done, SCR_W - 24 - 130, 12);
     lv_obj_align(src, LV_ALIGN_BOTTOM_MID, 0, -4);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else if (small) {
     lv_obj_set_pos(info, (SCR_W - 150) / 2, 596);
-    lv_obj_set_pos(done, (SCR_W - 150) / 2, 652);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 652 + 46 + 10);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 596 + 42 + 12);
     lv_obj_t *pad = box(settings);  // een beetje ruimte onder de bronvermelding
     lv_obj_set_size(pad, 1, 16);
-    lv_obj_set_pos(pad, 0, 652 + 46 + 10 + 36);
+    lv_obj_set_pos(pad, 0, 596 + 42 + 12 + 36);
   } else {
     lv_obj_set_pos(info, 150, 716);
-    lv_obj_set_pos(done, 150, 780);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 780 + 56 + 14);
-    lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 716 + 48 + 14);
+    lv_obj_t *pad = box(settings);  // ruimte onderaan zodat de bronvermelding midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
-    lv_obj_set_pos(pad, 0, 836);
+    lv_obj_set_pos(pad, 0, 780);
   }
+  placeClose(settings, onDone);  // als laatste, zodat het kruisje boven de schuivende inhoud ligt
 }
 
 lv_obj_t *swatch(lv_obj_t *parent, uint32_t color, bool dashed) {
