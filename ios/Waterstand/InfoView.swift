@@ -21,9 +21,7 @@ struct InfoView: View {
             NavigationStack {
                 content
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button(L("Klaar")) { dismiss() }.foregroundColor(Theme.meas)
-                        }
+                        SluitToolbarItem { dismiss() }
                     }
             }
             .tint(Theme.meas)

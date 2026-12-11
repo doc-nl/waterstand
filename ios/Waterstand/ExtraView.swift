@@ -26,9 +26,7 @@ struct ExtraView: View {
             .navigationTitle(L("Temperatuur en afvoer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Klaar")) { dismiss() }.foregroundColor(Theme.meas)
-                }
+                SluitToolbarItem { dismiss() }
             }
         }
         .tint(Theme.meas)

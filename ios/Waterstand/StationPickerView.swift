@@ -92,9 +92,7 @@ struct StationPickerView: View {
                 .accessibilityLabel(showMap ? L("Lijst") : L("Kaart"))
             }
             if standalone {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L("Annuleren")) { dismiss() }
-                }
+                SluitToolbarItem { dismiss() }
             }
         }
         .tint(Theme.meas)

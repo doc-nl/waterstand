@@ -180,9 +180,7 @@ struct SettingsView: View {
                     }
                     .foregroundColor(Theme.meas)
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Klaar")) { dismiss() }.foregroundColor(Theme.meas)
-                }
+                SluitToolbarItem { dismiss() }
             }
         }
         .tint(Theme.meas)

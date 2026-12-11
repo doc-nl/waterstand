@@ -919,6 +919,8 @@ Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widget
 = Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget; tap the widget to open the app.
 
 # ---------- Wat is er nieuw (Android) ----------
+Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren.
+= The same close cross at the top right everywhere to close a screen, instead of buttons such as Done, Close or Cancel.
 De widgets volgen de taal van de app.
 = The widgets follow the language of the app.
 Widgets: zet de waterstand op je beginscherm. Er zijn drie soorten: alleen het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt (of automatisch het dichtstbij) en voor de grafieken een eigen aantal uren. Tik op een widget om de app op dat meetpunt te openen.

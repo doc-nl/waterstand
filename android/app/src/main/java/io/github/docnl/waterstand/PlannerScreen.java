@@ -76,20 +76,10 @@ final class PlannerScreen extends FrameLayout {
         outer.setOrientation(LinearLayout.VERTICAL);
         addView(outer, new LayoutParams(-1, -1));
 
-        // Kop: sluiten, titel, verversen, instellingen
+        // Kop: verversen, instellingen, titel, sluitkruisje rechtsboven
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(px(8), px(8), px(8), px(4));
-        bar.addView(barButton(L.t("Sluiten"), new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                PlannerScreen.this.host.close();
-            }
-        }));
-        TextView title = text(17, Theme.TEXT, true);
-        title.setText(L.t("Stromingplanner (test)"));
-        title.setGravity(Gravity.CENTER);
-        bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         bar.addView(barButton("↻", new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -102,6 +92,16 @@ final class PlannerScreen extends FrameLayout {
                 openSettings();
             }
         }));
+        TextView title = text(17, Theme.TEXT, true);
+        title.setText(L.t("Stromingplanner (test)"));
+        title.setGravity(Gravity.CENTER);
+        bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        bar.addView(Sluitknop.knop(c, new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                PlannerScreen.this.host.close();
+            }
+        }), new LinearLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT)));
         outer.addView(bar, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView sv = new ScrollView(c);
@@ -366,11 +366,8 @@ final class PlannerScreen extends FrameLayout {
         refresh.run();
         ScrollView sv = new ScrollView(c);
         sv.addView(box);
-        host.style(new AlertDialog.Builder(c, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(L.t("Instellingen planner"))
-                .setView(sv)
-                .setPositiveButton(L.t("Klaar"), null)
-                .create());
+        host.style(Sluitknop.dialoog(new AlertDialog.Builder(c, android.R.style.Theme_Material_Dialog_Alert)
+                .setView(sv), c, L.t("Instellingen planner")));
     }
 
     private interface Step {
