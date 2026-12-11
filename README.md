@@ -108,7 +108,9 @@ Op het kleine scherm schuiven de instellingen verticaal, net als op het ronde sc
 
 ### Databron
 
-De gegevens komen uit de openbare Waterwebservices van Rijkswaterstaat (`ddapi20-waterwebservices.rijkswaterstaat.nl`); zie [Bronnen](#bronnen) voor de uitleg van Rijkswaterstaat en de voorwaarden. Er is geen account of API-sleutel nodig. Per verversing doet de firmware drie aanvragen naar `ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen`, voor grootheid `WATHTE` (waterhoogte) t.o.v. `NAP` in compartiment `OW`, met procestype `meting`, `verwachting` en `astronomisch`. Het venster is altijd 24 uur terug tot 24 uur vooruit, zodat het wijzigen van de grafiek direct werkt zonder nieuwe download, en het volgende hoog- en laagwater altijd te vinden is.
+De gegevens komen uit de openbare Waterwebservices van Rijkswaterstaat (`ddapi20-waterwebservices.rijkswaterstaat.nl`); zie [Bronnen](#bronnen) voor de uitleg van Rijkswaterstaat en de voorwaarden. Er is geen account of API-sleutel nodig. De verbinding is versleuteld (HTTPS) en de firmware controleert het certificaat van de server tegen een paar vaste rootcertificaten in [`include/rws_ca.h`](include/rws_ca.h) (nu DigiCert Global Root G2), zodat niemand op je wifi valse waterstanden kan tonen. Verandert Rijkswaterstaat ooit van certificaatuitgever, maak het bestand dan opnieuw met `python3 tools/genereer_rws_ca.py`.
+
+De eerste keer haalt de firmware meting, verwachting en astronomisch getij in één aanvraag op (`ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen` zonder procestype, grootheid `WATHTE` t.o.v. `NAP` in compartiment `OW`; op zee t.o.v. `MSL`), voor 48 uur terug tot 48 uur vooruit. Daarna haalt hij bij elke verversing alleen het nieuwe stuk op: de meting vanaf een uur voor de laatste meting en de verwachting vanaf drie uur terug. Elke drie uur weer alles. Eén aanvraag is één versleutelde verbinding, en juist het opzetten daarvan kost op de ESP32 de meeste tijd.
 
 ### Hoog- en laagwater, agger en maan
 

@@ -1,36 +1,88 @@
 import Foundation
 
-/// Meetpunten van Rijkswaterstaat; de lijst zelf staat in Stations.swift (gegenereerd).
+/// Meetpunten. Nederland (Rijkswaterstaat) staat in Stations.swift (gegenereerd), Duitsland
+/// (PEGELONLINE) wordt opgehaald en bewaard door Pegel.swift, België (HIC) staat in Hic.swift. `all` bevat alleen de landen die
+/// in de instellingen aan staan.
 enum Stations {
+    enum Land: String, CaseIterable {
+        case nl, de, be
+
+        var naam: String {
+            switch self {
+            case .nl: return "Nederland"
+            case .de: return "Duitsland"
+            case .be: return "België"
+            }
+        }
+
+        /// Naam van de bron in foutmeldingen.
+        var bron: String {
+            switch self {
+            case .nl: return "Rijkswaterstaat"
+            case .de: return "PEGELONLINE"
+            case .be: return "HIC"
+            }
+        }
+
+        /// Standaard aan? Alleen Nederland.
+        var standaard: Bool { self == .nl }
+        var key: String { "land_\(rawValue)" }
+    }
+
     /// Levert een verwachting.
     static let V = 1
     /// Levert een astronomisch getij.
     static let A = 2
     /// Getijstation volgens de catalogus: ontbreekt het astronomisch getij even, dan mag dat van een buur komen.
     static let T = 4
+    /// Aan zee of in getijwater zonder verwachting (Duitse kust): telt toch als volwaardig meetpunt.
+    static let K = 8
+    /// Hoogte t.o.v. gemiddeld zeeniveau (MSL) in plaats van NAP: de platforms op de Noordzee,
+    /// waar NAP niet doorloopt. Rijkswaterstaat levert daar meting en astronomisch getij in MSL.
+    static let M = 16
 
     final class Station: Identifiable, Equatable {
         let code: String, naam: String
         let lat: Double, lon: Double
         let flags: Int
+        let land: Land
+        /// Water (rivier, kanaal) als extra regel in lijst en kaart, of nil.
+        let water: String?
         /// Grenzen van Waterinfo (licht verhoogd, verhoogd, hoogwater, extreem; 0 = geen), of nil.
         let grenzen: [Int]?
 
         var id: String { code }
 
-        init(_ code: String, _ naam: String, _ lat: Double, _ lon: Double, _ flags: Int, _ grenzen: [Int]?) {
+        init(_ code: String, _ naam: String, _ lat: Double, _ lon: Double, _ flags: Int, _ grenzen: [Int]?,
+             land: Land = .nl, water: String? = nil) {
             self.code = code
             self.naam = naam
             self.lat = lat
             self.lon = lon
             self.flags = flags
             self.grenzen = grenzen?.count == 4 ? grenzen : nil
+            self.land = land
+            self.water = water
+        }
+
+        /// Eenheid naast het grote getal: NAP in Nederland, in Duitsland de stand op de peilschaal
+        /// (zoals PEGELONLINE en de Duitse scheepvaart die geven, bijvoorbeeld "Pegel Kaub").
+        /// In België cm TAW (Tweede Algemene Waterpassing, zoals het HIC ze geeft).
+        var eenheid: String {
+            switch land {
+            case .nl: return has(M) ? "cm MSL" : "cm NAP"
+            case .de: return "cm pegel"
+            case .be: return "cm TAW"
+            }
         }
 
         func has(_ flag: Int) -> Bool { flags & flag != 0 }
 
+        /// Hoedanigheid bij Rijkswaterstaat: NAP, of MSL op de Noordzee.
+        var hoedanigheid: String { has(M) ? "MSL" : "NAP" }
+
         /// Meer dan alleen een meting: geschikt als automatisch gekozen meetpunt.
-        var full: Bool { flags & (V | A) != 0 }
+        var full: Bool { flags & (V | A | K) != 0 }
 
         static func == (a: Station, b: Station) -> Bool { a === b }
     }
@@ -40,9 +92,28 @@ enum Stations {
         Station(code, naam, lat, lon, flags, grenzen)
     }
 
+    /// Meetpunten van de landen die aan staan (minstens een).
+    private(set) static var all: [Station] = nl
+
+    /// Opnieuw samenstellen na een andere landkeuze of een nieuwe Duitse lijst.
+    static func refreshActive(_ defaults: UserDefaults = .standard) {
+        var l = [Station]()
+        if enabled(.nl, defaults) { l += nl }
+        if enabled(.de, defaults) { l += Pegel.stations }
+        if enabled(.be, defaults) { l += Hic.stations }
+        all = l.isEmpty ? nl : l
+    }
+
+    static func enabled(_ land: Land, _ defaults: UserDefaults = .standard) -> Bool {
+        defaults.object(forKey: land.key) as? Bool ?? land.standaard
+    }
+
+    /// Zoekt in alle landen, ook die uit staan: een vast gekozen meetpunt blijft zo vindbaar.
     static func find(_ code: String?) -> Station? {
-        guard let code else { return nil }
-        return all.first { $0.code == code }
+        guard let code, !code.isEmpty else { return nil }
+        if code.hasPrefix(Pegel.prefix) { return Pegel.stations.first { $0.code == code } }
+        if code.hasPrefix(Hic.prefix) { return Hic.stations.first { $0.code == code } }
+        return nl.first { $0.code == code }
     }
 
     /// Afstand hemelsbreed in km.

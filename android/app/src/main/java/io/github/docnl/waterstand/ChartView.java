@@ -409,7 +409,11 @@ public class ChartView extends View {
         final int step = rangeHi - rangeLo > 400 ? 100 : rangeHi - rangeLo > 160 ? 50 : 25;
 
         // Ruimte voor de aslabels
-        float labelW = label.measureText("−000") + 8 * dp;
+        // Breed genoeg voor het langste getal (Epen Geul Cottessen: +11975), minstens drie cijfers
+        int digits = Math.max(3, String.valueOf((int) Math.ceil(Math.max(Math.abs(rangeLo), Math.abs(rangeHi)))).length());
+        StringBuilder proto = new StringBuilder("−");
+        for (int i = 0; i < digits; i++) proto.append('0');
+        float labelW = label.measureText(proto.toString()) + 8 * dp;
         final float left = labelW, right = getWidth() - 8 * dp;
         final float top = 8 * dp, bottom = getHeight() - label.getTextSize() - 14 * dp;
         final float w = right - left, h = bottom - top;
@@ -485,16 +489,24 @@ public class ChartView extends View {
             line.setStrokeWidth(4 * dp);
             drawSeries(canvas, WaterData.METING, first, 0, count - 1, rangeLo, rangeHi, top, h);
 
-            // Stukken voorbij de gehaalde grens in de kleur van de grens
+            // Voorbij de gehaalde grens: de lijnen houden hun eigen kleur (blauw = gemeten,
+            // oranje = verwachting) en het vlak tussen lijn en grens krijgt de kleur van de grens.
+            // Zo blijft zichtbaar welke lijn het is, en waar hij de grens passeert.
             if (activeLevel != Integer.MIN_VALUE) {
                 float ly = yFor(activeLevel, rangeLo, rangeHi, top, h);
                 canvas.save();
                 if (activeLow) canvas.clipRect(left, ly, right, bottom + 4 * dp);
                 else canvas.clipRect(left, top - 4 * dp, right, ly);
-                line.setColor(activeColor);
-                line.setStrokeWidth(3 * dp);
-                if (nowIndex < count - 1)
+                fill.setColor((activeColor & 0x00FFFFFF) | 0x73000000);  // 45 %
+                canvas.drawPath(band(WaterData.METING, first, 0, count - 1, ly, rangeLo, rangeHi, top, h), fill);
+                if (nowIndex < count - 1) {
+                    canvas.drawPath(band(WaterData.VERWACHTING, first, Math.max(0, nowIndex), count - 1, ly,
+                            rangeLo, rangeHi, top, h), fill);
+                    line.setColor(Theme.FCST);
+                    line.setStrokeWidth(3 * dp);
                     drawSeries(canvas, WaterData.VERWACHTING, first, Math.max(0, nowIndex), count - 1, rangeLo, rangeHi, top, h);
+                }
+                line.setColor(Theme.MEAS);
                 line.setStrokeWidth(4 * dp);
                 drawSeries(canvas, WaterData.METING, first, 0, count - 1, rangeLo, rangeHi, top, h);
                 canvas.restore();
@@ -530,8 +542,11 @@ public class ChartView extends View {
             line.setStrokeWidth(Math.max(1, 1.5f * dp));
             canvas.drawLine(x, top - 4 * dp, x, bottom, line);
             int[] cols = {Theme.MEAS, Theme.FCST, Theme.ASTRO};
+            // In het gemeten verleden geen punt op de verwachting: daar geldt de meting
+            boolean measured = data.isMeasuredPast(cs) && data.measuredAt(cs) != WaterData.NO_VALUE;
             for (int s2 = WaterData.SERIES_COUNT - 1; s2 >= 0; --s2) {
-                int v = data.valueAt(s2, cs);
+                if (s2 == WaterData.VERWACHTING && measured) continue;
+                int v = s2 == WaterData.METING ? data.measuredAt(cs) : data.valueAt(s2, cs);
                 if (v == WaterData.NO_VALUE) continue;
                 dot.setColor(cols[s2]);
                 canvas.drawCircle(x, yFor(v, rangeLo, rangeHi, top, h), 4.5f * dp, dot);
@@ -622,6 +637,36 @@ public class ChartView extends View {
             pen = true;
         }
         canvas.drawPath(path, line);
+    }
+
+    /** Vlak tussen een reeks en de grenslijn op hoogte ly (wordt geknipt op de kant voorbij de grens). */
+    private Path band(int s, int first, int from, int to, float ly, float lo, float hi, float top, float h) {
+        Path p = new Path();
+        boolean open = false;
+        float lastX = 0;
+        for (int i = from; i <= to; ++i) {
+            int v = data.values[s][first + i];
+            if (v == WaterData.NO_VALUE) {
+                if (open) {
+                    p.lineTo(lastX, ly);
+                    p.close();
+                    open = false;
+                }
+                continue;
+            }
+            float x = xStart + i * xStep, y = yFor(v, lo, hi, top, h);
+            if (!open) {
+                p.moveTo(x, ly);
+                open = true;
+            }
+            p.lineTo(x, y);
+            lastX = x;
+        }
+        if (open) {
+            p.lineTo(lastX, ly);
+            p.close();
+        }
+        return p;
     }
 
     private void drawArea(Canvas canvas, int first, int count, float lo, float hi, float top, float h, float bottom) {

@@ -1,0 +1,662 @@
+[
+[
+"ameland.nes",
+"Ameland, Nes",
+53.4298,
+5.7594
+],
+[
+"amerongen.boven",
+"Amerongen, boven",
+51.9753,
+5.4125
+],
+[
+"amsterdam.ndsmwerf",
+"Amsterdam, NDSM werf",
+52.3999,
+4.888
+],
+[
+"amsterdam.schellingwouderbrug",
+"Amsterdam, Schellingwouderbrug",
+52.3787,
+4.9675
+],
+[
+"andijk",
+"Andijk",
+52.7503,
+5.265
+],
+[
+"arnemuiden.oranjeplaat",
+"Arnemuiden Oranjeplaat",
+51.5166,
+3.7001
+],
+[
+"belfeld.boven",
+"Belfeld, boven",
+51.3189,
+6.1123
+],
+[
+"bommenede",
+"Bommenede",
+51.7387,
+3.9743
+],
+[
+"borsselealpha",
+"Borssele Windpark Alpha platform",
+51.6999,
+3.0567
+],
+[
+"brouwersdam.brouwershavensegat.2",
+"Brouwersdam Brouwershavense Gat 2",
+51.7665,
+3.6217
+],
+[
+"brouwershavensche.gat.08",
+"Brouwershavensche Gat 08",
+51.7508,
+3.8115
+],
+[
+"bruinisse.krammersluis.krammerput",
+"Bruinisse Krammersluis krammerput",
+51.6665,
+4.1863
+],
+[
+"bruinisse.krammersluis.laagbekken",
+"Bruinisse Krammersluis laagbekken",
+51.6581,
+4.16
+],
+[
+"bruinisse.krammersluis.oosterschelde.1",
+"Bruinisse Krammersluis sluis, Oosterschelde",
+51.6614,
+4.1556
+],
+[
+"bruinisse.krammersluis.volkeraknoord",
+"Bruinisse Krammersluis Volkerak Noord",
+51.6618,
+4.1625
+],
+[
+"bruinisse.krammersluis.volkerakzuid",
+"Bruinisse Krammersluis Volkerak Zuid",
+51.6613,
+4.1626
+],
+[
+"bruinisse.krammersluizen.krammernoord",
+"Bruinisse Krammersluizen Krammer Noord",
+51.6701,
+4.127
+],
+[
+"buitenbanken.west",
+"Buitenbanken west",
+51.795,
+2.9722
+],
+[
+"dantziggat.pietscheveplaat.zuid",
+"Dantziggat Piet Scheveplaat zuid",
+53.3797,
+5.7949
+],
+[
+"delden.sluis.beneden",
+"Delden, sluis, beneden",
+52.2457,
+6.6754
+],
+[
+"denhelder.marsdiep",
+"Den Helder, Marsdiep",
+52.9644,
+4.745
+],
+[
+"denhelder.waddenzee.mondingnieuwehaven",
+"Den Helder Waddenzee Monding Nieuwe Haven",
+52.9672,
+4.7936
+],
+[
+"denhoorntexel.waddenzee.gatvandestier",
+"Den Hoorn Texel Waddenzee Gat van de Stier",
+53.0,
+4.8283
+],
+[
+"denoever.ijsselmeer.binnenhaven",
+"Den Oever, IJsselmeer binnenhaven",
+52.9302,
+5.0475
+],
+[
+"denoever.ijsselmeer.vaargeul",
+"Den Oever IJsselmeer Vaargeul",
+52.9044,
+5.0807
+],
+[
+"denoever.waddenzee.voorhaven.kolk",
+"Den Oever, Waddenzee voorhaven kolk",
+52.9317,
+5.0458
+],
+[
+"diemen",
+"Diemen",
+52.3494,
+4.9836
+],
+[
+"diemen.muidenbrug",
+"Diemen Muiden brug",
+52.3331,
+5.0152
+],
+[
+"driel.boven",
+"Driel, boven",
+51.9658,
+5.8106
+],
+[
+"echt.kanaal",
+"Echt",
+51.1066,
+5.8493
+],
+[
+"eefde.sluis.beneden",
+"Eefde, sluis, beneden",
+52.1591,
+6.2284
+],
+[
+"eemshaven.waddenzee",
+"Eemshaven, Waddenzee",
+53.4744,
+6.8217
+],
+[
+"eierlandsegat",
+"Eierlandse Gat",
+53.2762,
+4.6603
+],
+[
+"eijsden",
+"Eijsden",
+50.7795,
+5.6987
+],
+[
+"europlatform",
+"Europlatform",
+51.9978,
+3.2751
+],
+[
+"friesekust.ijsselmeer",
+"Friesekust IJsselmeer",
+52.8223,
+5.4788
+],
+[
+"grave.boven",
+"Grave, boven",
+51.761,
+5.743
+],
+[
+"hagestein.boven",
+"Hagestein, boven",
+51.9895,
+5.1352
+],
+[
+"hank.bergschemaas",
+"Keizersveer",
+51.7191,
+4.894
+],
+[
+"haringvliet.1",
+"Haringvliet, Kier1",
+51.7968,
+4.1239
+],
+[
+"haringvliet.2",
+"Haringvliet, Kier2",
+51.8199,
+4.0741
+],
+[
+"haringvliet.3",
+"Haringvliet, Kier3",
+51.826,
+4.0512
+],
+[
+"haringvliet.4",
+"Haringvliet, Kier4",
+51.8204,
+4.0751
+],
+[
+"hengelo.oelerbrug",
+"Hengelo, Oelerbrug",
+52.2504,
+6.7673
+],
+[
+"hengelo.sluis.beneden",
+"Hengelo, sluis, beneden",
+52.2464,
+6.802
+],
+[
+"hengelo.sluis.boven",
+"Hengelo, sluis, boven",
+52.2459,
+6.8064
+],
+[
+"hoekvanholland",
+"Hoek van Holland",
+51.9769,
+4.1198
+],
+[
+"hollandsekust.noord.windparknoord",
+"Hollandse Kust, Noord Windpark Noord",
+52.783,
+4.285
+],
+[
+"hollandsekust.noord.windparkzuid",
+"Hollandse Kust, Noord Windpark Zuid",
+52.7,
+4.325
+],
+[
+"hollandsekust.zuid.alpha",
+"Hollandse Kust Zuid platform Alpha",
+52.2325,
+4.1957
+],
+[
+"hollandsekust.zuid.windparknoord",
+"Hollandse Kust, Zuid Windpark Noord",
+52.393,
+4.056
+],
+[
+"hollandsekust.zuid.windparkzuid",
+"Hollandse Kust, Zuid Windpark Zuid",
+52.244,
+4.0849
+],
+[
+"holwerd.vaargeul",
+"Holwerd vaargeul",
+53.3983,
+5.8824
+],
+[
+"ijmuiden.buitenhaven",
+"IJmuiden, buitenhaven",
+52.463,
+4.555
+],
+[
+"ijmuiden.munitiestort.1",
+"IJmuiden, munitiestort, 1",
+52.5492,
+4.057
+],
+[
+"k13a.1",
+"K13a meetboei",
+53.2155,
+3.2217
+],
+[
+"kamperland.schotsman",
+"Kamperland, Schotsman",
+51.5816,
+3.6433
+],
+[
+"kinderdijk.lek",
+"Kinderdijk Lek",
+51.8883,
+4.626
+],
+[
+"kloosterzande.baalhoek",
+"Kloosterzande, Baalhoek",
+51.3661,
+4.1026
+],
+[
+"kornwerderzand.ijsselmeer.binnenhaven",
+"Kornwerderzand, IJsselmeer binnenhaven",
+53.0684,
+5.3373
+],
+[
+"kornwerderzand.ijsselmeer.spui",
+"Kornwerderzand IJsselmeer spui",
+53.068,
+5.3287
+],
+[
+"kornwerderzand.ijsselmeer.vaargeul",
+"Kornwerderzand IJsselmeer vaargeul",
+53.0487,
+5.3448
+],
+[
+"kornwerderzand.waddenzee.voorhaven.kolk",
+"Kornwerderzand, Waddenzee voorhaven kolk",
+53.0699,
+5.3371
+],
+[
+"krimpenaandeijssel.hollandscheijssel",
+"Krimpen aan de IJssel, Hollandsche IJssel",
+51.9165,
+4.579
+],
+[
+"leeuwarden.vanharinxmakanaal",
+"Leeuwarden Van Harinxmakanaal",
+53.1834,
+5.7971
+],
+[
+"linne.stuw.boven",
+"Linne, stuw, boven",
+51.1688,
+5.9225
+],
+[
+"lith.boven",
+"Lith, boven",
+51.81,
+5.455
+],
+[
+"lobith.bovenrijn.haven",
+"Lobith, Bovenrijn, haven",
+51.8575,
+6.0837
+],
+[
+"maarssen.kanaal",
+"Maarssen, kanaal",
+52.1338,
+5.0392
+],
+[
+"maastricht.borgharen.maas.boven",
+"Maastricht, Borgharen, Maas, boven",
+50.8688,
+5.6981
+],
+[
+"makkum.sluis.buiten",
+"Makkum sluis buiten",
+53.0545,
+5.4022
+],
+[
+"markermeer.midden",
+"Markermeer, midden",
+52.5317,
+5.2312
+],
+[
+"markermeer.trintelzand",
+"Markermeer Trintelzand",
+52.6241,
+5.373
+],
+[
+"marollegat",
+"Marollegat",
+51.4786,
+4.1925
+],
+[
+"middelharnis.meetboei",
+"Middelharnis, meetboei",
+51.7765,
+4.1921
+],
+[
+"nieuwegein.lekkanaal",
+"Nieuwegein, lekkanaal",
+52.0227,
+5.113
+],
+[
+"nieuwvossemeer",
+"Nieuw-Vossemeer",
+51.5852,
+4.2013
+],
+[
+"oosterschelde.4",
+"Oosterschelde, 4",
+51.6551,
+3.6934
+],
+[
+"ossenisse",
+"Ossenisse",
+51.4079,
+3.9668
+],
+[
+"plaatvanoudetonge.oost",
+"Plaat van Oude Tonge, oost",
+51.6725,
+4.1395
+],
+[
+"rilland.antwerpskanaalpand",
+"Rilland, Antwerps kanaalpand",
+51.4057,
+4.2379
+],
+[
+"rilland.bath",
+"Rilland, Bath",
+51.3988,
+4.2101
+],
+[
+"rilland.bathsebrug",
+"Rilland, Bathsebrug",
+51.425,
+4.2312
+],
+[
+"rilland.bathsespuikanaal.inloop",
+"Rilland, Bathse Spuikanaal, inloop",
+51.4629,
+4.2258
+],
+[
+"roermond.stuw.boven",
+"Roermond, stuw, boven",
+51.2107,
+5.9829
+],
+[
+"rotterdam.brienenoordbrug",
+"Rotterdam, Brienenoordbrug",
+51.9053,
+4.5425
+],
+[
+"rotterdam.lekhaven",
+"Rotterdam, Lekhaven",
+51.9041,
+4.4296
+],
+[
+"rotterdamsehoek.ijsselmeer",
+"Rotterdamsehoek IJsselmeer",
+52.7487,
+5.552
+],
+[
+"sambeek.boven",
+"Sambeek, boven",
+51.6322,
+6.0036
+],
+[
+"sasvangent",
+"Sas van Gent",
+51.2303,
+3.8075
+],
+[
+"schaar.stroomgat",
+"Schaar Stroomgat",
+51.6516,
+3.0997
+],
+[
+"schiermonnikoog.noord",
+"Schiermonnikoog, noord",
+53.5948,
+6.1654
+],
+[
+"sintphilipsland.slaak.noord",
+"Sint Philipsland Slaak noord",
+51.6542,
+4.1539
+],
+[
+"sintphilipsland.slaak.oost",
+"Sint Philipsland Slaak oost",
+51.6442,
+4.1717
+],
+[
+"sintphilipsland.slaak.zuid",
+"Sint Philipsland Slaak zuid",
+51.6514,
+4.1511
+],
+[
+"spaarndam.zijkanaalc",
+"Spaarndam, Zijkanaal C",
+52.4201,
+4.6935
+],
+[
+"spijkenisse.beerenplaat",
+"Spijkenisse, Beerenplaat",
+51.8396,
+4.4209
+],
+[
+"stavoren.gemaalhoogland.buiten",
+"Stavoren gemaal Hoogland buiten",
+52.8779,
+5.364
+],
+[
+"stellendam.binnen",
+"Stellendam, binnen",
+51.8267,
+4.05
+],
+[
+"stellendam.buiten",
+"Stellendam, buiten",
+51.8317,
+4.0425
+],
+[
+"terneuzen.westsluis.buiten",
+"Terneuzen, westsluis, buiten",
+51.3375,
+3.8126
+],
+[
+"velsen.velserkom",
+"Velserkom",
+52.4676,
+4.6237
+],
+[
+"velsenzuid.spaarndammerpolder",
+"Velsen-Zuid, Spaarndammerpolder",
+52.4415,
+4.6971
+],
+[
+"vlaktevanderaan",
+"Vlakte van de Raan",
+51.5037,
+3.2422
+],
+[
+"vlissingen",
+"Vlissingen",
+51.442,
+3.6
+],
+[
+"westereems.west",
+"Westereems, west",
+53.6181,
+6.3667
+],
+[
+"wieringen.ijsselmeer.oost",
+"Wieringen IJsselmeer oost",
+52.8735,
+5.1189
+],
+[
+"willemstad.hollandschdiep.volkerakspuisluis",
+"Willemstad Hollandschdiep Volkerakspuisluis",
+51.6949,
+4.4218
+],
+[
+"zuidland.spui",
+"Zuidland, Spui",
+51.8044,
+4.2874
+],
+[
+"zwartsluis.zwartewater",
+"Zwartsluis, Zwarte Water",
+52.6357,
+6.076
+]
+]

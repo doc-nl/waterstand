@@ -4,12 +4,14 @@
 #
 #   ./build.sh          bouwt build/waterstand.apk
 #   ./build.sh test     draait alleen de tests van de logica op de pc (Java + test/fixtures)
+#   ./build.sh aab      bouwt daarnaast build/waterstand.aab voor Google Play
+#                       (nodig: BUNDLETOOL=/pad/naar/bundletool-all.jar, van github.com/google/bundletool)
 #
 # Nodig (Ubuntu/Debian):
 #   sudo apt install openjdk-17-jdk android-sdk-build-tools dalvik-exchange apksigner zipalign
-#   ANDROID_JAR=/pad/naar/android-35/android.jar   (uit de Android SDK: platforms/android-35)
+#   ANDROID_JAR=/pad/naar/android-36/android.jar   (uit de Android SDK: platforms/android-36)
 #   RES_JAR=/pad/naar/android-33/android.jar       (alleen nodig als je aapt2 te oud is voor
-#                                                  android-35; aapt2 29 uit Ubuntu leest t/m 33)
+#                                                  android-36; aapt2 29 uit Ubuntu leest t/m 33)
 #
 # Ondertekenen: zet KEYSTORE (en eventueel KEYSTORE_PASS, KEY_ALIAS). Zonder KEYSTORE wordt een
 # eigen sleutel in build/ gemaakt. Een nieuwe sleutel betekent wel dat je de app eerst moet
@@ -17,10 +19,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-2.2}"
-VERSION_CODE="${VERSION_CODE:-13}"
+VERSION_NAME="${VERSION_NAME:-3.1}"
+VERSION_CODE="${VERSION_CODE:-22}"
 MIN_SDK=26
-TARGET_SDK=35
+TARGET_SDK=36
 SRC=app/src/main
 OUT=build
 JSON_JAR="${JSON_JAR:-$OUT/json.jar}"
@@ -32,7 +34,7 @@ host_test() {
   fi
   local J=$SRC/java/io/github/docnl/waterstand
   javac -nowarn -d "$OUT/test" -cp "$JSON_JAR" \
-    $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java test/HostTest.java test/LogicTest.java
+    $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java $J/Pegel.java $J/Hic.java $J/Bsh.java test/HostTest.java test/LogicTest.java
   java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.HostTest test/fixtures
   java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.LogicTest
 }
@@ -63,14 +65,44 @@ sed 's#<manifest #<manifest package="io.github.docnl.waterstand" #' "$SRC/Androi
   --java "$OUT/gen" -o "$OUT/unsigned.apk" "$OUT/res/res.zip"
 
 echo "== java"
-javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$OUT/classes" \
-  $(find "$SRC/java" "$OUT/gen" -name '*.java') 2>&1 | grep -v -e '^Picked up' -e 'bootstrap class path' -e 'source value 8' \
-  -e 'target value 8' -e '^warning: \[options\]' -e 'To suppress warnings' -e '^[0-9]* warnings*$' || true
-[ -n "$(find "$OUT/classes" -name MainActivity.class)" ] || { echo "Compileren mislukt"; exit 1; }
+if ! javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$OUT/classes" \
+  $(find "$SRC/java" "$OUT/gen" -name '*.java') > "$OUT/javac.log" 2>&1; then
+  grep -v -e '^Picked up' "$OUT/javac.log"
+  echo "Compileren mislukt"
+  exit 1
+fi
+grep -v -e '^Picked up' -e 'bootstrap class path' -e 'source value 8' -e 'target value 8' -e '^warning: \[options\]' \
+  -e 'To suppress warnings' -e '^[0-9]* warnings*$' -e '^Note:' "$OUT/javac.log" || true
 
 echo "== dex"
 "$DX" --dex --min-sdk-version=$MIN_SDK --output="$OUT/classes.dex" "$OUT/classes"
 (cd "$OUT" && zip -q unsigned.apk classes.dex)
+
+if [ "${1:-}" = "aab" ]; then
+  echo "== app bundle"
+  : "${BUNDLETOOL:?Zet BUNDLETOOL naar bundletool-all.jar}"
+  rm -rf "$OUT/aab" "$OUT/waterstand.aab"
+  mkdir -p "$OUT/aab/proto" "$OUT/aab/base/manifest" "$OUT/aab/base/dex"
+  "$AAPT2" link --proto-format -I "${RES_JAR:-$ANDROID_JAR}" --manifest "$OUT/AndroidManifest.xml" \
+    --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
+    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
+    -o "$OUT/aab/proto.apk" "$OUT/res/res.zip"
+  (cd "$OUT/aab/proto" && unzip -q ../proto.apk)
+  mv "$OUT/aab/proto/AndroidManifest.xml" "$OUT/aab/base/manifest/"
+  mv "$OUT/aab/proto/resources.pb" "$OUT/aab/proto/res" "$OUT/aab/base/"
+  cp "$OUT/classes.dex" "$OUT/aab/base/dex/"
+  (cd "$OUT/aab/base" && zip -q -r ../base.zip .)
+  java -jar "$BUNDLETOOL" build-bundle --modules="$OUT/aab/base.zip" --output="$OUT/waterstand.aab"
+  if [ -n "${KEYSTORE:-}" ]; then
+    jarsigner -keystore "$KEYSTORE" -storepass "${KEYSTORE_PASS:-waterstand}" \
+      -sigalg SHA256withRSA -digestalg SHA-256 "$OUT/waterstand.aab" "${KEY_ALIAS:-waterstand}" >/dev/null
+    jarsigner -verify "$OUT/waterstand.aab" | tail -1
+  else
+    echo "Let op: zonder KEYSTORE is de .aab niet ondertekend (Google Play wil hem ondertekend)."
+  fi
+  rm -rf "$OUT/aab"
+  echo "Klaar: $OUT/waterstand.aab ($(du -h "$OUT/waterstand.aab" | cut -f1))"
+fi
 
 echo "== uitlijnen en ondertekenen"
 "$ZIPALIGN" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"

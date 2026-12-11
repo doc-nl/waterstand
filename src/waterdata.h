@@ -27,8 +27,15 @@ struct Data {
   int16_t lastMeasurement = NO_VALUE;
   bool valid = false;
   const Station *astroFrom = nullptr;  // astronomisch getij van een ander meetpunt, of nullptr
+  time_t fullFetchAt = 0;              // laatste keer dat alles is opgehaald (0 = nooit)
+  char code[48] = "";                  // meetpunt van deze gegevens
 
   void reset(time_t now);
+  // Laatste tijdstip in het raster (48 uur na nu).
+  time_t gridEnd() const { return gridStart + (time_t)(GRID_SLOTS - 1) * SLOT_SECONDS; }
+  // Zet het raster opnieuw rond `now` en schuift de bekende waarden mee (voor verversen
+  // zonder alles opnieuw op te halen). Waarden die buiten het raster vallen vervallen.
+  void rebase(time_t now);
   // Zet een waarde op het juiste slot. Geeft false als het tijdstip buiten het raster valt.
   bool put(Series s, time_t t, double value);
   // Bevat de reeks minstens een waarde?
@@ -54,6 +61,12 @@ const Station *nearestWith(const Station &from, uint8_t flag, double maxKm);
 
 // Meetpunt op code, of nullptr.
 const Station *findStation(const char *code);
+
+// Eenheid van de waterstand bij een meetpunt: "cm NAP", "cm MSL" (op zee), "cm pegel"
+// (Duitsland, stand op de peilschaal) of "cm TAW" (België).
+const char *unitFor(const char *code);
+// Hoedanigheid voor het verzoek aan Rijkswaterstaat: "NAP" of "MSL".
+const char *hoedanigheid(const char *code);
 
 // Een hoog- of laagwater.
 struct Tide {
@@ -98,5 +111,21 @@ Exceedance checkBelow(const Data &d, int level);
 
 // Trend van de meting: +1 stijgend, -1 dalend, 0 gelijk/onbekend.
 int trend(const Data &d);
+
+// Watertemperatuur en rivierafvoer (alleen Nederland), als extra regel bij de waterstand.
+constexpr int RIVERS = 2;  // Rijn bij Lobith, Maas bij Megen
+struct Extra {
+  bool valid = false;        // opgehaald (ook als er niets bruikbaars bij zat)
+  time_t fetchedAt = 0;
+  char forCode[48] = "";     // meetpunt waarvoor de temperatuur is gezocht
+  bool hasTemp = false;
+  float temp = 0;            // graden Celsius
+  time_t tempTime = 0;
+  const char *tempName = nullptr;  // meetpunt van de temperatuur
+  float tempKm = 0;          // afstand van dat meetpunt tot het getoonde meetpunt
+  bool hasFlow[RIVERS] = {false, false};
+  float flow[RIVERS] = {0, 0};      // m³/s, laatste meting
+  float flow24[RIVERS] = {-1, -1};  // verwachting over 24 uur, of -1
+};
 
 }  // namespace waterdata

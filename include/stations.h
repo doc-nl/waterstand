@@ -1,5 +1,5 @@
 // Automatisch gegenereerd door tools/genereer_stations.py. Niet met de hand aanpassen.
-// Meetpunten met een gemeten waterhoogte t.o.v. NAP (307 stuks), met welke
+// Meetpunten met een gemeten waterhoogte t.o.v. NAP of MSL (323 stuks), met welke
 // andere reeksen ze leveren.
 #pragma once
 
@@ -9,6 +9,8 @@ enum StationFlags : uint8_t {
   ST_VERWACHTING = 1,   // levert een verwachting
   ST_ASTRONOMISCH = 2,  // levert een astronomisch getij
   ST_GETIJ = 4,         // getijstation: ontbrekend astronomisch getij mag van een buur komen
+  ST_ZEE = 8,           // op zee: ook zonder verwachting of astronomisch getij volwaardig
+  ST_MSL = 16,          // hoogte t.o.v. gemiddeld zeeniveau (MSL) in plaats van NAP
 };
 
 struct Station {
@@ -18,16 +20,18 @@ struct Station {
   float lon;
   uint8_t flags;
   // Meer dan alleen een meting: geschikt als automatisch gekozen meetpunt.
-  bool full() const { return flags & (ST_VERWACHTING | ST_ASTRONOMISCH); }
+  bool full() const { return flags & (ST_VERWACHTING | ST_ASTRONOMISCH | ST_ZEE); }
 };
 
 static const Station STATIONS[] = {
+  {"a12", "A12 platform", 55.383333f, 3.800000f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
   {"aadorp", "Aadorp", 52.372600f, 6.633300f, 0},
   {"aarlerixtel.schabbert.beneden", "Aarle Rixtel, Schabbert, beneden", 51.521200f, 5.653400f, 0},
   {"aarlerixtel.schabbert.boven", "Aarle Rixtel, Schabbert, boven", 51.520500f, 5.654200f, 0},
   {"almen", "Almen", 52.165824f, 6.284720f, 0},
   {"almere.hollandsebrug", "Almere, Hollandse brug", 52.326500f, 5.137600f, ST_VERWACHTING},
   {"ameland.nes", "Ameland, Nes", 53.429766f, 5.759448f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
+  {"ameland.westgat", "Ameland Westgat", 53.491639f, 5.941194f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
   {"amerongen.beneden", "Amerongen, beneden", 51.974000f, 5.404000f, ST_VERWACHTING},
   {"amerongen.boven", "Amerongen, boven", 51.975300f, 5.412500f, ST_VERWACHTING},
   {"amsterdam.schellingwouderbrug", "Amsterdam, Schellingwouderbrug", 52.378673f, 4.967545f, ST_VERWACHTING},
@@ -40,10 +44,12 @@ static const Station STATIONS[] = {
   {"belfeld.boven", "Belfeld, boven", 51.318900f, 6.112300f, ST_VERWACHTING},
   {"bommenede", "Bommenede", 51.738709f, 3.974298f, ST_VERWACHTING},
   {"borssele", "Borssele", 51.410924f, 3.735446f, ST_VERWACHTING},
+  {"borsselealpha", "Borssele Windpark Alpha platform", 51.699921f, 3.056707f, ST_ZEE | ST_MSL},
   {"botlek.geulhaven", "Botlek Geulhaven", 51.891814f, 4.312531f, ST_ASTRONOMISCH | ST_GETIJ},
   {"breda", "Breda", 51.594010f, 4.771290f, 0},
   {"breskens.handelshaven", "Breskens, Handelshaven", 51.396709f, 3.565798f, ST_VERWACHTING},
   {"brouwersdam.brouwershavensegat.2", "Brouwersdam Brouwershavense Gat 2", 51.766527f, 3.621747f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
+  {"brouwersdam.brouwershavensegat.8", "Brouwersdam Brouwershavense Gat 8", 51.746440f, 3.814720f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
   {"brouwersdam.spui.binnen.schuif6", "Brouwersdam spuisluis binnen schuif6", 51.748217f, 3.827374f, 0},
   {"brouwersdam.spui.buiten.schuif2", "Brouwersdam spuisluis buiten schuif2", 51.748584f, 3.825840f, 0},
   {"brouwershavensche.gat.08", "Brouwershavensche Gat 08", 51.750756f, 3.811484f, ST_VERWACHTING},
@@ -86,11 +92,15 @@ static const Station STATIONS[] = {
   {"eisdenmazenhove.maesbempdergreend", "Maasbeemder Greend", 50.978472f, 5.735139f, 0},
   {"elburg.elburgerbrug", "Elburg Elburgerbrug", 52.457466f, 5.817102f, 0},
   {"elsloo.maas", "Elsloo", 50.957736f, 5.755318f, ST_VERWACHTING},
+  {"epen.geul.cottessen", "Epen Geul Cottessen", 50.758151f, 5.934304f, 0},
   {"erp.sluis5.beneden", "Erp, sluis 5, beneden", 51.577442f, 5.586153f, 0},
   {"erp.sluis5.boven", "Erp, sluis 5, boven", 51.576461f, 5.587317f, 0},
+  {"europlatform", "Europlatform", 51.997810f, 3.275071f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
   {"europoort.hartelbrug", "Europoort, Hartelbrug", 51.866350f, 4.307781f, ST_ASTRONOMISCH | ST_GETIJ},
+  {"f3", "F3 platform", 54.853199f, 4.726133f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
   {"genemuiden", "Genemuiden", 52.633395f, 6.033154f, 0},
   {"gennep", "Gennep", 51.697000f, 5.957400f, ST_VERWACHTING},
+  {"goeree.lichteiland", "Goeree, lichteiland", 51.925034f, 3.668416f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
   {"gouda.hollandscheijssel", "Gouda Hollandsche IJssel", 52.006580f, 4.719720f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
   {"grave.beneden", "Grave, beneden", 51.775000f, 5.720000f, ST_VERWACHTING},
   {"grave.boven", "Grave, boven", 51.761000f, 5.743000f, ST_VERWACHTING},
@@ -120,6 +130,8 @@ static const Station STATIONS[] = {
   {"hengelo.sluis.boven", "Hengelo, sluis, boven", 52.245900f, 6.806400f, 0},
   {"herenlaak", "Maaseik Herenlaak", 51.101167f, 5.818750f, 0},
   {"hoekvanholland", "Hoek van Holland", 51.976899f, 4.119827f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
+  {"hollandsekust.noord.alpha", "Hollandse Kust Noord Alpha", 52.697770f, 4.293500f, ST_ZEE | ST_MSL},
+  {"hollandsekust.zuid.alpha", "Hollandse Kust Zuid platform Alpha", 52.232547f, 4.195690f, ST_ZEE | ST_MSL},
   {"holtheme.vecht", "Holtheme Vecht", 52.620833f, 6.698485f, 0},
   {"holwerd.vaargeul", "Holwerd vaargeul", 53.398280f, 5.882389f, 0},
   {"huibertgat", "Huibertgat", 53.573750f, 6.398433f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
@@ -128,6 +140,9 @@ static const Station STATIONS[] = {
   {"ijmuiden.buitenhaven", "IJmuiden, buitenhaven", 52.463000f, 4.555000f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
   {"ijmuiden.noordersluis.oost", "IJmuiden, noordersluis, oost", 52.467200f, 4.614000f, 0},
   {"ijmuiden.noordersluis.west", "IJmuiden, noordersluis, west", 52.467800f, 4.604000f, ST_VERWACHTING | ST_GETIJ},
+  {"j6", "J6 platform", 53.816632f, 2.950010f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
+  {"k13a", "K13a platform", 53.217016f, 3.218922f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
+  {"k14", "K14 platform", 53.266667f, 3.633333f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
   {"kadoelen.zwanediep", "Kadoelen, Zwanediep", 52.658243f, 5.981641f, ST_VERWACHTING},
   {"kampen.ijssel", "Kampen, IJssel", 52.552000f, 5.926400f, ST_VERWACHTING},
   {"kampen.keteldiep", "Kampen, Keteldiep", 52.581600f, 5.846700f, ST_VERWACHTING},
@@ -140,8 +155,10 @@ static const Station STATIONS[] = {
   {"kornwerderzand.waddenzee.buitenhaven", "Kornwerderzand Waddenzee buitenhaven", 53.074590f, 5.334757f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
   {"krabbersgat.ijsselmeer", "Krabbersgat, IJsselmeer", 52.694000f, 5.284000f, ST_VERWACHTING},
   {"krabbersgat.markermeer", "Krabbersgat, Markermeer", 52.691226f, 5.279974f, ST_VERWACHTING},
+  {"kralendijk.plazabeachterminal", "Kralendijk (Bonaire), Plazabeach Terminal", 12.149638f, -68.277813f, ST_ZEE | ST_MSL},
   {"krimpenaandeijssel.hollandscheijssel", "Krimpen aan de IJssel, Hollandsche IJssel", 51.916500f, 4.579000f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
   {"krimpenaandelek.lek", "Krimpen aan de Lek, Lek", 51.890722f, 4.628906f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
+  {"l9", "L9 platform", 53.616667f, 4.966667f, ST_ASTRONOMISCH | ST_GETIJ | ST_ZEE | ST_MSL},
   {"lanaken", "Lanaken-Smeermaas", 50.889528f, 5.683083f, ST_VERWACHTING},
   {"lauwersoog.waddenzee", "Lauwersoog, Waddenzee", 53.408334f, 6.196046f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
   {"lelystad.houtribsluis.noord", "Lelystad, Houtribsluis, noord", 52.531000f, 5.435000f, ST_VERWACHTING},
@@ -249,6 +266,7 @@ static const Station STATIONS[] = {
   {"shertogenbosch.engelen", "'s-Hertogenbosch Engelen", 51.733650f, 5.273041f, 0},
   {"shertogenbosch.poeldonk.aa", "'s-Hertogenbosch, Poeldonk, aa", 51.683645f, 5.353944f, 0},
   {"shertogenbosch.poeldonk.zuidwillemsvaart", "'s-Hertogenbosch, Poeldonk, Zuid-Willemsvaart", 51.683000f, 5.353700f, 0},
+  {"sintannaland.havensteiger", "Sint Annaland, Haven Steiger", 51.603596f, 4.109586f, ST_VERWACHTING | ST_ASTRONOMISCH | ST_GETIJ},
   {"slochtersluis.boven", "Slochtersluis", 53.236310f, 6.650560f, 0},
   {"smeermaas.zuidwillemsvaart", "Smeermaas, Zuid-Willemsvaart", 50.874748f, 5.678438f, 0},
   {"someren.sluis11.beneden", "Someren, sluis 11, beneden", 51.396150f, 5.726400f, 0},

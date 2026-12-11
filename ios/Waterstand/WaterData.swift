@@ -73,8 +73,9 @@ final class WaterData {
     /// Zet een waarde op het juiste slot; false als het tijdstip buiten het raster valt.
     @discardableResult
     func put(_ series: Int, _ t: Int, _ value: Double) -> Bool {
-        // Rijkswaterstaat gebruikt grote getallen (bijv. 999999999) voor ontbrekende waarden.
-        if value.isNaN || value > 5000 || value < -5000 { return false }
+        // Rijkswaterstaat gebruikt grote getallen (bijv. 999999999) voor ontbrekende waarden. Niet
+        // krapper dan 1 km: Epen Geul Cottessen ligt rond 11980 cm NAP.
+        if value.isNaN || value > 100000 || value < -100000 { return false }
         let offset = t - gridStart
         if offset < 0 { return false }
         let slot = (offset + WaterData.slotSeconds / 2) / WaterData.slotSeconds

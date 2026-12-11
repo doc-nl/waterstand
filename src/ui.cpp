@@ -158,18 +158,24 @@ bool cursorSet = false;
 double cursorT = 0;
 
 // ---- Objecten ----------------------------------------------------------------------
-lv_obj_t *stationBox, *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow;
+lv_obj_t *stationBox, *lblStation, *lblStat, *lblNum, *lblTrend, *bigRow, *lblUnit = nullptr;
 lv_obj_t *legend, *lblFcst, *lblAstro, *lblOpzet;
 lv_obj_t *chart, *futureBg, *nowLine, *dotHalo, *dotCore, *cursorLine, *btnNow;
 lv_point_t nowLinePts[2], cursorLinePts[2];
 lv_chart_series_t *series[SERIES_COUNT];
 lv_obj_t *hourLbl[MAX_HOUR_LABELS], *hourTick[MAX_HOUR_LABELS];
 lv_obj_t *edgeLbl[2];  // links en rechts onder de grafiek: hoe ver die reikt ("-12 uur")
-lv_obj_t *lblExt, *lblAgger;
+lv_obj_t *lblExt, *lblAgger, *lblExtra;
+Extra shownExtra;       // watertemperatuur en afvoer
+bool extraOn = true;    // instelling "Temperatuur en afvoer"
+bool hasAggerLine = false, hasExtraLine = false;
+bool subShowsExtra = false;  // rond en klein: agger en extra wisselen elkaar af
+uint32_t subSwitchAt = 0;
 lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
 lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
+lv_obj_t *swExtra = nullptr, *infoScreen = nullptr;
 lv_obj_t *nightSeg[3], *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
 // Lijnen in de grafiek: grenzen van Rijkswaterstaat (ondergrens + 4 bovengrenzen) of
 // het eigen niveau, met een klein label.
@@ -189,7 +195,7 @@ bool activeLow = false;  // het water komt onder de ondergrens
 int activeClass = -1;  // klasse van Rijkswaterstaat, of -1 voor een eigen niveau
 const char *const CLASS_NAMES[4] = {"Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater"};
 const uint32_t CLASS_COLORS[4] = {0xF6C04F, 0xFF9F43, 0xFF7A6B, 0xFF5A5A};
-const uint32_t LOW_COLOR = 0x7CC8FF;
+const uint32_t LOW_COLOR = 0xC084FC;  // paars: lichtblauw leek te veel op de meting
 uint32_t warnColor() { return activeLow ? LOW_COLOR : activeClass >= 0 ? CLASS_COLORS[activeClass] : 0xFF7A6B; }
 Exceedance warn;
 double homeLat = 0, homeLon = 0;
@@ -248,6 +254,19 @@ int valueAt(Series s, int slot) {
 int lastSlot() {
   if (shown.lastMeasurement == NO_VALUE) return -1;
   return (int)((shown.lastMeasurementTime - shown.gridStart + SLOT_SECONDS / 2) / SLOT_SECONDS);
+}
+
+// Gemeten waarde op of vlak bij (tot 20 minuten) een slot in het gemeten verleden, of
+// NO_VALUE. Zo staat bij terugschuiven de meting in beeld, niet wat er destijds verwacht werd.
+int measuredAt(int slot) {
+  int last = lastSlot();
+  if (last < 0 || slot > last) return NO_VALUE;
+  int v = valueAt(METING, slot);
+  for (int d = 1; d <= 2 && v == NO_VALUE; ++d) {
+    v = valueAt(METING, slot - d);
+    if (v == NO_VALUE && slot + d <= last) v = valueAt(METING, slot + d);
+  }
+  return v;
 }
 
 // ---- Statusregel -------------------------------------------------------------------
@@ -314,7 +333,7 @@ void renderValue() {
   lv_obj_set_style_text_color(lblNum, c(TEXT), 0);
   if (!cursorLive && shown.valid) {
     Series src = METING;
-    int v = valueAt(METING, cursorSlot);
+    int v = measuredAt(cursorSlot);
     if (v == NO_VALUE) v = valueAt(src = VERWACHTING, cursorSlot);
     if (v == NO_VALUE) v = valueAt(src = ASTRONOMISCH, cursorSlot);
     char t[8];
@@ -340,8 +359,11 @@ void renderValue() {
     int prev = valueAt(METING, last - SLOTS_PER_HOUR);
     if (prev != NO_VALUE) {
       int rate = shown.lastMeasurement - prev;  // cm per uur
-      const char *arrow = rate > 0 ? "\xE2\x86\x91" : rate < 0 ? "\xE2\x86\x93" : "\xE2\x86\x92";
-      lv_label_set_text_fmt(lblTrend, "%s %d cm/u", arrow, rate < 0 ? -rate : rate);
+      // De lettertypes hebben alleen pijl omhoog en omlaag (geen ->): bij 0 geen pijl
+      if (rate == 0)
+        lv_label_set_text(lblTrend, "0 cm/u");
+      else
+        lv_label_set_text_fmt(lblTrend, "%s %d cm/u", rate > 0 ? "\xE2\x86\x91" : "\xE2\x86\x93", rate < 0 ? -rate : rate);
       lv_obj_set_style_text_color(lblTrend, c(rate >= 0 ? UP : DOWN), 0);
     } else {
       lv_label_set_text(lblTrend, "");
@@ -366,14 +388,17 @@ void renderValue() {
   else strlcpy(v, "?", sizeof(v));
   lv_label_set_text_fmt(lblAstro, "Astro %s", v);
   // Reeksen die dit meetpunt niet levert niet in de legenda
+  // Met de cursor in het gemeten verleden geen "Verwacht" (het getal is daar de meting),
+  // en in de toekomst ook niet (het getal is daar al de verwachting).
+  int mSlot = cursorLive ? last : cursorSlot;
+  int m = cursorLive ? (last >= 0 ? shown.lastMeasurement : NO_VALUE) : measuredAt(cursorSlot);
+  bool showFcst = shown.hasSeries(VERWACHTING) && cursorLive;
   lv_obj_t *items[2][2] = {{swFcst, lblFcst}, {swAstro, lblAstro}};
   for (int k = 0; k < 2; ++k)
     for (lv_obj_t *o : items[k]) {
-      if (shown.hasSeries(k == 0 ? VERWACHTING : ASTRONOMISCH)) lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
+      if (k == 0 ? showFcst : shown.hasSeries(ASTRONOMISCH)) lv_obj_clear_flag(o, LV_OBJ_FLAG_HIDDEN);
       else lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
     }
-  int mSlot = cursorLive ? last : cursorSlot;
-  int m = cursorLive ? (last >= 0 ? shown.lastMeasurement : NO_VALUE) : valueAt(METING, cursorSlot);
   int aLast = valueAt(ASTRONOMISCH, mSlot);
   if (m != NO_VALUE && aLast != NO_VALUE) {
     fmtSigned(v, sizeof(v), m - aLast);
@@ -586,7 +611,7 @@ void renderChart() {
   int dotSlot = lastSlot(), dotVal = shown.lastMeasurement;
   if (!cursorLive) {
     dotSlot = cursorSlot;
-    dotVal = valueAt(METING, cursorSlot);
+    dotVal = measuredAt(cursorSlot);
     if (dotVal == NO_VALUE) dotVal = valueAt(VERWACHTING, cursorSlot);
     if (dotVal == NO_VALUE) dotVal = valueAt(ASTRONOMISCH, cursorSlot);
   }
@@ -658,11 +683,33 @@ void onChartDraw(lv_event_t *e) {
     ld->opa = LV_OPA_COVER;
     ld->round_start = 1;
     ld->round_end = 1;
+    int levelY = hasActive ? yFor(activeLevel) : 0;
     bool beyond = hasActive && dsc->p1 && dsc->p2 &&
-                  (activeLow ? LV_MAX(dsc->p1->y, dsc->p2->y) > yFor(activeLevel)
-                             : LV_MIN(dsc->p1->y, dsc->p2->y) < yFor(activeLevel));
-    // De lijnopmaak wordt per lijnstuk hergebruikt: kleur dus altijd zetten
-    ld->color = beyond && ser != series[ASTRONOMISCH] ? c(warnColor()) : ser->color;
+                  (activeLow ? LV_MAX(dsc->p1->y, dsc->p2->y) > levelY : LV_MIN(dsc->p1->y, dsc->p2->y) < levelY);
+    // De lijnopmaak wordt per lijnstuk hergebruikt: kleur dus altijd zetten. Voorbij een
+    // grens houden de lijnen hun eigen kleur (zo blijft zichtbaar welke lijn het is); het
+    // vlak tussen de lijn en de grens kleurt in de kleur van die grens.
+    ld->color = ser->color;
+    bool future = (int)dsc->id * chartThin >= nowIndex;
+    if (beyond && dsc->p2->x > dsc->p1->x &&
+        (ser == series[METING] || (ser == series[VERWACHTING] && future))) {
+      lv_draw_mask_line_param_t lineMask;
+      lv_draw_mask_line_points_init(&lineMask, dsc->p1->x, dsc->p1->y, dsc->p2->x, dsc->p2->y,
+                                    activeLow ? LV_DRAW_MASK_LINE_SIDE_TOP : LV_DRAW_MASK_LINE_SIDE_BOTTOM);
+      int16_t lineId = lv_draw_mask_add(&lineMask, nullptr);
+      lv_draw_rect_dsc_t rd;
+      lv_draw_rect_dsc_init(&rd);
+      rd.bg_opa = 115;  // ongeveer 45%
+      rd.bg_color = c(warnColor());
+      lv_area_t a;
+      a.x1 = dsc->p1->x;
+      a.x2 = dsc->p2->x - 1;
+      a.y1 = activeLow ? levelY : LV_MIN(dsc->p1->y, dsc->p2->y);
+      a.y2 = activeLow ? LV_MAX(dsc->p1->y, dsc->p2->y) : levelY - 1;
+      if (a.y2 >= a.y1) lv_draw_rect(dsc->draw_ctx, &rd, &a);
+      lv_draw_mask_free_param(&lineMask);
+      lv_draw_mask_remove_id(lineId);
+    }
     if (ser == series[METING]) {
       ld->width = 4;
       // Vervaagd vlak onder de meting
@@ -691,9 +738,8 @@ void onChartDraw(lv_event_t *e) {
         lv_draw_mask_remove_id(fadeId);
       }
     } else if (ser == series[VERWACHTING]) {
-      bool past = (int)dsc->id * chartThin < nowIndex;
-      ld->width = past ? 2 : 3;
-      ld->opa = past ? 90 : LV_OPA_COVER;
+      ld->width = future ? 3 : 2;
+      ld->opa = future ? LV_OPA_COVER : 90;
     } else {
       // Astronomisch gestreept: om de 5 pixels een stuk overslaan, of bij ver
       // uit elkaar liggende punten (breed scherm, kort venster) om het andere lijnstuk.
@@ -721,11 +767,71 @@ void onChartDraw(lv_event_t *e) {
   }
 }
 
+// ---- Watertemperatuur en afvoer -----------------------------------------------------
+// "6,2 °C · Rijn 1.110↑ · Maas 230": watertemperatuur en afvoer in m³/s, met een pijl
+// als de afvoer de komende 24 uur meer dan 5% stijgt of daalt.
+void fmtThousands(char *buf, size_t len, float v) {
+  long n = lroundf(v);
+  if (n >= 1000) snprintf(buf, len, "%ld.%03ld", n / 1000, n % 1000);
+  else snprintf(buf, len, "%ld", n);
+}
+
+bool extraText(char *buf, size_t len) {
+  buf[0] = 0;
+  if (!extraOn || !shownExtra.valid) return false;
+  const char *sep = wide ? "  \xC2\xB7  " : " \xC2\xB7 ";
+  size_t n = 0;
+  if (shownExtra.hasTemp) {
+    char t[16];
+    snprintf(t, sizeof(t), "%.1f", shownExtra.temp);
+    for (char *p = t; *p; ++p)
+      if (*p == '.') *p = ',';
+    const char *minus = t[0] == '-' ? MINUS : "";
+    n += snprintf(buf + n, len - n, "%s%s \xC2\xB0" "C", minus, t[0] == '-' ? t + 1 : t);
+  }
+  static const char *const NAMES[RIVERS] = {"Rijn", "Maas"};
+  for (int r = 0; r < RIVERS && n < len; ++r) {
+    if (!shownExtra.hasFlow[r]) continue;
+    char q[16];
+    fmtThousands(q, sizeof(q), shownExtra.flow[r]);
+    // Pijl: stijgt of daalt de afvoer de komende 24 uur meer dan 5%?
+    const char *arrow = "";
+    float now = shownExtra.flow[r], later = shownExtra.flow24[r];
+    if (later >= 0 && now > 0) {
+      float rel = (later - now) / now;
+      // Het lettertype heeft alleen pijlen omhoog en omlaag; gelijk = geen pijl
+      arrow = rel > 0.05f ? "\xE2\x86\x91" : rel < -0.05f ? "\xE2\x86\x93" : "";
+    }
+    n += snprintf(buf + n, len - n, "%s#6F8494 %s# %s%s", n ? sep : "", NAMES[r], q, arrow);
+  }
+  return n > 0;
+}
+
+// Rond en klein: de regel onder hoog- en laagwater toont de agger of de temperatuur en
+// afvoer; zijn er beide, dan wisselen ze elke 6 seconden. Breed: twee aparte regels.
+void renderSubLine() {
+  if (wide) {
+    if (hasExtraLine) lv_obj_clear_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+    return;
+  }
+  bool extra = hasExtraLine && (!hasAggerLine || subShowsExtra);
+  bool agger = hasAggerLine && !extra;
+  if (extra) lv_obj_clear_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+  if (agger) lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+}
+
 // ---- Hoog- en laagwater ---------------------------------------------------------------
 void renderTides() {
+  char et[160];
+  hasExtraLine = shown.valid && extraText(et, sizeof(et));
+  if (hasExtraLine) lv_label_set_text(lblExtra, et);
   if (!shown.valid) {
     lv_label_set_text(lblExt, "");
-    lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+    hasAggerLine = false;
+    renderSubLine();
     return;
   }
   TideInfo ti = nextTides(shown, shown.fetchedAt);
@@ -745,39 +851,35 @@ void renderTides() {
   else snprintf(sep, sizeof(sep), "  %s  ", DOT);
   lv_label_set_text_fmt(lblExt, "%s%s%s", hw, (hw[0] && lw[0]) ? sep : "", lw);
 
-  if (small) {
-    lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -10, 44);
-    if (ti.agger && ti.lw2.valid) {
-      fmtClock(ti.lw2.time, t, sizeof(t));
-      lv_label_set_text_fmt(lblAgger, "agger %s %s %s", DOT, ti.lw2.time > ti.lw.time ? "2e" : "1e was", t);
-      lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -10, 82);
-      lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    } else {
-      lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    }
-    return;
-  }
-
-  if (ti.agger && ti.lw2.valid) {
+  hasAggerLine = ti.agger && ti.lw2.valid;
+  if (hasAggerLine) {
     fmtClock(ti.lw2.time, t, sizeof(t));
     fmtSigned(v, sizeof(v), ti.lw2.value);
-    if (ti.lw2.time > ti.lw.time)
+    if (small)
+      lv_label_set_text_fmt(lblAgger, "agger %s %s %s", DOT, ti.lw2.time > ti.lw.time ? "2e" : "1e was", t);
+    else if (ti.lw2.time > ti.lw.time)
       lv_label_set_text_fmt(lblAgger, "agger %s 2e laagwater %s %s", DOT, t, v);
     else
       lv_label_set_text_fmt(lblAgger, "agger %s 1e laagwater was %s %s", DOT, t, v);
-    lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    if (wide) {
-      lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 70);
-      lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -24, 102);
-    } else {
-      lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, 394);
-      lv_obj_align(lblAgger, LV_ALIGN_TOP_MID, 0, 415);
-    }
-  } else {
-    lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
-    if (wide) lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, 84);
-    else lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, 402);
   }
+  bool sub = hasAggerLine || hasExtraLine;  // rond en klein: een regel voor agger en extra
+  if (small) {
+    lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -10, 44);
+    lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -10, 82);
+    lv_obj_align(lblExtra, LV_ALIGN_TOP_RIGHT, -10, 82);
+  } else if (wide) {
+    int y = hasAggerLine && hasExtraLine ? 64 : sub ? 72 : 84;
+    lv_obj_align(lblExt, LV_ALIGN_TOP_RIGHT, -24, y);
+    lv_obj_align(lblAgger, LV_ALIGN_TOP_RIGHT, -24, y + 32);
+    lv_obj_align(lblExtra, LV_ALIGN_TOP_RIGHT, -24, hasAggerLine ? y + 58 : y + 32);
+    if (hasAggerLine) lv_obj_clear_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(lblAgger, LV_OBJ_FLAG_HIDDEN);
+  } else {
+    lv_obj_align(lblExt, LV_ALIGN_TOP_MID, 0, sub ? 394 : 402);
+    lv_obj_align(lblAgger, LV_ALIGN_TOP_MID, 0, 415);
+    lv_obj_align(lblExtra, LV_ALIGN_TOP_MID, 0, 415);
+  }
+  renderSubLine();
 }
 
 // ---- Maan ---------------------------------------------------------------------------------
@@ -829,6 +931,7 @@ void drawMoon(lv_obj_t *canvas, int size, double phase) {
   const lv_color_t lit = c(0xF2E8C9), dark = c(0x22313B), bg = c(BG);
   const float r = size / 2.0f;
   const float k = cosf(2.0f * (float)M_PI * (float)phase);
+  const float rim = fmaxf(1.5f, r * 0.08f);
   for (int y = 0; y < size; ++y) {
     float dy = y + 0.5f - r;
     for (int x = 0; x < size; ++x) {
@@ -839,6 +942,8 @@ void drawMoon(lv_obj_t *canvas, int size, double phase) {
         // Wassend: rechts verlicht; afnemend: links verlicht (noordelijk halfrond)
         bool isLit = phase < 0.5 ? dx >= w * k : dx <= -w * k;
         col = isLit ? lit : dark;
+        // Lichte rand, zodat ook een (bijna) nieuwe maan als maan herkenbaar is
+        if (dx * dx + dy * dy >= (r - rim) * (r - rim)) col = lv_color_mix(lit, col, LV_OPA_50);
       }
       lv_canvas_set_px_color(canvas, x, y, col);
     }
@@ -850,8 +955,13 @@ void renderMoon(time_t now) {
   drawMoon(moonCanvas, moonSize, phase);
   if (small) return;  // geen tekst naast de kleine maan; tik voor alles over zon en maan
   int sn = springNeap(now);
-  lv_label_set_text_fmt(lblMoon, "%d%%%s", (int)lround(moonIllumination(phase) * 100),
-                        sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "");
+  // "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%"; alleen "0%" zei weinig
+  const char *name = astro::phaseName(phase);
+  const char *tij = sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "";
+  if (strcmp(name, "Nieuwe maan") == 0) lv_label_set_text_fmt(lblMoon, "nieuwe maan%s", tij);
+  else if (strcmp(name, "Volle maan") == 0) lv_label_set_text_fmt(lblMoon, "volle maan%s", tij);
+  else lv_label_set_text_fmt(lblMoon, "%s %d%%%s", phase < 0.5 ? "wassend" : "afnemend",
+                             (int)lround(moonIllumination(phase) * 100), tij);
   if (wide) lv_obj_align_to(lblMoon, moonCanvas, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
   else lv_obj_align_to(lblMoon, moonCanvas, LV_ALIGN_OUT_BOTTOM_MID, 0, 2);
 }
@@ -875,21 +985,23 @@ double daysUntil(double phase, double target) {
   return d * 29.530588853;
 }
 
-// "Zon  op 08:27  onder 16:33", gecentreerd
-void timeRow(lv_obj_t *parent, int y, const char *what, astro::RiseSet rs) {
+// "Zon  op 08:27  onder 16:33", gecentreerd. Met span: "Schemering  07:58 tot 17:12"
+// (van eerste licht tot donker).
+void timeRow(lv_obj_t *parent, int y, const char *what, astro::RiseSet rs, bool span = false) {
   char r[8] = "\xE2\x80\x93", st[8] = "\xE2\x80\x93";  // en-dash als het die dag niet gebeurt
   if (rs.rise) fmtClock(rs.rise, r, sizeof(r));
   if (rs.set) fmtClock(rs.set, st, sizeof(st));
   lv_obj_t *l = label(parent, &font_sb16, TEXT);
   lv_label_set_recolor(l, true);
-  lv_label_set_text_fmt(l, "#9FB2C0 %s#   #6F8494 op# %s   #6F8494 onder# %s", what, r, st);
+  if (span) lv_label_set_text_fmt(l, "#9FB2C0 %s#   %s #6F8494 tot# %s", what, r, st);
+  else lv_label_set_text_fmt(l, "#9FB2C0 %s#   #6F8494 op# %s   #6F8494 onder# %s", what, r, st);
   lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y);
 }
 
 // Plaatsen op het scherm "Zon en maan": op het ronde (en brede) scherm in een
 // vak van 480x480, op het kleine scherm compacter op 320x240.
 struct MoonLayout {
-  int page, title, sunY, moonY;
+  int page, title, sunY, moonY, civY, nauY;
   int bigX, bigY, big;        // grote maan
   int txtX, txtW, nameY, pctY;  // naam en percentage onder de maan
   int clkX, clkY, clk;        // getijklok
@@ -897,10 +1009,35 @@ struct MoonLayout {
   int dot1X, dot1Y, dot2X, dot2Y;
   int hintY;
 };
-const MoonLayout MOON_BIG = {480, 44, 86, 112, 96, 164, 96, 54, 180, 272, 294, 262, 156, 132,
-                             328, 316, 338, 160, 386, 262, 386, 418};
-const MoonLayout MOON_SMALL = {0, -1, 4, 26, 46, 62, 68, 0, 160, 136, 156, 182, 64, 100,
-                               232, 186, 204, 20, 190, 20, 210, 221};
+// civY/nauY: burgerlijke en nautische schemering (-1 = niet tonen).
+const MoonLayout MOON_BIG = {480, 34, 66, 88, 110, 132, 96, 184, 96, 54, 180, 292, 314, 262, 176, 132,
+                             328, 336, 358, 160, 404, 262, 404, 418};
+const MoonLayout MOON_SMALL = {0, -1, 2, 22, 42, -1, 46, 72, 64, 0, 160, 140, 160, 186, 80, 92,
+                               232, 190, 208, 20, 196, 20, 216, 221};
+
+// Rond knopje met een kruisje op het maanscherm
+void closeButton(lv_obj_t *parent, int x, int y, int size) {
+  lv_obj_t *b = box(parent);
+  lv_obj_set_size(b, size, size);
+  lv_obj_set_pos(b, x, y);
+  lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_color(b, c(TEXT), 0);
+  lv_obj_set_style_bg_opa(b, LV_OPA_20, 0);
+  // Niet zelf klikbaar: een tik valt door naar het maanscherm, dat dan sluit
+  lv_obj_clear_flag(b, LV_OBJ_FLAG_CLICKABLE);
+  static lv_point_t pts[2][2];
+  const lv_coord_t a = size * 3 / 10, e = size - a;
+  pts[0][0] = {a, a}; pts[0][1] = {e, e};
+  pts[1][0] = {e, a}; pts[1][1] = {a, e};
+  for (auto &p : pts) {
+    lv_obj_t *l = lv_line_create(b);
+    lv_line_set_points(l, p, 2);
+    lv_obj_set_style_line_width(l, size >= 36 ? 3 : 2, 0);
+    lv_obj_set_style_line_color(l, c(TEXT), 0);
+    lv_obj_set_style_line_rounded(l, true, 0);
+    lv_obj_clear_flag(l, LV_OBJ_FLAG_CLICKABLE);
+  }
+}
 
 void onOpenMoon(lv_event_t *) {
   if (moonScreen) return;
@@ -928,6 +1065,11 @@ void onOpenMoon(lv_event_t *) {
   astro::RiseSet mn = astro::moon(now, homeLat, homeLon);
   timeRow(page, L.sunY, "Zon", sun);
   timeRow(page, L.moonY, "Maan", mn);
+  // Schemering: zon 6 (burgerlijk) of 12 graden (nautisch) onder de horizon. Op het
+  // kleine scherm alleen de burgerlijke.
+  if (L.civY >= 0) timeRow(page, L.civY, small ? "Schemering" : "Burgerlijke schemering",
+                           astro::twilight(now, homeLat, homeLon, 6), true);
+  if (L.nauY >= 0) timeRow(page, L.nauY, "Nautische schemering", astro::twilight(now, homeLat, homeLon, 12), true);
 
   // Maanfase groot, met naam en percentage
   bigMoonBuf = (lv_color_t *)lv_mem_alloc(L.big * L.big * sizeof(lv_color_t));
@@ -1012,9 +1154,11 @@ void onOpenMoon(lv_event_t *) {
   lv_obj_set_pos(dot2, L.dot2X, L.dot2Y);
   lv_obj_set_pos(hint2, L.dot2X + 20, L.dot2Y - 8);
 
-  lv_obj_t *back = label(page, &font_m14, DIM, "tik om terug te gaan");
-  if (small) lv_obj_set_pos(back, 104, L.hintY);
-  else lv_obj_align(back, LV_ALIGN_TOP_MID, 0, L.hintY);
+  // Kruisje om terug te gaan (tik ergens werkt ook): rond scherm bovenaan in het midden,
+  // want de hoeken vallen weg; brede en kleine schermen rechtsboven.
+  if (small) closeButton(moonScreen, SCR_W - 38, 4, 32);
+  else if (wide) closeButton(moonScreen, SCR_W - 60, 16, 40);
+  else closeButton(moonScreen, (SCR_W - 36) / 2, 4, 36);
 }
 
 // ---- Instellingen ---------------------------------------------------------------------------
@@ -1501,6 +1645,152 @@ lv_obj_t *stepRow(lv_obj_t *parent, int col, int y, const char *name, lv_obj_t *
   return v;
 }
 
+void onExtraToggle(lv_event_t *e) {
+  extraOn = lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED);
+  renderTides();
+  if (cb.extraChanged) cb.extraChanged(extraOn);
+}
+
+// ---- Uitleg ---------------------------------------------------------------------------
+void onCloseInfo(lv_event_t *) {
+  if (infoScreen) lv_obj_del(infoScreen);
+  infoScreen = nullptr;
+}
+
+// Kop en tekst op het uitlegscherm; geeft de y onder de tekst.
+int infoBlock(lv_obj_t *page, int y, int x, int w, const char *title, const char *text) {
+  lv_obj_t *t = label(page, wide ? fUnit : &font_sb16, TEXT, title);
+  lv_obj_set_pos(t, x, y);
+  lv_obj_t *b = label(page, wide ? fLegend : fSmall, LEG, text);
+  lv_label_set_recolor(b, true);
+  lv_label_set_long_mode(b, LV_LABEL_LONG_WRAP);
+  lv_obj_set_width(b, w);
+  lv_obj_set_pos(b, x, y + (wide ? 30 : 24));
+  lv_obj_update_layout(b);
+  return y + (wide ? 30 : 24) + lv_obj_get_height(b) + (wide ? 18 : 14);
+}
+
+void onOpenInfo(lv_event_t *) {
+  if (infoScreen) return;
+  infoScreen = lv_obj_create(lv_scr_act());
+  lv_obj_remove_style_all(infoScreen);
+  lv_obj_set_size(infoScreen, SCR_W, SCR_H);
+  lv_obj_set_style_bg_color(infoScreen, c(BG), 0);
+  lv_obj_set_style_bg_opa(infoScreen, LV_OPA_COVER, 0);
+  lv_obj_set_scroll_dir(infoScreen, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(infoScreen, LV_SCROLLBAR_MODE_OFF);
+  // Rond scherm: smallere kolom, zodat de randen niet wegvallen
+  int x = small ? 12 : wide ? 40 : 70, w = small ? SCR_W - 24 : wide ? SCR_W - 80 : 340;
+  int y = small ? 10 : wide ? 24 : 60;
+  lv_obj_t *title = label(infoScreen, small ? &font_sb18 : &font_b22, TEXT, "Uitleg");
+  lv_obj_align(title, LV_ALIGN_TOP_MID, 0, y);
+  y += small ? 34 : 46;
+  y = infoBlock(infoScreen, y, x, w, "Lijnen",
+                "#38BDF8 Blauw# is de gemeten waterstand, #FF7A59 oranje# de verwachting van "
+                "Rijkswaterstaat (met wind en rivierwater) en #8A9AA8 grijs gestreept# het astronomisch "
+                "getij: alleen zon en maan. Opzet is gemeten min astronomisch: zoveel hoger of lager "
+                "staat het water door wind en afvoer.");
+  y = infoBlock(infoScreen, y, x, w, "Bediening",
+                "Schuif met een vinger over de grafiek: de lijn gaat naar dat moment en het grote getal "
+                "loopt mee. Twee vingers: knijpen om te zoomen, samen opzij om te schuiven. Dubbeltik of "
+                "Nu brengt je terug. Veeg over de naam of het getal voor het volgende meetpunt. Tik op de "
+                "maan voor zon, maan en schemering.");
+  y = infoBlock(infoScreen, y, x, w, "Agger",
+                "Bij Dordrecht en Rotterdam zakt het water na hoogwater, blijft dan een tijd bijna gelijk "
+                "of stijgt even, en zakt daarna verder. Zo komen er twee laagwaters kort na elkaar. Het "
+                "scherm toont het eerstvolgende en noemt het andere eronder.");
+  y = infoBlock(infoScreen, y, x, w, "Grenzen",
+                "Kies bij Alarm RWS voor de grenzen van Rijkswaterstaat: #F6C04F geel# licht verhoogd, "
+                "#FF9F43 oranje# verhoogd, #FF7A6B rood# hoogwater en extreem, #C084FC paars# verlaagd. "
+                "Voorbij een grens kleurt het vlak tussen lijn en grens.");
+  y = infoBlock(infoScreen, y, x, w, "Hoogtes",
+                "cm NAP: Normaal Amsterdams Peil. Op zee cm MSL: gemiddeld zeeniveau. In Duitsland cm "
+                "pegel: de stand op de peilschaal. In Belgie cm TAW.");
+  y = infoBlock(infoScreen, y, x, w, "Bronnen",
+                "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV "
+                "(DL-DE Zero 2.0) en het BSH (CC BY 4.0). Belgie: Waterbouwkundig Laboratorium, "
+                "hicws.vlaanderen.be. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
+                "github.com/doc-nl/waterstand-esp32");
+  lv_obj_t *done = lv_btn_create(infoScreen);
+  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
+  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
+  lv_obj_center(label(done, fUnit, TEXT, "Terug"));
+  lv_obj_add_event_cb(done, onCloseInfo, LV_EVENT_CLICKED, nullptr);
+  lv_obj_align(done, LV_ALIGN_TOP_MID, 0, y);
+  lv_obj_t *pad = box(infoScreen);
+  lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
+  lv_obj_set_pos(pad, 0, y + (small ? 46 : 56));
+}
+
+// ---- Water en afvoer (tik op de regel) ----------------------------------------------------
+// Zelfde soort scherm als de uitleg; sluiten met Terug.
+void onOpenExtra(lv_event_t *) {
+  if (infoScreen || !shownExtra.valid) return;
+  infoScreen = lv_obj_create(lv_scr_act());
+  lv_obj_remove_style_all(infoScreen);
+  lv_obj_set_size(infoScreen, SCR_W, SCR_H);
+  lv_obj_set_style_bg_color(infoScreen, c(BG), 0);
+  lv_obj_set_style_bg_opa(infoScreen, LV_OPA_COVER, 0);
+  lv_obj_set_scroll_dir(infoScreen, LV_DIR_VER);
+  lv_obj_set_scrollbar_mode(infoScreen, LV_SCROLLBAR_MODE_OFF);
+  lv_obj_add_flag(infoScreen, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar het hoofdscherm
+  int x = small ? 12 : wide ? 40 : 70, w = small ? SCR_W - 24 : wide ? SCR_W - 80 : 340;
+  int y = small ? 10 : wide ? 24 : 60;
+  lv_obj_align(label(infoScreen, small ? &font_sb18 : &font_b22, TEXT, "Water en afvoer"), LV_ALIGN_TOP_MID, 0, y);
+  y += small ? 34 : 46;
+
+  char txt[200], v[24], t[8], km[16];
+  if (shownExtra.hasTemp) {
+    snprintf(v, sizeof(v), "%.1f", shownExtra.temp);
+    for (char *p = v; *p; ++p)
+      if (*p == '.') *p = ',';
+    fmtClock(shownExtra.tempTime, t, sizeof(t));
+    fmtKm(shownExtra.tempKm, km, sizeof(km));
+    if (shownExtra.tempKm < 1)
+      snprintf(txt, sizeof(txt), "#EAF2F6 %s \xC2\xB0" "C#, gemeten om %s bij %s.", v, t,
+               shownExtra.tempName ? shownExtra.tempName : "dit meetpunt");
+    else
+      snprintf(txt, sizeof(txt), "#EAF2F6 %s \xC2\xB0" "C#, gemeten om %s bij %s, %s km van dit meetpunt.", v, t,
+               shownExtra.tempName ? shownExtra.tempName : "?", km);
+  } else {
+    strlcpy(txt, "Geen meetpunt met watertemperatuur binnen 40 km.", sizeof(txt));
+  }
+  y = infoBlock(infoScreen, y, x, w, "Watertemperatuur", txt);
+
+  static const char *const TITLES[RIVERS] = {"Afvoer Rijn bij Lobith", "Afvoer Maas bij Megen"};
+  for (int r = 0; r < RIVERS; ++r) {
+    if (!shownExtra.hasFlow[r]) {
+      strlcpy(txt, "Nu niet beschikbaar.", sizeof(txt));
+    } else {
+      char q[16], q24[16];
+      fmtThousands(q, sizeof(q), shownExtra.flow[r]);
+      int n = snprintf(txt, sizeof(txt), "#EAF2F6 %s m\xC2\xB3/s# gemeten", q);
+      if (shownExtra.flow24[r] >= 0) {
+        fmtThousands(q24, sizeof(q24), shownExtra.flow24[r]);
+        snprintf(txt + n, sizeof(txt) - n, ", over 24 uur %s m\xC2\xB3/s verwacht.", q24);
+      } else {
+        strlcpy(txt + n, ".", sizeof(txt) - n);
+      }
+    }
+    y = infoBlock(infoScreen, y, x, w, TITLES[r], txt);
+  }
+  y = infoBlock(infoScreen, y, x, w, "Wat is afvoer?",
+                "Hoeveel rivierwater er per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen, bij "
+                "Megen is de Maas al door Limburg en Brabant. Een hoge afvoer geeft hogere waterstanden langs "
+                "de rivieren, tot in de Biesbosch en rond Dordrecht, vooral samen met hoog tij. Gemiddeld voert "
+                "de Rijn zo'n 2.200 m\xC2\xB3/s af en de Maas zo'n 250 m\xC2\xB3/s.");
+  y = infoBlock(infoScreen, y, x, w, "Bron", "Rijkswaterstaat (open data), elke 15 minuten opgehaald.");
+  lv_obj_t *done = lv_btn_create(infoScreen);
+  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
+  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
+  lv_obj_center(label(done, fUnit, TEXT, "Terug"));
+  lv_obj_add_event_cb(done, onCloseInfo, LV_EVENT_CLICKED, nullptr);
+  lv_obj_align(done, LV_ALIGN_TOP_MID, 0, y);
+  lv_obj_t *pad = box(infoScreen);
+  lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
+  lv_obj_set_pos(pad, 0, y + (small ? 46 : 56));
+}
+
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   // Rond scherm: de instellingen schuiven verticaal. Breed scherm: twee kolommen,
   // links venster en meetpunt, rechts helderheid, nachtmodus en alarm.
@@ -1615,33 +1905,56 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   placeMid(lblWarnSub, 1, Y(594, 340, 486));
   renderWarnSetting();
 
+  // Temperatuur en afvoer: regel onder hoog- en laagwater (alleen Nederlandse meetpunten)
+  place(label(settings, fUnit, STN, "Water en afvoer"), wide ? 0 : 1, 92, Y(650, 372, 536));
+  place(label(settings, fSmall, DIM, "temperatuur, Rijn en Maas"), wide ? 0 : 1, 92, Y(672, 404, 558));
+  swExtra = lv_switch_create(settings);
+  lv_obj_set_size(swExtra, small ? 56 : 64, small ? 30 : 34);
+  if (small) lv_obj_set_pos(swExtra, SCR_W - 16 - 56, 538);
+  else place(swExtra, wide ? 0 : 1, 324, Y(654, 374));
+  lv_obj_set_style_bg_color(swExtra, c(BTN), LV_PART_MAIN);
+  lv_obj_set_style_bg_color(swExtra, c(MEAS), (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
+  if (extraOn) lv_obj_add_state(swExtra, LV_STATE_CHECKED);
+  lv_obj_add_event_cb(swExtra, onExtraToggle, LV_EVENT_VALUE_CHANGED, nullptr);
+
+  // Uitleg (kleuren, bediening, agger, bronnen)
+  lv_obj_t *info = lv_btn_create(settings);
+  styleRoundButton(info, wide ? 130 : small ? 150 : 180, wide ? 44 : small ? 42 : 48, BTN);
+  lv_obj_set_style_radius(info, 24, 0);
+  lv_obj_center(label(info, fUnit, TEXT, "Uitleg"));
+  lv_obj_add_event_cb(info, onOpenInfo, LV_EVENT_CLICKED, nullptr);
+
   lv_obj_t *done = lv_btn_create(settings);
-  styleRoundButton(done, small ? 150 : 180, small ? 46 : 56, DONE);
-  lv_obj_set_style_radius(done, small ? 23 : 28, 0);
+  styleRoundButton(done, wide ? 130 : small ? 150 : 180, wide ? 44 : small ? 46 : 56, DONE);
+  lv_obj_set_style_radius(done, wide ? 22 : small ? 23 : 28, 0);
   lv_obj_center(label(done, fUnit, TEXT, "Klaar"));
   lv_obj_add_event_cb(done, onDone, LV_EVENT_CLICKED, nullptr);
 
-  // Bronvermelding onder Klaar (de gegevens zijn open data van Rijkswaterstaat)
+  // Bronvermelding onderaan (de gegevens zijn open data; meer in Uitleg)
   lv_obj_t *src = label(settings, fSmall, DIM, wide ? "Bron: Rijkswaterstaat (open data) \xC2\xB7 rijkswaterstaatdata.nl"
                                                     : "Bron: Rijkswaterstaat (open data)\nrijkswaterstaatdata.nl");
   lv_obj_set_style_text_align(src, LV_TEXT_ALIGN_CENTER, 0);
 
   if (wide) {
-    lv_obj_align(done, LV_ALIGN_BOTTOM_MID, 0, -30);
+    // Klaar rechtsboven en Uitleg linksboven, zodat alles op een scherm past
+    lv_obj_set_pos(info, 24, 12);
+    lv_obj_set_pos(done, SCR_W - 24 - 130, 12);
     lv_obj_align(src, LV_ALIGN_BOTTOM_MID, 0, -4);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else if (small) {
-    lv_obj_set_pos(done, (SCR_W - 150) / 2, 536);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 536 + 46 + 10);
+    lv_obj_set_pos(info, (SCR_W - 150) / 2, 596);
+    lv_obj_set_pos(done, (SCR_W - 150) / 2, 652);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 652 + 46 + 10);
     lv_obj_t *pad = box(settings);  // een beetje ruimte onder de bronvermelding
     lv_obj_set_size(pad, 1, 16);
-    lv_obj_set_pos(pad, 0, 536 + 46 + 10 + 36);
+    lv_obj_set_pos(pad, 0, 652 + 46 + 10 + 36);
   } else {
-    lv_obj_set_pos(done, 150, 650);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 650 + 56 + 14);
+    lv_obj_set_pos(info, 150, 716);
+    lv_obj_set_pos(done, 150, 780);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 780 + 56 + 14);
     lv_obj_t *pad = box(settings);  // ruimte onder Klaar zodat hij midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
-    lv_obj_set_pos(pad, 0, 706);
+    lv_obj_set_pos(pad, 0, 836);
   }
 }
 
@@ -1720,7 +2033,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_size(unitCol, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
   lv_obj_set_flex_flow(unitCol, LV_FLEX_FLOW_COLUMN);
   lv_obj_set_style_pad_row(unitCol, small ? 0 : 2, 0);
-  label(unitCol, small ? fSmall : fUnit, STN, "cm NAP");
+  lblUnit = label(unitCol, small ? fSmall : fUnit, STN, unitFor(currentCode));
   lblTrend = label(unitCol, small ? fSmall : fUnit, UP);
 
   // Maan links van het getal
@@ -1750,7 +2063,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_obj_set_style_pad_right(lblAstro, small ? 6 : 10, 0);
   lblOpzet = label(legend, fLegend, STN);
   if (small) lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 101);
-  else if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 150);
+  else if (wide) lv_obj_align(legend, LV_ALIGN_TOP_RIGHT, -24, 164);
   else lv_obj_align(legend, LV_ALIGN_TOP_MID, 0, 178);
 
   // Grafiek
@@ -1846,6 +2159,13 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_label_set_recolor(lblExt, true);
   if (small) lv_obj_set_style_text_align(lblExt, LV_TEXT_ALIGN_RIGHT, 0);
   lblAgger = label(scr, fSmall, DIM);
+  lblExtra = label(scr, fSmall, LEG);
+  lv_label_set_recolor(lblExtra, true);
+  lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_HIDDEN);
+  // Tik op de regel: details over temperatuur en afvoer
+  lv_obj_add_flag(lblExtra, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_ext_click_area(lblExtra, small ? 8 : 14);
+  lv_obj_add_event_cb(lblExtra, onOpenExtra, LV_EVENT_CLICKED, nullptr);
 
   // Tandwiel
   lv_obj_t *gear = lv_btn_create(scr);
@@ -1963,10 +2283,13 @@ void showData(const Data &data) {
   renderStat();
 }
 
-void setStationCode(const char *code) { strlcpy(currentCode, code ? code : "", sizeof(currentCode)); }
+void setStationCode(const char *code) {
+  strlcpy(currentCode, code ? code : "", sizeof(currentCode));
+  if (lblUnit) lv_label_set_text(lblUnit, unitFor(currentCode));  // cm NAP, MSL, pegel of TAW
+}
 
 void touch(int count, const int16_t *xs, const int16_t *ys) {
-  bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen;
+  bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen && !infoScreen;
   if (count <= 0) {
     if (g.down && g.kind == Gesture::Swipe) {
       int dx = g.lastX - g.x0, dy = g.lastY - g.y0;
@@ -2047,8 +2370,27 @@ void touch(int count, const int16_t *xs, const int16_t *ys) {
   }
 }
 
+void setExtraOn(bool on) {
+  extraOn = on;
+  if (swExtra) {
+    if (on) lv_obj_add_state(swExtra, LV_STATE_CHECKED);
+    else lv_obj_clear_state(swExtra, LV_STATE_CHECKED);
+  }
+  renderTides();
+}
+
+void showExtra(const Extra &e) {
+  shownExtra = e;
+  renderTides();
+}
+
 void tick(time_t now) {
   clockNow = now;
+  if (hasAggerLine && hasExtraLine && !wide && lv_tick_get() - subSwitchAt >= 6000) {
+    subSwitchAt = lv_tick_get();
+    subShowsExtra = !subShowsExtra;
+    renderSubLine();
+  }
   if (toastUntil && lv_tick_get() >= toastUntil) toastUntil = 0;
   renderStat();
   renderMoon(now);

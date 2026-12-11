@@ -8,6 +8,7 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showPlanner = false
+    @State private var showInfo = false
 
     var body: some View {
         GeometryReader { geo in
@@ -62,6 +63,7 @@ struct ContentView: View {
             ExtraView().environmentObject(model).nightFilter(model.nightActive)
         }
         .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
+        .sheet(isPresented: $showInfo) { InfoView().nightFilter(model.nightActive) }
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
@@ -125,17 +127,19 @@ struct ContentView: View {
                 VStack(spacing: 4) {
                     MoonView(phase: WaterData.moonPhase(model.now))
                         .frame(width: 34, height: 34)
-                    Text(moonText)
-                        .font(.system(size: 13))
-                        .foregroundColor(Theme.dim)
-                        .multilineTextAlignment(.center)
-                        .fixedSize()
+                    ForEach(moonText, id: \.self) { line in
+                        Text(line)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.dim)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
                 }
                 .padding(.vertical, 8)
                 .frame(width: 76)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Zon en maan")
+            .accessibilityLabel("Zon en maan, \(Astro.phaseName(WaterData.moonPhase(model.now)))")
 
             Text(v.number)
                 .font(.system(size: numberSize, weight: .black))
@@ -150,7 +154,7 @@ struct ContentView: View {
                 .padding(.trailing, 12)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("cm NAP")
+                Text(model.station?.eenheid ?? "cm NAP")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundColor(Theme.stn)
                 Text(v.trend)
@@ -165,11 +169,17 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, minHeight: 4 + 4 * UIFont.systemFont(ofSize: 17, weight: .medium).lineHeight)
     }
 
-    private var moonText: String {
+    /// Onder het maantje: "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%",
+    /// met springtij of doodtij eronder. Alleen een percentage ("0%") zei bij nieuwe maan weinig.
+    private var moonText: [String] {
         let p = WaterData.moonPhase(model.now)
         let sn = WaterData.springNeap(model.now)
-        return "\(Int((WaterData.moonIllumination(p) * 100).rounded()))%"
-            + (sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "")
+        let name = Astro.phaseName(p)
+        let pct = Int((WaterData.moonIllumination(p) * 100).rounded())
+        var lines = [name == "Nieuwe maan" || name == "Volle maan" ? name.lowercased()
+                     : (p < 0.5 ? "wassend" : "afnemend") + " \(pct)%"]
+        if sn != 0 { lines.append(sn > 0 ? "springtij" : "doodtij") }
+        return lines
     }
 
     private struct ValueInfo {
@@ -349,7 +359,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Details over watertemperatuur en afvoer")
-        } else if model.extraOn {
+        } else if model.extraOn && (model.station?.land ?? .nl) == .nl {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
             Text(" ")
                 .font(.system(size: 15, weight: .medium))
@@ -391,7 +401,15 @@ struct ContentView: View {
                     .font(.system(size: 22))
                     .frame(width: 56, height: 44)
             }
-            .accessibilityLabel("Vaarplanner")
+            .accessibilityLabel("Stromingplanner (test)")
+            Button {
+                showInfo = true
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 22, weight: .semibold))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel("Informatie en uitleg over het getij")
             Button {
                 model.showSettings = true
             } label: {

@@ -6,3 +6,11 @@ include/secrets.h
 test/host/build/
 test/host/*.ppm
 test/host/*.png
+
+# Nooit meecommitten: sleutels en lokale instellingen
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+local.properties
+.env

@@ -3,27 +3,46 @@
 #pragma once
 
 #include <ArduinoJson.h>
+#include <string.h>
 
 #include "waterdata.h"
 
 namespace rws {
 
-// Filter zodat ArduinoJson alleen tijdstip en waarde bewaart.
+// Reeksnummer voor een verzoek zonder ProcesType: Rijkswaterstaat geeft dan meting,
+// verwachting en astronomisch getij in één antwoord, elk in een eigen blok.
+constexpr int ALL_SERIES = -1;
+
+// Filter zodat ArduinoJson alleen tijdstip, waarde en de soort reeks bewaart.
 inline void buildFilter(JsonDocument &filter) {
-  JsonObject meting = filter["WaarnemingenLijst"][0]["MetingenLijst"][0].to<JsonObject>();
+  JsonObject w = filter["WaarnemingenLijst"][0].to<JsonObject>();
+  w["AquoMetadata"]["ProcesType"] = true;
+  JsonObject meting = w["MetingenLijst"][0].to<JsonObject>();
   meting["Tijdstip"] = true;
   meting["Meetwaarde"]["Waarde_Numeriek"] = true;
 }
 
+// Reeks bij een ProcesType ("meting", "verwachting", "astronomisch"), of -1.
+inline int seriesOf(const char *procesType) {
+  if (!procesType) return -1;
+  if (strcmp(procesType, "meting") == 0) return waterdata::METING;
+  if (strcmp(procesType, "verwachting") == 0) return waterdata::VERWACHTING;
+  if (strcmp(procesType, "astronomisch") == 0) return waterdata::ASTRONOMISCH;
+  return -1;
+}
+
 // Zet alle metingen uit het antwoord in het raster. Geeft het aantal geplaatste waarden.
-inline int storeMeasurements(const JsonDocument &doc, waterdata::Series series, waterdata::Data &out) {
+// Met ALL_SERIES bepaalt het ProcesType van elk blok in welke reeks de waarden komen.
+inline int storeMeasurements(const JsonDocument &doc, int series, waterdata::Data &out) {
   int count = 0;
   for (JsonObjectConst w : doc["WaarnemingenLijst"].as<JsonArrayConst>()) {
+    int s = series == ALL_SERIES ? seriesOf(w["AquoMetadata"]["ProcesType"] | "") : series;
+    if (s < 0) continue;
     for (JsonObjectConst m : w["MetingenLijst"].as<JsonArrayConst>()) {
       time_t t;
       JsonVariantConst v = m["Meetwaarde"]["Waarde_Numeriek"];
       if (v.isNull() || !waterdata::parseIsoTime(m["Tijdstip"] | "", t)) continue;
-      if (out.put(series, t, v.as<double>())) ++count;
+      if (out.put((waterdata::Series)s, t, v.as<double>())) ++count;
     }
   }
   return count;

@@ -131,8 +131,8 @@ enum Extra {
     }
 
     /// Eén reeks als (tijd, waarde), oplopend in tijd. Levert Rijkswaterstaat meerdere reeksen
-    /// voor hetzelfde meetpunt (bijvoorbeeld temperatuur op verschillende diepten), dan nemen we
-    /// de reeks met de nieuwste waarde.
+    /// voor hetzelfde meetpunt (bijvoorbeeld temperatuur op verschillende diepten), dan kiest
+    /// `parse` de minst diepe die niet erg verouderd is.
     static func series(_ code: String, _ grootheid: String, _ eenheid: String, _ proces: String,
                        _ from: Int, _ to: Int) async throws -> [(Int, Double)] {
         let req = Rws.request(requestBody(code, grootheid, eenheid, proces, from, to))
@@ -160,14 +160,26 @@ enum Extra {
         return (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
     }
 
+    /// Een reeks mag zoveel ouder zijn dan de nieuwste reeks van hetzelfde meetpunt en toch
+    /// gekozen worden omdat hij minder diep meet.
+    static let maxDepthLagSeconds = 3 * 3600
+
+    /// Kiest uit de reeksen in een antwoord de minst diepe opname (Bemonsteringshoogte het dichtst
+    /// bij 0), tenzij die meer dan drie uur achterloopt op de nieuwste reeks; dan de minst diepe
+    /// van de reeksen die wel bij zijn. Onbekende hoogte (-999999999) telt als diepst.
     static func parse(_ payload: Data) -> [(Int, Double)] {
         guard let doc = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any],
               let lijst = doc["WaarnemingenLijst"] as? [[String: Any]] else { return [] }
-        var best: [(Int, Double)] = []
+        var all: [(depth: Double, s: [(Int, Double)])] = []
         for w in lijst {
             guard let metingen = w["MetingenLijst"] as? [[String: Any]] else { continue }
             var s: [(Int, Double)] = []
+            var depth = Double.infinity
             for m in metingen {
+                if depth.isInfinite, let meta = m["WaarnemingMetadata"] as? [String: Any],
+                   let h = meta["Bemonsteringshoogte"] as? String, let d = Double(h), abs(d) < 9e8 {
+                    depth = abs(d)
+                }
                 guard let mw = m["Meetwaarde"] as? [String: Any],
                       let num = mw["Waarde_Numeriek"] as? NSNumber,
                       let tijd = m["Tijdstip"] as? String,
@@ -177,9 +189,15 @@ enum Extra {
                 s.append((t, v))
             }
             s.sort { $0.0 < $1.0 }
-            if let l = s.last, l.0 > (best.last?.0 ?? Int.min) { best = s }
+            if !s.isEmpty { all.append((depth, s)) }
         }
-        return best
+        guard let newest = all.map({ $0.s.last!.0 }).max() else { return [] }
+        let fresh = all.filter { newest - $0.s.last!.0 <= maxDepthLagSeconds }
+        // Minst diep eerst; bij gelijke diepte de nieuwste
+        let pick = fresh.min { a, b in
+            a.depth != b.depth ? a.depth < b.depth : a.s.last!.0 > b.s.last!.0
+        }
+        return pick?.s ?? []
     }
 
     // MARK: - Opmaak

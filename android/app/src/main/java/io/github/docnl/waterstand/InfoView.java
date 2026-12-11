@@ -1,0 +1,263 @@
+package io.github.docnl.waterstand;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/**
+ * Informatiepagina: korte handleiding van de app en uitleg over het getij (eb en vloed, springtij
+ * en doodtij, meting/verwachting/astronomisch, opzet, rivierafvoer en de agger). Zelfde teksten
+ * als InfoView.swift van de iOS-app, met de bediening van Android.
+ */
+final class InfoView extends LinearLayout {
+    static final int HANDLEIDING = 0, GETIJ = 1;
+
+    private final float dp;
+    private final LinearLayout body;
+    private final TextView[] tabs = new TextView[2];
+    private final boolean planner;
+
+    InfoView(Context c, int start, boolean planner) {
+        super(c);
+        this.planner = planner;
+        dp = c.getResources().getDisplayMetrics().density;
+        setOrientation(VERTICAL);
+        setPadding(px(20), px(8), px(20), px(16));
+
+        LinearLayout seg = new LinearLayout(c);
+        seg.setGravity(Gravity.CENTER);
+        String[] names = {"Handleiding", "Over het getij"};
+        for (int i = 0; i < 2; ++i) {
+            final int k = i;
+            TextView t = new TextView(c);
+            t.setText(names[i]);
+            t.setGravity(Gravity.CENTER);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            t.setPadding(px(8), px(8), px(8), px(8));
+            t.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    show(k);
+                }
+            });
+            tabs[i] = t;
+            seg.addView(t, new LayoutParams(0, -2, 1f));
+        }
+        addView(seg, new LayoutParams(-1, -2));
+        body = new LinearLayout(c);
+        body.setOrientation(VERTICAL);
+        addView(body, new LayoutParams(-1, -2));
+        show(start);
+    }
+
+    private int px(float d) {
+        return Math.round(d * dp);
+    }
+
+    private void show(int tab) {
+        for (int i = 0; i < 2; ++i) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(px(10));
+            bg.setColor(i == tab ? Theme.DONE : Theme.BTN);
+            tabs[i].setBackground(bg);
+            tabs[i].setTextColor(i == tab ? Theme.TEXT : Theme.STN);
+            ((LayoutParams) tabs[i].getLayoutParams()).setMargins(px(3), 0, px(3), 0);
+        }
+        body.removeAllViews();
+        if (tab == HANDLEIDING) handleiding();
+        else getij();
+    }
+
+    // ---- Handleiding ------------------------------------------------------------------
+
+    private void handleiding() {
+        section("Het hoofdscherm");
+        para("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding.");
+        para("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL.");
+        para("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.");
+        section("De lijnen in de grafiek");
+        legend(Theme.MEAS, false, "Gemeten", "wat het water werkelijk deed.");
+        legend(Theme.FCST, false, "Verwacht", "de verwachting van Rijkswaterstaat, met wind, luchtdruk en rivierafvoer erin.");
+        legend(Theme.ASTRO, true, "Astronomisch", "het getij alleen door maan en zon, zonder weer.");
+        para("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen.");
+        section("Bediening");
+        bullet("Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn.");
+        bullet("Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.");
+        bullet("Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken op de grafiek opent de instellingen.");
+        bullet("Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige.");
+        bullet("Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.");
+        bullet("Tik op de maan voor zon en maan: op- en ondergang, schemering, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.");
+        bullet("Tik op de regel met temperatuur en afvoer voor de details.");
+        section("Meetpunt kiezen");
+        para("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.");
+        para("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).");
+        section("Knoppen onderaan");
+        bullet("↻ Verversen. De app ververst ook vanzelf als hij open staat.");
+        if (planner) bullet("⛵ Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug.");
+        bullet("ⓘ Deze informatie.");
+        bullet("⚙ Instellingen.");
+        section("Instellingen");
+        bullet("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent.");
+        bullet("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens.");
+        bullet("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat.");
+        bullet("Scherm aan laten: handig als waterstandsklok aan de lader.");
+        if (MainActivity.WIDGETS) section("Widgets");
+        if (MainActivity.WIDGETS) para("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt; tik op de widget om de app te openen.");
+        section("Gegevens");
+        para("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.");
+    }
+
+    // ---- Over het getij ----------------------------------------------------------------
+
+    private void getij() {
+        section("Eb en vloed");
+        para("De maan trekt aan het water van de oceanen. Aan de kant van de aarde die naar de maan gekeerd is ontstaat zo een bult water, en aan de andere kant ook een. De aarde draait daar onderdoor, dus komen er per dag (24 uur en 50 minuten) twee hoogwaters en twee laagwaters langs.");
+        para("Een getij duurt zo gemiddeld 12 uur en 25 minuten. Daardoor is het elke dag ongeveer 50 minuten later hoogwater dan de dag ervoor. Als het water stijgt heet dat vloed, als het zakt eb.");
+        para("Het getij komt vanuit de Atlantische Oceaan als een golf de Noordzee in en draait daar tegen de klok in rond. Daarom is het in Vlissingen eerder hoogwater dan in Hoek van Holland, en daar weer eerder dan in Den Helder en Delfzijl. Het verschil tussen hoog en laag (het tijverschil) is bij Vlissingen bijna 4 meter, bij Den Helder ruim 1 meter.");
+        section("Springtij en doodtij");
+        para("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil.");
+        para("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. Op het maanscherm zie je de datum van springtij en doodtij voor jouw meetpunt, berekend uit het astronomisch getij van Rijkswaterstaat.");
+        section("Astronomisch, verwacht en gemeten");
+        legend(Theme.ASTRO, true, "Astronomisch getij", "jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier.");
+        legend(Theme.FCST, false, "Verwachting", "Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit.");
+        legend(Theme.MEAS, false, "Meting", "wat het water werkelijk deed, elke tien minuten gemeten.");
+        section("Wind, luchtdruk en rivier");
+        para("Het verschil tussen meting en astronomisch heet opzet (of afzet als het water lager staat).");
+        bullet("Wind: een harde wind uit het noordwesten stuwt het Noordzeewater tegen de kust op. Bij storm kan het water meer dan 2 meter hoger komen dan het astronomisch getij. Oostenwind blaast het water juist weg: dan valt het laagwater extra laag.");
+        bullet("Luchtdruk: bij lage luchtdruk staat het water hoger, ongeveer 1 cm per hectopascal.");
+        bullet("Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij.");
+        para("Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer.");
+        section("Wat is een agger?");
+        para("Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen.");
+        LayoutParams sp = new LayoutParams(-1, px(120));
+        sp.setMargins(0, px(10), 0, 0);
+        body.addView(new AggerSketch(getContext()), sp);
+        TextView cap = text(12, Theme.DIM);
+        cap.setText("blauw: met agger " + Format.DOT + " gestippeld: gewoon getij");
+        cap.setGravity(Gravity.END);
+        cap.setPadding(0, 0, 0, px(10));
+        body.addView(cap, new LayoutParams(-1, -2));
+        para("Het ontstaat doordat de getijgolf in de ondiepe Noordzee vervormt. Naast het gewone getij van twee keer per dag ontstaan dan kleinere getijden van vier en zes keer per dag. Waar die op een bepaalde manier samenvallen, krijgt de getijkromme een extra deuk rond laagwater.");
+        para("De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben.");
+        para("Bij een agger toont de app bij LW het eerstvolgende laagwater, en zet het andere laagwater van die agger eronder: \"agger " + Format.DOT + " 2e laagwater\" met tijd en stand, of \"1e laagwater was\" als het eerste al voorbij is.");
+    }
+
+    // ---- Bouwstenen ---------------------------------------------------------------------
+
+    private TextView text(float sp, int color) {
+        TextView t = new TextView(getContext());
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        return t;
+    }
+
+    private void section(String title) {
+        TextView t = text(18, Theme.TEXT);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setText(title);
+        t.setPadding(0, px(20), 0, px(4));
+        body.addView(t, new LayoutParams(-1, -2));
+    }
+
+    private void para(String s) {
+        TextView t = text(15, Theme.STN);
+        t.setText(s);
+        t.setPadding(0, px(4), 0, px(4));
+        body.addView(t, new LayoutParams(-1, -2));
+    }
+
+    private void bullet(String s) {
+        TextView t = text(15, Theme.STN);
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        sb.append(Format.DOT + "  ");
+        sb.setSpan(new ForegroundColorSpan(Theme.DIM), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(s);
+        t.setText(sb);
+        t.setPadding(0, px(3), 0, px(3));
+        body.addView(t, new LayoutParams(-1, -2));
+    }
+
+    private void legend(int color, boolean dashed, String name, String s) {
+        TextView t = text(15, Theme.STN);
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        sb.append(dashed ? "┄ " : "━ ");
+        sb.append(name);
+        sb.setSpan(new ForegroundColorSpan(color), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), 2, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(": ").append(s);
+        t.setText(sb);
+        t.setPadding(0, px(3), 0, px(3));
+        body.addView(t, new LayoutParams(-1, -2));
+    }
+
+    /** Schets van een getijkromme met een agger (blauw) tegenover een gewoon getij (gestippeld). */
+    private static final class AggerSketch extends View {
+        private final Paint plain = new Paint(Paint.ANTI_ALIAS_FLAG), real = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float dp;
+
+        AggerSketch(Context c) {
+            super(c);
+            dp = c.getResources().getDisplayMetrics().density;
+            plain.setStyle(Paint.Style.STROKE);
+            plain.setStrokeWidth(1.5f * dp);
+            plain.setColor(Theme.ASTRO);
+            plain.setPathEffect(new DashPathEffect(new float[] {5 * dp, 4 * dp}, 0));
+            real.setStyle(Paint.Style.STROKE);
+            real.setStrokeWidth(2.5f * dp);
+            real.setColor(Theme.MEAS);
+            dot.setColor(Theme.TEXT);
+            setContentDescription("Schets van een getijkromme met twee laagwaters kort na elkaar");
+        }
+
+        /** Getij met een kwart- en zesdedaagse component, zoals bij Hoek van Holland (vorm, geen echte waarden). */
+        private static double agger(double x) {
+            double w = 2 * Math.PI * x;
+            return Math.cos(w) + 0.35 * Math.cos(2 * w + 0.3) - 0.1 * Math.cos(3 * w);
+        }
+
+        private float y(double v) {
+            return (float) (getHeight() * (0.5 - v * 0.32));
+        }
+
+        @Override
+        protected void onDraw(Canvas c) {
+            final int n = 200;
+            final double span = 1.6;
+            Path a = new Path(), b = new Path();
+            float[] ys = new float[n + 1];
+            for (int i = 0; i <= n; ++i) {
+                double x = (double) i / n, t = x * span - 0.1;
+                float px = (float) (x * getWidth());
+                float py = y(Math.cos(2 * Math.PI * t));
+                ys[i] = y(agger(t));
+                if (i == 0) {
+                    a.moveTo(px, py);
+                    b.moveTo(px, ys[i]);
+                } else {
+                    a.lineTo(px, py);
+                    b.lineTo(px, ys[i]);
+                }
+            }
+            c.drawPath(a, plain);
+            c.drawPath(b, real);
+            for (int i = 1; i < n; ++i) {
+                if (ys[i] > ys[i - 1] && ys[i] >= ys[i + 1]) c.drawCircle((float) i / n * getWidth(), ys[i], 4 * dp, dot);
+            }
+        }
+    }
+}
