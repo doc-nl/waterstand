@@ -9,6 +9,7 @@ struct ContentView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showPlanner = false
     @State private var showInfo = false
+    @State private var showKalender = false
 
     var body: some View {
         GeometryReader { geo in
@@ -64,6 +65,10 @@ struct ContentView: View {
         }
         .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
         .sheet(isPresented: $showInfo) { InfoView().nightFilter(model.nightActive) }
+        .fullScreenCover(isPresented: $showKalender) {
+            GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
+                .nightFilter(model.nightActive)
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
@@ -385,7 +390,7 @@ struct ContentView: View {
     // MARK: - Knoppen
 
     private var buttons: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
             Button {
                 if !model.fetching { model.fetch() }
             } label: {
@@ -402,6 +407,14 @@ struct ContentView: View {
                     .frame(width: 56, height: 44)
             }
             .accessibilityLabel(L("Stromingplanner (test)"))
+            Button {
+                showKalender = true
+            } label: {
+                Image(systemName: "calendar")
+                    .font(.system(size: 22, weight: .semibold))
+                    .frame(width: 56, height: 44)
+            }
+            .accessibilityLabel(L("Getijkalender"))
             Button {
                 showInfo = true
             } label: {
