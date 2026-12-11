@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static let versions: [Version] = [
+        Version(name: "2.4", lines: [
+            "Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027.",
+            "Tik op een dag voor de dagkaart, en op Dag bekijken voor de getijlijn van die dag. Veeg over de kalender voor de vorige of volgende maand of dag.",
+        ]),
         Version(name: "2.3", lines: [
             "Noordzee: 12 platforms en meetpalen op zee, zoals A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lichteiland, Ameland Westgat, Hollandse Kust Noord en Zuid en Borssele Windpark Alpha. Op zee meet Rijkswaterstaat t.o.v. gemiddeld zeeniveau (cm MSL) in plaats van NAP; de meeste hebben ook astronomisch getij, een verwachting is er niet.",
             "De vaarplanner heet nu Stromingplanner (bootje onderaan). Het is nog een testfunctie: de uitkomst is een hulpmiddel, controleer altijd zelf.",
