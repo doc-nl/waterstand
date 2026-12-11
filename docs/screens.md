@@ -1,0 +1,193 @@
+# Waterstand on an ESP32 display
+
+*[Back to the overview](../README.en.md) · [Nederlands](schermen.md)*
+
+Firmware for three Waveshare touch displays (round, wide and small) that show the current water level of the nearest Rijkswaterstaat gauge, with a graph of the measured level, the forecast and the astronomical tide. The display is an always-on water level clock: plug it into a USB charger and it refreshes itself.
+
+The text on the displays is in Dutch for now. The screenshots below are in Dutch too; this guide explains what everything means.
+
+![The round display with data from Hoek van Holland](scherm.png)
+
+*Screenshot from the PC simulation with real data from Hoek van Holland. At the bottom there is an agger: a double low water.*
+
+![The same on the wide 4.3 inch display](scherm_breed.png)
+
+*On the wide display (800×480) the graph runs across the full width.*
+
+![The same on the small 2.8 inch display](scherm_klein.png)
+
+*On the small display (320×240, landscape) everything is more compact: HW and LW next to the number, the graph below it.*
+
+## What it does
+
+- Picks the nearest Rijkswaterstaat station to the location you set, or a station you choose on the display.
+- Shows the latest measured water level in cm relative to NAP (the Dutch ordnance datum; at sea relative to mean sea level, cm MSL), with the time, the distance to the station and how fast the water is rising or falling (cm per hour, "cm/u" on the display).
+- Shows the forecast (*verwacht*) and the astronomical tide (*astro*), and the **surge** (*opzet*): how far the measurement is above (or below) the astronomical tide, for example because of wind.
+- Draws a graph with three lines:
+  - **measured** (blue, thick): measured water level
+  - **forecast** (coral red): predicted water level
+  - **astronomical** (grey, dotted): astronomical tide
+- Shows the next **high water** (HW) and **low water** (LW). With an **agger** (a double low water, as at Hoek van Holland) the other low water of the pair is shown below it.
+- Shows the **moon** with the illuminated percentage and **spring tide** (*springtij*) or **neap tide** (*doodtij*). Tap it for sun and moon rise/set, twilight and a tide clock.
+- **Alarm** with the Rijkswaterstaat warning levels (or your own level), **night mode**, and the **water temperature** and **discharge** of the Rhine and Meuse.
+- The graph starts at 12 hours back and 12 hours ahead (adjustable from 1 to 24 hours each). With two fingers you zoom from 1 to 48 hours on screen; data is available for 48 hours back and 48 hours ahead.
+- Fetches new data every 5 minutes (Rijkswaterstaat measures every 10 minutes). If the data is older than 25 minutes, the status line turns yellow.
+
+What the displays do and don't have compared with the apps is in the [feature table](../README.en.md#features-per-platform).
+
+## Hardware
+
+You pick the board with the PlatformIO environment (see *Flashing*).
+
+| | Round | Wide | Small |
+|---|---|---|---|
+| Board | [ESP32-S3-Touch-LCD-2.8C](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2.8C) | [ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | [ESP32-C5-Touch-LCD-2.8](https://docs.waveshare.com/ESP32-C5-Touch-LCD-2.8) |
+| Chip | ESP32-S3 | ESP32-S3 | ESP32-C5 (RISC-V, Wi-Fi 2.4 and 5 GHz) |
+| Display | round, 2.8 inch, 480×480, ST7701S | 4.3 inch, 800×480, ST7262 | 2.8 inch, 240×320, ST7789 (SPI), used in landscape as 320×240 |
+| Touch | GT911 | GT911 | CST3530 |
+| IO expander | TCA9554 | CH422G | CH32V003 |
+| Brightness | dimmable (PWM) | backlight on/off only; dimming is done in software | dimmable (PWM) |
+| Environment | `waveshare-2_8c` (default) | `waveshare-4_3b` | `waveshare-c5-2_8` |
+
+All three have 8 MB PSRAM and at least 16 MB flash. Apart from that you only need a USB-C cable.
+
+## Installation
+
+### 1. Software
+
+1. Install [Visual Studio Code](https://code.visualstudio.com/).
+2. Install the **PlatformIO IDE** extension in it.
+3. Download this project: `git clone https://github.com/doc-nl/waterstand.git` (or via *Code → Download ZIP* on GitHub).
+4. Open the folder in VS Code. The first time, PlatformIO downloads the compiler, the Arduino framework (Arduino-ESP32 3.3 via [pioarduino](https://github.com/pioarduino/platform-espressif32)) and the libraries (LVGL 8.3 and ArduinoJson 7) by itself. This can take a few minutes.
+
+### 2. Configuration
+
+Copy `include/secrets.example.h` to `include/secrets.h` and fill in:
+
+```c
+#define WIFI_SSID     "your-network"
+#define WIFI_PASSWORD "your-password"
+#define LOCATION_LAT  52.0   // your latitude
+#define LOCATION_LON  4.3    // your longitude
+```
+
+You can find your coordinates in Google Maps, for example: right-click your home and click the numbers at the top of the menu. The display has no GPS; it uses this location to pick the nearest station and for sun, moon and the automatic night mode.
+
+Want to choose a station yourself? Then also put `#define STATION_CODE "hoekvanholland"` in `secrets.h`. All codes are in [`include/stations.h`](../include/stations.h).
+
+Other settings, such as the time zone, brightness and the default window, are explained in [`include/config.h`](../include/config.h). You can override them by defining them in `secrets.h`.
+
+`secrets.h` is in `.gitignore`, so your Wi-Fi password never ends up on GitHub.
+
+### 3. Flashing
+
+1. Connect the board with USB-C.
+2. Pick the board: in the blue bar at the bottom of VS Code, click the environment (`env:waveshare-2_8c`) and choose `env:waveshare-4_3b` if you have the wide 4.3 inch display, or `env:waveshare-c5-2_8` for the small ESP32-C5 display.
+3. Click **→ (Upload)** in the blue bar, or run `pio run -e waveshare-2_8c -t upload` (round), `pio run -e waveshare-4_3b -t upload` (wide) or `pio run -e waveshare-c5-2_8 -t upload` (small).
+4. Upload fails? Hold the **BOOT** button, briefly press **RESET** and release BOOT. Then try again.
+5. Is the picture upside down on the small display? Put `#define SCHERM_DRAAIING 3` in `secrets.h` and flash again (the default is 1).
+6. The **Serial Monitor** (plug icon in the blue bar, 115200 baud) shows which station was picked and whether fetching works.
+
+## Controls
+
+- **Drag one finger** over the graph: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
+- **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. A single tap does nothing.
+- **Swipe over the name or the number** for the next (to the left) or previous station by distance.
+- **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
+- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations) and **Water en afvoer** (water and discharge). **Uitleg** (explanation) covers the colours, the controls, the agger and the sources. Tap **Klaar** (done) to save.
+- **Choosing a station**: tap the station in the settings. You get a list sorted by distance to your location, 40 at a time; **Meer meetpunten** (more stations) shows the next page. Choose **Automatisch** (automatic) for the nearest one. The choice is remembered and takes precedence over `STATION_CODE`.
+- **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide (1 to 4 days after new and full moon), grey is neap tide. On the small display the moon is shown small next to the gear; tap it for everything.
+- **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details. Can be turned off in the settings.
+- **Night mode** (*Uit*, *Aan* or *Auto*: off, on or auto): everything turns red and dimmed, so the display doesn't dazzle you at night. Auto does this from sunset to sunrise at your location. A tap gives the normal colours for 30 seconds. The night brightness is set in `include/config.h`.
+- **Alarm** (*Uit*, *RWS* or *Eigen*: off, Rijkswaterstaat or your own): **RWS** by default, the warning levels Rijkswaterstaat uses for the station on Waterinfo (low, slightly raised, raised, high water, extreme). You can also choose your own level in cm NAP. When the measurement or the forecast reaches such a level, a coloured dotted line appears in the graph, the area between the line and the level is shaded, and the status line says when, for example "Verlaagde waterstand om zo 18:20" (low water level at Sun 18:20). The levels are in `include/grenzen.h` and are generated with `tools/genereer_grenzen.py`.
+- The dotted vertical line marks **now**. To the left you see what was measured, to the right (slightly lighter) the forecast.
+- If there is a problem, a red message appears below the station name. The firmware tries again after a minute.
+
+![The settings screen](instellingen.png) ![Sun and moon](maan.png)
+
+On the wide display the settings are in two columns, without scrolling:
+
+![Settings on the wide display](instellingen_breed.png)
+
+On the small display the settings scroll vertically, just like on the round display:
+
+![Settings on the small display](instellingen_klein.png) ![Sun and moon on the small display](maan_klein.png)
+
+*The screenshots come from the PC simulation (`test/host/run.sh`) and may differ in details from the latest firmware.*
+
+## How it works
+
+### Data source
+
+The data comes from the public Rijkswaterstaat Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`); see [Sources](../README.en.md#sources). No account or API key is needed. The connection is encrypted (HTTPS) and the firmware checks the server certificate against a few fixed root certificates in [`include/rws_ca.h`](../include/rws_ca.h) (currently DigiCert Global Root G2), so nobody on your Wi-Fi can show fake water levels. If Rijkswaterstaat ever changes certificate issuer, regenerate the file with `python3 tools/genereer_rws_ca.py`.
+
+The first time, the firmware fetches the measurement, forecast and astronomical tide in a single request (`ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen` without a process type, quantity `WATHTE` relative to `NAP` in compartment `OW`; at sea relative to `MSL`), for 48 hours back to 48 hours ahead. After that, each refresh only fetches the new part: the measurement from one hour before the last measurement and the forecast from three hours back. Every three hours it fetches everything again. One request is one encrypted connection, and setting that up is what takes the most time on the ESP32.
+
+Water temperature and discharge also come from Rijkswaterstaat, every 15 minutes: the temperature from the nearest station that measures it (up to 40 km, list in `include/temperatuur.h`), and the discharge at Lobith and Megen with the forecast.
+
+### High and low water, agger and moon
+
+High and low water are calculated from the Rijkswaterstaat forecast (or from the astronomical tide if there is no forecast). A high water is the highest point within two hours on either side. The firmware looks for low waters in each period between two high waters. If such a period has two clear minimums with a rise of at least 5 cm between them, it is an agger. A flat stretch while the water is falling (as at Dordrecht) does not count as a low water. Sun, moon and twilight are calculated from the date and the location; no internet is needed for that.
+
+### Stations
+
+The Rijkswaterstaat catalogue is several megabytes, too much for the ESP32. That is why a list of stations is kept in [`include/stations.h`](../include/stations.h): 323 stations where Rijkswaterstaat measures the water level, also on lakes, rivers and canals. 13 of them are at sea (12 platforms and measuring posts in the North Sea, and Kralendijk on Bonaire); they measure relative to mean sea level (MSL). For each station the list records whether it also provides a forecast and an astronomical tide.
+
+- By default the firmware uses the 170 stations with a forecast, an astronomical tide or at sea, for the automatic choice and in the list.
+- If you turn on **Alle meetpunten** (all stations) in the settings, the stations with only a measurement are also in the list (such as Nijkerk, Nuldernauw), marked "alleen meting" (measurement only). You then see the measured line, without high and low water. **Automatisch** only picks such a station if it is at least 5 km closer than the nearest station with a forecast.
+- If a tide station temporarily provides no astronomical tide, it is taken from the nearest station within 15 km that does (not at sea: a platform doesn't borrow the tide from a neighbour).
+- German and Belgian stations are only in the apps, not on the displays, on purpose.
+
+The same list is in the Android and iOS apps; `tools/controleer_samenhang.py` checks this. To regenerate the header from the saved files in `tools/`:
+
+```sh
+python3 tools/genereer_stations.py
+```
+
+### Code
+
+```
+src/main.cpp          startup, Wi-Fi, time, fetch task
+src/board.h           what the firmware uses from the board (display, touch, backlight)
+src/board_2_8c.cpp    round 2.8C: ST7701S + RGB, IO expander TCA9554
+src/board_4_3b.cpp    wide 4.3B: ST7262 RGB, IO expander CH422G
+src/board_c5_2_8.cpp  small C5: ST7789 via SPI, touch CST3530, IO expander CH32V003
+src/gt911.*           touch controller (round and wide)
+src/rws.*             requests to Rijkswaterstaat
+src/rws_parse.h       processing the JSON response
+src/extra.*           water temperature and discharge
+src/waterdata.*       time grid, high and low water, agger, warning levels, nearest station
+src/astro.*           sun and moon rise/set, twilight, moon phase
+src/ui.*              display with LVGL 8 (layouts for round, wide and small)
+src/fonts/            fonts (Montserrat), made with tools/genereer_fonts.sh
+include/config.h      settings with default values
+include/stations.h    generated list of stations
+include/grenzen.h     generated warning levels per station
+include/temperatuur.h generated list of temperature stations
+include/rws_ca.h      root certificates for the HTTPS connection
+tools/                scripts for stations, warning levels, certificates and fonts
+test/                 PC tests and display simulation with real data
+```
+
+### Tests on the PC
+
+You can test the logic and the display without a board. You need a C/C++ compiler, [LVGL 8.3.11](https://github.com/lvgl/lvgl/tree/v8.3.11) and [ArduinoJson 7](https://github.com/bblanchon/ArduinoJson):
+
+```sh
+LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh
+```
+
+This also writes screenshots (`.ppm`) to `test/host/`, for the round display, (with prefix `breed_`) for the wide display and (with prefix `klein_`) for the small display. Only the logic (without LVGL, in a few seconds, with AddressSanitizer): `ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh logica`. An overview of all the project's tests is in the [README](../README.en.md#tests).
+
+### Adding another board
+
+Create `src/board_<name>.cpp` with the functions from `src/board.h`, add the display size in `board.h` and create an environment in `platformio.ini` that sets `-DBOARD_WAVESHARE_<NAME>`. The layout follows from the width and height: if the display is clearly wider than tall you get the wide layout, and if it is at most 400×300, the small one. You can use a portrait panel in landscape with `LCD_ROTATION` in `board.h`; LVGL then rotates the picture and touch along.
+
+## Assumptions and limitations
+
+- The pins and the display initialisation come from the Waveshare wiki and Waveshare's demo code (2.8C), from the board configuration of [ESP32_Display_Panel](https://github.com/esp-arduino-libs/ESP32_Display_Panel) (4.3B) and from [Waveshare's Arduino examples](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) (C5).
+- On the small display the picture is rotated in software (the panel is portrait), and with more than 22 hours on screen the graph shows one point per 20 minutes instead of per 10.
+- On the 4.3B the backlight can only be on or off. Brightness and night mode are made there by darkening the colours; black then stays slightly lighter than on the round display.
+- The window on the displays stays at 1 to 24 hours back and ahead (up to 48 in the apps), because zooming is slower on an ESP32.
+- Only Dutch Rijkswaterstaat stations; no German or Belgian ones.
+- The text on the displays is in Dutch.
