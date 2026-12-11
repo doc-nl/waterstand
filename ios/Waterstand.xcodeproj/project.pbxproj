@@ -44,6 +44,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				AppModel.swift,
+				"AppModel+Alat.swift",
 				Assets.xcassets,
 				Astro.swift,
 				Changelog.swift,

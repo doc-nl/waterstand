@@ -16,7 +16,7 @@ let package = Package(
                 "ChartView.swift", "ExtraView.swift", "MoonScreen.swift", "MoonViews.swift",
                 "SettingsView.swift", "StationPickerView.swift", "Theme.swift", "VaarplannerView.swift",
                 "Changelog.swift", "InfoView.swift", "StationMapView.swift", "InfoPlist.xcstrings",
-                "GetijKalenderView.swift", "Sluitknop.swift",
+                "GetijKalenderView.swift", "AppModel+Alat.swift", "Sluitknop.swift",
             ]
         ),
         .testTarget(

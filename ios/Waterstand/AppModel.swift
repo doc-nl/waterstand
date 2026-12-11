@@ -489,7 +489,7 @@ final class AppModel: NSObject, ObservableObject {
         let w = warning
         if AppModel.isCustom(warnMode) {
             return [LevelLine(value: warnMode, color: w.active ? w.color : Theme.warn, dim: !w.active,
-                              text: L("alarm {0}", Format.signed(warnMode)), always: true)]
+                              text: L("alarm {0}", Format.signed(display(warnMode))), always: true)]
         }
         guard warnMode == AppModel.warnRws, let g = rwsLevels else { return [] }
         let names = [L("licht verhoogd"), L("verhoogd"), L("hoogwater"), L("extreem")]
@@ -498,11 +498,11 @@ final class AppModel: NSObject, ObservableObject {
             guard let lv = g.upper[k] else { continue }
             let on = w.active && !w.low && w.cls == k
             lines.append(LevelLine(value: lv, color: Theme.classColors[k], dim: !on,
-                                   text: "\(names[k]) \(Format.signed(lv))", always: false))
+                                   text: "\(names[k]) \(Format.signed(display(lv)))", always: false))
         }
         if let lv = g.low {
             lines.append(LevelLine(value: lv, color: Theme.low, dim: !(w.active && w.low),
-                                   text: L("verlaagd {0}", Format.signed(lv)), always: false))
+                                   text: L("verlaagd {0}", Format.signed(display(lv))), always: false))
         }
         return lines
     }
@@ -537,18 +537,18 @@ final class AppModel: NSObject, ObservableObject {
         }
     }
 
-    var warnLabel: String { Format.signed(customLevel) }
+    var warnLabel: String { Format.signed(display(customLevel)) }
 
     var warnSub: String {
         switch warnKind {
         case 1:
             guard let g = rwsLevels else { return L("Rijkswaterstaat heeft geen grenzen voor dit meetpunt") }
             var parts: [String] = []
-            if let lv = g.low { parts.append(L("onder {0}", Format.signed(lv))) }
-            let up = g.upper.compactMap { $0 }.map { Format.signed($0) }
+            if let lv = g.low { parts.append(L("onder {0}", Format.signed(display(lv)))) }
+            let up = g.upper.compactMap { $0 }.map { Format.signed(display($0)) }
             if !up.isEmpty { parts.append(L("boven {0}", up.joined(separator: " / "))) }
             return L("Grenzen van Rijkswaterstaat: {0}", parts.joined(separator: ", "))
-        case 2: return L("Eigen grens in cm NAP, als lijn in de grafiek")
+        case 2: return L("Eigen grens in {0}, als lijn in de grafiek", unitShown)
         default: return L("Geen waarschuwing")
         }
     }

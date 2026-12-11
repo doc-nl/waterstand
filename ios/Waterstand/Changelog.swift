@@ -12,6 +12,10 @@ enum Changelog {
             L("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren."),
             L("Getijkalender: tik op een dag in de datumkiezer en hij is meteen gekozen."),
         ]),
+        Version(name: "2.7", lines: [
+            L("Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg staan het grote getal, de grafiek, hoog- en laagwater en de grenzen in cm boven ALAT, het vlak van de dieptes in de zeekaart. Op rivieren blijft het cm NAP."),
+            L("Vul je de kaartdiepte van je plek in, dan staat onder de grafiek de echte waterdiepte (of \"droog\"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."),
+        ]),
         Version(name: "2.6", lines: [
             L("Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027."),
             L("Tik op een dag voor de dagkaart, en op Dag bekijken voor de getijlijn van die dag. Veeg over de kalender voor de vorige of volgende maand of dag."),

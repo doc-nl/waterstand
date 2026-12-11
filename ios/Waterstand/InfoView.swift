@@ -92,6 +92,7 @@ struct InfoView: View {
         InfoSection(L("Instellingen"), icon: "gearshape") {
             Bullet(L("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."))
             Bullet(L("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."))
+            Bullet(L("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."))
             Bullet(L("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."))
             Bullet(L("Scherm aan laten: handig als waterstandsklok aan de lader."))
             Bullet(L("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."))

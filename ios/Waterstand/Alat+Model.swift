@@ -1,0 +1,20 @@
+import Foundation
+
+/// Waterstand t.o.v. ALAT (Approximate Lowest Astronomical Tide; tot 1-1-2026 LAT): het vlak
+/// waarop de dieptes in de zeekaarten van kust, Waddenzee en Zeeuwse wateren staan. Waterstand
+/// boven ALAT plus de kaartdiepte is de echte waterdiepte. Rijkswaterstaat levert alles t.o.v.
+/// NAP; de vaste afstand NAP–ALAT per meetpunt staat in Alat.swift (gegenereerd).
+enum Alat {
+    static let bron = "Dienst der Hydrografie (NLLAT2018), publiek domein"
+    static let infoURL = URL(string: "https://www.nsgi.nl/-/referentievlak-waterdiepte-lat-heet-nu-alat")!
+
+    /// Hoeveel cm NAP boven ALAT ligt bij dit meetpunt, of nil als ALAT daar niet zinvol is
+    /// (rivieren, meren, buitenland, platforms op zee die t.o.v. MSL meten).
+    static func offset(_ st: Stations.Station?) -> Int? {
+        guard let st, st.land == .nl, !st.has(Stations.M) else { return nil }
+        return napBovenAlat[st.code]
+    }
+
+    /// Echte waterdiepte in cm: kaartdiepte (cm onder ALAT) plus de stand boven ALAT.
+    static func depth(chartDepth: Int, aboveAlat: Int) -> Int { chartDepth + aboveAlat }
+}
