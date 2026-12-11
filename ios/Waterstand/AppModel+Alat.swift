@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI  // niet in de logica-tests (test.sh): AppModel hoort bij de app
 
 /// Hoogte t.o.v. ALAT in plaats van NAP (instelling), en de kaartdiepte voor de echte waterdiepte.
 /// De gegevens blijven intern in cm NAP; alleen wat op het scherm staat schuift op.
