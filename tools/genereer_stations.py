@@ -87,7 +87,7 @@ def main():
             vlag.append("ST_VERWACHTING")
         if "a" in f:
             vlag.append("ST_ASTRONOMISCH")
-        if code in getij or "a" in f:
+        if (code in getij or "a" in f) and "m" not in f:  # zoals de apps: zeeplatforms (MSL) lenen niet
             vlag.append("ST_GETIJ")
         if "k" in f:
             vlag.append("ST_ZEE")

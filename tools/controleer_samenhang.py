@@ -65,7 +65,6 @@ pat_s = re.compile(r'^\s*s\("([^"]+)", "((?:[^"\\]|\\.)*)", ([-\d.]+), ([-\d.]+)
 stations["ios"] = {m[0]: (m[1], round(float(m[2]), 4), round(float(m[3]), 4), int(m[4]))
                    for m in pat_s.findall((SWIFT / "Stations.swift").read_text(encoding="utf-8"))}
 
-getij_verschil = []
 basis = stations["firmware"]
 if len(basis) < 300:
     fout(f"firmware: maar {len(basis)} meetpunten gelezen (parser kapot?)")
@@ -76,14 +75,7 @@ for naam in ("android", "ios"):
     for code in sorted(set(ander) - set(basis)):
         fout(f"meetpunt {code} staat in {naam} maar niet in de firmware")
     for code in sorted(set(basis) & set(ander)):
-        a, b = basis[code], ander[code]
-        # Bekend verschil: de firmware-generator maakt elk meetpunt met astronomisch getij (2) ook
-        # getijstation (4); de apps doen dat niet voor de zeestations. Gevolg alleen als RWS het
-        # astronomisch getij even niet levert: de firmware leent het dan van een buur binnen 15 km.
-        if a[3] & 2 and b[3] & 2 and (a[3] ^ b[3]) == 4:
-            getij_verschil.append(code)
-            continue
-        if a != b:
+        if basis[code] != ander[code]:
             fout(f"meetpunt {code}: firmware {basis[code]} != {naam} {ander[code]}")
 
 # ---- Grenzen ----------------------------------------------------------------------------
@@ -143,9 +135,6 @@ for p in list((ROOT / "src").glob("*.cpp")) + list(JAVA.glob("*.java")) + list(S
         if re.search(r'"http://(?!www\.w3\.org|schemas\.android\.com)', regel):
             fout(f"{p.relative_to(ROOT)}:{i}: onversleutelde http-verbinding")
 
-if getij_verschil:
-    print(f"Let op (geen fout): getijstation-vlag verschilt bij {len(set(getij_verschil))} meetpunten "
-          f"met astronomisch getij: {', '.join(sorted(set(getij_verschil)))}")
 n = len(stations["firmware"])
 print(f"{n} meetpunten en {len(grenzen['firmware'])} grenzen gelijk op firmware, Android en iOS"
       if not fouten else f"{len(fouten)} verschil(len) gevonden")
