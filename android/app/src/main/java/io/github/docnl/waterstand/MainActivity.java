@@ -621,11 +621,8 @@ public class MainActivity extends Activity {
         extraNote(box, L.t("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."));
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
-        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(L.t("Temperatuur en afvoer"))
-                .setView(sv)
-                .setPositiveButton(L.t("Klaar"), null)
-                .create());
+        showStyled(Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setView(sv), this, L.t("Temperatuur en afvoer")));
     }
 
     private void extraTitle(LinearLayout box, String s) {
@@ -1443,8 +1440,7 @@ public class MainActivity extends Activity {
             items[i + 1] = s.naam + km + waar + (!s.full() ? "  " + Format.DOT + "  " + L.t("alleen meting")
                     : s.has(Stations.M) ? "  " + Format.DOT + "  " + L.t("op zee, cm MSL") : "");
         }
-        AlertDialog.Builder pb = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(byName ? L.t("Meetpunt (op naam)") : L.t("Meetpunt (op afstand)"));
+        AlertDialog.Builder pb = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert);
         if (hasHome()) {
             pb.setNeutralButton(byName ? L.t("Op afstand") : L.t("Op naam"), new DialogInterface.OnClickListener() {
                 @Override
@@ -1460,7 +1456,7 @@ public class MainActivity extends Activity {
                 showMap();
             }
         });
-        AlertDialog picker = pb
+        AlertDialog.Builder picker = pb
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -1478,10 +1474,8 @@ public class MainActivity extends Activity {
                         chooseStation();
                         render();
                     }
-                })
-                .setNegativeButton(L.t("Annuleren"), null)
-                .create();
-        showStyled(picker);
+                });
+        showStyled(Sluitknop.dialoog(picker, this, byName ? L.t("Meetpunt (op naam)") : L.t("Meetpunt (op afstand)")));
     }
 
     /** Kaart met alle meetpunten van de landen die aan staan; tik op een stip om te kiezen. */
@@ -1496,23 +1490,21 @@ public class MainActivity extends Activity {
         else if (hasHome()) map.center(homeLat, homeLon, 10);
         else map.center(52.1, 5.3, 7);
         root.addView(map, new FrameLayout.LayoutParams(-1, -1));
-        Button close = new Button(this);
-        close.setText(L.t("Sluiten"));
-        close.setTextColor(Theme.TEXT);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xDD061018);
-        bg.setCornerRadius(px(20));
-        close.setBackground(bg);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, px(40), Gravity.TOP | Gravity.END);
-        lp.setMargins(0, px(36), px(12), 0);
-        close.setPadding(px(16), 0, px(16), 0);
-        root.addView(close, lp);
-        close.setOnClickListener(new View.OnClickListener() {
+        // Kruisje rechtsboven, op een donker rondje zodat het op de kaart goed te zien is
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT), Gravity.TOP | Gravity.END);
+        lp.setMargins(0, px(36), px(8), 0);
+        View shade = new View(this);
+        GradientDrawable dark = new GradientDrawable();
+        dark.setShape(GradientDrawable.OVAL);
+        dark.setColor(0xDD061018);
+        shade.setBackground(new InsetDrawable(dark, px(6)));
+        root.addView(shade, lp);
+        root.addView(Sluitknop.knop(this, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 dlg.dismiss();
             }
-        });
+        }), lp);
         // Rechtsonder: terug naar automatisch, het meetpunt het dichtst bij je locatie
         final boolean autoNu = autoStation();
         View locate = new View(this) {
@@ -1577,9 +1569,7 @@ public class MainActivity extends Activity {
                 else if (s.has(Stations.M)) sub.append(sub.length() > 0 ? "  " + Format.DOT + "  " : "")
                         .append(L.t("op zee, cm t.o.v. gemiddeld zeeniveau"));
                 AlertDialog.Builder b = new AlertDialog.Builder(MainActivity.this, android.R.style.Theme_Material_Dialog_Alert)
-                        .setTitle(s.naam)
-                        .setMessage(s == station ? (sub.length() > 0 ? sub + "\n\n" : "") + L.t("Dit meetpunt is nu gekozen.") : sub)
-                        .setNegativeButton(L.t("Annuleren"), null);
+                        .setMessage(s == station ? (sub.length() > 0 ? sub + "\n\n" : "") + L.t("Dit meetpunt is nu gekozen.") : sub);
                 if (s != station) {
                     b.setPositiveButton(L.t("Kies"), new DialogInterface.OnClickListener() {
                         @Override
@@ -1591,7 +1581,7 @@ public class MainActivity extends Activity {
                         }
                     });
                 }
-                showStyled(b.create());
+                showStyled(Sluitknop.dialoog(b, MainActivity.this, s.naam));
             }
         });
         dlg.setContentView(root);
@@ -1991,17 +1981,14 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(box);
-        final AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(L.t("Instellingen"))
+        final AlertDialog dialog = Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setView(scroll)
-                .setPositiveButton(L.t("Klaar"), null)
                 .setNeutralButton(L.t("Wat is er nieuw"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         showChangelog();
                     }
-                })
-                .create();
+                }), this, L.t("Instellingen"));
         infoLink.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -2103,11 +2090,8 @@ public class MainActivity extends Activity {
     private void showInfo(int tab) {
         ScrollView sv = new ScrollView(this);
         sv.addView(new InfoView(this, tab, PLANNER));
-        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(L.t("Informatie"))
-                .setView(sv)
-                .setPositiveButton(L.t("Klaar"), null)
-                .create());
+        showStyled(Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setView(sv), this, L.t("Informatie")));
     }
 
     private void showChangelog() {
@@ -2116,16 +2100,13 @@ public class MainActivity extends Activity {
         t.setPadding(px(24), px(8), px(24), px(8));
         ScrollView sv = new ScrollView(this);
         sv.addView(t);
-        showStyled(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle(L.t("Wat is er nieuw"))
-                .setView(sv)
-                .setPositiveButton(L.t("Sluiten"), new DialogInterface.OnClickListener() {
+        showStyled(Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setView(sv), this, L.t("Wat is er nieuw"), new Runnable() {
                     @Override
-                    public void onClick(DialogInterface d, int which) {
+                    public void run() {
                         openSettings();
                     }
-                })
-                .create());
+                }));
     }
 
     /** Dialoog in de kleuren van de app: donkerblauw vlak met ronde hoeken, blauwe knoppen. */
@@ -2385,24 +2366,13 @@ public class MainActivity extends Activity {
         // Kruisje rechtsboven, blijft staan bij scrollen; tik ergens anders blijft ook werken
         FrameLayout screen = new FrameLayout(this);
         screen.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
-        ImageButton close = new ImageButton(this);
-        close.setImageResource(R.drawable.ic_close);
-        close.setColorFilter(Theme.TEXT);
-        close.setContentDescription(L.t("Sluiten"));
-        GradientDrawable circle = new GradientDrawable();
-        circle.setShape(GradientDrawable.OVAL);
-        circle.setColor(0x26FFFFFF);
-        InsetDrawable ring = new InsetDrawable(circle, px(6));
-        close.setBackground(ring);
-        close.setPadding(px(13), px(13), px(13), px(13));
-        close.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        close.setOnClickListener(new View.OnClickListener() {
+        ImageButton close = Sluitknop.knop(this, new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 closeMoon();
             }
         });
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(px(48), px(48), Gravity.TOP | Gravity.END);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT), Gravity.TOP | Gravity.END);
         clp.setMargins(0, px(8), px(8), 0);
         screen.addView(close, clp);
         moonScreen = screen;

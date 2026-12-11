@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(804);
+        HashMap<String, String> t = new HashMap<>(802);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -30,7 +30,6 @@ final class TaalEN {
         t.put("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.", "All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.");
         t.put("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald.", "Stations are only shown and data only fetched for countries that are switched on.");
         t.put("Altijd rood en gedimd", "Always red and dimmed");
-        t.put("Annuleren", "Cancel");
         t.put("Astro", "Astro");
         t.put("Astronomisch", "Astronomical");
         t.put("Astronomisch getij", "Astronomical tide");
@@ -138,7 +137,6 @@ final class TaalEN {
         t.put("Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je.", "Map: the location arrow at the bottom right takes you back to automatic, the station nearest to you.");
         t.put("Kies", "Choose");
         t.put("Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)", "Mouth of the Kil at Bruggehof → Prins Clausbrug (Wantij)");
-        t.put("Klaar", "Done");
         t.put("Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar.", "Ready for Google Play: suitable for Android 16, and the back button also closes the sun and moon screen with the new back gesture.");
         t.put("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.", "Colour: green up to 20 minutes longer than the fastest trip in the next 48 hours, orange up to 45 minutes or wind against current, red above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.");
         t.put("Knijp de grafiek helemaal uit tot 4 dagen: 48 uur terug tot 48 uur vooruit in één beeld.", "Pinch the chart all the way out to 4 days: 48 hours back to 48 hours ahead in one view.");
@@ -199,6 +197,7 @@ final class TaalEN {
         t.put("Ophalen…", "Fetching…");
         t.put("Over deze gegevens: rijkswaterstaatdata.nl", "About this data: rijkswaterstaatdata.nl");
         t.put("Over het getij", "About tides");
+        t.put("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren.", "The same close cross at the top right everywhere to close a screen, instead of buttons such as Done, Close or Cancel.");
         t.put("PEGELONLINE: {0}; {1}. Stand op de peilschaal (cm pegel).", "PEGELONLINE: {0}; {1}. Level on the gauge board (cm gauge).");
         t.put("Per land een schakelaar: van een land dat uit staat worden geen meetpunten getoond en geen gegevens opgehaald.", "A switch per country: for a country that is switched off no stations are shown and no data is fetched.");
         t.put("Plusteken bij een positieve waterstand.", "Plus sign for a positive water level.");

@@ -180,15 +180,13 @@ struct VaarplannerView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(L("Stromingplanner (test)"))
                 }
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L("Sluiten")) { dismiss() }
-                }
-                ToolbarItemGroup(placement: .primaryAction) {
+                ToolbarItemGroup(placement: .topBarLeading) {
                     Button { vm.fetch() } label: { Image(systemName: "arrow.clockwise") }
                         .accessibilityLabel(L("Verversen"))
                     Button { showSettings = true } label: { Image(systemName: "slider.horizontal.3") }
                         .accessibilityLabel(L("Instellingen stromingplanner"))
                 }
+                SluitToolbarItem { dismiss() }
             }
             .sheet(isPresented: $showSettings) { PlannerSettings(vm: vm) }
         }
@@ -506,7 +504,7 @@ struct PlannerSettings: View {
             .navigationTitle(L("Instellingen stromingplanner"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button(L("Klaar")) { dismiss() } }
+                SluitToolbarItem { dismiss() }
             }
         }
         .preferredColorScheme(.dark)

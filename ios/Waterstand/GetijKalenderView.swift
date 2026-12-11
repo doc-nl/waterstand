@@ -252,17 +252,7 @@ struct GetijKalenderView: View {
                     .font(.system(size: 26, weight: .bold))
                     .foregroundColor(Theme.text)
                 Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(Theme.text)
-                        .frame(width: 32, height: 32)
-                        .background(Circle().fill(Color.white.opacity(0.15)))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L("Sluiten"))
+                Sluitknop { dismiss() }
             }
             Text(k.naam + " " + Format.dot + " " + L("astronomisch getij"))
                 .font(.system(size: 14))
@@ -493,7 +483,12 @@ private func navButton(_ icon: String, _ label: String, action: @escaping () -> 
 struct DatumKiezer: View {
     @ObservedObject var k: KalenderModel
     @Environment(\.dismiss) private var dismiss
-    @State private var date = Date()
+    @State private var date: Date
+
+    init(k: KalenderModel) {
+        self.k = k
+        _date = State(initialValue: Date(timeIntervalSince1970: TimeInterval(k.selected)))
+    }
 
     var body: some View {
         NavigationStack {
@@ -502,27 +497,27 @@ struct DatumKiezer: View {
                     .datePickerStyle(.graphical)
                     .tint(Theme.meas)
                     .padding(.horizontal)
-                Button(L("Vandaag")) { date = Date(timeIntervalSince1970: TimeInterval(k.today)) }
+                Button(L("Vandaag")) {
+                    k.select(Date(timeIntervalSince1970: TimeInterval(k.today)))
+                    dismiss()
+                }
                     .frame(minHeight: 44)
                 Spacer()
             }
             .navigationTitle(L("Kies een datum"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("Annuleren")) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Klaar")) {
-                        k.select(date)
-                        dismiss()
-                    }
-                    .bold()
-                }
+                SluitToolbarItem { dismiss() }
             }
             .background(Theme.bg.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
         .presentationDetents([.large])
-        .onAppear { date = Date(timeIntervalSince1970: TimeInterval(k.selected)) }
+        // Een dag aantikken (of Vandaag) kiest hem meteen; het kruisje sluit zonder te kiezen.
+        .onChange(of: date) { _, nieuw in
+            k.select(nieuw)
+            dismiss()
+        }
     }
 }
 

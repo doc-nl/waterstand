@@ -127,18 +127,8 @@ struct MoonScreen: View {
 
     /// Kruisje rechtsboven, blijft staan als je scrolt.
     private var closeButton: some View {
-        Button { dismiss() } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 15, weight: .bold))
-                .foregroundColor(Theme.text)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(Color.white.opacity(0.15)))
-                .frame(width: 44, height: 44)   // groter tikvlak
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.trailing, 8)
-        .accessibilityLabel(L("Sluiten"))
+        Sluitknop { dismiss() }
+            .padding(.trailing, 8)
     }
 
     private func loadGetij() async {

@@ -8,6 +8,7 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"3.3", L.t("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren.")},
         {"3.2", L.t("English: de hele app, de handleiding en de uitleg over het getij zijn nu ook in het Engels. Kies bij Taal in de instellingen Auto (volgt de taal van je telefoon), NL of EN."),
                 L.t("De widgets volgen de taal van de app.")},
         {"3.1", L.t("Widgets: zet de waterstand op je beginscherm. Er zijn drie soorten: alleen het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt (of automatisch het dichtstbij) en voor de grafieken een eigen aantal uren. Tik op een widget om de app op dat meetpunt te openen."),

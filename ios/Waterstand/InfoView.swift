@@ -8,7 +8,7 @@ struct InfoView: View {
 
     @State private var tab: Tab
     @Environment(\.dismiss) private var dismiss
-    /// In een sheet met eigen Klaar-knop; vanuit de instellingen zit hij al in een NavigationStack.
+    /// In een sheet met eigen sluitkruisje; vanuit de instellingen zit hij al in een NavigationStack.
     private let standalone: Bool
 
     init(start: Tab = .handleiding, standalone: Bool = true) {
@@ -21,9 +21,7 @@ struct InfoView: View {
             NavigationStack {
                 content
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button(L("Klaar")) { dismiss() }.foregroundColor(Theme.meas)
-                        }
+                        SluitToolbarItem { dismiss() }
                     }
             }
             .tint(Theme.meas)

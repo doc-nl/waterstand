@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "2.8", lines: [
+            L("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren."),
+            L("Getijkalender: tik op een dag in de datumkiezer en hij is meteen gekozen."),
+        ]),
         Version(name: "2.7", lines: [
             L("Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg staan het grote getal, de grafiek, hoog- en laagwater en de grenzen in cm boven ALAT, het vlak van de dieptes in de zeekaart. Op rivieren blijft het cm NAP."),
             L("Vul je de kaartdiepte van je plek in, dan staat onder de grafiek de echte waterdiepte (of \"droog\"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."),
