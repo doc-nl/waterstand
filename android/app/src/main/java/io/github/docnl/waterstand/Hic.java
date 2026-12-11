@@ -23,6 +23,11 @@ public final class Hic {
     static final String BASE = "https://hicws.vlaanderen.be/KiWIS/KiWIS?service=kisters&type=queryServices&datasource=4&format=json";
     public static final String INFO_URL = "https://hicws.vlaanderen.be/";
     public static final String BRON = "Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum";
+    /** Bron in de taal van de app. */
+    static String bron() {
+        return L.t("Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum");
+    }
+
     public static final String PREFIX = "be.";
     private static final int F = Stations.V | Stations.A | Stations.T;
 
@@ -93,7 +98,7 @@ public final class Hic {
 
     public static WaterData fetchAll(String code, long now) throws IOException {
         String[] r = REEKSEN.get(code);
-        if (r == null) throw new Rws.RwsException("HIC: onbekend meetpunt");
+        if (r == null) throw new Rws.RwsException("HIC: " + L.t("onbekend meetpunt"));
         WaterData d = new WaterData(now);
         String json = Pegel.get(BASE + "&request=getTimeseriesValues&ts_id=" + r[0] + "," + r[1] + "," + r[2]
                 + "&from=" + Pegel.isoQuery(d.gridStart) + "&to=" + Pegel.isoQuery(d.gridEnd()), false);
@@ -119,7 +124,7 @@ public final class Hic {
                 Pegel.resample(pts, series, d, series == WaterData.METING ? 3600 : 3 * 3600);
             }
         } catch (JSONException e) {
-            throw new Rws.RwsException("HIC: onleesbaar antwoord");
+            throw new Rws.RwsException("HIC: " + L.t("onleesbaar antwoord"));
         }
         d.valid = true;
         return d;

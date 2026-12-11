@@ -32,7 +32,6 @@ import java.util.Locale;
  */
 public class WidgetConfigActivity extends Activity {
     private static final int[] UREN = {0, 3, 6, 12, 24};
-    private static final String[] UREN_NAAM = {"Standaard", "3 u", "6 u", "12 u", "24 u"};
 
     private int id = AppWidgetManager.INVALID_APPWIDGET_ID;
     private int uren;
@@ -64,22 +63,22 @@ public class WidgetConfigActivity extends Activity {
         col.setPadding((int) (16 * dp), (int) (16 * dp), (int) (16 * dp), 0);
 
         TextView title = new TextView(this);
-        title.setText(kind == WaterWidget.BREED ? "Widget: waterstand en grafiek"
-                : kind == WaterWidget.GRAFIEK ? "Widget: grafiek" : "Widget: waterstand");
+        title.setText(kind == WaterWidget.BREED ? L.t("Widget: waterstand en grafiek")
+                : kind == WaterWidget.GRAFIEK ? L.t("Widget: grafiek") : L.t("Widget: waterstand"));
         title.setTextColor(Theme.TEXT);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         col.addView(title);
 
         if (kind != WaterWidget.GETAL) {
-            TextView t = label("Grafiek: uren terug en vooruit", dp);
+            TextView t = label(L.t("Grafiek: uren terug en vooruit"), dp);
             col.addView(t);
             LinearLayout seg = new LinearLayout(this);
             final TextView[] opts = new TextView[UREN.length];
             for (int k = 0; k < UREN.length; ++k) {
                 final int kk = k;
                 TextView o = new TextView(this);
-                o.setText(UREN_NAAM[k]);
+                o.setText(k == 0 ? L.t("Standaard") : L.t("{0} u", UREN[k]));
                 o.setGravity(Gravity.CENTER);
                 o.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
                 o.setPadding(0, (int) (8 * dp), 0, (int) (8 * dp));
@@ -101,9 +100,9 @@ public class WidgetConfigActivity extends Activity {
             col.addView(seg, new LinearLayout.LayoutParams(-1, -2));
         }
 
-        col.addView(label("Meetpunt", dp));
+        col.addView(label(L.t("Meetpunt"), dp));
         EditText search = new EditText(this);
-        search.setHint("Zoeken");
+        search.setHint(L.t("Zoeken"));
         search.setSingleLine(true);
         search.setTextColor(Theme.TEXT);
         search.setHintTextColor(Theme.DIM);
@@ -111,7 +110,7 @@ public class WidgetConfigActivity extends Activity {
 
         // Automatisch bovenaan, daarna de meetpunten met verwachting of astronomisch getij op naam
         for (Stations.Station s : Stations.ALL) if (s.full()) all.add(s);
-        final Collator col8 = Collator.getInstance(new Locale("nl", "NL"));
+        final Collator col8 = Collator.getInstance(L.locale());
         Collections.sort(all, new Comparator<Stations.Station>() {
             @Override
             public int compare(Stations.Station a, Stations.Station b) {
@@ -177,7 +176,7 @@ public class WidgetConfigActivity extends Activity {
             if (q.isEmpty() || s.naam.toLowerCase(Locale.ROOT).contains(q) || s.code.contains(q)) shown.add(s);
         }
         adapter.clear();
-        adapter.add("Automatisch (dichtstbij)");
+        adapter.add(L.t("Automatisch (dichtstbij)"));
         for (Stations.Station s : shown) adapter.add(s.naam);
         adapter.notifyDataSetChanged();
     }

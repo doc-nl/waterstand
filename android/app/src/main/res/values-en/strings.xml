@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Engelse teksten die Android zelf toont (widgetkiezer); volgen de taal van het toestel.
+     De rest van de app vertaalt zichzelf (L.java, vertalingen/en.txt). -->
+<resources>
+    <string name="widget_loading">Fetching water level…</string>
+    <string name="widget_getal">The latest measured water level with high and low water.</string>
+    <string name="widget_grafiek">Measured, forecast and astronomical tide around now.</string>
+    <string name="widget_breed">Water level, chart and the next high and low water.</string>
+</resources>

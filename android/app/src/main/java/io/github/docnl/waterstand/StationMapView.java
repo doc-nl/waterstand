@@ -251,7 +251,7 @@ public final class StationMapView extends View {
             ring.setStrokeWidth(2.5f * dp);
             c.drawCircle(x, y, r * 1.6f, ring);
         }
-        String a = "© OpenStreetMap-bijdragers";
+        String a = L.t("© OpenStreetMap-bijdragers");
         float w = attr.measureText(a);
         c.drawRect(getWidth() - w - 12 * dp, getHeight() - 20 * dp, getWidth(), getHeight(), attrBg);
         c.drawText(a, getWidth() - w - 6 * dp, getHeight() - 6 * dp, attr);

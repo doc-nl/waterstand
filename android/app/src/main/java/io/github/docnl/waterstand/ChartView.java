@@ -117,7 +117,7 @@ public class ChartView extends View {
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeCap(Paint.Cap.ROUND);
         line.setStrokeJoin(Paint.Join.ROUND);
-        setContentDescription("Grafiek van de waterstand");
+        setContentDescription(L.t("Grafiek van de waterstand"));
     }
 
     public void setListener(Listener l) {
@@ -592,7 +592,7 @@ public class ChartView extends View {
                 float x = left + (float) (t - start) * w / (end - start);
                 if (x < left + edgeRoom[0] || x > right - edgeRoom[1]) continue;
                 canvas.drawLine(x, bottom, x, bottom + 5 * dp, grid);
-                String txt = hour == 0 && showDay ? DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1] + " "
+                String txt = hour == 0 && showDay ? Format.days()[cal.get(Calendar.DAY_OF_WEEK) - 1] + " "
                         + cal.get(Calendar.DAY_OF_MONTH) : String.format(Locale.ROOT, "%02d:00", hour);
                 canvas.drawText(txt, x, bottom + 8 * dp - fm.ascent, label);
             }
@@ -600,7 +600,7 @@ public class ChartView extends View {
 
         // Knop "↺ Nu" zodra het venster verschoven/gezoomd is of de cursor geplaatst
         if (showNow()) {
-            String txt = "↺ Nu";
+            String txt = "↺ " + L.t("Nu");
             label.setTextAlign(Paint.Align.CENTER);
             float tw = label.measureText(txt);
             float bh = label.getTextSize() + 14 * dp, bw = tw + 24 * dp;
@@ -616,7 +616,6 @@ public class ChartView extends View {
         }
     }
 
-    private static final String[] DAYS = {"zo", "ma", "di", "wo", "do", "vr", "za"};
 
     private static float yFor(int value, float lo, float hi, float top, float h) {
         return top + h - (value - lo) * h / (hi - lo);
