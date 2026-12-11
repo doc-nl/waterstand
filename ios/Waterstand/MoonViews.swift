@@ -32,6 +32,11 @@ struct MoonView: View {
             }
             path.closeSubpath()
             ctx.fill(path, with: .color(Theme.moonLit))
+            // Lichte rand, zodat ook een (bijna) nieuwe maan als maan herkenbaar is
+            let lw = max(1, r * 0.07)
+            ctx.stroke(Path(ellipseIn: CGRect(x: cx - r + lw / 2, y: cy - r + lw / 2,
+                                              width: 2 * r - lw, height: 2 * r - lw)),
+                       with: .color(Theme.moonLit.opacity(0.45)), lineWidth: lw)
         }
         .accessibilityLabel(Astro.phaseName(phase))
     }

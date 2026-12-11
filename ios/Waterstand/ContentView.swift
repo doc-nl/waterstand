@@ -127,17 +127,19 @@ struct ContentView: View {
                 VStack(spacing: 4) {
                     MoonView(phase: WaterData.moonPhase(model.now))
                         .frame(width: 34, height: 34)
-                    Text(moonText)
-                        .font(.system(size: 13))
-                        .foregroundColor(Theme.dim)
-                        .multilineTextAlignment(.center)
-                        .fixedSize()
+                    ForEach(moonText, id: \.self) { line in
+                        Text(line)
+                            .font(.system(size: 13))
+                            .foregroundColor(Theme.dim)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
                 }
                 .padding(.vertical, 8)
                 .frame(width: 76)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Zon en maan")
+            .accessibilityLabel("Zon en maan, \(Astro.phaseName(WaterData.moonPhase(model.now)))")
 
             Text(v.number)
                 .font(.system(size: numberSize, weight: .black))
@@ -162,11 +164,17 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var moonText: String {
+    /// Onder het maantje: "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%",
+    /// met springtij of doodtij eronder. Alleen een percentage ("0%") zei bij nieuwe maan weinig.
+    private var moonText: [String] {
         let p = WaterData.moonPhase(model.now)
         let sn = WaterData.springNeap(model.now)
-        return "\(Int((WaterData.moonIllumination(p) * 100).rounded()))%"
-            + (sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "")
+        let name = Astro.phaseName(p)
+        let pct = Int((WaterData.moonIllumination(p) * 100).rounded())
+        var lines = [name == "Nieuwe maan" || name == "Volle maan" ? name.lowercased()
+                     : (p < 0.5 ? "wassend" : "afnemend") + " \(pct)%"]
+        if sn != 0 { lines.append(sn > 0 ? "springtij" : "doodtij") }
+        return lines
     }
 
     private struct ValueInfo {
