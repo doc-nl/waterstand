@@ -111,6 +111,8 @@ enum Vaarplanner {
         var level = Series()  // verwachte waterstand Dordrecht in m NAP
         var wind = Wind()
         var fetchedAt = 0
+        /// Meldingen over ontbrekende gegevens die de planner heeft opgevangen.
+        var notes: [String] = []
     }
 
     // MARK: - Instellingen

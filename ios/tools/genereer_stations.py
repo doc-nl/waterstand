@@ -15,7 +15,7 @@ BRON = ROOT / "android/app/src/main/java/io/github/docnl/waterstand/Stations.jav
 UIT = ROOT / "ios/Waterstand/Stations.swift"
 
 RIJ = re.compile(r'new Station\("([^"]+)", "((?:[^"\\]|\\.)*)", ([-\d.]+), ([-\d.]+), ([^,)]+)((?:, -?\d+)*)\)')
-VLAG = {"V": 1, "A": 2, "T": 4, "0": 0}
+VLAG = {"V": 1, "A": 2, "T": 4, "K": 8, "M": 16, "0": 0}
 
 
 def main():
@@ -37,7 +37,7 @@ def main():
         " 4 = getijstation) en de\n// grenswaarden van Waterinfo (licht verhoogd, verhoogd, hoogwater,"
         " extreem; 0 = geen).\n// Automatisch gegenereerd door ios/tools/genereer_stations.py."
         " Niet met de hand aanpassen.\n\nextension Stations {\n"
-        "    static let all: [Station] = [\n" + "\n".join(rijen) + "\n    ]\n}\n"
+        "    static let nl: [Station] = [\n" + "\n".join(rijen) + "\n    ]\n}\n"
     )
     UIT.write_text(tekst, encoding="utf-8")
     print(f"{len(rijen)} meetpunten naar {UIT}")
