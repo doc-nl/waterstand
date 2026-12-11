@@ -1,6 +1,8 @@
 #include "rws.h"
 
+#include "rws_ca.h"
 #include "rws_parse.h"
+#include "config.h"  // secrets.h: RWS_TLS_ONGECONTROLEERD
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
@@ -84,9 +86,16 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
   serializeJson(req, body);
 
   WiFiClientSecure client;
-  // Openbare data zonder inloggegevens; certificaatcontrole staat uit om te
-  // voorkomen dat de firmware stopt als Rijkswaterstaat van certificaat wisselt.
+#ifdef RWS_TLS_ONGECONTROLEERD
+  // Alleen voor noodgevallen (zie secrets.example.h): versleuteld, maar zonder
+  // te controleren of de server echt van Rijkswaterstaat is.
   client.setInsecure();
+#else
+  // Controleer dat we echt met Rijkswaterstaat praten, zodat niemand op het
+  // wifi-netwerk valse waterstanden kan laten zien. De klok staat al goed (NTP),
+  // want de geldigheid van het certificaat wordt ook gecontroleerd.
+  client.setCACert(RWS_ROOT_CA);
+#endif
 
   HTTPClient http;
   http.setTimeout(20000);
@@ -101,6 +110,16 @@ bool fetchSeries(const char *code, waterdata::Series series, time_t from, time_t
     http.end();
     Serial.printf("[rws] %s: geen gegevens\n", PROCES_TYPE[series]);
     return true;
+  }
+  if (status < 0) {
+    // Geen HTTP-antwoord: geen verbinding, of de TLS-controle (certificaat) faalde.
+    char tls[100] = "";
+    int tlsCode = client.lastError(tls, sizeof(tls));
+    Serial.printf("[rws] %s: %s, TLS %d %s\n", PROCES_TYPE[series], HTTPClient::errorToString(status).c_str(),
+                  tlsCode, tls);
+    error = String(PROCES_TYPE[series]) + (tlsCode != 0 ? ": certificaat of TLS-fout" : ": geen verbinding");
+    http.end();
+    return false;
   }
   if (status != 200) {
     error = String(PROCES_TYPE[series]) + ": HTTP " + String(status);

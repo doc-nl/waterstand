@@ -19,3 +19,9 @@
 // Alleen voor het kleine ESP32-C5-scherm: 1 = liggend (standaard), 3 = liggend
 // en ondersteboven.
 // #define SCHERM_DRAAIING 3
+
+// De firmware controleert het certificaat van Rijkswaterstaat (include/rws_ca.h).
+// Werkt het ophalen ooit niet meer met "Kan geen verbinding maken" omdat RWS een
+// heel ander certificaat gebruikt, dan kun je tijdelijk deze regel aanzetten
+// (versleuteld, maar zonder controle van de server) en een update afwachten.
+// #define RWS_TLS_ONGECONTROLEERD
