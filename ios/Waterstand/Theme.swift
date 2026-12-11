@@ -11,7 +11,7 @@ enum Theme {
     static let gear = Color(hex: 0x8FA6B6), moonLit = Color(hex: 0xF2E8C9), moonDark = Color(hex: 0x22313B)
 
     /// Klassen van Rijkswaterstaat: licht verhoogd, verhoogd, hoogwater, extreem.
-    static let classNames = ["Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater"]
+    static var classNames: [String] { [L("Licht verhoogd"), L("Verhoogde waterstand"), L("Hoogwater"), L("Extreem hoogwater")] }
     /// Verlaagde waterstand (onder de ondergrens). Paars: niet te verwarren met de blauwe meting.
     static let low = Color(hex: 0xC084FC)
     static let classColors = [Color(hex: 0xF6C04F), Color(hex: 0xFF9F43), Color(hex: 0xFF7A6B), Color(hex: 0xFF5A5A)]

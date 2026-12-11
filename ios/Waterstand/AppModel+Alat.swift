@@ -49,12 +49,12 @@ extension AppModel {
     func depthText(_ nap: Int) -> String? {
         guard showsAlat, chartDepth != 0, nap != WaterData.noValue else { return nil }
         let d = Alat.depth(chartDepth: chartDepth, aboveAlat: display(nap))
-        return d <= 0 ? "droog" : "diepte " + AppModel.meters(d)
+        return d <= 0 ? L("droog") : L("diepte {0}", AppModel.meters(d))
     }
 
-    /// 340 -> "3,4 m", -50 -> "−0,5 m".
+    /// 340 -> "3,4 m" (of "3.4 m" in het Engels), -50 -> "−0,5 m".
     static func meters(_ cm: Int) -> String {
-        let s = String(format: "%.1f", Double(cm) / 100).replacingOccurrences(of: ".", with: ",")
+        let s = Taal.decimaal(Double(cm) / 100)
         return s.replacingOccurrences(of: "-", with: Format.minus) + " m"
     }
 }

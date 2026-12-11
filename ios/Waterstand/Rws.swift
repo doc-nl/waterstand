@@ -57,7 +57,7 @@ enum Rws {
             guard let data = payloads[i] else { continue }  // geen gegevens in deze periode
             bytes += data.count
             guard storeMeasurements(data, p.series, out) != nil else {
-                throw RwsError(message: "\(seriesName(p.series)): onleesbaar antwoord")
+                throw RwsError(message: "\(seriesName(p.series)): \(L("onleesbaar antwoord"))")
             }
         }
         let ms = Int(Date().timeIntervalSince(start) * 1000)
@@ -218,7 +218,7 @@ enum Rws {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 204 { return nil }
         if status != 200 { throw RwsError(message: "\(label): HTTP \(status)") }
-        if data.count > maxResponseBytes { throw RwsError(message: "\(label): antwoord te groot") }
+        if data.count > maxResponseBytes { throw RwsError(message: "\(label): \(L("antwoord te groot"))") }
         return data
     }
 

@@ -111,13 +111,13 @@ public final class Astro {
 
     public static String phaseName(double p) {
         final double day = 1.5 / 29.53;
-        if (p < day || p > 1 - day) return "Nieuwe maan";
-        if (Math.abs(p - 0.25) < day) return "Eerste kwartier";
-        if (Math.abs(p - 0.5) < day) return "Volle maan";
-        if (Math.abs(p - 0.75) < day) return "Laatste kwartier";
-        if (p < 0.25) return "Wassende sikkel";
-        if (p < 0.5) return "Wassende maan";
-        if (p < 0.75) return "Afnemende maan";
-        return "Afnemende sikkel";
+        if (p < day || p > 1 - day) return L.t("Nieuwe maan");
+        if (Math.abs(p - 0.25) < day) return L.t("Eerste kwartier");
+        if (Math.abs(p - 0.5) < day) return L.t("Volle maan");
+        if (Math.abs(p - 0.75) < day) return L.t("Laatste kwartier");
+        if (p < 0.25) return L.t("Wassende sikkel");
+        if (p < 0.5) return L.t("Wassende maan");
+        if (p < 0.75) return L.t("Afnemende maan");
+        return L.t("Afnemende sikkel");
     }
 }

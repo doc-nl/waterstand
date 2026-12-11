@@ -9,7 +9,9 @@ final class Theme {
     static final int GEAR = 0xFF8FA6B6, MOON_LIT = 0xFFF2E8C9, MOON_DARK = 0xFF22313B;
 
     /** Klassen van Rijkswaterstaat: licht verhoogd, verhoogd, hoogwater, extreem. */
-    static final String[] CLASS_NAMES = {"Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater"};
+    static String[] classNames() {
+        return new String[] {L.t("Licht verhoogd"), L.t("Verhoogde waterstand"), L.t("Hoogwater"), L.t("Extreem hoogwater")};
+    }
     static final int[] CLASS_COLORS = {0xFFF6C04F, 0xFFFF9F43, 0xFFFF7A6B, 0xFFFF5A5A};
 
     /** Verlaagde waterstand (onder de ondergrens). */

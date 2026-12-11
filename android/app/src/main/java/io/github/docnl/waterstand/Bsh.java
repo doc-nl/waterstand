@@ -166,7 +166,7 @@ public final class Bsh {
                 if (!Double.isNaN(v)) c.verwachting.add(new long[] {t, Double.doubleToLongBits(v)});
             }
         } catch (JSONException e) {
-            throw new Rws.RwsException("BSH: onleesbaar antwoord");
+            throw new Rws.RwsException("BSH: " + L.t("onleesbaar antwoord"));
         }
         Pegel.sort(c.getij);
         Pegel.sort(c.verwachting);

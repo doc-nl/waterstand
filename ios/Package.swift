@@ -15,7 +15,7 @@ let package = Package(
                 "Assets.xcassets", "WaterstandApp.swift", "AppModel.swift", "ContentView.swift",
                 "ChartView.swift", "ExtraView.swift", "MoonScreen.swift", "MoonViews.swift",
                 "SettingsView.swift", "StationPickerView.swift", "Theme.swift", "VaarplannerView.swift",
-                "Changelog.swift", "InfoView.swift", "StationMapView.swift", "AppModel+Alat.swift",
+                "Changelog.swift", "InfoView.swift", "StationMapView.swift", "InfoPlist.xcstrings", "AppModel+Alat.swift",
             ]
         ),
         .testTarget(

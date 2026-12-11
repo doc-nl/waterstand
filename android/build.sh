@@ -19,8 +19,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-3.1}"
-VERSION_CODE="${VERSION_CODE:-22}"
+VERSION_NAME="${VERSION_NAME:-3.2}"
+VERSION_CODE="${VERSION_CODE:-23}"
 MIN_SDK=26
 TARGET_SDK=36
 SRC=app/src/main
@@ -34,7 +34,7 @@ host_test() {
   fi
   local J=$SRC/java/io/github/docnl/waterstand
   javac -nowarn -d "$OUT/test" -cp "$JSON_JAR" \
-    $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java $J/Pegel.java $J/Hic.java $J/Bsh.java test/HostTest.java test/LogicTest.java
+    $J/L.java $J/TaalEN.java $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java $J/Pegel.java $J/Hic.java $J/Bsh.java test/HostTest.java test/LogicTest.java
   java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.HostTest test/fixtures
   java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.LogicTest
 }

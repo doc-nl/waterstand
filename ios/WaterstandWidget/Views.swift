@@ -14,7 +14,7 @@ struct WidgetInfo {
     var lw = WaterData.Tide()
 
     init(_ e: WaterEntry) {
-        naam = e.station?.naam ?? "Waterstand"
+        naam = e.station?.naam ?? L("Waterstand")
         guard let d = e.data, d.valid, d.lastSlot >= 0 else { return }
         let v = d.lastMeasurement
         getal = Format.signed(v)
@@ -22,10 +22,10 @@ struct WidgetInfo {
         let rate = d.ratePerHour()
         if rate != WaterData.noValue {
             let arrow = rate > 0 ? "\u{2191}" : rate < 0 ? "\u{2193}" : "\u{2192}"
-            trend = "\(arrow) \(abs(rate)) cm/u"
+            trend = "\(arrow) " + L("{0} cm/u", abs(rate))
             trendKleur = rate > 0 ? Theme.up : rate < 0 ? Theme.down : Theme.stn
         }
-        gemeten = "gemeten \(Format.clock(d.lastMeasurementTime))"
+        gemeten = L("gemeten {0}", Format.clock(d.lastMeasurementTime))
         // Ouder dan een uur: geel, zoals de status in de app
         if e.now - d.lastMeasurementTime > 3600 { gemetenKleur = Theme.warn }
         let ti = d.nextTides(e.now)
@@ -78,7 +78,7 @@ struct GetalView: View {
         VStack(spacing: 0) {
             Naam(tekst: i.naam)
             if entry.data == nil {
-                Melding(tekst: entry.melding ?? "Ophalen…")
+                Melding(tekst: entry.melding ?? L("Ophalen…"))
             } else {
                 Spacer(minLength: 0)
                 Text(i.getal)
@@ -91,8 +91,8 @@ struct GetalView: View {
                     .foregroundColor(Theme.dim)
                 Spacer(minLength: 4)
                 VStack(alignment: .leading, spacing: 2) {
-                    if i.hw.valid { GetijRegel(wat: "HW", t: i.hw) }
-                    if i.lw.valid { GetijRegel(wat: "LW", t: i.lw) }
+                    if i.hw.valid { GetijRegel(wat: L("HW"), t: i.hw) }
+                    if i.lw.valid { GetijRegel(wat: L("LW"), t: i.lw) }
                 }
             }
         }
@@ -134,7 +134,7 @@ struct KleineGrafiekView: View {
                 WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 6), breed: false,
                               getijden: WidgetInfo(entry))
             } else {
-                Melding(tekst: entry.melding ?? "Ophalen…")
+                Melding(tekst: entry.melding ?? L("Ophalen…"))
             }
         }
     }
@@ -168,8 +168,8 @@ struct BreedView: View {
                     }
                     Spacer(minLength: 4)
                     VStack(alignment: .leading, spacing: 2) {
-                        if i.hw.valid { GetijRegel(wat: "HW", t: i.hw) }
-                        if i.lw.valid { GetijRegel(wat: "LW", t: i.lw) }
+                        if i.hw.valid { GetijRegel(wat: L("HW"), t: i.hw) }
+                        if i.lw.valid { GetijRegel(wat: L("LW"), t: i.lw) }
                     }
                 } else {
                     Spacer(minLength: 0)
@@ -180,7 +180,7 @@ struct BreedView: View {
                 WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 12), breed: true,
                               getijden: i)
             } else {
-                Melding(tekst: entry.melding ?? "Ophalen…")
+                Melding(tekst: entry.melding ?? L("Ophalen…"))
             }
         }
     }
@@ -294,7 +294,7 @@ struct WidgetGrafiek: View {
         for (t, wat) in [(getijden.hw, "HW"), (getijden.lw, "LW")] where t.valid && t.time <= tot {
             let c = CGPoint(x: x(t.time), y: y(Double(t.value)))
             ctx.fill(Path(ellipseIn: CGRect(x: c.x - 2.5, y: c.y - 2.5, width: 5, height: 5)), with: .color(Theme.fcst))
-            let label = breed ? Text(wat).font(.system(size: 9)).foregroundColor(Theme.leg)
+            let label = breed ? Text(L(wat)).font(.system(size: 9)).foregroundColor(Theme.leg)
                 : Text(Format.signed(t.value)).font(.system(size: 10, weight: .semibold)).foregroundColor(Theme.text)
             // Niet buiten de grafiek: dicht bij de rand schuift het label naar binnen
             let lx = min(max(c.x, links + 10), rechts - 10)
@@ -304,9 +304,9 @@ struct WidgetGrafiek: View {
         if breed {
             let tekst = { (s: String) in Text(s).font(.system(size: 9)).foregroundColor(Theme.dim) }
             let ty = size.height - 1
-            ctx.draw(tekst("\(Format.minus)\(uren) u"), at: CGPoint(x: links, y: ty), anchor: .bottomLeading)
-            ctx.draw(tekst("nu"), at: CGPoint(x: x(now), y: ty), anchor: .bottom)
-            ctx.draw(tekst("+\(uren) u"), at: CGPoint(x: rechts, y: ty), anchor: .bottomTrailing)
+            ctx.draw(tekst(Format.minus + L("{0} u", uren)), at: CGPoint(x: links, y: ty), anchor: .bottomLeading)
+            ctx.draw(tekst(L("nu")), at: CGPoint(x: x(now), y: ty), anchor: .bottom)
+            ctx.draw(tekst("+" + L("{0} u", uren)), at: CGPoint(x: rechts, y: ty), anchor: .bottomTrailing)
         }
     }
 

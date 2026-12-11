@@ -140,11 +140,11 @@ enum Bsh {
         let (data, response) = try await session.data(for: req)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status != 200 { throw Rws.RwsError(message: "BSH: HTTP \(status)") }
-        if data.count > Rws.maxResponseBytes { throw Rws.RwsError(message: "BSH: antwoord te groot") }
+        if data.count > Rws.maxResponseBytes { throw Rws.RwsError(message: "BSH: \(L("antwoord te groot"))") }
         guard let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let props = json["properties"] as? [String: Any],
               let rows = props["curve"] as? [[String: Any]] else {
-            throw Rws.RwsError(message: "BSH: onleesbaar antwoord")
+            throw Rws.RwsError(message: "BSH: \(L("onleesbaar antwoord"))")
         }
         var c = Curve()
         for r in rows {

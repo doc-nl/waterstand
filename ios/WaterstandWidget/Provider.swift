@@ -76,8 +76,8 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
             station = Stations.find(code)
         }
         guard let st = station else {
-            let tekst = auto ? "Geen locatie. Open de app, of kies een meetpunt bij Wijzig widget."
-                             : "Meetpunt onbekend. Kies een ander meetpunt."
+            let tekst = auto ? L("Geen locatie. Open de app, of kies een meetpunt bij Wijzig widget.")
+                             : L("Meetpunt onbekend. Kies een ander meetpunt.")
             return WaterEntry(date: Date(), station: nil, auto: auto, data: nil, melding: tekst, bereik: bereik)
         }
         let now = Int(Date().timeIntervalSince1970)
@@ -95,7 +95,7 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
             if let oud = Cache.load(st.code, now: now) {
                 return WaterEntry(date: Date(), station: st, auto: auto, data: oud, melding: nil, bereik: bereik)
             }
-            return WaterEntry(date: Date(), station: st, auto: auto, data: nil, melding: "Geen verbinding", bereik: bereik)
+            return WaterEntry(date: Date(), station: st, auto: auto, data: nil, melding: L("Geen verbinding"), bereik: bereik)
         }
     }
 }

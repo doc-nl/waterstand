@@ -204,7 +204,7 @@ enum Extra {
 
     /// "6,2 °C"
     static func celsius(_ v: Double) -> String {
-        String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "-", with: Format.minus) + " °C"
+        Taal.decimaal(v).replacingOccurrences(of: "-", with: Format.minus) + " °C"
     }
 
     /// "1.110 m³/s" (afgerond, met punt voor duizendtallen)
@@ -212,13 +212,14 @@ enum Extra {
         (flowFormatter.string(from: NSNumber(value: v.rounded())) ?? "\(Int(v))") + " m³/s"
     }
 
-    private static let flowFormatter: NumberFormatter = {
+    /// Duizendtallen met punt (Nederlands) of komma (Engels).
+    private static var flowFormatter: NumberFormatter {
         let f = NumberFormatter()
-        f.locale = Locale(identifier: "nl_NL")
+        f.locale = Taal.huidig.locale
         f.numberStyle = .decimal
         f.maximumFractionDigits = 0
         return f
-    }()
+    }
 
     /// Pijl voor de verwachte verandering: stijgend, dalend of gelijk (binnen 5 %).
     static func arrow(_ now: Double, _ later: Double?) -> String {

@@ -1,48 +1,53 @@
 # Waterstand voor Android
 
-*[English below](#english)*
+*[Terug naar het overzicht](../README.md) · [English below](#english)*
 
-Android-app die hetzelfde laat zien als het ronde ESP32-scherm: de actuele waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van meting, verwachting en astronomisch getij.
+Android-app met de actuele waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van meting, verwachting en astronomisch getij. Dezelfde functies als de iOS-app en hetzelfde ontwerp als de ESP32-schermen. Versie 3.1 (versiecode 22), Android 8.0 en nieuwer. Wat de app meer heeft dan de schermen, staat in de [functietabel](../README.md#functies-per-platform).
 
 ![Hoek van Holland](docs/scherm.png) ![Zon en maan](docs/zon_en_maan.png)
 
-*Schermafdrukken uit de test met echte gegevens van Rijkswaterstaat (Hoek van Holland, 2 december 2026).*
+*Schermafdrukken uit een eerdere versie, met echte gegevens van Rijkswaterstaat (Hoek van Holland, 2 december 2026).*
+
+Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5, Anthropic). Licentie: [GPL-3.0](../LICENSE).
 
 ## Installeren
 
-1. Download `waterstand-2.0.apk` van de [releases](../../releases) op je telefoon (of zet het bestand er via de computer op).
-2. Tik op het bestand. Android vraagt of je apps van deze bron wilt toestaan: zet dat aan voor je browser of bestandsbeheerder en ga terug.
+De app staat nog niet openbaar in Google Play: hij wordt eerst getest via een testspoor (zie [PLAY.md](PLAY.md)). Tot die tijd bouw je hem zelf (zie *Zelf bouwen*) en zet je de `.apk` op je telefoon:
+
+1. Zet het bestand op je telefoon (bijvoorbeeld via de computer of een cloudmap) en tik erop.
+2. Android vraagt of je apps van deze bron wilt toestaan: zet dat aan voor je bestandsbeheerder en ga terug.
 3. Tik op **Installeren**. Play Protect kan waarschuwen dat de app onbekend is. Dat klopt: hij komt niet uit de Play Store. Kies **Toch installeren**.
 4. Open **Waterstand** en sta locatie toe (bij benadering is genoeg). Zonder locatie kies je zelf een meetpunt.
 
-Werkt op Android 8.0 en nieuwer. De app vraagt alleen internet en (bij benadering) je locatie, en stuurt niets naar iemand anders dan Rijkswaterstaat.
-
-Een nieuwe versie installeer je op dezelfde manier; je instellingen blijven bewaard.
+De app vraagt alleen internet en (bij benadering) je locatie, en stuurt je locatie nergens naartoe ([privacy](../PRIVACY.md)). Een nieuwe versie installeer je op dezelfde manier, met dezelfde sleutel ondertekend; je instellingen blijven bewaard.
 
 ## Wat het doet
 
-- Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij je locatie, of een meetpunt dat je zelf kiest (tik op de naam bovenaan). De lijst toont standaard de 155 meetpunten met een verwachting of astronomisch getij. Met de schakelaar **Meetpunten met alleen een meting** in de instellingen komen er 152 bij op meren, rivieren en kanalen (zoals Nijkerk, Nuldernauw), samen 307: alle meetpunten waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet. Automatisch kiest de app een meetpunt met verwachting of getij; staat de schakelaar aan, dan mag het ook een meetpunt met alleen een meting zijn als dat duidelijk dichterbij ligt (meer dan 5 km).
-- Toont de laatst gemeten waterstand in cm t.o.v. NAP, met hoe snel het water stijgt of daalt (cm per uur).
-- Toont de verwachting en het astronomisch getij van nu, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
+- Kiest het dichtstbijzijnde meetpunt bij je locatie, of een meetpunt dat je zelf kiest: uit de lijst (op afstand of naam) of op de kaart. Standaard de 170 meetpunten met een verwachting, astronomisch getij of op zee; met de schakelaar **Meetpunten met alleen een meting** alle 323 (ook op meren, rivieren en kanalen). Op zee (12 platforms en meetpalen op de Noordzee en Kralendijk op Bonaire) is het cm MSL.
+- **Duitsland en België** (schakelaars bij Landen): Duitse meetpunten van PEGELONLINE (cm pegel), met getij en verwachting van het BSH aan de kust; Belgische getijpunten van het HIC (cm TAW).
+- Groot getal met trend (cm per uur), de verwachting en het astronomisch getij van nu, en de **opzet**.
 - Grafiek met **meting** (blauw), **verwachting** (koraalrood) en **astronomisch getij** (grijs, gestippeld). Rechts van de stippellijn is de toekomst.
 - Eerstvolgend **hoogwater** en **laagwater**, met een **agger** (dubbel laagwater) als die er is.
-- **Maan** met verlicht percentage en springtij/doodtij. Tik erop voor zon en maan op/onder en een getijklok.
-- **Alarm** (Uit / RWS / Eigen): standaard de vijf grenswaarden van Rijkswaterstaat voor het meetpunt (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem). Lijnen verschijnen als ze binnen de grafiek vallen. Haalt de meting of verwachting zo'n grens, dan kleurt de lijn en staat in de statusregel wanneer, bijvoorbeeld "21:00 · Verlaagde waterstand om zo 18:20". Je kunt ook een eigen niveau kiezen of het uitzetten.
+- **Maan** met verlicht percentage en springtij/doodtij. Tik erop voor zon en maan op/onder, schemering, een getijklok en het getijverschil voor de komende vier weken.
+- **Watertemperatuur en afvoer** van Rijn en Maas onder hoog- en laagwater.
+- **Alarm** (Uit / RWS / Eigen): standaard de grenswaarden van Rijkswaterstaat voor het meetpunt (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem). Haalt de meting of verwachting zo'n grens, dan kleurt het vlak en staat in de statusregel wanneer, bijvoorbeeld "21:00 · Verlaagde waterstand om zo 18:20".
+- **Widgets** voor het beginscherm: het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt en aantal uren; tik erop om de app op dat meetpunt te openen.
+- **Stromingplanner (test)** (bootje bovenin): wanneer je het best tussen Dordrecht en de Kil vaart, met de stroming mee. Kies vertrekken of aankomen om, je vaarsnelheid en de hoogte van je boot (voor de brug). Stroming van RWSOS, wind van Open-Meteo. Nog een testfunctie: controleer altijd zelf.
 - **Nachtmodus** (Uit / Aan / Auto): alles rood en gedimd; Auto volgt het donkere thema van je telefoon.
-- Levert Rijkswaterstaat voor een meetpunt geen astronomisch getij (zoals nu bij IJmuiden, noordersluis, west), dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km dat het wel heeft; dat staat onder de legenda. Is er geen, dan blijft de lijn weg. Kiest de app automatisch een meetpunt zonder metingen, dan neemt hij het volgende meetpunt in de buurt.
-- Ververst elke 5 minuten zolang de app open is. Gegevens ouder dan 25 minuten worden geel gemeld.
+- **Informatie** (i-knop): handleiding en uitleg over het getij.
+- Levert Rijkswaterstaat voor een getijstation geen astronomisch getij, dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km dat het wel heeft; dat staat onder de legenda.
+- Ververst elke 5 minuten zolang de app open is; de laatste gegevens worden bewaard, zodat de grafiek bij openen meteen staat. Gegevens ouder dan 25 minuten worden geel gemeld.
 - Liggend staan de gegevens links en de grafiek rechts.
 
 ## Bediening
 
-- **Sleep met één vinger** over de grafiek: de cursorlijn loopt mee (tot aan de randen), en het grote getal en de legenda horen bij dat tijdstip. De grafiek start op 12 uur terug en 12 uur vooruit; links en rechts eronder staat hoe ver hij reikt ("−12 uur", "+1,5 dag").
-- **Twee vingers**: knijp om traploos te zoomen (1 tot 48 uur zichtbaar) en beweeg samen opzij om te schuiven (tot 48 uur terug en vooruit). **Dubbeltik**, of tik op de knop "↺ Nu", om terug te gaan naar nu. Een gewone tik doet niets.
+- **Sleep met één vinger** over de grafiek: de cursorlijn loopt mee, en het grote getal en de legenda horen bij dat tijdstip. Onder de grafiek staat hoe ver hij reikt ("−12 uur", "+1,5 dag").
+- **Twee vingers**: knijp om traploos te zoomen en beweeg samen opzij om te schuiven (tot 48 uur terug en vooruit, helemaal uitgezoomd 4 dagen in beeld). **Dubbeltik**, of tik op "↺ Nu", om terug te gaan naar nu.
 - **Veeg over de naam of het getal** voor het volgende (naar links) of vorige meetpunt op afstand.
-- **Lang drukken op de grafiek** of het **tandwiel**: instellingen. Daar stel je met − en + het aantal uren terug en vooruit in (1 tot 24), het alarm, en of het scherm aan moet blijven (handig als vaste waterstandsklok aan de lader).
-- **Tik op de statusregel, of druk lang op de naam**: meetpunt kiezen, op afstand of op naam (knop onderaan de lijst). **Automatisch** kiest steeds het dichtstbijzijnde. Welke gegevens elk meetpunt heeft, staat in [docs/meetpunten.md](docs/meetpunten.md).
-- **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door zodat je de rest ziet. Past hij wel, dan kies je een meetpunt.
-- **Tik op de maan**: zon en maan. Tik nog een keer (of terug) om terug te gaan.
-- **Pijltje rond**: nu verversen.
+- **Lang drukken op de grafiek** of het **tandwiel**: instellingen (venster tot 48 uur terug en vooruit, alarm, landen, nachtmodus, scherm aan laten, versie, bronnen en "Wat is er nieuw").
+- **Tik op de statusregel, of druk lang op de naam**: meetpunt kiezen. **Automatisch** kiest steeds het dichtstbijzijnde.
+- **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door.
+- **Tik op de maan**: zon en maan. **Pijltje rond**: nu verversen.
 
 ![Instellingen](docs/instellingen.png) ![Dordrecht, 12 uur terug en vooruit](docs/dordrecht.png)
 
@@ -50,17 +55,23 @@ Een nieuwe versie installeer je op dezelfde manier; je instellingen blijven bewa
 
 ## Hoe het werkt
 
-De app gebruikt dezelfde aanpak als de firmware, in Java overgezet:
+De app gebruikt dezelfde aanpak als de firmware en de iOS-app, in Java, zonder bibliotheken buiten Android zelf:
 
-| Firmware (C++) | App (Java) |
+| Bestand | Wat |
 |---|---|
-| `src/rws.cpp`, `rws_parse.h` | `Rws.java`: drie aanvragen (meting, verwachting, astronomisch) bij `ddapi20-waterwebservices.rijkswaterstaat.nl`, 24 uur terug tot 24 uur vooruit |
-| `src/waterdata.cpp` | `WaterData.java`: raster van 10 minuten, hoog- en laagwater, agger, maanfase, springtij, grenzen |
-| `src/astro.cpp` | `Astro.java`: op- en ondergang van zon en maan |
-| `include/stations.h`, `grenzen.h` | `Stations.java`: 307 meetpunten met een gemeten waterhoogte, met grenswaarden (gemaakt met `tools/genereer_stations.py`) |
-| `src/ui.cpp` | `MainActivity.java`, `ChartView.java`, `MoonView.java`, `TideClockView.java`: zelfde kleuren en opbouw |
+| `Rws.java` | Ophalen bij Rijkswaterstaat: de eerste keer meting, verwachting en astronomisch getij in één verzoek, daarna alleen het nieuwe stuk |
+| `Pegel.java`, `Bsh.java`, `Hic.java` | Duitse (PEGELONLINE, BSH) en Belgische (HIC) meetpunten |
+| `Extra.java` | Watertemperatuur en afvoer |
+| `WaterData.java` | Raster van 10 minuten, hoog- en laagwater, agger, maanfase, springtij, grenzen (zelfde logica als `src/waterdata.cpp`) |
+| `Astro.java`, `GetijMaand.java` | Op- en ondergang en schemering; getijverschil per dag |
+| `Stations.java`, `Grenzen.java` | Meetpunten en alarmgrenzen (gemaakt met `tools/genereer_stations.py` en `tools/genereer_grenzen.py`) |
+| `Cache.java` | Laatste gegevens per meetpunt |
+| `MainActivity.java`, `ChartView.java`, `MoonView.java`, `TideClockView.java`, `RangeBarsView.java`, `StationMapView.java`, `InfoView.java` | Schermen, met dezelfde kleuren en opbouw als de schermen en iOS |
+| `WaterWidget.java`, `WidgetRender.java`, `WidgetConfigActivity.java` | De widgets |
+| `Vaarplanner.java`, `PlannerScreen.java` | Stromingplanner (test) |
+| `Changelog.java` | "Wat is er nieuw": bij elke versie aanvullen |
 
-Er is geen account of API-sleutel nodig. De app gebruikt geen bibliotheken buiten Android zelf en is ongeveer 50 kB groot.
+Welke gegevens elk Nederlands meetpunt heeft, staat in [docs/meetpunten.md](docs/meetpunten.md) (stand 4 december 2026).
 
 ## Zelf bouwen
 
@@ -68,16 +79,16 @@ Er is geen account of API-sleutel nodig. De app gebruikt geen bibliotheken buite
 
 Open de map `android/` in Android Studio en klik op **Run**. Android Studio gebruikt `app/build.gradle` en de Gradle-wrapper. Een debug-build wordt met de debug-sleutel van je eigen Android Studio ondertekend; installeer je die over de release-versie heen, dan moet je de app eerst verwijderen.
 
-### Zonder Android Studio (zo is de release gebouwd)
+### Zonder Android Studio (zo worden de .apk en .aab gebouwd)
 
 `build.sh` bouwt de .apk met losse tools, zonder Gradle. Op Ubuntu of Debian:
 
 ```sh
 sudo apt install openjdk-17-jdk android-sdk-build-tools dalvik-exchange apksigner zipalign
-ANDROID_JAR=~/Android/Sdk/platforms/android-35/android.jar ./build.sh
+ANDROID_JAR=~/Android/Sdk/platforms/android-36/android.jar ./build.sh
 ```
 
-De `aapt2` uit Ubuntu (versie 29) kan `android-35/android.jar` niet lezen; zet dan ook `RES_JAR` naar `platforms/android-33/android.jar`. Zonder `KEYSTORE` maakt het script een eigen sleutel in `build/`.
+De `aapt2` uit Ubuntu (versie 29) kan `android-36/android.jar` niet lezen; zet dan ook `RES_JAR` naar `platforms/android-33/android.jar`. Zonder `KEYSTORE` maakt het script een eigen sleutel in `build/`. Een app bundle voor Google Play maak je met `./build.sh aab`; zie [PLAY.md](PLAY.md).
 
 ### Tests
 
@@ -89,13 +100,12 @@ Dit test de logica op de pc met dezelfde echte antwoorden van Rijkswaterstaat al
 
 ## Aannames en beperkingen
 
-- De app ververst alleen als hij open is; er is (nog) geen widget of melding op de achtergrond.
+- De app ververst alleen als hij open is; widgets verversen zoals Android dat toestaat. Er zijn (nog) geen meldingen op de achtergrond.
 - Locatie wordt bij het openen bepaald, via het netwerk als dat kan (snel en zuinig), anders via gps.
-- Meetpunten zonder NAP-reeksen (bijvoorbeeld op meren) worden niet ondersteund, net als in de firmware.
 
 ## Bron
 
-**Bron: Rijkswaterstaat.** Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices van Rijkswaterstaat, de alarmgrenzen uit [Waterinfo](https://waterinfo.rws.nl/). Rijkswaterstaat stelt deze gegevens beschikbaar als open data, zonder account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/) en [Open data bij Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data). Onderaan de instellingen staat dezelfde bronvermelding; tik erop voor de pagina van Rijkswaterstaat. Meer in [Bronnen](../README.md#bronnen).
+**Bron: Rijkswaterstaat.** Metingen, verwachtingen, astronomisch getij, watertemperatuur, afvoer en meetpunten komen uit de Waterwebservices van Rijkswaterstaat, de alarmgrenzen uit [Waterinfo](https://waterinfo.rws.nl/), de stroomverwachting voor de stromingplanner uit [RWSOS](https://rwsos.rws.nl/viewer/map/rmm/stroming). Rijkswaterstaat stelt deze gegevens beschikbaar als open data, zonder account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/) en [Open data bij Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data). Duitsland: PEGELONLINE van de WSV (DL-DE Zero 2.0) en het BSH (CC BY 4.0). België: Hydrologisch Informatiecentrum van het Waterbouwkundig Laboratorium. Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Kaart: © OpenStreetMap-bijdragers. Onderaan de instellingen staat dezelfde bronvermelding met links. Meer in [Bronnen](../README.md#bronnen).
 
 Niet verbonden aan Rijkswaterstaat; kijk voor officiële informatie op Waterinfo. Licentie: [GPL-3.0](../LICENSE).
 
@@ -103,10 +113,10 @@ Niet verbonden aan Rijkswaterstaat; kijk voor officiële informatie op Waterinfo
 
 ## English
 
-Android app showing the same as the round ESP32 display: the current water level at the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase and spring/neap tide, and the Rijkswaterstaat warning levels.
+Android app (3.1, Android 8.0+) showing the current water level at the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase and spring/neap tide, warning levels, water temperature and Rhine/Meuse discharge. Also German (PEGELONLINE, BSH) and Belgian (HIC) gauges, a map, home screen widgets with their own station, and a test version of a current planner for boating between Dordrecht and the Kil. Same features as the iOS app.
 
-**Install:** download the `.apk` from the releases on your phone, allow installing from that source, and open **Waterstand**. Android 8.0 or newer.
+**Install:** not yet public on Google Play (testing first). Build it yourself and install the `.apk` on your phone, allowing installs from that source.
 
 **Build:** open `android/` in Android Studio, or run `./build.sh` (no Gradle needed; see above). `./build.sh test` runs the logic tests on a PC with real Rijkswaterstaat responses.
 
-Data source: Rijkswaterstaat (open data; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/)). Not affiliated with Rijkswaterstaat. License: GPL-3.0.
+Data source: Rijkswaterstaat (open data; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/)). Made by Marc Elvery, with Claude (Claude Opus 5.5, Anthropic). Not affiliated with Rijkswaterstaat. License: GPL-3.0.

@@ -120,7 +120,7 @@ public final class Pegel {
                 list.add(new Stations.Station(PREFIX + nr, naam, lat, lon, flags | Bsh.flags(nr), Stations.DE,
                         water.isEmpty() ? null : water));
             }
-            if (list.size() < 100) throw new Rws.RwsException("PEGELONLINE: maar " + list.size() + " meetpunten");
+            if (list.size() < 100) throw new Rws.RwsException("PEGELONLINE: " + L.t("maar {0} meetpunten", list.size()));
             File f = file;
             if (f != null) {
                 try (FileOutputStream out = new FileOutputStream(f)) {
@@ -130,7 +130,7 @@ public final class Pegel {
             stations = list.toArray(new Stations.Station[0]);
             return list.size();
         } catch (JSONException e) {
-            throw new Rws.RwsException("PEGELONLINE: onleesbare lijst");
+            throw new Rws.RwsException("PEGELONLINE: " + L.t("onleesbare lijst"));
         }
     }
 
@@ -206,7 +206,7 @@ public final class Pegel {
                 r.add(new long[] {t, Double.doubleToLongBits(p.getDouble("value"))});
             }
         } catch (JSONException e) {
-            throw new Rws.RwsException("PEGELONLINE: onleesbaar antwoord");
+            throw new Rws.RwsException("PEGELONLINE: " + L.t("onleesbaar antwoord"));
         }
         sort(r);
         return r;
@@ -282,7 +282,7 @@ public final class Pegel {
         int n;
         while ((n = in.read(b)) > 0) {
             buf.write(b, 0, n);
-            if (buf.size() > 8 * 1024 * 1024) throw new Rws.RwsException("antwoord te groot");
+            if (buf.size() > 8 * 1024 * 1024) throw new Rws.RwsException(L.t("antwoord te groot"));
         }
         return new String(buf.toByteArray(), StandardCharsets.UTF_8);
     }

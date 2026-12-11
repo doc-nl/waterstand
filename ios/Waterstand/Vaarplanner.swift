@@ -35,10 +35,10 @@ enum Vaarplanner {
     static func wantijAt(_ data: Input, _ t: Int) -> String? {
         guard let s = data.current["pape"], let v = s.value(at: t) else { return nil }
         let ebb = v * s.ebbSign(default: 1)
-        if abs(ebb) < 0.05 { return "Wantij bij de Prins Clausbrug: stil water (kentering, geschat)" }
+        if abs(ebb) < 0.05 { return L("Wantij bij de Prins Clausbrug: stil water (kentering, geschat)") }
         return ebb > 0
-            ? "Wantij bij de Prins Clausbrug: eb, het water loopt naar de Merwede (geschat)"
-            : "Wantij bij de Prins Clausbrug: vloed, het water loopt het Wantij in (geschat)"
+            ? L("Wantij bij de Prins Clausbrug: eb, het water loopt naar de Merwede (geschat)")
+            : L("Wantij bij de Prins Clausbrug: vloed, het water loopt het Wantij in (geschat)")
     }
     static var routeKm: Double { route.reduce(0) { $0 + $1.km } }
 
@@ -171,7 +171,7 @@ enum Vaarplanner {
     static func compass(_ deg: Double) -> String {
         let names = ["N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"]
         let i = Int(((deg.truncatingRemainder(dividingBy: 360) + 360 + 22.5) / 45).rounded(.down)) % 8
-        return names[i]
+        return L(names[i])
     }
 
     static func angleDiff(_ a: Double, _ b: Double) -> Double {
@@ -266,23 +266,22 @@ enum Vaarplanner {
 
         if tr.legs.contains(where: \.tooStrong) {
             r = .poor
-            w.append("Stroom tegen is sterker dan de boot vaart")
+            w.append(L("Stroom tegen is sterker dan de boot vaart"))
         }
         let maxBft = tr.legs.compactMap(\.windBft).max() ?? 0
         if maxBft >= s.windAnyBft {
             r = .poor
-            w.append("Wind \(maxBft) Bft")
+            w.append(L("Wind {0} Bft", maxBft))
         } else if let leg = tr.legs.first(where: { $0.windAgainst && ($0.windBft ?? 0) >= s.windAgainstBft }) {
             r = max(r, .fair)
-            w.append("Wind tegen stroom op \(leg.segment.name) (\(leg.windBft ?? 0) Bft)")
+            w.append(L("Wind tegen stroom op {0} ({1} Bft)", leg.segment.name, leg.windBft ?? 0))
         }
         if let c = tr.bridgeClearance, s.boatHeight > c {
             if !tr.bridgeOpen {
                 r = .poor
-                w.append("Prins Hendrikbrug draait dan niet en de doorvaarthoogte is "
-                         + String(format: "%.1f", c).replacingOccurrences(of: ".", with: ",") + " m")
+                w.append(L("Prins Hendrikbrug draait dan niet en de doorvaarthoogte is {0} m", Taal.decimaal(c)))
             } else {
-                w.append("Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)")
+                w.append(L("Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)"))
             }
         }
         let sun1 = Astro.sun(tr.depart, lat, lon), sun2 = Astro.sun(tr.arrive, lat, lon)
@@ -290,7 +289,7 @@ enum Vaarplanner {
         let darkEnd = sun2.rise > 0 && sun2.set > 0 && (tr.arrive < sun2.rise || tr.arrive > sun2.set)
         if darkStart || darkEnd {
             tr.dark = true  // de nacht staat grijs in de grafiek; geen slechtere kleur
-            w.append(darkStart && darkEnd ? "In het donker" : "Deels in het donker")
+            w.append(darkStart && darkEnd ? L("In het donker") : L("Deels in het donker"))
         }
         tr.rating = r
         tr.warnings = w

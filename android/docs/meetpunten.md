@@ -1,5 +1,7 @@
 # Meetpunten in de Waterstand-app (versie 1.2)
 
+> Momentopname van 4 december 2026. Sindsdien zijn er meetpunten bijgekomen, waaronder 12 platforms en meetpalen op de Noordzee en Kralendijk op Bonaire (cm MSL), en Epen Geul Cottessen; de apps en de schermen hebben er nu 323. De actuele lijst staat in `include/stations.h`, `Stations.java` en `Stations.swift`.
+
 Alle meetpunten waar Rijkswaterstaat op 4 december 2026 de waterhoogte t.o.v. NAP mat, met welke gegevens er toen werden geleverd. Gecontroleerd per meetpunt bij de Waterwebservices: meting in de laatste 6 uur, verwachting en astronomisch getij voor de komende 24 uur.
 
 | Groep | Aantal | Wat je in de app ziet |

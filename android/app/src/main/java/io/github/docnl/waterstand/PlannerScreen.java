@@ -80,14 +80,14 @@ final class PlannerScreen extends FrameLayout {
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(px(8), px(8), px(8), px(4));
-        bar.addView(barButton("Sluiten", new OnClickListener() {
+        bar.addView(barButton(L.t("Sluiten"), new OnClickListener() {
             @Override
             public void onClick(View v) {
                 PlannerScreen.this.host.close();
             }
         }));
         TextView title = text(17, Theme.TEXT, true);
-        title.setText("Stromingplanner (test)");
+        title.setText(L.t("Stromingplanner (test)"));
         title.setGravity(Gravity.CENTER);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         bar.addView(barButton("↻", new OnClickListener() {
@@ -111,7 +111,7 @@ final class PlannerScreen extends FrameLayout {
         col.setPadding(px(16), px(8), px(16), px(16));
         sv.addView(col);
 
-        segment(dirSeg, new String[] {"Naar de Kil", "Naar Dordrecht"}, new Pick() {
+        segment(dirSeg, new String[] {L.t("Naar de Kil"), L.t("Naar Dordrecht")}, new Pick() {
             @Override
             public void pick(int k) {
                 toKil = k == 0;
@@ -121,7 +121,7 @@ final class PlannerScreen extends FrameLayout {
         routeText = text(14, Theme.DIM, false);
         routeText.setPadding(0, px(6), 0, px(12));
         col.addView(routeText);
-        segment(modeSeg, new String[] {"Vertrekken", "Aankomen om"}, new Pick() {
+        segment(modeSeg, new String[] {L.t("Vertrekken"), L.t("Aankomen om")}, new Pick() {
             @Override
             public void pick(int k) {
                 arrive = k == 1;
@@ -140,25 +140,23 @@ final class PlannerScreen extends FrameLayout {
 
         answer = card();
         chartTitle = text(15, Theme.LEG, true);
-        chartTitle.setText("Vaartijd per vertrektijd (knijp om te zoomen)");
+        chartTitle.setText(L.t("Vaartijd per vertrektijd (knijp om te zoomen)"));
         chartTitle.setPadding(0, px(16), 0, px(6));
         col.addView(chartTitle);
         chart = new ChartV(c);
         col.addView(chart, new LinearLayout.LayoutParams(-1, px(190)));
         legendRow = new LinearLayout(c);
         legendRow.setPadding(0, px(8), 0, 0);
-        legendItem(Theme.UP, "goed");
-        legendItem(Theme.WARN, "matig");
-        legendItem(Theme.ERR, "afraden");
-        legendItem(0x1FFFFFFF, "nacht");
+        legendItem(Theme.UP, L.t("goed"));
+        legendItem(Theme.WARN, L.t("matig"));
+        legendItem(Theme.ERR, L.t("afraden"));
+        legendItem(0x1FFFFFFF, L.t("nacht"));
         col.addView(legendRow);
         detail = card();
 
         TextView src = text(12, Theme.DIM, false);
-        src.setText("Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo. "
-                + "Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten "
-                + "of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. "
-                + "Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.");
+        src.setText(L.t("Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo.") + " "
+                + L.t("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit."));
         src.setPadding(0, px(16), 0, 0);
         col.addView(src);
 
@@ -298,7 +296,7 @@ final class PlannerScreen extends FrameLayout {
         LinearLayout row = new LinearLayout(c);
         for (int i = 0; i < 2; ++i) {
             TextView t = text(15, Theme.STN, false);
-            t.setText(i == 0 ? "km/u" : "knopen");
+            t.setText(i == 0 ? L.t("km/u") : L.t("knopen"));
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, px(9), 0, px(9));
             unit[i] = t;
@@ -308,16 +306,14 @@ final class PlannerScreen extends FrameLayout {
         }
         box.addView(row);
         final TextView speed = stepRow(box);
-        add(box, "Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom.",
+        add(box, L.t("Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom."),
                 13, Theme.DIM, false);
         TextView br = add(box, "Prins Hendrikbrug", 16, Theme.TEXT, true);
         br.setPadding(0, px(18), 0, px(4));
         final TextView height = stepRow(box);
         final TextView ref = stepRow(box);
-        add(box, "Doorvaarthoogte dicht 4,2 m bij het referentiepeil (volgens Waterkaart NAP +1,97 m, nog te bevestigen). "
-                + "De planner rekent met de verwachte waterstand in Dordrecht. Bediening op afroep om xx:10 en xx:40, "
-                + "08:00–12:00, 12:30–18:00 en 18:30–21:30.", 13, Theme.DIM, false);
-        TextView w = add(box, "Waarschuwing bij wind vanaf 4 Bft tegen de stroom in, of vanaf 5 Bft uit elke richting.",
+        add(box, L.t("Doorvaarthoogte dicht 4,2 m bij het referentiepeil (volgens Waterkaart NAP +1,97 m, nog te bevestigen). De planner rekent met de verwachte waterstand in Dordrecht. Bediening op afroep om xx:10 en xx:40, 08:00–12:00, 12:30–18:00 en 18:30–21:30."), 13, Theme.DIM, false);
+        TextView w = add(box, L.t("Waarschuwing bij wind vanaf 4 Bft tegen de stroom in, of vanaf 5 Bft uit elke richting."),
                 13, Theme.DIM, false);
         w.setPadding(0, px(14), 0, 0);
 
@@ -326,9 +322,9 @@ final class PlannerScreen extends FrameLayout {
             public void run() {
                 select(unit, knots() ? 1 : 0, dp);
                 double sp = knots() ? Math.round(speedKmh() / Vaarplanner.KMH_PER_KNOT * 10) / 10.0 : speedKmh();
-                speed.setText("Snelheid door het water: " + Vaarplanner.dec(sp) + (knots() ? " kn" : " km/u"));
-                height.setText("Hoogte boven water: " + Vaarplanner.dec(boatHeight()) + " m");
-                ref.setText("Referentiepeil brug: NAP " + Vaarplanner.dec(refLevel()) + " m");
+                speed.setText(L.t("Snelheid door het water: {0} {1}", Vaarplanner.dec(sp), knots() ? "kn" : L.t("km/u")));
+                height.setText(L.t("Hoogte boven water: {0} m", Vaarplanner.dec(boatHeight())));
+                ref.setText(L.t("Referentiepeil brug: NAP {0} m", Vaarplanner.dec(refLevel())));
                 recompute();
             }
         };
@@ -371,9 +367,9 @@ final class PlannerScreen extends FrameLayout {
         ScrollView sv = new ScrollView(c);
         sv.addView(box);
         host.style(new AlertDialog.Builder(c, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Instellingen planner")
+                .setTitle(L.t("Instellingen planner"))
                 .setView(sv)
-                .setPositiveButton("Klaar", null)
+                .setPositiveButton(L.t("Klaar"), null)
                 .create());
     }
 
@@ -463,9 +459,9 @@ final class PlannerScreen extends FrameLayout {
                 try {
                     d = Vaarplanner.fetch(now);
                 } catch (java.net.UnknownHostException e) {
-                    err = "geen internetverbinding";
+                    err = L.t("geen internetverbinding");
                 } catch (Exception e) {
-                    err = e.getMessage() != null ? e.getMessage() : "geen verbinding";
+                    err = e.getMessage() != null ? e.getMessage() : L.t("geen verbinding");
                 }
                 final Vaarplanner.Input r = d;
                 final String e2 = err;
@@ -504,8 +500,8 @@ final class PlannerScreen extends FrameLayout {
         List<Vaarplanner.Trip> run = Vaarplanner.plateau(pool, t, 1);
         Vaarplanner.Trip first = run.get(0), last = run.get(run.size() - 1);
         if (last.depart <= first.depart) return null;
-        String s = "Even snel tussen " + Format.clock(first.depart) + " en " + Format.clock(last.depart);
-        if (daylightOnly && Vaarplanner.justAfterSunrise(first.depart)) s += " (vanaf zonsopkomst)";
+        String s = L.t("Even snel tussen {0} en {1}", Format.clock(first.depart), Format.clock(last.depart));
+        if (daylightOnly && Vaarplanner.justAfterSunrise(first.depart)) s += " " + L.t("(vanaf zonsopkomst)");
         return s;
     }
 
@@ -517,10 +513,10 @@ final class PlannerScreen extends FrameLayout {
     private void recompute() {
         select(dirSeg, toKil ? 0 : 1, dp);
         select(modeSeg, arrive ? 1 : 0, dp);
-        routeText.setText(toKil ? "Prins Clausbrug (Wantij) → Kilmonding bij Bruggehof"
-                : "Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)");
+        routeText.setText(toKil ? L.t("Prins Clausbrug (Wantij) → Kilmonding bij Bruggehof")
+                : L.t("Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)"));
         targetBtn.setVisibility(arrive ? VISIBLE : GONE);
-        targetBtn.setText("Aankomen om " + Vaarplanner.dayClock(target) + "  (tik om te wijzigen)");
+        targetBtn.setText(L.t("Aankomen om") + " " + Vaarplanner.dayClock(target) + "  " + L.t("(tik om te wijzigen)"));
         trips = data != null ? Vaarplanner.trips(data, settings(), toKil, nowS()) : new ArrayList<Vaarplanner.Trip>();
         Vaarplanner.Trip a = answerTrip();
         selected = a != null ? a.depart : trips.isEmpty() ? -1 : trips.get(0).depart;
@@ -536,29 +532,29 @@ final class PlannerScreen extends FrameLayout {
     private void renderAnswer(Vaarplanner.Trip a) {
         answer.removeAllViews();
         if (loading && data == null) {
-            add(answer, "Verwachting ophalen…", 16, Theme.LEG, false);
+            add(answer, L.t("Verwachting ophalen…"), 16, Theme.LEG, false);
             return;
         }
         if (error != null && data == null) {
-            add(answer, "Ophalen mislukt: " + error, 16, Theme.ERR, false);
+            add(answer, L.t("Ophalen mislukt: {0}", error), 16, Theme.ERR, false);
             return;
         }
         if (data == null) return;
         if (a == null) {
-            add(answer, arrive ? "Geen tocht gevonden die op tijd aankomt binnen de verwachting."
-                    : "Geen verwachting beschikbaar.", 16, Theme.WARN, false);
+            add(answer, arrive ? L.t("Geen tocht gevonden die op tijd aankomt binnen de verwachting.")
+                    : L.t("Geen verwachting beschikbaar."), 16, Theme.WARN, false);
         } else {
-            add(answer, arrive ? "Uiterlijk vertrekken" : "Beste vertrek (komende 24 uur)", 14, Theme.DIM, false);
-            add(answer, Vaarplanner.dayClock(a.depart) + " → aankomst " + Format.clock(a.arrive), 22,
+            add(answer, arrive ? L.t("Uiterlijk vertrekken") : L.t("Beste vertrek (komende 24 uur)"), 14, Theme.DIM, false);
+            add(answer, L.t("{0} → aankomst {1}", Vaarplanner.dayClock(a.depart), Format.clock(a.arrive)), 22,
                     Vaarplanner.color(a.rating), true);
-            add(answer, "vaartijd " + Vaarplanner.duration(a.minutes()), 15, Theme.LEG, false);
+            add(answer, L.t("vaartijd {0}", Vaarplanner.duration(a.minutes())), 15, Theme.LEG, false);
             String r = arrive ? null : window(a, false);
             if (r != null) add(answer, r, 13, Theme.DIM, false);
             for (String w : a.warnings) add(answer, "⚠ " + w, 14, Theme.WARN, false);
             final Vaarplanner.Trip d = daylightAlternative(a);
             if (d != null) {
-                TextView t = add(answer, "Bij daglicht: " + Vaarplanner.dayClock(d.depart) + " → " + Format.clock(d.arrive)
-                        + " (" + Vaarplanner.duration(d.minutes()) + ")", 16, Vaarplanner.color(d.rating), true);
+                TextView t = add(answer, L.t("Bij daglicht: {0} → {1} ({2})", Vaarplanner.dayClock(d.depart), Format.clock(d.arrive),
+                        Vaarplanner.duration(d.minutes())), 16, Vaarplanner.color(d.rating), true);
                 t.setPadding(0, px(6), 0, 0);
                 t.setOnClickListener(new OnClickListener() {
                     @Override
@@ -573,7 +569,7 @@ final class PlannerScreen extends FrameLayout {
             }
         }
         for (String n : data.notes) add(answer, n, 13, Theme.DIM, false);
-        if (error != null) add(answer, "Verversen mislukt: " + error, 13, Theme.ERR, false);
+        if (error != null) add(answer, L.t("Verversen mislukt: {0}", error), 13, Theme.ERR, false);
     }
 
     private void renderDetail() {
@@ -581,8 +577,8 @@ final class PlannerScreen extends FrameLayout {
         Vaarplanner.Trip trip = selectedTrip();
         detail.setVisibility(trip != null ? VISIBLE : GONE);
         if (trip == null) return;
-        add(detail, "Vertrek " + Vaarplanner.dayClock(trip.depart) + ", aankomst " + Format.clock(trip.arrive) + " ("
-                + Vaarplanner.duration(trip.minutes()) + ")", 15, Theme.TEXT, true);
+        add(detail, L.t("Vertrek {0}, aankomst {1} ({2})", Vaarplanner.dayClock(trip.depart), Format.clock(trip.arrive),
+                Vaarplanner.duration(trip.minutes())), 15, Theme.TEXT, true);
         for (Vaarplanner.Leg leg : trip.legs) {
             LinearLayout row = new LinearLayout(getContext());
             row.setPadding(0, px(8), 0, px(8));
@@ -598,8 +594,8 @@ final class PlannerScreen extends FrameLayout {
                     Double.isNaN(leg.along) ? Theme.DIM : leg.along >= 0 ? Theme.UP : Theme.ERR, false);
             cur.setGravity(Gravity.END);
             if (leg.windBft >= 0 && !Double.isNaN(leg.windFrom)) {
-                TextView w = add(r, "wind " + leg.windBft + " Bft " + Vaarplanner.compass(leg.windFrom)
-                        + (leg.windAgainst ? ", tegen stroom" : ""), 13, leg.windAgainst ? Theme.WARN : Theme.DIM, false);
+                TextView w = add(r, L.t("wind {0} Bft {1}", leg.windBft, Vaarplanner.compass(leg.windFrom))
+                        + (leg.windAgainst ? L.t(", tegen stroom") : ""), 13, leg.windAgainst ? Theme.WARN : Theme.DIM, false);
                 w.setGravity(Gravity.END);
             }
             row.addView(r, new LinearLayout.LayoutParams(-2, -2));
@@ -608,10 +604,10 @@ final class PlannerScreen extends FrameLayout {
             div.setBackgroundColor(Theme.GRID);
             detail.addView(div, new LinearLayout.LayoutParams(-1, Math.max(1, px(1))));
         }
-        String s = "Prins Hendrikbrug om " + Format.clock(trip.bridgeTime) + ": "
-                + (trip.bridgeOpen ? "draait op afroep" : "draait niet");
+        String s = L.t("Prins Hendrikbrug om {0}:", Format.clock(trip.bridgeTime)) + " "
+                + (trip.bridgeOpen ? L.t("draait op afroep") : L.t("draait niet"));
         if (!Double.isNaN(trip.bridgeClearance))
-            s += ", doorvaarthoogte dicht (indicatief) ca. " + Vaarplanner.dec1(trip.bridgeClearance) + " m";
+            s += L.t(", doorvaarthoogte dicht (indicatief) ca. {0} m", Vaarplanner.dec1(trip.bridgeClearance));
         TextView b = add(detail, s, 13, Theme.DIM, false);
         b.setPadding(0, px(8), 0, 0);
         String w = data != null ? Vaarplanner.wantijAt(data, toKil ? trip.depart : trip.arrive) : null;
@@ -792,7 +788,7 @@ final class PlannerScreen extends FrameLayout {
                     long t = d0 + hh * 3600L;
                     if (t < t0 || t > t1) continue;
                     String clock = Format.clock(t);
-                    String lbl = clock.equals("00:00") ? Vaarplanner.DAYS[cal.get(Calendar.DAY_OF_WEEK) - 1]
+                    String lbl = clock.equals("00:00") ? Format.days()[cal.get(Calendar.DAY_OF_WEEK) - 1]
                             : step >= 6 ? clock.substring(0, 2) : clock;
                     c.drawText(lbl, x(t, pw), h - 8 * dp - (fm.ascent + fm.descent) / 2, p);
                 }

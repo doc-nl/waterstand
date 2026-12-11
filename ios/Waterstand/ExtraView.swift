@@ -12,22 +12,22 @@ struct ExtraView: View {
                     if let e = model.extra {
                         tempBlock(e.temp)
                         ForEach(e.flows, id: \.river.code) { flowBlock($0) }
-                        if e.flows.isEmpty { note("Afvoer van Rijn en Maas is nu niet beschikbaar.") }
+                        if e.flows.isEmpty { note(L("Afvoer van Rijn en Maas is nu niet beschikbaar.")) }
                     } else {
-                        note("Nog geen gegevens opgehaald.")
+                        note(L("Nog geen gegevens opgehaald."))
                     }
-                    note("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.")
-                    note("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting.")
+                    note(L("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s."))
+                    note(L("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."))
                 }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Theme.panel.ignoresSafeArea())
-            .navigationTitle("Temperatuur en afvoer")
+            .navigationTitle(L("Temperatuur en afvoer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Klaar") { dismiss() }.foregroundColor(Theme.meas)
+                    Button(L("Klaar")) { dismiss() }.foregroundColor(Theme.meas)
                 }
             }
         }
@@ -38,33 +38,33 @@ struct ExtraView: View {
     @ViewBuilder
     private func tempBlock(_ t: Extra.Temp?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            title("Watertemperatuur")
+            title(L("Watertemperatuur"))
             if let t {
                 big(Extra.celsius(t.value))
-                line(t.km < 1 ? "gemeten bij \(t.place.naam)"
-                     : "\(t.place.naam), \(Format.km(t.km)) km van \(model.station?.naam ?? "het meetpunt")")
-                line("gemeten \(model.dayClock(t.time))")
+                line(t.km < 1 ? L("gemeten bij {0}", t.place.naam)
+                     : L("{0}, {1} km van {2}", t.place.naam, Format.km(t.km), model.station?.naam ?? L("het meetpunt")))
+                line(L("gemeten {0}", model.dayClock(t.time)))
                 if let c = t.change24h {
-                    let s = String(format: "%+.1f", c).replacingOccurrences(of: ".", with: ",")
+                    let s = Taal.decimaal(c, "%+.1f")
                         .replacingOccurrences(of: "-", with: Format.minus)
-                    line("\(s) °C t.o.v. 24 uur eerder")
+                    line(L("{0} °C t.o.v. 24 uur eerder", s))
                 }
             } else {
-                line("Geen meetpunt met watertemperatuur binnen \(Int(Extra.maxTempKm)) km.")
+                line(L("Geen meetpunt met watertemperatuur binnen {0} km.", Int(Extra.maxTempKm)))
             }
         }
     }
 
     private func flowBlock(_ f: Extra.Flow) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            title("Afvoer \(f.river.label) bij \(f.river.plaats)")
+            title(L("Afvoer {0} bij {1}", L(f.river.label), f.river.plaats))
             big(Extra.flow(f.value) + " " + Extra.arrow(f.value, f.in24h))
-            line("gemeten \(model.dayClock(f.time))")
-            if let v = f.in24h { line("verwachting over 24 uur: \(Extra.flow(v))") }
+            line(L("gemeten {0}", model.dayClock(f.time)))
+            if let v = f.in24h { line(L("verwachting over 24 uur: {0}", Extra.flow(v))) }
             if let p = f.peak, let pt = f.peakTime, p > f.value * 1.05 {
-                line("hoogste verwachting: \(Extra.flow(p)) \(model.dayClock(pt))")
+                line(L("hoogste verwachting: {0} {1}", Extra.flow(p), model.dayClock(pt)))
             }
-            if f.in24h == nil { line("geen verwachting beschikbaar") }
+            if f.in24h == nil { line(L("geen verwachting beschikbaar")) }
         }
     }
 
