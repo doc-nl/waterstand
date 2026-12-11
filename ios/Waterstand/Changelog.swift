@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "2.6", lines: [
+            L("Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027."),
+            L("Tik op een dag voor de dagkaart, en op Dag bekijken voor de getijlijn van die dag. Veeg over de kalender voor de vorige of volgende maand of dag."),
+        ]),
         Version(name: "2.5", lines: [
             L("English: de hele app, de handleiding en de uitleg over het getij zijn nu ook in het Engels. Kies bij Taal in de instellingen Auto (volgt de taal van je telefoon), NL of EN."),
             L("Widgets volgen de taal van je telefoon."),
