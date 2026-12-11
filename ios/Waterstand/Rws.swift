@@ -2,13 +2,20 @@ import Foundation
 import os
 
 /// Ophalen bij de openbare Waterwebservices van Rijkswaterstaat (geen account of sleutel nodig).
-/// Drie aanvragen per verversing: meting, verwachting en astronomisch getij, 48 uur terug tot
-/// 48 uur vooruit. Ze gaan tegelijk de deur uit, en bij verversen wordt alleen het nieuwe stuk
-/// opgehaald (zie `update`). Zelfde aanpak als Rws.java van de Android-app.
+/// Meting, verwachting en astronomisch getij, 48 uur terug tot 48 uur vooruit. De eerste keer in
+/// één verzoek zonder ProcesType: Rijkswaterstaat geeft dan alle drie de reeksen terug, apart per
+/// ProcesType (getest 10 dec 2026: zelfde grootte als drie losse verzoeken, maar één verbinding).
+/// Bij verversen wordt alleen het nieuwe stuk opgehaald, per reeks en tegelijk (zie `update`).
 enum Rws {
     static let urlWaarnemingen = URL(string:
         "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen")!
     static let procesType = ["meting", "verwachting", "astronomisch"]
+    /// Reeksnummer voor een verzoek zonder ProcesType: alle drie de reeksen in één antwoord.
+    static let allSeries = -1
+
+    static func seriesName(_ series: Int) -> String {
+        procesType.indices.contains(series) ? procesType[series] : "waterstand"
+    }
 
     /// Fout met een melding die op het scherm kan (bijvoorbeeld "meting: HTTP 500").
     struct RwsError: Error {
@@ -50,21 +57,17 @@ enum Rws {
             guard let data = payloads[i] else { continue }  // geen gegevens in deze periode
             bytes += data.count
             guard storeMeasurements(data, p.series, out) != nil else {
-                throw RwsError(message: "\(procesType[p.series]): onleesbaar antwoord")
+                throw RwsError(message: "\(seriesName(p.series)): onleesbaar antwoord")
             }
         }
         let ms = Int(Date().timeIntervalSince(start) * 1000)
         log.notice("\(parts.count, privacy: .public) verzoeken, \(bytes / 1024, privacy: .public) kB, \(ms, privacy: .public) ms")
     }
 
-    /// Haalt alle drie de reeksen op.
+    /// Haalt alle drie de reeksen op, in één verzoek. De meting loopt vanzelf tot nu.
     static func fetchAll(_ code: String, now: Int) async throws -> WaterData {
         let d = WaterData(now: now)
-        try await fetchParts([
-            Part(code: code, series: WaterData.meting, from: d.gridStart, to: now),
-            Part(code: code, series: WaterData.verwachting, from: d.gridStart, to: d.gridEnd),
-            Part(code: code, series: WaterData.astronomisch, from: d.gridStart, to: d.gridEnd),
-        ], into: d)
+        try await fetchParts([Part(code: code, series: allSeries, from: d.gridStart, to: d.gridEnd)], into: d)
         d.valid = true
         d.fullFetchAt = now
         return d
@@ -165,16 +168,15 @@ enum Rws {
     }
 
     static func requestBody(_ code: String, _ series: Int, _ from: Int, _ to: Int) -> Data {
+        var aquo: [String: Any] = [
+            "Compartiment": ["Code": "OW"],
+            "Grootheid": ["Code": "WATHTE"],
+            "Hoedanigheid": ["Code": Stations.find(code)?.hoedanigheid ?? "NAP"],
+        ]
+        if procesType.indices.contains(series) { aquo["ProcesType"] = procesType[series] }
         let body: [String: Any] = [
             "Locatie": ["Code": code],
-            "AquoPlusWaarnemingMetadata": [
-                "AquoMetadata": [
-                    "Compartiment": ["Code": "OW"],
-                    "Grootheid": ["Code": "WATHTE"],
-                    "Hoedanigheid": ["Code": Stations.find(code)?.hoedanigheid ?? "NAP"],
-                    "ProcesType": procesType[series],
-                ],
-            ],
+            "AquoPlusWaarnemingMetadata": ["AquoMetadata": aquo],
             "Periode": [
                 "Begindatumtijd": WaterData.formatIsoTime(from),
                 "Einddatumtijd": WaterData.formatIsoTime(to),
@@ -207,7 +209,7 @@ enum Rws {
     /// Een POST naar Rijkswaterstaat; het antwoord, of nil bij HTTP 204 (geen gegevens).
     /// URLSession houdt de verbinding open, dus de verzoeken delen een TLS-verbinding.
     private static func fetchPayload(_ p: Part) async throws -> Data? {
-        try await post(request(requestBody(p.code, p.series, p.from, p.to)), label: procesType[p.series])
+        try await post(request(requestBody(p.code, p.series, p.from, p.to)), label: seriesName(p.series))
     }
 
     /// Voert een verzoek uit en controleert status en grootte. nil bij HTTP 204 (geen gegevens).
@@ -231,13 +233,21 @@ enum Rws {
     }
 
     /// Zet alle metingen uit een JSON-antwoord in het raster. Geeft het aantal geplaatste
-    /// waarden, of nil als het antwoord geen JSON is.
+    /// waarden, of nil als het antwoord geen JSON is. Bij `allSeries` bepaalt het ProcesType van
+    /// elk blok in het antwoord in welke reeks de waarden komen.
     @discardableResult
     static func storeMeasurements(_ payload: Data, _ series: Int, _ out: WaterData) -> Int? {
         guard let doc = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any] else { return nil }
         guard let lijst = doc["WaarnemingenLijst"] as? [[String: Any]] else { return 0 }
         var count = 0
         for w in lijst {
+            var series = series
+            if series == allSeries {
+                let aquo = w["AquoMetadata"] as? [String: Any]
+                guard let pt = aquo?["ProcesType"] as? String,
+                      let i = procesType.firstIndex(of: pt) else { continue }
+                series = i
+            }
             guard let metingen = w["MetingenLijst"] as? [[String: Any]] else { continue }
             for m in metingen {
                 guard let mw = m["Meetwaarde"] as? [String: Any],

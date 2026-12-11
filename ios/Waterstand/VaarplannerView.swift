@@ -108,7 +108,7 @@ final class VaarplannerModel: ObservableObject {
     }
 }
 
-/// Pagina Vaarplanner: wanneer vertrekken van Dordrecht naar de Kilmonding (of terug), met stroom,
+/// Pagina Stromingplanner (voorheen Vaarplanner): wanneer vertrekken van Dordrecht naar de Kilmonding (of terug), met stroom,
 /// wind, donker en de Prins Hendrikbrug.
 struct VaarplannerView: View {
     @StateObject private var vm = VaarplannerModel()
@@ -170,9 +170,18 @@ struct VaarplannerView: View {
                 .padding(16)
             }
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle("Vaarplanner")
+            .navigationTitle("Stromingplanner")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Titel met klein "test" eronder: "Stromingplanner (test)" past niet tussen de knoppen.
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text("Stromingplanner").font(.headline)
+                        Text("test").font(.caption2).foregroundColor(Theme.dim)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Stromingplanner (test)")
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Sluiten") { dismiss() }
                 }
@@ -180,7 +189,7 @@ struct VaarplannerView: View {
                     Button { vm.fetch() } label: { Image(systemName: "arrow.clockwise") }
                         .accessibilityLabel("Verversen")
                     Button { showSettings = true } label: { Image(systemName: "slider.horizontal.3") }
-                        .accessibilityLabel("Instellingen vaarplanner")
+                        .accessibilityLabel("Instellingen stromingplanner")
                 }
             }
             .sheet(isPresented: $showSettings) { PlannerSettings(vm: vm) }
@@ -498,7 +507,7 @@ struct PlannerSettings: View {
                         .foregroundColor(Theme.dim)
                 }
             }
-            .navigationTitle("Instellingen vaarplanner")
+            .navigationTitle("Instellingen stromingplanner")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Klaar") { dismiss() } }
