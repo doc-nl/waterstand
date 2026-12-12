@@ -27,7 +27,12 @@ public class MoonView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         float r = Math.min(getWidth(), getHeight()) / 2f;
-        float cx = getWidth() / 2f, cy = getHeight() / 2f;
+        draw(canvas, getWidth() / 2f, getHeight() / 2f, r, phase, paint, path, oval);
+    }
+
+    /** Tekent de maan met middelpunt (cx, cy) en straal r; ook gebruikt in de getijkalender. */
+    static void draw(Canvas canvas, float cx, float cy, float r, double phase, Paint paint, Path path, RectF oval) {
+        paint.setStyle(Paint.Style.FILL);
         paint.setColor(Theme.MOON_DARK);
         canvas.drawCircle(cx, cy, r, paint);
 
