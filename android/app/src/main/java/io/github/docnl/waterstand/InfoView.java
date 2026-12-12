@@ -151,7 +151,7 @@ final class InfoView extends LinearLayout {
         para(L.t("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil."));
         para(L.t("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. Op het maanscherm zie je de datum van springtij en doodtij voor jouw meetpunt, berekend uit het astronomisch getij van Rijkswaterstaat."));
         section(L.t("Astronomisch, verwacht en gemeten"));
-        legend(Theme.ASTRO, true, L.t("Astronomisch getij"), L.t("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier."));
+        legend(Theme.ASTRO, true, L.t("Astronomisch getij"), L.t("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier."));
         legend(Theme.FCST, false, L.t("Verwachting"), L.t("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit."));
         legend(Theme.MEAS, false, L.t("Meting"), L.t("wat het water werkelijk deed, elke tien minuten gemeten."));
         section(L.t("Wind, luchtdruk en rivier"));
@@ -159,7 +159,6 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Wind: een harde wind uit het noordwesten stuwt het Noordzeewater tegen de kust op. Bij storm kan het water meer dan 2 meter hoger komen dan het astronomisch getij. Oostenwind blaast het water juist weg: dan valt het laagwater extra laag."));
         bullet(L.t("Luchtdruk: bij lage luchtdruk staat het water hoger, ongeveer 1 cm per hectopascal."));
         bullet(L.t("Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij."));
-        para(L.t("Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer."));
         section(L.t("Wat is een agger?"));
         para(L.t("Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen."));
         LayoutParams sp = new LayoutParams(-1, px(120));
