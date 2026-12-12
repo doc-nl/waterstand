@@ -109,7 +109,7 @@ public class MainActivity extends Activity {
     private TextView tvStation, tvStatus, tvNum, tvTrend, tvMoon, tvFcst, tvAstro, tvOpzet, tvExt, tvAgger;
     private LinearLayout legend;
     private View swFcst, swAstro;
-    private TextView tvNote;
+    private TextView tvNote, tvDepth;
     private MoonView moon;
     private ChartView chart;
     private FrameLayout root;
@@ -136,6 +136,7 @@ public class MainActivity extends Activity {
         shown = new WaterData(nowMs() / 1000L);
         Pegel.file = new java.io.File(getFilesDir(), "pegel-meetpunten.json");
         Cache.dir = new java.io.File(getCacheDir(), "waterdata");
+        GetijKalender.dir = new java.io.File(getCacheDir(), "getijkalender");
         try {
             // Kaarttegels bewaren (vraagt de gebruiksregels van OpenStreetMap)
             if (android.net.http.HttpResponseCache.getInstalled() == null) {
@@ -219,7 +220,8 @@ public class MainActivity extends Activity {
             android.window.OnBackInvokedCallback cb = new android.window.OnBackInvokedCallback() {
                 @Override
                 public void onBackInvoked() {
-                    if (plannerScreen != null) closePlanner();
+                    if (kalenderScreen != null) kalenderScreen.back();
+                    else if (plannerScreen != null) closePlanner();
                     else closeMoon();
                 }
             };
@@ -233,6 +235,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (kalenderScreen != null) {
+            kalenderScreen.back();
+            return;
+        }
         if (plannerScreen != null) {
             closePlanner();
             return;
@@ -353,7 +359,7 @@ public class MainActivity extends Activity {
         if (autoStation() && st != null && st == autoReplaced && station != null) st = station;
         boolean changed = st != station;
         station = st;
-        if (tvUnit != null) tvUnit.setText(st != null ? st.eenheid() : "cm NAP");
+        if (tvUnit != null) tvUnit.setText(unitShown());
         if (changed) {
             fetchGeneration++;
             // Uit de cache: de grafiek staat meteen, verversen haalt daarna alleen het nieuwe stuk
@@ -815,7 +821,7 @@ public class MainActivity extends Activity {
         LinearLayout unit = new LinearLayout(this);
         unit.setOrientation(LinearLayout.VERTICAL);
         tvUnit = text(17, Theme.STN, Typeface.NORMAL);
-        tvUnit.setText(station != null ? station.eenheid() : "cm NAP");
+        tvUnit.setText(unitShown());
         unit.addView(tvUnit);
         tvTrend = text(17, Theme.UP, Typeface.NORMAL);
         tvTrend.setPadding(0, px(4), 0, 0);
@@ -847,6 +853,12 @@ public class MainActivity extends Activity {
         tvNote.setGravity(Gravity.CENTER);
         tvNote.setVisibility(View.GONE);
         col.addView(tvNote, new LinearLayout.LayoutParams(-1, -2));
+        // Echte waterdiepte (ALAT aan en kaartdiepte ingevuld) op een eigen regel onder de legenda
+        tvDepth = text(15, Theme.MEAS, Typeface.BOLD);
+        tvDepth.setGravity(Gravity.CENTER);
+        tvDepth.setPadding(0, 0, 0, px(4));
+        tvDepth.setVisibility(View.GONE);
+        col.addView(tvDepth, new LinearLayout.LayoutParams(-1, -2));
 
         // Grafiek: knijpen/slepen/dubbeltik regelt ChartView zelf; tik = vaste zoomstand, lang = instellingen
         chart = new ChartView(this);
@@ -901,6 +913,12 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 openPlanner();
+            }
+        }));
+        buttons.addView(iconButton(R.drawable.ic_calendar, L.t("Getijkalender"), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openKalender();
             }
         }));
         buttons.addView(iconButton(R.drawable.ic_info, L.t("Informatie"), new View.OnClickListener() {
@@ -1025,6 +1043,8 @@ public class MainActivity extends Activity {
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
         moonScreen = null;
+        plannerScreen = null;
+        kalenderScreen = null;
         setMoonBack(false);
         buildUi();
         render();
@@ -1102,6 +1122,7 @@ public class MainActivity extends Activity {
     private void renderValue() {
         int last = shown.lastSlot();
         int cursor = chart != null && shown.valid ? chart.cursorSlot() : -1;
+        int raw = WaterData.NO_VALUE;  // waarde achter het grote getal in cm NAP (voor de waterdiepte)
         tvNum.setTextColor(Theme.TEXT);
         if (cursor >= 0) {
             // In het verleden altijd de gemeten waarde (niet wat er destijds verwacht werd)
@@ -1115,7 +1136,8 @@ public class MainActivity extends Activity {
                 tvTrend.setText(L.t("geen data {0}", t));
                 tvTrend.setTextColor(Theme.DIM);
             } else {
-                tvNum.setText(Format.signed(v));
+                tvNum.setText(Format.signed(display(v)));
+                raw = v;
                 String what = src == WaterData.METING ? L.t("gemeten") : src == WaterData.VERWACHTING ? L.t("verwacht") : L.t("astro");
                 int col = src == WaterData.METING ? Theme.MEAS : src == WaterData.VERWACHTING ? Theme.FCST : Theme.LEG;
                 tvTrend.setText(what + " " + t);
@@ -1126,7 +1148,8 @@ public class MainActivity extends Activity {
             tvNum.setText(Format.MINUS);
             tvTrend.setText("");
         } else {
-            tvNum.setText(Format.signed(shown.lastMeasurement));
+            tvNum.setText(Format.signed(display(shown.lastMeasurement)));
+            raw = shown.lastMeasurement;
             int rate = shown.ratePerHour();
             if (rate == WaterData.NO_VALUE) {
                 tvTrend.setText("");
@@ -1145,8 +1168,11 @@ public class MainActivity extends Activity {
                 && shown.measuredAt(cursor) != WaterData.NO_VALUE;
         int f = shown.valueAt(WaterData.VERWACHTING, at);
         int a = shown.valueAt(WaterData.ASTRONOMISCH, at);
-        tvFcst.setText(L.t("Verwacht") + " " + (f != WaterData.NO_VALUE ? Format.signed(f) : "?"));
-        tvAstro.setText(L.t("Astro") + " " + (a != WaterData.NO_VALUE ? Format.signed(a) : "?"));
+        tvFcst.setText(L.t("Verwacht") + " " + (f != WaterData.NO_VALUE ? Format.signed(display(f)) : "?"));
+        tvAstro.setText(L.t("Astro") + " " + (a != WaterData.NO_VALUE ? Format.signed(display(a)) : "?"));
+        String depth = shown.valid ? depthText(raw) : null;
+        tvDepth.setText(depth != null ? depth : "");
+        tvDepth.setVisibility(depth != null ? View.VISIBLE : View.GONE);
         // Reeksen die Rijkswaterstaat voor dit meetpunt niet levert, niet in de legenda
         boolean hasF = shown.hasSeries(WaterData.VERWACHTING), hasA = shown.hasSeries(WaterData.ASTRONOMISCH);
         // Cursor waar nog geen meting is: het grote getal is dan al de verwachting, dus niet nog
@@ -1257,20 +1283,21 @@ public class MainActivity extends Activity {
         List<ChartView.LevelLine> lines = new ArrayList<>();
         if (isCustom(warnMode)) {
             lines.add(new ChartView.LevelLine(warnMode, warnActive ? warnColor() : Theme.WARN, !warnActive,
-                    L.t("alarm {0}", Format.signed(warnMode)), true));
+                    L.t("alarm {0}", Format.signed(display(warnMode))), true));
         } else if (warnMode == WARN_RWS && g != null) {
             for (int k = 0; k < 4; ++k) {
                 int lv = g[k + 1];
                 if (lv == Grenzen.NONE) continue;
                 boolean on = warnActive && !warnLow && activeClass == k;
                 lines.add(new ChartView.LevelLine(lv, Theme.CLASS_COLORS[k], !on,
-                        levelNames()[k] + " " + Format.signed(lv), false));
+                        levelNames()[k] + " " + Format.signed(display(lv)), false));
             }
             if (g[0] != Grenzen.NONE) {
                 lines.add(new ChartView.LevelLine(g[0], Theme.LOW, !(warnActive && warnLow),
-                        L.t("verlaagd {0}", Format.signed(g[0])), false));
+                        L.t("verlaagd {0}", Format.signed(display(g[0]))), false));
             }
         }
+        chart.setShift(displayShift());
         chart.setLevels(lines, warnActive ? activeLevel : Integer.MIN_VALUE, warnLow, warnColor());
     }
 
@@ -1291,7 +1318,7 @@ public class MainActivity extends Activity {
         if (ti.lw.valid) tide(sb, L.t("LW"), ti.lw);
         tvExt.setText(sb);
         if (ti.agger && ti.lw2.valid) {
-            String t = Format.clock(ti.lw2.time) + " " + Format.signed(ti.lw2.value);
+            String t = Format.clock(ti.lw2.time) + " " + Format.signed(display(ti.lw2.value));
             tvAgger.setText(ti.lw2.time > ti.lw.time ? L.t("agger · 2e laagwater {0}", t)
                     : L.t("agger · 1e laagwater was {0}", t));
             tvAgger.setVisibility(View.VISIBLE);
@@ -1300,11 +1327,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static void tide(SpannableStringBuilder sb, String what, WaterData.Tide t) {
+    private void tide(SpannableStringBuilder sb, String what, WaterData.Tide t) {
         int start = sb.length();
         sb.append(what);
         sb.setSpan(new ForegroundColorSpan(Theme.DIM), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.append(" ").append(Format.clock(t.time)).append(" ").append(Format.signed(t.value));
+        sb.append(" ").append(Format.clock(t.time)).append(" ").append(Format.signed(display(t.value)));
     }
 
     private void renderMoon() {
@@ -1358,7 +1385,7 @@ public class MainActivity extends Activity {
             }
             if (warnActive) {
                 String what = warnLow ? L.t("Verlaagde waterstand")
-                        : activeClass >= 0 ? Theme.classNames()[activeClass] : L.t("Boven {0}", Format.signed(activeLevel));
+                        : activeClass >= 0 ? Theme.classNames()[activeClass] : L.t("Boven {0}", Format.signed(display(activeLevel)));
                 buf = base + " " + Format.DOT + " " + (warn.active ? what : L.t("{0} om {1}", what, dayClock(warn.time)));
                 if (ageMin <= 25) color = warnColor();
             } else {
@@ -1645,21 +1672,82 @@ public class MainActivity extends Activity {
                 int[] g = rwsLevels();
                 if (g == null) return L.t("Rijkswaterstaat heeft geen grenzen voor dit meetpunt");
                 StringBuilder sb = new StringBuilder();
-                if (g[0] != Grenzen.NONE) sb.append(L.t("onder {0}", Format.signed(g[0])));
+                if (g[0] != Grenzen.NONE) sb.append(L.t("onder {0}", Format.signed(display(g[0]))));
                 StringBuilder up = new StringBuilder();
                 for (int k = 1; k < 5; ++k) {
                     if (g[k] == Grenzen.NONE) continue;
                     if (up.length() > 0) up.append(" / ");
-                    up.append(Format.signed(g[k]));
+                    up.append(Format.signed(display(g[k])));
                 }
                 if (up.length() > 0) sb.append(sb.length() > 0 ? ", " : "").append(L.t("boven {0}", up));
                 return L.t("Grenzen van Rijkswaterstaat: {0}", sb);
             }
             case 2:
-                return L.t("Eigen grens in cm NAP, als lijn in de grafiek");
+                return L.t("Eigen grens in {0}, als lijn in de grafiek", unitShown());
             default:
                 return L.t("Geen waarschuwing");
         }
+    }
+
+    // ---- Hoogte t.o.v. ALAT -------------------------------------------------------------------
+    // De gegevens blijven intern in cm NAP; alleen wat op het scherm staat schuift op. Zie AppModel+Alat.swift.
+
+    /** Instelling "Hoogte t.o.v. ALAT". Geldt alleen bij meetpunten met een ALAT-waarde. */
+    private boolean alatOn() {
+        return prefs.getBoolean("alat", false);
+    }
+
+    /** Kaartdiepte in cm onder ALAT, zoals in de zeekaart (negatief = droogvallend); 0 = niet ingevuld. */
+    private int chartDepth() {
+        return prefs.getInt("chartDepth", 0);
+    }
+
+    private void setChartDepth(int cm) {
+        prefs.edit().putInt("chartDepth", Math.max(Alat.CHART_DEPTH_MIN, Math.min(Alat.CHART_DEPTH_MAX, cm))).apply();
+        renderValue();
+    }
+
+    /** NAP boven ALAT bij het huidige meetpunt, of Alat.NONE. */
+    private int alatOffset() {
+        return Alat.offset(station);
+    }
+
+    /** Staat het scherm nu in cm ALAT? */
+    private boolean showsAlat() {
+        return alatOn() && alatOffset() != Alat.NONE;
+    }
+
+    /** Een waarde in cm NAP zoals hij getoond wordt (in cm ALAT als dat aan staat). */
+    private int display(int nap) {
+        if (nap == WaterData.NO_VALUE || !showsAlat()) return nap;
+        return nap + alatOffset();
+    }
+
+    /** Wat er bij een getoonde waarde opgeteld is (0 bij NAP). */
+    private int displayShift() {
+        return showsAlat() ? alatOffset() : 0;
+    }
+
+    /** Eenheid naast het grote getal. */
+    private String unitShown() {
+        if (showsAlat()) return "cm ALAT";
+        return station != null ? station.eenheid() : "cm NAP";
+    }
+
+    /** "diepte 3,4 m" (of "droog") bij een stand in cm NAP, als ALAT aan staat en er een kaartdiepte is; anders null. */
+    private String depthText(int nap) {
+        if (!showsAlat() || chartDepth() == 0 || nap == WaterData.NO_VALUE) return null;
+        int d = Alat.depth(chartDepth(), display(nap));
+        return d <= 0 ? L.t("droog") : L.t("diepte {0}", Alat.meters(d));
+    }
+
+    /** Uitleg onder de schakelaar ALAT, met de waarde bij het huidige meetpunt. */
+    private String alatText() {
+        String uitleg = L.t("ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg.", Alat.tabel().size());
+        if (station == null) return uitleg;
+        int o = alatOffset();
+        if (o == Alat.NONE) return uitleg + " " + L.t("Bij {0} blijft het {1}.", station.naam, station.eenheid());
+        return uitleg + " " + L.t("Bij {0} ligt NAP {1} cm boven ALAT.", station.naam, o);
     }
 
     // ---- Nachtmodus -------------------------------------------------------------------------
@@ -1814,6 +1902,23 @@ public class MainActivity extends Activity {
         keepInfo.setText(L.t("Handig als vaste waterstandsklok aan de lader"));
         box.addView(keepInfo);
 
+        // Hoogte t.o.v. ALAT (zeekaart), met kaartdiepte voor de echte waterdiepte
+        final Switch alatSw = new Switch(this);
+        alatSw.setText(L.t("Hoogte t.o.v. ALAT (zeekaart)"));
+        alatSw.setTextColor(Theme.STN);
+        alatSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        alatSw.setChecked(alatOn());
+        alatSw.setPadding(0, px(16), 0, px(4));
+        box.addView(alatSw, new LinearLayout.LayoutParams(-1, -2));
+        final TextView alatInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        box.addView(alatInfo);
+        final TextView depthVal = stepper(box, L.t("Kaartdiepte"));
+        final View depthRow = (View) depthVal.getParent();
+        final TextView depthInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        depthInfo.setText(L.t("De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT."));
+        depthInfo.setPadding(0, px(6), 0, 0);
+        box.addView(depthInfo);
+
         final Switch extraSw = new Switch(this);
         extraSw.setText(L.t("Watertemperatuur en afvoer"));
         extraSw.setTextColor(Theme.STN);
@@ -1924,6 +2029,19 @@ public class MainActivity extends Activity {
             addSourceLink(box, L.t("Duits getij aan de kust: {0}, CC BY 4.0", Bsh.BRON), Bsh.INFO_URL);
         }
         if (landOn(Stations.BE)) addSourceLink(box, L.t("België: {0}", Hic.bron()), Hic.INFO_URL);
+        final TextView alatSource = text(12, Theme.DIM, Typeface.NORMAL);
+        alatSource.setText(link("NAP–ALAT: " + L.t(Alat.BRON)));
+        alatSource.setPadding(0, 0, 0, px(8));
+        alatSource.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Alat.INFO_URL)));
+                } catch (Exception ignored) {
+                }
+            }
+        });
+        box.addView(alatSource);
 
         final Runnable refresh = new Runnable() {
             @Override
@@ -1934,10 +2052,17 @@ public class MainActivity extends Activity {
                 back.setText(String.valueOf(hoursBack));
                 ahead.setText(String.valueOf(hoursAhead));
                 selectSegment(warnSeg, warnKind());
-                warnVal.setText(Format.signed(customLevel));
+                warnVal.setText(Format.signed(display(customLevel)));
                 warnRow.setVisibility(warnKind() == 2 ? View.VISIBLE : View.GONE);
                 warnInfo.setText(warnSub());
                 selectSegment(nightSeg, nightMode);
+                alatInfo.setText(alatText());
+                boolean depthOn = alatOn() && alatOffset() != Alat.NONE;
+                depthVal.setText(chartDepth() == 0 ? L.t("uit") : Alat.meters(chartDepth()));
+                depthVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, chartDepth() == 0 ? 18 : 16);
+                depthRow.setVisibility(depthOn ? View.VISIBLE : View.GONE);
+                depthInfo.setVisibility(depthOn ? View.VISIBLE : View.GONE);
+                alatSource.setVisibility(alatOn() ? View.VISIBLE : View.GONE);
                 nightInfo.setText(nightMode == 1 ? L.t("Altijd rood en gedimd")
                         : nightMode == 2 ? L.t("Rood en gedimd als je telefoon op donker staat") : L.t("Normale kleuren"));
                 int taal = L.index(Taal.pref(MainActivity.this)) + 1;
@@ -1972,6 +2097,21 @@ public class MainActivity extends Activity {
                 stepCustom(dir);
             }
         }, refresh);
+        bindStepper(depthVal, new Step() {
+            @Override
+            public void step(int dir) {
+                setChartDepth(chartDepth() + dir * 10);
+            }
+        }, refresh);
+        alatSw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("alat", on).apply();
+                tvUnit.setText(unitShown());
+                render();
+                refresh.run();
+            }
+        });
         bindSegment(nightSeg, new Step() {
             @Override
             public void step(int k) {
@@ -2358,6 +2498,30 @@ public class MainActivity extends Activity {
             });
         }
 
+        // Naar de getijkalender (zoals op iOS)
+        TextView kal = text(17, Theme.MEAS, Typeface.BOLD);
+        kal.setText(L.t("Getijkalender"));
+        kal.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_calendar, 0, 0, 0);
+        kal.setCompoundDrawablePadding(px(8));
+        if (kal.getCompoundDrawablesRelative()[0] != null) kal.getCompoundDrawablesRelative()[0].setTint(Theme.MEAS);
+        kal.setGravity(Gravity.CENTER);
+        kal.setMinHeight(px(44));
+        kal.setPadding(px(16), 0, px(16), 0);
+        GradientDrawable kb = new GradientDrawable();
+        kb.setColor(Theme.BTN);
+        kb.setCornerRadius(px(22));
+        kal.setBackground(kb);
+        kal.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openKalender();
+            }
+        });
+        LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(-2, -2);
+        klp.topMargin = px(20);
+        klp.gravity = Gravity.CENTER_HORIZONTAL;
+        col.addView(kal, klp);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Theme.BG);
         scroll.setFillViewport(true);
@@ -2491,11 +2655,42 @@ public class MainActivity extends Activity {
         setMoonBack(true);
     }
 
+    private KalenderScreen kalenderScreen;
+
+    /** Getijkalender van het meetpunt (of de buur waar het astronomisch getij vandaan komt). */
+    private void openKalender() {
+        if (kalenderScreen != null) return;
+        Stations.Station st = shown.astroFrom != null ? shown.astroFrom
+                : station != null && station.has(Stations.A) && station.isNl() ? station : null;
+        kalenderScreen = new KalenderScreen(this, new KalenderScreen.Host() {
+            @Override
+            public void close() {
+                closeKalender();
+            }
+
+            @Override
+            public void style(AlertDialog d) {
+                showStyled(d);
+            }
+        }, Rws.POOL, st, station != null ? station.naam : "", nowMs() / 1000L);
+        root.addView(kalenderScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        applyNight(kalenderScreen);
+        setMoonBack(true);
+    }
+
+    private void closeKalender() {
+        if (kalenderScreen == null) return;
+        root.removeView(kalenderScreen);
+        kalenderScreen = null;
+        if (moonScreen == null && plannerScreen == null) setMoonBack(false);
+    }
+
     private void closePlanner() {
         if (plannerScreen == null) return;
         root.removeView(plannerScreen);
         plannerScreen = null;
-        if (moonScreen == null) setMoonBack(false);
+        if (moonScreen == null && kalenderScreen == null) setMoonBack(false);
     }
 
     private static TextView centered(TextView t) {
@@ -2507,7 +2702,7 @@ public class MainActivity extends Activity {
         if (moonScreen == null) return;
         root.removeView(moonScreen);
         moonScreen = null;
-        if (plannerScreen == null) setMoonBack(false);
+        if (plannerScreen == null && kalenderScreen == null) setMoonBack(false);
     }
 
     private static double daysUntil(double phase, double target) {

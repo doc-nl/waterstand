@@ -137,6 +137,15 @@ public class ChartView extends View {
         resetView();
     }
 
+    /** Opgeteld bij de labels van de y-as: NAP boven ALAT als de hoogte t.o.v. ALAT getoond wordt. */
+    private int shift;
+
+    public void setShift(int s) {
+        if (s == shift) return;
+        shift = s;
+        invalidate();
+    }
+
     /** Grenslijnen en de gehaalde grens (MIN_VALUE = geen); low = ondergrens (verlaagd). */
     public void setLevels(List<LevelLine> lines, int active, boolean low, int color) {
         levelLines = lines;
@@ -410,7 +419,7 @@ public class ChartView extends View {
 
         // Ruimte voor de aslabels
         // Breed genoeg voor het langste getal (Epen Geul Cottessen: +11975), minstens drie cijfers
-        int digits = Math.max(3, String.valueOf((int) Math.ceil(Math.max(Math.abs(rangeLo), Math.abs(rangeHi)))).length());
+        int digits = Math.max(3, String.valueOf((int) Math.ceil(Math.max(Math.abs(rangeLo + shift), Math.abs(rangeHi + shift)))).length());
         StringBuilder proto = new StringBuilder("−");
         for (int i = 0; i < digits; i++) proto.append('0');
         float labelW = label.measureText(proto.toString()) + 8 * dp;
@@ -428,8 +437,9 @@ public class ChartView extends View {
         label.setTextAlign(Paint.Align.RIGHT);
         label.setColor(Theme.DIM);
         Paint.FontMetrics fm = label.getFontMetrics();
-        for (int v = (int) Math.ceil(rangeLo / step) * step; v <= rangeHi; v += step) {
-            float y = yFor(v, rangeLo, rangeHi, top, h);
+        // In getoonde waarden (cm ALAT of NAP), zodat de labels ronde getallen zijn
+        for (int v = (int) Math.ceil((rangeLo + shift) / step) * step; v - shift <= rangeHi; v += step) {
+            float y = yFor(v - shift, rangeLo, rangeHi, top, h);
             grid.setColor(v == 0 ? Theme.ZERO : Theme.GRID);
             canvas.drawLine(left, y, right, y, grid);
             canvas.drawText(Format.signed(v), left - 8 * dp, y - (fm.ascent + fm.descent) / 2, label);

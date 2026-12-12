@@ -155,8 +155,6 @@ boven {0}
 = above {0}
 Grenzen van Rijkswaterstaat: {0}
 = Rijkswaterstaat thresholds: {0}
-Eigen grens in cm NAP, als lijn in de grafiek
-= Your own threshold in cm NAP, shown as a line in the chart
 Geen waarschuwing
 = No warning
 

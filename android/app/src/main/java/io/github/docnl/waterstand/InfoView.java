@@ -108,8 +108,15 @@ final class InfoView extends LinearLayout {
         section(L.t("Knoppen onderaan"));
         bullet("↻ " + L.t("Verversen. De app ververst ook vanzelf als hij open staat."));
         if (planner) bullet("⛵ " + L.t("Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug."));
+        bullet("📅 " + L.t("Getijkalender: hoog- en laagwater op elke dag die je kiest."));
         bullet("ⓘ " + L.t("Deze informatie."));
         bullet("⚙ " + L.t("Instellingen."));
+        section(L.t("Getijkalender"));
+        para(L.t("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij."));
+        bullet(L.t("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand."));
+        bullet(L.t("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil."));
+        bullet(L.t("Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag."));
+        para(L.t("De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."));
         if (planner) {
             section(L.t("Stromingplanner (test)"));
             para(L.t("Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee."));
@@ -121,6 +128,7 @@ final class InfoView extends LinearLayout {
         section(L.t("Instellingen"));
         bullet(L.t("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."));
         bullet(L.t("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."));
+        bullet(L.t("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."));
         bullet(L.t("Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit."));
         bullet(L.t("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."));
         bullet(L.t("Scherm aan laten: handig als waterstandsklok aan de lader."));
