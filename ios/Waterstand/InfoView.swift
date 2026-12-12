@@ -58,7 +58,7 @@ struct InfoView: View {
     @ViewBuilder private var handleiding: some View {
         InfoSection(L("Het hoofdscherm"), icon: "drop.fill") {
             Para(L("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding."))
-            Para(L("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel)."))
+            Para(L("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."))
             Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas."))
         }
         InfoSection(L("De lijnen in de grafiek"), icon: "chart.xyaxis.line") {
@@ -73,11 +73,12 @@ struct InfoView: View {
         InfoSection(L("Bediening"), icon: "hand.draw") {
             Bullet(L("Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn."))
             Bullet(L("Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven."))
-            Bullet(L("Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu."))
+            Bullet(L("Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken op de grafiek opent de instellingen."))
             Bullet(L("Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige."))
             Bullet(L("Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen."))
-            Bullet(L("Tik op de maan voor zon en maan: op- en ondergang, schemering, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is."))
+            Bullet(L("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is."))
             Bullet(L("Tik op de regel met temperatuur en afvoer voor de details."))
+            Bullet(L("Sluit een scherm met het kruisje rechtsboven."))
         }
         InfoSection(L("Meetpunt kiezen"), icon: "mappin.and.ellipse") {
             Para(L("In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" om weer het dichtstbijzijnde te volgen."))
@@ -86,16 +87,33 @@ struct InfoView: View {
         InfoSection(L("Knoppen onderaan"), icon: "square.grid.2x2") {
             IconRow(icon: "arrow.clockwise", text: L("Verversen. De app ververst ook vanzelf als hij open staat."))
             IconRow(icon: "sailboat.fill", text: L("Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug."))
+            IconRow(icon: "calendar", text: L("Getijkalender: hoog- en laagwater op elke dag die je kiest."))
             IconRow(icon: "info.circle", text: L("Deze informatie."))
             IconRow(icon: "gearshape.fill", text: L("Instellingen."))
+        }
+        InfoSection(L("Getijkalender"), icon: "calendar") {
+            Para(L("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij."))
+            Bullet(L("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand."))
+            Bullet(L("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil."))
+            Bullet(L("Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag."))
+            Para(L("De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."))
+        }
+        InfoSection(L("Stromingplanner (test)"), icon: "sailboat") {
+            Para(L("Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee."))
+            Bullet(L("Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen."))
+            Bullet(L("In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug."))
+            Bullet(L("De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af."))
+            Para(L("Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit."))
         }
         InfoSection(L("Instellingen"), icon: "gearshape") {
             Bullet(L("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."))
             Bullet(L("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."))
             Bullet(L("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."))
+            Bullet(L("Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit."))
             Bullet(L("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."))
             Bullet(L("Scherm aan laten: handig als waterstandsklok aan de lader."))
             Bullet(L("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."))
+            Bullet(L("Wat is er nieuw: per versie wat er veranderd is."))
         }
         InfoSection(L("Widgets"), icon: "rectangle.3.group") {
             Para(L("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en hoe ver de grafiek kijkt (houd de widget ingedrukt en kies Wijzig widget)."))
@@ -119,7 +137,7 @@ struct InfoView: View {
         }
         InfoSection(L("Astronomisch, verwacht en gemeten"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.astro, dashed: true, name: L("Astronomisch getij"),
-                      text: L("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier."))
+                      text: L("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier."))
             LegendRow(color: Theme.fcst, dashed: false, name: L("Verwachting"),
                       text: L("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit."))
             LegendRow(color: Theme.meas, dashed: false, name: L("Meting"),
@@ -130,7 +148,6 @@ struct InfoView: View {
             Bullet(L("Wind: een harde wind uit het noordwesten stuwt het Noordzeewater tegen de kust op. Bij storm kan het water meer dan 2 meter hoger komen dan het astronomisch getij. Oostenwind blaast het water juist weg: dan valt het laagwater extra laag."))
             Bullet(L("Luchtdruk: bij lage luchtdruk staat het water hoger, ongeveer 1 cm per hectopascal."))
             Bullet(L("Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij."))
-            Para(L("Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer."))
         }
         InfoSection(L("Wat is een agger?"), icon: "point.3.connected.trianglepath.dotted") {
             Para(L("Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen."))

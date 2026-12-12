@@ -8,6 +8,9 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "2.9", lines: [
+            L("Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, de stromingplanner, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL)."),
+        ]),
         Version(name: "2.8", lines: [
             L("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren."),
             L("Getijkalender: tik op een dag in de datumkiezer en hij is meteen gekozen."),
