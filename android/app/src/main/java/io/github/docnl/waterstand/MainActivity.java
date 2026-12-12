@@ -562,24 +562,60 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Regel met watertemperatuur en afvoer onder hoog- en laagwater tonen (standaard aan). */
+    /** Watertemperatuur onder hoog- en laagwater tonen (standaard aan; oude instelling "extra" telt mee). */
+    private boolean tempOn() {
+        return prefs.getBoolean("extraTemp", prefs.getBoolean("extra", true));
+    }
+
+    /** Rivierafvoer onder hoog- en laagwater tonen (standaard aan; oude instelling "extra" telt mee). */
+    private boolean flowOn() {
+        return prefs.getBoolean("extraFlow", prefs.getBoolean("extra", true));
+    }
+
+    /** Regel met watertemperatuur en/of afvoer onder hoog- en laagwater tonen. */
     private boolean extraOn() {
-        return prefs.getBoolean("extra", true);
+        return tempOn() || flowOn();
     }
 
     private void renderExtra() {
         if (tvExtra == null) return;
         boolean nl = station == null || station.isNl();
-        if (extraOn() && extra != null && !extra.isEmpty()) {
-            SpannableStringBuilder sb = new SpannableStringBuilder();
-            if (extra.temp != null) {
-                span(sb, L.t("Water") + " ", Theme.DIM);
-                sb.append(Extra.celsius(extra.temp.value));
+        java.util.List<SpannableStringBuilder> parts = new java.util.ArrayList<SpannableStringBuilder>();
+        if (extra != null) {
+            if (tempOn() && extra.temp != null) {
+                SpannableStringBuilder p = new SpannableStringBuilder();
+                span(p, L.t("Water") + " ", Theme.DIM);
+                p.append(Extra.celsius(extra.temp.value));
+                parts.add(p);
             }
-            for (Extra.Flow f : extra.flows) {
-                if (sb.length() > 0) span(sb, "   " + Format.DOT + "   ", Theme.DIM);
-                span(sb, f.river.label + " ", Theme.DIM);
-                sb.append(Extra.flow(f.value)).append(" ").append(Extra.arrow(f.value, f.in24h));
+            if (flowOn()) for (Extra.Flow f : extra.flows) {
+                SpannableStringBuilder p = new SpannableStringBuilder();
+                span(p, f.river.label + " ", Theme.DIM);
+                p.append(Extra.flow(f.value)).append(" ").append(Extra.arrow(f.value, f.in24h));
+                parts.add(p);
+            }
+        }
+        if (!parts.isEmpty()) {
+            // Past het niet op één regel (smal toestel, grote letters), dan op een nieuwe regel verder
+            // in plaats van afkappen.
+            int avail = tvExtra.getWidth() - tvExtra.getPaddingLeft() - tvExtra.getPaddingRight();
+            if (avail <= 0) avail = getResources().getDisplayMetrics().widthPixels - px(32);
+            String sep = "   " + Format.DOT + "   ";
+            android.text.TextPaint paint = tvExtra.getPaint();
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            float lineW = 0;
+            for (SpannableStringBuilder p : parts) {
+                float w = paint.measureText(p.toString());
+                if (sb.length() == 0) {
+                    lineW = w;
+                } else if (lineW + paint.measureText(sep) + w <= avail) {
+                    span(sb, sep, Theme.DIM);
+                    lineW += paint.measureText(sep) + w;
+                } else {
+                    sb.append("\n");
+                    lineW = w;
+                }
+                sb.append(p);
             }
             tvExtra.setText(sb);
             tvExtra.setVisibility(View.VISIBLE);
@@ -599,9 +635,11 @@ public class MainActivity extends Activity {
         box.setPadding(px(24), px(8), px(24), px(8));
         Extra.Info e = extra;
         if (e != null) {
-            extraTitle(box, L.t("Watertemperatuur"));
             Extra.Temp t = e.temp;
-            if (t != null) {
+            if (tempOn()) extraTitle(box, L.t("Watertemperatuur"));
+            if (!tempOn()) {
+                // uitgezet in de instellingen
+            } else if (t != null) {
                 extraBig(box, Extra.celsius(t.value));
                 extraLine(box, t.km < 1 ? L.t("gemeten bij {0}", t.place.naam)
                         : L.t("{0}, {1} km van {2}", t.place.naam, Format.km(t.km), station != null ? station.naam : L.t("het meetpunt")));
@@ -610,7 +648,7 @@ public class MainActivity extends Activity {
             } else {
                 extraLine(box, L.t("Geen meetpunt met watertemperatuur binnen {0} km.", (int) Extra.MAX_TEMP_KM));
             }
-            for (Extra.Flow f : e.flows) {
+            if (flowOn()) for (Extra.Flow f : e.flows) {
                 extraTitle(box, L.t("Afvoer {0} bij {1}", L.t(f.river.label), f.river.plaats));
                 extraBig(box, Extra.flow(f.value) + " " + Extra.arrow(f.value, f.in24h));
                 extraLine(box, L.t("gemeten {0}", dayClock(f.time)));
@@ -619,11 +657,11 @@ public class MainActivity extends Activity {
                     extraLine(box, L.t("hoogste verwachting: {0} {1}", Extra.flow(f.peak), dayClock(f.peakTime)));
                 if (Double.isNaN(f.in24h)) extraLine(box, L.t("geen verwachting beschikbaar"));
             }
-            if (e.flows.isEmpty()) extraNote(box, L.t("Afvoer van Rijn en Maas is nu niet beschikbaar."));
+            if (flowOn() && e.flows.isEmpty()) extraNote(box, L.t("Afvoer van Rijn en Maas is nu niet beschikbaar."));
         } else {
             extraNote(box, L.t("Nog geen gegevens opgehaald."));
         }
-        extraNote(box, L.t("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s."));
+        if (flowOn()) extraNote(box, L.t("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s."));
         extraNote(box, L.t("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."));
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
@@ -889,8 +927,16 @@ public class MainActivity extends Activity {
         // Watertemperatuur en afvoer (tik: details)
         tvExtra = text(15, Theme.LEG, Typeface.NORMAL);
         tvExtra.setGravity(Gravity.CENTER);
-        tvExtra.setSingleLine(true);
+        tvExtra.setSingleLine(false);
+        tvExtra.setMaxLines(3);
         tvExtra.setEllipsize(TextUtils.TruncateAt.END);
+        tvExtra.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                // Breedte bekend of gewijzigd (draaien): regels opnieuw verdelen
+                if (r - l != or - ol) v.post(new Runnable() { public void run() { renderExtra(); } });
+            }
+        });
         tvExtra.setPadding(0, px(6), 0, px(2));
         tvExtra.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1919,24 +1965,36 @@ public class MainActivity extends Activity {
         depthInfo.setPadding(0, px(6), 0, 0);
         box.addView(depthInfo);
 
-        final Switch extraSw = new Switch(this);
-        extraSw.setText(L.t("Watertemperatuur en afvoer"));
-        extraSw.setTextColor(Theme.STN);
-        extraSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        extraSw.setChecked(extraOn());
-        extraSw.setPadding(0, px(16), 0, px(4));
-        box.addView(extraSw, new LinearLayout.LayoutParams(-1, -2));
-        TextView extraInfo = text(13, Theme.DIM, Typeface.NORMAL);
-        extraInfo.setText(L.t("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt en de afvoer van Rijn en Maas"));
-        box.addView(extraInfo);
-        extraSw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+        final Switch tempSw = new Switch(this);
+        tempSw.setText(L.t("Watertemperatuur"));
+        tempSw.setTextColor(Theme.STN);
+        tempSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        tempSw.setChecked(tempOn());
+        tempSw.setPadding(0, px(16), 0, px(4));
+        box.addView(tempSw, new LinearLayout.LayoutParams(-1, -2));
+        TextView tempInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        tempInfo.setText(L.t("Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt"));
+        box.addView(tempInfo);
+        final Switch flowSw = new Switch(this);
+        flowSw.setText(L.t("Rivierafvoer"));
+        flowSw.setTextColor(Theme.STN);
+        flowSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        flowSw.setChecked(flowOn());
+        flowSw.setPadding(0, px(16), 0, px(4));
+        box.addView(flowSw, new LinearLayout.LayoutParams(-1, -2));
+        TextView flowInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        flowInfo.setText(L.t("Onder hoog- en laagwater: de afvoer van Rijn en Maas"));
+        box.addView(flowInfo);
+        android.widget.CompoundButton.OnCheckedChangeListener extraListener = new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
-                prefs.edit().putBoolean("extra", on).apply();
+                prefs.edit().putBoolean(b == tempSw ? "extraTemp" : "extraFlow", on).apply();
                 renderExtra();
                 if (on) fetchExtra();
             }
-        });
+        };
+        tempSw.setOnCheckedChangeListener(extraListener);
+        flowSw.setOnCheckedChangeListener(extraListener);
 
         TextView landen = text(16, Theme.STN, Typeface.BOLD);
         landen.setText(L.t("Landen"));

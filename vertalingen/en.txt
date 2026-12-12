@@ -894,8 +894,6 @@ op zee, cm MSL
 = at sea, cm MSL
 Dit meetpunt is nu gekozen.
 = This station is currently selected.
-Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt en de afvoer van Rijn en Maas
-= Line below high and low water: temperature from the nearest station and the discharge of the Rhine and Meuse
 Informatie: handleiding en uitleg over het getij
 = Information: manual and how tides work
 Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.
@@ -1124,3 +1122,15 @@ Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmee
 = Height above ALAT (chart datum): switch it on in the settings and at 56 tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg the big number, the chart, high and low water and the thresholds are shown in cm above ALAT, the datum of the depths on nautical charts. On rivers it stays cm NAP.
 Vul je de kaartdiepte van je plek in, dan staat onder de grafiek de echte waterdiepte (of "droog"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
 = Enter the chart depth at your spot and the real water depth (or "dry") appears below the chart. NAP–ALAT comes from the Netherlands Hydrographic Service and is accurate to about 30 cm: always keep a margin.
+Rivierafvoer
+= River discharge
+Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt
+= Below high and low water: the temperature from the nearest station
+Onder hoog- en laagwater: de afvoer van Rijn en Maas
+= Below high and low water: the discharge of the Rhine and Meuse
+Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater.
+= Water temperature and River discharge: each on or off separately in the line below high and low water.
+Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen.
+= Water temperature and river discharge each have their own switch in the settings.
+Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen.
+= If the line with temperature and discharge does not fit on the screen, it continues on a second line instead of being cut off.

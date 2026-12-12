@@ -129,7 +129,7 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."));
         bullet(L.t("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."));
         bullet(L.t("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."));
-        bullet(L.t("Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit."));
+        bullet(L.t("Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater."));
         bullet(L.t("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."));
         bullet(L.t("Scherm aan laten: handig als waterstandsklok aan de lader."));
         bullet(L.t("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."));

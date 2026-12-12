@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(916);
+        HashMap<String, String> t = new HashMap<>(922);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -211,6 +211,8 @@ final class TaalEN {
         t.put("Nu", "Now");
         t.put("O", "E");
         t.put("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.", "Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if you have it switched on, the water temperature and the discharge of the Rhine and Meuse.");
+        t.put("Onder hoog- en laagwater: de afvoer van Rijn en Maas", "Below high and low water: the discharge of the Rhine and Meuse");
+        t.put("Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt", "Below high and low water: the temperature from the nearest station");
         t.put("Onderaan de instellingen een uitgebreidere bronvermelding: de gegevens zijn open data van Rijkswaterstaat. Tik erop voor de uitleg van Rijkswaterstaat over deze gegevens.", "At the bottom of the settings a more detailed source attribution: the data is open data from Rijkswaterstaat. Tap it for the Rijkswaterstaat explanation of this data.");
         t.put("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil.", "The sun also pulls on the water, but less than half as strongly as the moon. At new and full moon the sun and moon are in line and reinforce each other: spring tide, with higher high waters and lower low waters. At first and last quarter they work against each other: neap tide, with a small tidal range.");
         t.put("Ook nieuw: Epen Geul Cottessen (alleen meting, zet \"Meetpunten met alleen een meting\" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire.", "Also new: Epen Geul Cottessen (measurement only, switch on \"Stations with measurements only\"), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven and Kralendijk on Bonaire.");
@@ -225,6 +227,7 @@ final class TaalEN {
         t.put("Over het getij", "About tides");
         t.put("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren.", "The same close cross at the top right everywhere to close a screen, instead of buttons such as Done, Close or Cancel.");
         t.put("PEGELONLINE: {0}; {1}. Stand op de peilschaal (cm pegel).", "PEGELONLINE: {0}; {1}. Level on the gauge board (cm gauge).");
+        t.put("Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen.", "If the line with temperature and discharge does not fit on the screen, it continues on a second line instead of being cut off.");
         t.put("Per land een schakelaar: van een land dat uit staat worden geen meetpunten getoond en geen gegevens opgehaald.", "A switch per country: for a country that is switched off no stations are shown and no data is fetched.");
         t.put("Plusteken bij een positieve waterstand.", "Plus sign for a positive water level.");
         t.put("Prins Clausbrug (Wantij) → Kilmonding bij Bruggehof", "Prins Clausbrug (Wantij) → mouth of the Kil at Bruggehof");
@@ -233,13 +236,13 @@ final class TaalEN {
         t.put("Prins Hendrikbrug om {0}:", "Prins Hendrikbrug at {0}:");
         t.put("RWS", "RWS");
         t.put("Referentiepeil brug: NAP {0} m", "Bridge reference level: NAP {0} m");
-        t.put("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt en de afvoer van Rijn en Maas", "Line below high and low water: temperature from the nearest station and the discharge of the Rhine and Meuse");
         t.put("Rijkswaterstaat heeft geen grenzen voor dit meetpunt", "Rijkswaterstaat has no thresholds for this station");
         t.put("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij.", "Rijkswaterstaat has no astronomical tide for this date (yet).");
         t.put("Rijkswaterstaat heeft voor deze maand (nog) geen astronomisch getij.", "Rijkswaterstaat has no astronomical tide for this month (yet).");
         t.put("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit.", "Rijkswaterstaat uses the weather forecast and the river discharge to calculate what the water will actually do, about two days ahead.");
         t.put("Rijkswaterstaat: {0} meetpunten, met verwachting en astronomisch getij", "Rijkswaterstaat: {0} stations, with forecast and astronomical tide");
         t.put("Rijn", "Rhine");
+        t.put("Rivierafvoer", "River discharge");
         t.put("Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij.", "River discharge: in the rivers, such as at Dordrecht, water also comes from upstream. With high discharge of the Rhine and Meuse the water is higher and the tide smaller; the further inland, the more the river wins over the tide.");
         t.put("Rood en gedimd als je telefoon op donker staat", "Red and dimmed when your phone is in dark mode");
         t.put("S", "S");
@@ -322,9 +325,9 @@ final class TaalEN {
         t.put("Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum", "Flanders Hydraulics (Waterbouwkundig Laboratorium), measurements and forecasts from the database of the Hydrological Information Centre (HIC)");
         t.put("Waterstand", "Water level");
         t.put("Watertemperatuur", "Water temperature");
-        t.put("Watertemperatuur en afvoer", "Water temperature and discharge");
-        t.put("Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit.", "Water temperature and discharge: the line below high and low water, on or off.");
+        t.put("Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater.", "Water temperature and River discharge: each on or off separately in the line below high and low water.");
         t.put("Watertemperatuur en afvoer: onder hoog- en laagwater de temperatuur van het dichtstbijzijnde meetpunt (de minst diepe opname) en de afvoer van de Rijn bij Lobith en de Maas bij Megen, met een pijl voor de verwachting. Tik erop voor details. Uit te zetten in de instellingen.", "Water temperature and discharge: below high and low water the temperature from the nearest station (the shallowest sensor) and the discharge of the Rhine at Lobith and the Meuse at Megen, with an arrow for the forecast. Tap it for details. Can be switched off in the settings.");
+        t.put("Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen.", "Water temperature and river discharge each have their own switch in the settings.");
         t.put("Widget: grafiek", "Widget: chart");
         t.put("Widget: waterstand", "Widget: water level");
         t.put("Widget: waterstand en grafiek", "Widget: water level and chart");
