@@ -740,8 +740,8 @@ Astronomisch, verwacht en gemeten
 = Astronomical, forecast and measured
 Astronomisch getij
 = Astronomical tide
-jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier.
-= can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind, air pressure and river.
+jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier.
+= can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind or air pressure and with a river discharge that is normal for the time of year.
 Verwachting
 = Forecast
 Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit.
@@ -760,8 +760,6 @@ Luchtdruk: bij lage luchtdruk staat het water hoger, ongeveer 1 cm per hectopasc
 = Air pressure: with low air pressure the water is higher, about 1 cm per hectopascal.
 Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij.
 = River discharge: in the rivers, such as at Dordrecht, water also comes from upstream. With high discharge of the Rhine and Meuse the water is higher and the tide smaller; the further inland, the more the river wins over the tide.
-Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer.
-= Around Dordrecht the Maeslant storm surge barrier also plays a role: it closes in a severe storm, and then the water behind the barrier no longer follows the tide.
 Wat is een agger?
 = What is an agger?
 Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen.

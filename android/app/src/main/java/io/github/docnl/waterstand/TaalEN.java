@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(818);
+        HashMap<String, String> t = new HashMap<>(816);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -218,7 +218,6 @@ final class TaalEN {
         t.put("Rijkswaterstaat: {0} meetpunten, met verwachting en astronomisch getij", "Rijkswaterstaat: {0} stations, with forecast and astronomical tide");
         t.put("Rijn", "Rhine");
         t.put("Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij.", "River discharge: in the rivers, such as at Dordrecht, water also comes from upstream. With high discharge of the Rhine and Meuse the water is higher and the tide smaller; the further inland, the more the river wins over the tide.");
-        t.put("Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer.", "Around Dordrecht the Maeslant storm surge barrier also plays a role: it closes in a severe storm, and then the water behind the barrier no longer follows the tide.");
         t.put("Rood en gedimd als je telefoon op donker staat", "Red and dimmed when your phone is in dark mode");
         t.put("Scherm aan laten", "Keep screen on");
         t.put("Scherm aan laten: handig als waterstandsklok aan de lader.", "Keep screen on: handy as a water level clock on the charger.");
@@ -356,7 +355,7 @@ final class TaalEN {
         t.put("het meetpunt", "the station");
         t.put("hoogste verwachting: {0} {1}", "highest forecast: {0} {1}");
         t.put("hoogwater", "high water");
-        t.put("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier.", "can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind, air pressure and river.");
+        t.put("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier.", "can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind or air pressure and with a river discharge that is normal for the time of year.");
         t.put("km/u", "km/h");
         t.put("knopen", "knots");
         t.put("licht verhoogd", "slightly raised");

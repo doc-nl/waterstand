@@ -137,7 +137,7 @@ struct InfoView: View {
         }
         InfoSection(L("Astronomisch, verwacht en gemeten"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.astro, dashed: true, name: L("Astronomisch getij"),
-                      text: L("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier."))
+                      text: L("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier."))
             LegendRow(color: Theme.fcst, dashed: false, name: L("Verwachting"),
                       text: L("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit."))
             LegendRow(color: Theme.meas, dashed: false, name: L("Meting"),
@@ -148,7 +148,6 @@ struct InfoView: View {
             Bullet(L("Wind: een harde wind uit het noordwesten stuwt het Noordzeewater tegen de kust op. Bij storm kan het water meer dan 2 meter hoger komen dan het astronomisch getij. Oostenwind blaast het water juist weg: dan valt het laagwater extra laag."))
             Bullet(L("Luchtdruk: bij lage luchtdruk staat het water hoger, ongeveer 1 cm per hectopascal."))
             Bullet(L("Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij."))
-            Para(L("Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer."))
         }
         InfoSection(L("Wat is een agger?"), icon: "point.3.connected.trianglepath.dotted") {
             Para(L("Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen."))
