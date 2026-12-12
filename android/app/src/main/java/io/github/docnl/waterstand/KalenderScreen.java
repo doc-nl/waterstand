@@ -171,8 +171,7 @@ final class KalenderScreen extends FrameLayout {
         col.addView(status);
         legendText = text(12, Theme.STN, false);
         legendText.setPadding(0, px(10), 0, 0);
-        legendText.setSingleLine(true);
-        legendText.setEllipsize(TextUtils.TruncateAt.END);
+        legendText.setLineSpacing(0, 1.2f);
         col.addView(legendText);
 
         card = new LinearLayout(c);
@@ -247,8 +246,8 @@ final class KalenderScreen extends FrameLayout {
         dayTitle = text(18, Theme.TEXT, true);
         dayTitle.setGravity(Gravity.CENTER);
         dayTitle.setSingleLine(true);
-        dayTitle.setEllipsize(TextUtils.TruncateAt.END);
-        mid.addView(dayTitle, new LinearLayout.LayoutParams(-1, -2));
+        autoSize(dayTitle, 12, 18);
+        mid.addView(dayTitle, new LinearLayout.LayoutParams(-1, px(26)));
         dayName = text(13, Theme.STN, false);
         dayName.setGravity(Gravity.CENTER);
         dayName.setSingleLine(true);
@@ -597,8 +596,12 @@ final class KalenderScreen extends FrameLayout {
             GetijKalender.Month mo = monthData(d.start);
             if (d.range != GetijKalender.NONE && mo != null && mo.tidal()) {
                 if (tg != null) pills.addView(new View(c), new LinearLayout.LayoutParams(px(8), 1));
-                pills.addView(pill(L.t("getijverschil {0} cm", d.range) + " " + Format.DOT + " " + L.t("gemiddeld {0}", mo.mean),
-                        Theme.LEG, false));
+                // Past de tekst niet naast de andere, dan kleiner (zoals op iOS)
+                TextView r = pill(L.t("getijverschil {0} cm", d.range) + " " + Format.DOT + " " + L.t("gemiddeld {0}", mo.mean),
+                        Theme.LEG, false);
+                autoSize(r, 9, 13);
+                r.setGravity(Gravity.CENTER_VERTICAL);
+                pills.addView(r, new LinearLayout.LayoutParams(0, px(28), 1f));
             }
             if (pills.getChildCount() > 0) dayBody.addView(pills);
 
@@ -790,6 +793,12 @@ final class KalenderScreen extends FrameLayout {
         t.setTextColor(color);
         t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         return t;
+    }
+
+    /** Tekst verkleint tot hij past (tot min sp), in plaats van afgekapt te worden. */
+    private static void autoSize(TextView t, int min, int max) {
+        t.setEllipsize(null);
+        t.setAutoSizeTextTypeUniformWithConfiguration(min, max, 1, TypedValue.COMPLEX_UNIT_SP);
     }
 
     private GradientDrawable rounded(int color, float radius) {
