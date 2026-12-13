@@ -1,3 +1,5 @@
+// Alleen iOS: tests/test.sh compileren de bestanden zonder SwiftUI ook voor macOS.
+#if os(iOS)
 import AppIntents
 import CoreLocation
 import Foundation
@@ -236,3 +238,4 @@ enum Spraak {
         }
     }
 }
+#endif
