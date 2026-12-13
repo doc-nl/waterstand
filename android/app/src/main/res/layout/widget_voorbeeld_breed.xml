@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voorbeeld in de widgetkiezer (Android 12+): Dordrecht met een berekend getij. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="horizontal"
+    android:padding="12dp">
+    <LinearLayout android:layout_width="112dp" android:layout_height="match_parent"
+        android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="Dordrecht" android:textColor="#9FB2C0" android:textSize="12sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:fontFamily="sans-serif-black"
+            android:text="+52" android:textColor="#38BDF8" android:textSize="40sp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="cm NAP" android:textColor="#6F8494" android:textSize="12sp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/widget_vb_trend" android:textColor="#5EE0A0" android:textSize="13sp" android:textStyle="bold" />
+        <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="HW 14:25 +86" android:textColor="#C8D6DF" android:textSize="12sp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="LW 20:50 −12" android:textColor="#C8D6DF" android:textSize="12sp" />
+    </LinearLayout>
+    <ImageView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:layout_marginStart="12dp" android:scaleType="fitXY"
+        android:src="@drawable/widget_voorbeeld_kromme" android:importantForAccessibility="no" />
+</LinearLayout>

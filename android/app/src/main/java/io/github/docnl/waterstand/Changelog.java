@@ -8,6 +8,8 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"3.7", L.t("Widgets: de grafiek schuift nu elke 5 minuten mee en na 15 minuten komen er nieuwe gegevens, zoals op de iPhone. Staat het scherm uit, dan gebeurt dat pas als je het weer aanzet, dus het kost geen extra batterij."),
+                L.t("In de widgetkiezer zie je nu een voorbeeld van elke widget, en TalkBack leest bij een widget het meetpunt, de waterstand en het volgende hoog- en laagwater voor.")},
         {"3.6", L.t("TalkBack leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom en schuif je."),
                 L.t("Het grote getal wordt als één zin voorgelezen (\"Waterstand +85 cm NAP, stijgt 6 cm per uur\"), en hoog- en laagwater voluit. Volgend en vorig meetpunt staan in het menu Acties op de naam en het getal.")},
         {"3.5", L.t("Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen."),

@@ -5,4 +5,5 @@
     <string name="widget_getal">De laatst gemeten waterstand met hoog- en laagwater.</string>
     <string name="widget_grafiek">Gemeten, verwachting en astronomisch getij rond nu.</string>
     <string name="widget_breed">Waterstand, grafiek en het volgende hoog- en laagwater.</string>
+    <string name="widget_vb_trend">↑ 8 cm/u</string>
 </resources>
