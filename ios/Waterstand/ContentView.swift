@@ -141,11 +141,12 @@ struct ContentView: View {
                             .font(.hoofd(13))
                             .foregroundColor(Theme.dim)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                            .minimumScaleFactor(0.6)
                     }
                 }
                 .padding(.vertical, 8)
-                .frame(width: 76)
+                // Breder bij grotere Tekstgrootte, anders valt "wassend 23%" af
+                .frame(width: Schaal.size(76, max: 1.15))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L("Zon en maan, {0}", Astro.phaseName(WaterData.moonPhase(model.now))))
@@ -522,6 +523,10 @@ struct StationName: View {
     @State private var offset: CGFloat = 0
     @State private var scrolling = false
     @State private var boxWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Bij een grotere Tekstgrootte mag de naam over twee regels (dan niet doorschuiven).
+    private var twoLines: Bool { typeSize > .large }
 
     private static var font: UIFont { UIFont.systemFont(ofSize: Schaal.size(20, max: Schaal.hoofdMax), weight: .medium) }
 
@@ -539,7 +544,8 @@ struct StationName: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text(text)
-                    .lineLimit(1)
+                    .lineLimit(twoLines ? 2 : 1)
+                    .multilineTextAlignment(.center)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity)
             }
@@ -562,6 +568,7 @@ struct StationName: View {
     /// Laat de naam één keer doorschuiven; false als de naam al past.
     private func scrollOnce() -> Bool {
         if scrolling { return true }
+        if twoLines { return false }
         let full = (text as NSString).size(withAttributes: [.font: StationName.font]).width
         let over = ceil(full - boxWidth)
         guard boxWidth > 0, over > 0 else { return false }
