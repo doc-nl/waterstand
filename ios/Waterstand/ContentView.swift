@@ -44,6 +44,8 @@ struct ContentView: View {
                     .padding(.horizontal, 12)
                     .padding(.top, 12)
                     .padding(.bottom, 4)
+                    // Nooit breder dan het scherm (smal toestel of weergave Grotere tekst)
+                    .frame(width: geo.size.width)
                 }
             }
             .nightFilter(model.nightActive)
@@ -363,16 +365,29 @@ struct ContentView: View {
     /// met een pijl voor de verwachting over 24 uur. Tik voor details.
     @ViewBuilder
     private var extras: some View {
-        if model.extraOn, let e = model.extra, e.temp != nil || !e.flows.isEmpty {
+        let parts = model.extra.map { extrasParts($0) } ?? []
+        if model.extraOn, !parts.isEmpty {
             Button { model.showExtra = true } label: {
-                extrasLine(e)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Theme.leg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
+                // Past het niet op één regel (smal scherm, weergave Grotere tekst), dan verder op een
+                // tweede regel in plaats van afkappen; pas als ook dat niet past kleiner.
+                ViewThatFits(in: .horizontal) {
+                    extrasJoin(parts).lineLimit(1).fixedSize()
+                    VStack(spacing: 2) {
+                        let k = (parts.count + 1) / 2
+                        extrasJoin(Array(parts[..<k])).lineLimit(1).fixedSize()
+                        extrasJoin(Array(parts[k...])).lineLimit(1).fixedSize()
+                    }
+                    VStack(spacing: 2) {
+                        ForEach(parts.indices, id: \.self) { i in
+                            parts[i].lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                    }
+                }
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(Theme.leg)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint(L("Details over watertemperatuur en afvoer"))
@@ -385,16 +400,22 @@ struct ContentView: View {
         }
     }
 
-    private func extrasLine(_ e: Extra.Info) -> Text {
+    private func extrasParts(_ e: Extra.Info) -> [Text] {
         var parts: [Text] = []
-        if let t = e.temp {
+        if model.tempOn, let t = e.temp {
             parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
                          + Text(" " + Extra.celsius(t.value)))
         }
-        for f in e.flows {
-            parts.append(Text(L(f.river.label) + " ").foregroundColor(Theme.dim)
-                         + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+        if model.flowOn {
+            for f in e.flows {
+                parts.append(Text(L(f.river.label) + " ").foregroundColor(Theme.dim)
+                             + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+            }
         }
+        return parts
+    }
+
+    private func extrasJoin(_ parts: [Text]) -> Text {
         guard let first = parts.first else { return Text("") }
         return parts.dropFirst().reduce(first) { $0 + Text("   \(Format.dot)   ").foregroundColor(Theme.dim) + $1 }
     }
@@ -402,13 +423,13 @@ struct ContentView: View {
     // MARK: - Knoppen
 
     private var buttons: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 0) {
             Button {
                 if !model.fetching { model.fetch() }
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 22, weight: .semibold))
-                    .frame(width: 56, height: 44)
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Verversen"))
             Button {
@@ -416,7 +437,7 @@ struct ContentView: View {
             } label: {
                 Image(systemName: "sailboat.fill")
                     .font(.system(size: 22))
-                    .frame(width: 56, height: 44)
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Stromingplanner (test)"))
             Button {
@@ -424,7 +445,7 @@ struct ContentView: View {
             } label: {
                 Image(systemName: "calendar")
                     .font(.system(size: 22, weight: .semibold))
-                    .frame(width: 56, height: 44)
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Getijkalender"))
             Button {
@@ -432,7 +453,7 @@ struct ContentView: View {
             } label: {
                 Image(systemName: "info.circle")
                     .font(.system(size: 22, weight: .semibold))
-                    .frame(width: 56, height: 44)
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Informatie en uitleg over het getij"))
             Button {
@@ -440,11 +461,12 @@ struct ContentView: View {
             } label: {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 22))
-                    .frame(width: 56, height: 44)
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Instellingen"))
         }
         .foregroundColor(Theme.gear)
+        .frame(maxWidth: .infinity)
         .padding(.top, 4)
     }
 }

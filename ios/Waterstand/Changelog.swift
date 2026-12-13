@@ -8,6 +8,11 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.0", lines: [
+            L("Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen."),
+            L("Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen."),
+            L("Met de weergave Grotere tekst (Scherm en helderheid > Weergave) past het hoofdscherm nu ook: niets valt meer rechts van het scherm af."),
+        ]),
         Version(name: "2.9", lines: [
             L("Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, de stromingplanner, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL)."),
         ]),

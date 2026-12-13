@@ -289,10 +289,6 @@ Taal
 = Language
 Volgt de taal van je telefoon ({0})
 = Follows your phone's language ({0})
-Watertemperatuur en afvoer
-= Water temperature and discharge
-Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt dat die meet, en de afvoer van Rijn (Lobith) en Maas (Megen). Tik erop voor meer.
-= Line below high and low water: temperature from the nearest station that measures it, and the discharge of the Rhine (Lobith) and Meuse (Megen). Tap it for more.
 Scherm aan laten
 = Keep screen on
 Handig als vaste waterstandsklok aan de lader
@@ -714,8 +710,6 @@ De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het don
 = The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.
 Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit.
 = This is still a test feature: the result is an aid, always keep a good lookout yourself.
-Watertemperatuur en afvoer: de regel onder hoog- en laagwater aan of uit.
-= Water temperature and discharge: the line below high and low water, on or off.
 Wat is er nieuw: per versie wat er veranderd is.
 = What's new: what changed in each version.
 
@@ -1134,3 +1128,5 @@ Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellin
 = Water temperature and river discharge each have their own switch in the settings.
 Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen.
 = If the line with temperature and discharge does not fit on the screen, it continues on a second line instead of being cut off.
+Met de weergave Grotere tekst (Scherm en helderheid > Weergave) past het hoofdscherm nu ook: niets valt meer rechts van het scherm af.
+= With the Larger Text display zoom (Display & Brightness > Display Zoom) the main screen now fits too: nothing falls off the right edge anymore.

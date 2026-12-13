@@ -380,15 +380,28 @@ final class AppModel: NSObject, ObservableObject {
         }
     }
 
-    /// Regel met watertemperatuur en afvoer onder hoog- en laagwater tonen (standaard aan).
-    var extraOn: Bool {
-        get { defaults.object(forKey: "extra") as? Bool ?? true }
+    /// Watertemperatuur onder hoog- en laagwater tonen (standaard aan; de oude instelling "extra" telt mee).
+    var tempOn: Bool {
+        get { defaults.object(forKey: "extraTemp") as? Bool ?? defaults.object(forKey: "extra") as? Bool ?? true }
         set {
             objectWillChange.send()
-            defaults.set(newValue, forKey: "extra")
+            defaults.set(newValue, forKey: "extraTemp")
             if newValue { fetchExtra() }
         }
     }
+
+    /// Rivierafvoer onder hoog- en laagwater tonen (standaard aan; de oude instelling "extra" telt mee).
+    var flowOn: Bool {
+        get { defaults.object(forKey: "extraFlow") as? Bool ?? defaults.object(forKey: "extra") as? Bool ?? true }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: "extraFlow")
+            if newValue { fetchExtra() }
+        }
+    }
+
+    /// Regel met watertemperatuur en/of afvoer onder hoog- en laagwater tonen.
+    var extraOn: Bool { tempOn || flowOn }
 
     private static func message(for error: Error, bron: String = "Rijkswaterstaat") -> String {
         if let e = error as? Rws.RwsError { return L("Ophalen mislukt ({0})", e.message) }

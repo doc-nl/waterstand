@@ -71,12 +71,19 @@ struct SettingsView: View {
                         small(L("De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT."))
                     }
 
-                    Toggle(isOn: Binding(get: { model.extraOn }, set: { model.extraOn = $0 })) {
-                        Text(L("Watertemperatuur en afvoer")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                    Toggle(isOn: Binding(get: { model.tempOn }, set: { model.tempOn = $0 })) {
+                        Text(L("Watertemperatuur")).font(.system(size: 16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
-                    small(L("Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt dat die meet, en de afvoer van Rijn (Lobith) en Maas (Megen). Tik erop voor meer."))
+                    small(L("Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt"))
+
+                    Toggle(isOn: Binding(get: { model.flowOn }, set: { model.flowOn = $0 })) {
+                        Text(L("Rivierafvoer")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 16)
+                    .padding(.bottom, 4)
+                    small(L("Onder hoog- en laagwater: de afvoer van Rijn en Maas"))
 
                     Toggle(isOn: Binding(get: { model.keepOn }, set: { model.keepOn = $0 })) {
                         Text(L("Scherm aan laten")).font(.system(size: 16)).foregroundColor(Theme.stn)
