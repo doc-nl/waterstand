@@ -127,7 +127,7 @@ struct VaarplannerView: View {
                     Text(vm.direction == .toKil
                          ? L("Prins Clausbrug (Wantij) → Kilmonding bij Bruggehof")
                          : L("Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)"))
-                        .font(.system(size: 14))
+                        .font(.app(14))
                         .foregroundColor(Theme.dim)
 
                     Picker(L("Vraag"), selection: $vm.mode) {
@@ -144,7 +144,7 @@ struct VaarplannerView: View {
 
                     if !vm.trips.isEmpty {
                         Text(L("Vaartijd per vertrektijd (knijp om te zoomen)"))
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.app(15, weight: .semibold))
                             .foregroundColor(Theme.leg)
                         PlannerChart(trips: vm.trips, selected: $vm.selected)
                             .frame(height: 190)
@@ -156,12 +156,12 @@ struct VaarplannerView: View {
                     // Markdown-links; Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
                     // Eén letterlijke string, anders leest SwiftUI de Markdown niet
                     Text(LocalizedStringKey(L("Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).")))
-                        .font(.system(size: 12))
+                        .font(.app(12))
                         .foregroundColor(Theme.dim)
                         .tint(Theme.meas)
                         .padding(.top, 8)
                     Text(L("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit."))
-                        .font(.system(size: 12))
+                        .font(.app(12))
                         .foregroundColor(Theme.dim)
                         .padding(.top, 8)
                 }
@@ -207,21 +207,21 @@ struct VaarplannerView: View {
                 Text(L("Ophalen mislukt: {0}", e)).foregroundColor(Theme.err)
             } else if let a = vm.answer {
                 Text(vm.mode == .vertrekken ? L("Beste vertrek (komende 24 uur)") : L("Uiterlijk vertrekken"))
-                    .font(.system(size: 14))
+                    .font(.app(14))
                     .foregroundColor(Theme.dim)
                 Text(L("{0} → aankomst {1}", PlannerFormat.dayClock(a.depart), PlannerFormat.clock(a.arrive)))
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.app(22, weight: .bold))
                     .foregroundColor(PlannerFormat.color(a.rating))
                 Text(L("vaartijd {0}", PlannerFormat.duration(a.minutes)))
                     .foregroundColor(Theme.leg)
                 if vm.mode == .vertrekken, let r = vm.window(a) {
                     Text(r)
-                        .font(.system(size: 13))
+                        .font(.app(13))
                         .foregroundColor(Theme.dim)
                 }
                 ForEach(a.warnings, id: \.self) { w in
                     Label(w, systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 14))
+                        .font(.app(14))
                         .foregroundColor(Theme.warn)
                 }
                 if let d = vm.daylightAlternative {
@@ -230,11 +230,11 @@ struct VaarplannerView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("Bij daglicht: {0} → {1} ({2})", PlannerFormat.dayClock(d.depart), PlannerFormat.clock(d.arrive), PlannerFormat.duration(d.minutes)))
-                                .font(.system(size: 16, weight: .semibold))
+                                .font(.app(16, weight: .semibold))
                                 .foregroundColor(PlannerFormat.color(d.rating))
                             if let r = vm.window(d, daylightOnly: true) {
                                 Text(r)
-                                    .font(.system(size: 13))
+                                    .font(.app(13))
                                     .foregroundColor(Theme.dim)
                             }
                         }
@@ -250,7 +250,7 @@ struct VaarplannerView: View {
             }
             ForEach(vm.data?.notes ?? [], id: \.self) { n in
                 Label(n, systemImage: "info.circle")
-                    .font(.system(size: 13))
+                    .font(.app(13))
                     .foregroundColor(Theme.dim)
                     .padding(.top, 2)
             }
@@ -267,7 +267,7 @@ struct VaarplannerView: View {
             legendItem(Theme.err, L("afraden"))
             legendItem(Color.white.opacity(0.12), L("nacht"))
         }
-        .font(.system(size: 13))
+        .font(.app(13))
         .foregroundColor(Theme.dim)
     }
 
@@ -283,14 +283,14 @@ struct VaarplannerView: View {
     private func tripDetail(_ trip: Vaarplanner.Trip) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L("Vertrek {0}, aankomst {1} ({2})", PlannerFormat.dayClock(trip.depart), PlannerFormat.clock(trip.arrive), PlannerFormat.duration(trip.minutes)))
-                .font(.system(size: 15, weight: .semibold))
+                .font(.app(15, weight: .semibold))
                 .foregroundColor(Theme.text)
             ForEach(Array(trip.legs.enumerated()), id: \.offset) { _, leg in
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(leg.segment.name).foregroundColor(Theme.text)
                         Text("\(PlannerFormat.clock(leg.start))\u{2013}\(PlannerFormat.clock(leg.end))")
-                            .font(.system(size: 13))
+                            .font(.app(13))
                             .foregroundColor(Theme.dim)
                     }
                     Spacer()
@@ -299,19 +299,19 @@ struct VaarplannerView: View {
                             .foregroundColor(leg.along.map { $0 >= 0 ? Theme.up : Theme.err } ?? Theme.dim)
                         if let b = leg.windBft, let f = leg.windFrom {
                             Text(L("wind {0} Bft {1}", b, Vaarplanner.compass(f)) + (leg.windAgainst ? L(", tegen stroom") : ""))
-                                .font(.system(size: 13))
+                                .font(.app(13))
                                 .foregroundColor(leg.windAgainst ? Theme.warn : Theme.dim)
                         }
                     }
                 }
-                .font(.system(size: 15))
+                .font(.app(15))
                 Divider().background(Theme.grid)
             }
             bridgeLine(trip)
             if let d = vm.data,
                let w = Vaarplanner.wantijAt(d, vm.direction == .toKil ? trip.depart : trip.arrive) {
                 Text(w)
-                    .font(.system(size: 13))
+                    .font(.app(13))
                     .foregroundColor(Theme.dim)
             }
         }
@@ -326,7 +326,7 @@ struct VaarplannerView: View {
             s += L(", doorvaarthoogte dicht (indicatief) ca. {0} m", Taal.decimaal(c))
         }
         return Text(s)
-            .font(.system(size: 13))
+            .font(.app(13))
             .foregroundColor(Theme.dim)
     }
 }
@@ -408,14 +408,14 @@ struct PlannerChart: View {
                 // labels vaartijd
                 ForEach(Array(stride(from: Int(lo), through: Int(hi), by: 10)).filter { $0 % 30 == 0 }, id: \.self) { m in
                     Text(PlannerFormat.shortDuration(m))
-                        .font(.system(size: 10))
+                        .font(.app(10))
                         .foregroundColor(Theme.dim)
                         .position(x: 16, y: y(m))
                 }
                 // labels tijd
                 ForEach(ticks(t0, t1), id: \.self) { t in
                     Text(PlannerFormat.tick(t, every: tickStep(t1 - t0)))
-                        .font(.system(size: 10))
+                        .font(.app(10))
                         .foregroundColor(Theme.dim)
                         .position(x: x(t), y: h - 8)
                 }

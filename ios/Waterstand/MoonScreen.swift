@@ -45,7 +45,7 @@ struct MoonScreen: View {
         return ScrollView {
             VStack(spacing: 0) {
                 Text(L("Zon en maan"))
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.hoofd(24, weight: .bold))
                     .foregroundColor(Theme.text)
                     .padding(.bottom, 16)
                 riseSet(L("Zon"), Astro.sun(now, lat, lon))
@@ -54,7 +54,7 @@ struct MoonScreen: View {
                     .padding(.top, 10)
                 twilight(L("Nautische schemering"), Astro.twilight(now, lat, lon, depth: 12))
                 Text(L("van eerste licht tot donker: zon 6° of 12° onder de horizon"))
-                    .font(.system(size: 13))
+                    .font(.hoofd(13))
                     .foregroundColor(Theme.dim)
                     .padding(.top, 2)
 
@@ -62,26 +62,26 @@ struct MoonScreen: View {
                     VStack(spacing: 0) {
                         MoonView(phase: phase).frame(width: 110, height: 110)
                         Text(Astro.phaseName(phase))
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.hoofd(17, weight: .medium))
                             .foregroundColor(Theme.text)
                             .padding(.top, 12)
                             .padding(.bottom, 2)
                         Text(L("{0}% verlicht", Int((WaterData.moonIllumination(phase) * 100).rounded())))
-                            .font(.system(size: 14))
+                            .font(.hoofd(14))
                             .foregroundColor(Theme.dim)
                     }
                     .frame(maxWidth: .infinity)
                     VStack(spacing: 0) {
-                        Text(L("nieuw")).font(.system(size: 13)).foregroundColor(Theme.dim)
+                        Text(L("nieuw")).font(.hoofd(13)).foregroundColor(Theme.dim)
                         TideClockView(phase: phase).frame(width: 140, height: 140)
-                        Text(L("vol")).font(.system(size: 13)).foregroundColor(Theme.dim)
+                        Text(L("vol")).font(.hoofd(13)).foregroundColor(Theme.dim)
                         Text(sn > 0 ? L("Springtij") : sn < 0 ? L("Doodtij") : (toSpring < toNeap ? L("Naar springtij") : L("Naar doodtij")))
-                            .font(.system(size: 17, weight: .medium))
+                            .font(.hoofd(17, weight: .medium))
                             .foregroundColor(sn > 0 ? Theme.meas : sn < 0 ? Theme.leg : Theme.text)
                             .padding(.top, 10)
                             .padding(.bottom, 2)
                         Text(days <= 1 ? L("{0} over 1 dag", what) : L("{0} over {1} dagen", what, days))
-                            .font(.system(size: 14))
+                            .font(.hoofd(14))
                             .foregroundColor(Theme.dim)
                     }
                     .frame(maxWidth: .infinity)
@@ -99,7 +99,7 @@ struct MoonScreen: View {
                         Image(systemName: "calendar")
                         Text(L("Getijkalender"))
                     }
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.hoofd(17, weight: .semibold))
                     .foregroundColor(Theme.meas)
                     .frame(minHeight: 44)
                     .padding(.horizontal, 16)
@@ -151,22 +151,22 @@ struct MoonScreen: View {
     private var tideSection: some View {
         VStack(spacing: 0) {
             Text(L("Getijverschil"))
-                .font(.system(size: 20, weight: .bold))
+                .font(.hoofd(20, weight: .bold))
                 .foregroundColor(Theme.text)
                 .padding(.bottom, 4)
             Text(model.shown.astroFrom?.naam ?? model.station?.naam ?? "")
-                .font(.system(size: 14))
+                .font(.hoofd(14))
                 .foregroundColor(Theme.dim)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.bottom, 12)
             switch getijState {
             case .loading:
-                Text(L("astronomisch getij ophalen…")).font(.system(size: 14)).foregroundColor(Theme.dim)
+                Text(L("astronomisch getij ophalen…")).font(.hoofd(14)).foregroundColor(Theme.dim)
             case .none:
-                Text(L("Geen astronomisch getij voor dit meetpunt.")).font(.system(size: 14)).foregroundColor(Theme.dim)
+                Text(L("Geen astronomisch getij voor dit meetpunt.")).font(.hoofd(14)).foregroundColor(Theme.dim)
             case .failed:
-                Text(L("Ophalen bij Rijkswaterstaat lukte niet.")).font(.system(size: 14)).foregroundColor(Theme.err)
+                Text(L("Ophalen bij Rijkswaterstaat lukte niet.")).font(.hoofd(14)).foregroundColor(Theme.err)
             case .ready:
                 if let g = getij { tideInfo(g) }
             }
@@ -178,7 +178,7 @@ struct MoonScreen: View {
     private func tideInfo(_ g: GetijMaand.Info) -> some View {
         if !g.tidal {
             Text(L("Hier is nauwelijks getij (gemiddeld {0} cm).", g.mean))
-                .font(.system(size: 14)).foregroundColor(Theme.dim)
+                .font(.hoofd(14)).foregroundColor(Theme.dim)
         } else {
             RangeBarsView(info: g)
                 .frame(height: 90)
@@ -190,13 +190,13 @@ struct MoonScreen: View {
                     + Text("   " + L("gemiddeld {0} cm", g.mean)).foregroundColor(Theme.dim)
                     + Text(pct == 0 ? "" : pct > 0 ? "  " + L("({0}% meer)", pct) : "  " + L("({0}% minder)", -pct))
                         .foregroundColor(Theme.dim))
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.hoofd(17, weight: .medium))
                     .padding(.vertical, 4)
             }
             tideDay(L("Springtij"), g.spring, g, Theme.meas)
             tideDay(L("Doodtij"), g.neap, g, Theme.astro)
             Text(L("verschil tussen hoog- en laagwater per dag volgens het astronomisch getij van Rijkswaterstaat; gemiddeld over {0} dagen", g.ranges.compactMap { $0 }.count))
-                .font(.system(size: 13))
+                .font(.hoofd(13))
                 .foregroundColor(Theme.dim)
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
@@ -223,7 +223,7 @@ struct MoonScreen: View {
             (Text(label).foregroundColor(color)
                 + Text("   \(MoonScreen.dayText(i, g))").foregroundColor(Theme.text)
                 + Text(g.ranges[i].map { "   \($0) cm" } ?? "").foregroundColor(Theme.dim))
-                .font(.system(size: 17, weight: .medium))
+                .font(.hoofd(17, weight: .medium))
                 .padding(.vertical, 4)
         }
     }
@@ -234,7 +234,7 @@ struct MoonScreen: View {
             + Text(rs.rise != 0 ? Format.clock(rs.rise) : "\u{2013}").foregroundColor(Theme.text)
             + Text(" " + L("tot") + " ").foregroundColor(Theme.dim)
             + Text(rs.set != 0 ? Format.clock(rs.set) : "\u{2013}").foregroundColor(Theme.text))
-            .font(.system(size: 15, weight: .medium))
+            .font(.hoofd(15, weight: .medium))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .padding(.vertical, 3)
@@ -252,14 +252,14 @@ struct MoonScreen: View {
             + Text(rs.rise != 0 ? Format.clock(rs.rise) : "\u{2013}").foregroundColor(Theme.text)
             + Text("   " + L("onder") + " ").foregroundColor(Theme.dim)
             + Text(rs.set != 0 ? Format.clock(rs.set) : "\u{2013}").foregroundColor(Theme.text))
-            .font(.system(size: 17, weight: .medium))
+            .font(.hoofd(17, weight: .medium))
             .padding(.vertical, 4)
     }
 
     private func key(_ color: Color, _ text: String) -> some View {
         HStack(spacing: 6) {
             color.frame(width: 16, height: 4)
-            Text(text).font(.system(size: 13)).foregroundColor(Theme.dim)
+            Text(text).font(.hoofd(13)).foregroundColor(Theme.dim)
         }
     }
 }

@@ -48,7 +48,7 @@ struct StationPickerView: View {
             dismiss()
         } label: {
             Image(systemName: model.autoStation ? "location.fill" : "location")
-                .font(.system(size: 20, weight: .semibold))
+                .font(.app(20, weight: .semibold))
                 .foregroundColor(Theme.meas)
                 .frame(width: 48, height: 48)
                 .background(Circle().fill(Theme.panel.opacity(0.95)))
@@ -146,9 +146,9 @@ struct StationPickerView: View {
     private func row(_ title: String, sub: String?, selected: Bool) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 16)).foregroundColor(Theme.text)
+                Text(title).font(.app(16)).foregroundColor(Theme.text)
                 if let sub {
-                    Text(sub).font(.system(size: 13)).foregroundColor(Theme.dim)
+                    Text(sub).font(.app(13)).foregroundColor(Theme.dim)
                 }
             }
             Spacer()

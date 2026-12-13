@@ -15,12 +15,12 @@ struct SettingsView: View {
                     } label: {
                         VStack(spacing: 4) {
                             Text(model.station?.naam ?? L("Meetpunt kiezen"))
-                                .font(.system(size: 17, weight: .medium))
+                                .font(.app(17, weight: .medium))
                                 .foregroundColor(Theme.text)
                             Text(model.autoStation
                                  ? (model.hasHome ? L("automatisch, dichtstbij") : L("automatisch, locatie onbekend"))
                                  : L("zelf gekozen · tik om te wijzigen"))
-                                .font(.system(size: 14))
+                                .font(.app(14))
                                 .foregroundColor(Theme.dim)
                         }
                         .multilineTextAlignment(.center)
@@ -60,7 +60,7 @@ struct SettingsView: View {
                              : Taal.huidig.naam)
 
                     Toggle(isOn: Binding(get: { model.alatOn }, set: { model.alatOn = $0 })) {
-                        Text(L("Hoogte t.o.v. ALAT (zeekaart)")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Hoogte t.o.v. ALAT (zeekaart)")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
@@ -72,50 +72,50 @@ struct SettingsView: View {
                     }
 
                     Toggle(isOn: Binding(get: { model.tempOn }, set: { model.tempOn = $0 })) {
-                        Text(L("Watertemperatuur")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Watertemperatuur")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
                     small(L("Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt"))
 
                     Toggle(isOn: Binding(get: { model.flowOn }, set: { model.flowOn = $0 })) {
-                        Text(L("Rivierafvoer")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Rivierafvoer")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
                     small(L("Onder hoog- en laagwater: de afvoer van Rijn en Maas"))
 
                     Toggle(isOn: Binding(get: { model.keepOn }, set: { model.keepOn = $0 })) {
-                        Text(L("Scherm aan laten")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Scherm aan laten")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
                     small(L("Handig als vaste waterstandsklok aan de lader"))
 
-                    Text(L("Landen")).font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.stn)
+                    Text(L("Landen")).font(.app(16, weight: .semibold)).foregroundColor(Theme.stn)
                         .padding(.top, 20)
                     small(L("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald."))
                     Toggle(isOn: Binding(get: { model.landOn(.nl) }, set: { model.setLand(.nl, $0) })) {
-                        Text(L("Nederland")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Nederland")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
                     small(L("Rijkswaterstaat: {0} meetpunten, met verwachting en astronomisch getij", Stations.nl.count))
                     Toggle(isOn: Binding(get: { model.landOn(.de) }, set: { model.setLand(.de, $0) })) {
-                        Text(L("Duitsland")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Duitsland")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
                     small(germanText)
                     Toggle(isOn: Binding(get: { model.landOn(.be) }, set: { model.setLand(.be, $0) })) {
-                        Text(L("België")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("België")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
                     small(L("HIC (Waterbouwkundig Laboratorium): {0} getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", Hic.stations.count))
 
                     Toggle(isOn: Binding(get: { model.showBare }, set: { model.showBare = $0 })) {
-                        Text(L("Meetpunten met alleen een meting")).font(.system(size: 16)).foregroundColor(Theme.stn)
+                        Text(L("Meetpunten met alleen een meting")).font(.app(16)).foregroundColor(Theme.stn)
                     }
                     .padding(.top, 16)
                     .padding(.bottom, 4)
@@ -128,7 +128,7 @@ struct SettingsView: View {
                         InfoView(standalone: false)
                     } label: {
                         Label(L("Handleiding en uitleg over het getij"), systemImage: "info.circle")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.app(16, weight: .medium))
                             .foregroundColor(Theme.meas)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -141,7 +141,7 @@ struct SettingsView: View {
                         ChangelogView()
                     } label: {
                         Label(L("Wat is er nieuw in {0}", model.versionName), systemImage: "sparkles")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.app(16, weight: .medium))
                             .foregroundColor(Theme.meas)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
@@ -184,7 +184,7 @@ struct SettingsView: View {
                         Link("open-meteo.com", destination: AppModel.openMeteoURL)
                             .foregroundColor(Theme.meas)
                     }
-                    .font(.system(size: 12))
+                    .font(.app(12))
                     .foregroundColor(Theme.dim)
                     .padding(.top, 12)
                     .padding(.bottom, 24)
@@ -233,7 +233,7 @@ struct SettingsView: View {
 
     private func centered(_ s: String) -> some View {
         Text(s)
-            .font(.system(size: 13))
+            .font(.app(13))
             .foregroundColor(Theme.dim)
             .frame(maxWidth: .infinity)
             .multilineTextAlignment(.center)
@@ -243,7 +243,7 @@ struct SettingsView: View {
 
     private func small(_ s: String) -> some View {
         Text(s)
-            .font(.system(size: 13))
+            .font(.app(13))
             .foregroundColor(Theme.dim)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -257,11 +257,11 @@ struct StepperRow: View {
 
     var body: some View {
         HStack {
-            Text(name).font(.system(size: 16)).foregroundColor(Theme.stn)
+            Text(name).font(.app(16)).foregroundColor(Theme.stn)
             Spacer()
             round(Format.minus) { step(-1) }
             Text(value)
-                .font(.system(size: 22, weight: .bold))
+                .font(.app(22, weight: .bold))
                 .foregroundColor(Theme.text)
                 .frame(width: 72)
             round("+") { step(1) }
@@ -272,7 +272,7 @@ struct StepperRow: View {
     private func round(_ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
-                .font(.system(size: 22))
+                .font(.app(22))
                 .foregroundColor(Theme.text)
                 .frame(width: 48, height: 48)
                 .background(Circle().fill(Theme.btn))
@@ -290,7 +290,7 @@ struct SegmentRow: View {
 
     var body: some View {
         HStack {
-            Text(name).font(.system(size: 16)).foregroundColor(Theme.stn)
+            Text(name).font(.app(16)).foregroundColor(Theme.stn)
             Spacer()
             HStack(spacing: 6) {
                 ForEach(options.indices, id: \.self) { i in
@@ -298,7 +298,7 @@ struct SegmentRow: View {
                         choose(i)
                     } label: {
                         Text(options[i])
-                            .font(.system(size: 15, weight: .medium))
+                            .font(.app(15, weight: .medium))
                             .foregroundColor(Theme.text)
                             .frame(width: 64, height: 40)
                             .background(Capsule().fill(i == selected ? Color(hex: 0x0A6E9C) : Theme.btn))
@@ -320,14 +320,14 @@ struct ChangelogView: View {
                 ForEach(Changelog.versions) { version in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(L("Versie {0}", version.name))
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.app(16, weight: .semibold))
                             .foregroundColor(Theme.text)
                         ForEach(version.lines, id: \.self) { line in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(Format.dot)
                                 Text(line).fixedSize(horizontal: false, vertical: true)
                             }
-                            .font(.system(size: 14))
+                            .font(.app(14))
                             .foregroundColor(Theme.stn)
                         }
                     }

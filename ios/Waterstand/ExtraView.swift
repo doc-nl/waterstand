@@ -67,18 +67,18 @@ struct ExtraView: View {
     }
 
     private func title(_ s: String) -> some View {
-        Text(s).font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.text)
+        Text(s).font(.app(16, weight: .semibold)).foregroundColor(Theme.text)
     }
 
     private func big(_ s: String) -> some View {
-        Text(s).font(.system(size: 34, weight: .black)).foregroundColor(Theme.meas)
+        Text(s).font(.app(34, weight: .black)).foregroundColor(Theme.meas)
     }
 
     private func line(_ s: String) -> some View {
-        Text(s).font(.system(size: 15)).foregroundColor(Theme.stn).fixedSize(horizontal: false, vertical: true)
+        Text(s).font(.app(15)).foregroundColor(Theme.stn).fixedSize(horizontal: false, vertical: true)
     }
 
     private func note(_ s: String) -> some View {
-        Text(s).font(.system(size: 13)).foregroundColor(Theme.dim).fixedSize(horizontal: false, vertical: true)
+        Text(s).font(.app(13)).foregroundColor(Theme.dim).fixedSize(horizontal: false, vertical: true)
     }
 }

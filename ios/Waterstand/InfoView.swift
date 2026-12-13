@@ -80,6 +80,12 @@ struct InfoView: View {
             Bullet(L("Tik op de regel met temperatuur en afvoer voor de details."))
             Bullet(L("Sluit een scherm met het kruisje rechtsboven."))
         }
+        InfoSection(L("Toegankelijkheid"), icon: "accessibility") {
+            Bullet(L("VoiceOver leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; met de acties (veeg omhoog of omlaag nadat je Acties in de rotor kiest) zoom je in of uit, schuif je eerder of later, of ga je terug naar nu."))
+            Bullet(L("Met Grafiekdetails in de rotor hoor je de lijnen als toonhoogte (Audio Graphs)."))
+            Bullet(L("Op de naam en het grote getal zijn Volgend meetpunt en Vorig meetpunt acties, in plaats van vegen."))
+            Bullet(L("De tekst volgt de Tekstgrootte van je telefoon. Op het hoofdscherm, het maanscherm en de getijkalender groeit hij beperkt mee, zodat alles blijft passen."))
+        }
         InfoSection(L("Meetpunt kiezen"), icon: "mappin.and.ellipse") {
             Para(L("In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" om weer het dichtstbijzijnde te volgen."))
             Para(L("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen)."))
@@ -177,7 +183,7 @@ private struct InfoSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(title, systemImage: icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.app(18, weight: .semibold))
                 .foregroundColor(Theme.text)
             content
         }
@@ -191,7 +197,7 @@ private struct Para: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 15))
+            .font(.app(15))
             .foregroundColor(Theme.stn)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -206,7 +212,7 @@ private struct Bullet: View {
             Text(Format.dot).foregroundColor(Theme.dim)
             Text(text).fixedSize(horizontal: false, vertical: true)
         }
-        .font(.system(size: 15))
+        .font(.app(15))
         .foregroundColor(Theme.stn)
     }
 }
@@ -224,7 +230,7 @@ private struct LegendRow: View {
             (Text(name).foregroundColor(color).fontWeight(.semibold) + Text(": " + text))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.system(size: 15))
+        .font(.app(15))
         .foregroundColor(Theme.stn)
     }
 }
@@ -240,7 +246,7 @@ private struct IconRow: View {
                 .frame(width: 24)
             Text(text).fixedSize(horizontal: false, vertical: true)
         }
-        .font(.system(size: 15))
+        .font(.app(15))
         .foregroundColor(Theme.stn)
     }
 }
@@ -281,7 +287,7 @@ private struct AggerSketch: View {
         }
         .overlay(alignment: .bottomTrailing) {
             Text(L("blauw: met agger · gestippeld: gewoon getij"))
-                .font(.system(size: 12))
+                .font(.app(12))
                 .foregroundColor(Theme.dim)
         }
         .accessibilityLabel(L("Schets van een getijkromme met twee laagwaters kort na elkaar"))

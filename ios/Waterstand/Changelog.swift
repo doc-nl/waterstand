@@ -8,6 +8,12 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.1", lines: [
+            L("VoiceOver leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; met de acties zoom en schuif je."),
+            L("Audio Graphs: kies in de VoiceOver-rotor Grafiekdetails om de lijnen als toonhoogte te beluisteren."),
+            L("Het grote getal wordt als één zin voorgelezen (\"Waterstand +85 cm NAP, stijgt 6 cm per uur\"), en hoog- en laagwater voluit. Volgend en vorig meetpunt zijn VoiceOver-acties op de naam en het getal."),
+            L("De tekst volgt nu de Tekstgrootte van je telefoon (Instellingen > Toegankelijkheid > Weergave en tekstgrootte), op het hoofdscherm beperkt zodat alles blijft passen."),
+        ]),
         Version(name: "3.0", lines: [
             L("Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen."),
             L("Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen."),

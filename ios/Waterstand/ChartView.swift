@@ -35,7 +35,7 @@ struct ChartView: View {
                             model.resetView()
                         } label: {
                             Text("\u{21BA} " + L("Nu"))
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.hoofd(13, weight: .medium))
                                 .foregroundColor(Theme.meas)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 7)
@@ -47,8 +47,7 @@ struct ChartView: View {
                     }
                 }
         }
-        .accessibilityElement()
-        .accessibilityLabel(L("Grafiek van de waterstand"))
+        .grafiekToegankelijk(model)
         .onAppear { settle(animated: false) }
         .onChange(of: model.dataVersion) { settle(animated: rangeSet) }
         .onChange(of: model.viewFrom) { viewChanged() }

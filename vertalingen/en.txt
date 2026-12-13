@@ -1130,3 +1130,71 @@ Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder 
 = If the line with temperature and discharge does not fit on the screen, it continues on a second line instead of being cut off.
 Met de weergave Grotere tekst (Scherm en helderheid > Weergave) past het hoofdscherm nu ook: niets valt meer rechts van het scherm af.
 = With the Larger Text display zoom (Display & Brightness > Display Zoom) the main screen now fits too: nothing falls off the right edge anymore.
+
+# ---------- Toegankelijkheid (VoiceOver/TalkBack) ----------
+Toegankelijkheid
+= Accessibility
+Volgend meetpunt
+= Next station
+Vorig meetpunt
+= Previous station
+stijgt {0} cm per uur
+= rising {0} cm per hour
+daalt {0} cm per uur
+= falling {0} cm per hour
+gelijk
+= steady
+Geen actuele meting
+= No current measurement
+Waterstand {0} {1}
+= Water level {0} {1}
+Hoogwater om {0}, {1} cm
+= High water at {0}, {1} cm
+Laagwater om {0}, {1} cm
+= Low water at {0}, {1} cm
+Geen gegevens
+= No data
+verwacht {0}
+= forecast {0}
+astronomisch {0}
+= astronomical {0}
+geen data
+= no data
+{0} terug
+= {0} back
+{0} vooruit
+= {0} ahead
+Van {0} tot {1}
+= From {0} to {1}
+Waterstand {0}
+= Water level {0}
+Tijd
+= Time
+Veeg omhoog of omlaag om door de tijd te gaan.
+= Swipe up or down to move through time.
+Inzoomen
+= Zoom in
+Uitzoomen
+= Zoom out
+Eerder
+= Earlier
+Later
+= Later
+VoiceOver leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; met de acties (veeg omhoog of omlaag nadat je Acties in de rotor kiest) zoom je in of uit, schuif je eerder of later, of ga je terug naar nu.
+= VoiceOver reads out the large number, high and low water and the chart. On the chart, swipe up or down to move through time; with the actions (swipe up or down after choosing Actions in the rotor) you zoom in or out, move earlier or later, or go back to now.
+Met Grafiekdetails in de rotor hoor je de lijnen als toonhoogte (Audio Graphs).
+= With Chart Details in the rotor you hear the lines as pitch (Audio Graphs).
+Op de naam en het grote getal zijn Volgend meetpunt en Vorig meetpunt acties, in plaats van vegen.
+= On the name and the large number, Next station and Previous station are actions, instead of swiping.
+De tekst volgt de Tekstgrootte van je telefoon. Op het hoofdscherm, het maanscherm en de getijkalender groeit hij beperkt mee, zodat alles blijft passen.
+= Text follows your phone's Text Size. On the main screen, the moon screen and the tide calendar it grows only a little, so everything still fits.
+
+# ---------- Wat is er nieuw (iOS 3.1) ----------
+VoiceOver leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; met de acties zoom en schuif je.
+= VoiceOver now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the actions to zoom and pan.
+Audio Graphs: kies in de VoiceOver-rotor Grafiekdetails om de lijnen als toonhoogte te beluisteren.
+= Audio Graphs: choose Chart Details in the VoiceOver rotor to listen to the lines as pitch.
+Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 6 cm per uur"), en hoog- en laagwater voluit. Volgend en vorig meetpunt zijn VoiceOver-acties op de naam en het getal.
+= The large number is read as one sentence ("Water level +85 cm NAP, rising 6 cm per hour"), and high and low water in full. Next and previous station are VoiceOver actions on the name and the number.
+De tekst volgt nu de Tekstgrootte van je telefoon (Instellingen > Toegankelijkheid > Weergave en tekstgrootte), op het hoofdscherm beperkt zodat alles blijft passen.
+= Text now follows your phone's Text Size (Settings > Accessibility > Display & Text Size), limited on the main screen so everything still fits.
