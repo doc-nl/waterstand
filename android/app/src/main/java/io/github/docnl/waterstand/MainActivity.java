@@ -32,6 +32,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -865,7 +866,11 @@ public class MainActivity extends Activity {
         tvTrend.setPadding(0, px(4), 0, 0);
         tvTrend.setMaxLines(3);
         unit.addView(tvTrend);
+        // TalkBack leest getal, eenheid en trend als één zin bij het getal (zie renderA11y)
+        unit.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         big.addView(unit, new LinearLayout.LayoutParams(px(84), -2));
+        tvNum.setAccessibilityDelegate(stationActions);
+        tvStation.setAccessibilityDelegate(stationActions);
 
         // Legenda met de waarden van nu
         legend = new LinearLayout(this);
@@ -1158,6 +1163,7 @@ public class MainActivity extends Activity {
         renderExtra();
         renderMoon();
         renderStatus();
+        renderA11y();
     }
 
     /**
@@ -1250,6 +1256,109 @@ public class MainActivity extends Activity {
         int aLast = shown.valueAt(WaterData.ASTRONOMISCH, mSlot);
         tvOpzet.setText(m != WaterData.NO_VALUE && aLast != WaterData.NO_VALUE
                 ? L.t("opzet") + " " + Format.signed(m - aLast) : "");
+        renderA11y();
+    }
+
+    // ---- Toegankelijkheid (TalkBack) -------------------------------------------------------
+
+    /** Volgend/vorig meetpunt als TalkBack-acties op de naam en het getal (in plaats van vegen). */
+    private final View.AccessibilityDelegate stationActions = new View.AccessibilityDelegate() {
+        @Override
+        public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(host, info);
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.a11y_next_station, L.t("Volgend meetpunt")));
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.a11y_prev_station, L.t("Vorig meetpunt")));
+        }
+
+        @Override
+        public boolean performAccessibilityAction(View host, int action, Bundle args) {
+            if (action == R.id.a11y_next_station || action == R.id.a11y_prev_station) {
+                Stations.Station before = station;
+                stationStep(action == R.id.a11y_next_station ? 1 : -1);
+                if (station != before && station != null) host.announceForAccessibility(station.naam);
+                else if (toast != null) host.announceForAccessibility(toast);
+                return true;
+            }
+            return super.performAccessibilityAction(host, action, args);
+        }
+    };
+
+    /** "stijgt 6 cm per uur", "daalt 4 cm per uur", "gelijk", of null zonder trend. */
+    private String trendZin() {
+        if (!shown.valid || shown.lastSlot() < 0) return null;
+        int rate = shown.ratePerHour();
+        if (rate == WaterData.NO_VALUE) return null;
+        if (rate > 0) return L.t("stijgt {0} cm per uur", rate);
+        if (rate < 0) return L.t("daalt {0} cm per uur", -rate);
+        return L.t("gelijk");
+    }
+
+    /** Het grote getal als één zin: "Waterstand +85 cm NAP, stijgt 6 cm per uur". */
+    private String hoofdZin() {
+        if (!shown.valid || shown.lastSlot() < 0 || shown.lastMeasurement == WaterData.NO_VALUE) {
+            return L.t("Geen actuele meting");
+        }
+        String s = L.t("Waterstand {0} {1}", Format.signed(display(shown.lastMeasurement)), unitShown());
+        String t = trendZin();
+        return t != null ? s + ", " + t : s;
+    }
+
+    /** Volgend hoog- en laagwater voluit. */
+    private String getijZin() {
+        if (!shown.valid) return "";
+        WaterData.TideInfo ti = shown.nextTides(shown.fetchedAt);
+        StringBuilder sb = new StringBuilder();
+        if (ti.hw.valid) sb.append(L.t("Hoogwater om {0}, {1} cm", dayClock(ti.hw.time), Format.signed(display(ti.hw.value))));
+        if (ti.lw.valid) {
+            if (sb.length() > 0) sb.append(". ");
+            sb.append(L.t("Laagwater om {0}, {1} cm", dayClock(ti.lw.time), Format.signed(display(ti.lw.value))));
+        }
+        return sb.toString();
+    }
+
+    /** Alle lijnen op het tijdstip van de cursor: "za 14:20: gemeten +85, astronomisch +80 cm NAP". */
+    private String cursorZin(int c) {
+        List<String> parts = new ArrayList<>();
+        int m = shown.measuredAt(c);
+        if (m != WaterData.NO_VALUE) parts.add(L.t("gemeten {0}", Format.signed(display(m))));
+        int f = shown.valueAt(WaterData.VERWACHTING, c);
+        if (f != WaterData.NO_VALUE && m == WaterData.NO_VALUE) parts.add(L.t("verwacht {0}", Format.signed(display(f))));
+        int a = shown.valueAt(WaterData.ASTRONOMISCH, c);
+        if (a != WaterData.NO_VALUE) parts.add(L.t("astronomisch {0}", Format.signed(display(a))));
+        String what = parts.isEmpty() ? L.t("geen data") : TextUtils.join(", ", parts) + " " + unitShown();
+        return cursorLabel(c) + ": " + what;
+    }
+
+    /** Wat gehaald wordt (of verwacht), zonder tijd van de meting; null zonder alarm. */
+    private String warnZin() {
+        if (!warnActive) return null;
+        String what = warnLow ? L.t("Verlaagde waterstand")
+                : activeClass >= 0 ? Theme.classNames()[activeClass] : L.t("Boven {0}", Format.signed(display(activeLevel)));
+        return warn.active ? what : L.t("{0} om {1}", what, dayClock(warn.time));
+    }
+
+    /** Teksten voor TalkBack: groot getal, hoog- en laagwater en een samenvatting van de grafiek. */
+    private void renderA11y() {
+        if (chart == null || tvNum == null || tvExt == null) return;
+        int c = shown.valid ? chart.cursorLineSlot() : -1;
+        String head = hoofdZin();
+        String cur = c >= 0 ? cursorZin(c) : head;
+        tvNum.setContentDescription(chart.cursorSlot() >= 0
+                ? tvNum.getText() + " " + unitShown() + ", " + tvTrend.getText() : head);
+        String tides = getijZin();
+        tvExt.setContentDescription(tides.isEmpty() ? null : tides);
+        StringBuilder sb = new StringBuilder(L.t("Grafiek van de waterstand"));
+        if (!shown.valid) {
+            sb.append(". ").append(L.t("Geen gegevens"));
+        } else {
+            sb.append(". ").append(cur);
+            if (!tides.isEmpty()) sb.append(". ").append(tides);
+            String w = warnZin();
+            if (w != null) sb.append(". ").append(w);
+            sb.append(". ").append(chart.windowText());
+        }
+        chart.setContentDescription(sb.toString());
+        chart.setA11yCursorText(cur);
     }
 
     /** Tijdstip van de cursor, met dag als het niet vandaag is ("za 14:20"). */

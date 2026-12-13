@@ -102,6 +102,10 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is."));
         bullet(L.t("Tik op de regel met temperatuur en afvoer voor de details."));
         bullet(L.t("Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar."));
+        section(L.t("Toegankelijkheid"));
+        bullet(L.t("TalkBack leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom je in of uit, schuif je eerder of later, of ga je terug naar nu."));
+        bullet(L.t("Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het menu Acties, in plaats van vegen."));
+        bullet(L.t("De tekst volgt de lettergrootte van je telefoon."));
         section(L.t("Meetpunt kiezen"));
         para(L.t("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen."));
         para(L.t("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen)."));

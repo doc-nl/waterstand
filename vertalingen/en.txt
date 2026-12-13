@@ -1198,3 +1198,15 @@ Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 
 = The large number is read as one sentence ("Water level +85 cm NAP, rising 6 cm per hour"), and high and low water in full. Next and previous station are VoiceOver actions on the name and the number.
 De tekst volgt nu de Tekstgrootte van je telefoon (Instellingen > Toegankelijkheid > Weergave en tekstgrootte), op het hoofdscherm beperkt zodat alles blijft passen.
 = Text now follows your phone's Text Size (Settings > Accessibility > Display & Text Size), limited on the main screen so everything still fits.
+
+# ---------- Toegankelijkheid (Android) ----------
+TalkBack leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom je in of uit, schuif je eerder of later, of ga je terug naar nu.
+= TalkBack reads out the large number, high and low water and the chart. On the chart, swipe up or down to move through time; in the Actions menu you zoom in or out, move earlier or later, or go back to now.
+Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het menu Acties, in plaats van vegen.
+= On the name and the large number, Next station and Previous station are in the Actions menu, instead of swiping.
+De tekst volgt de lettergrootte van je telefoon.
+= Text follows your phone's font size.
+TalkBack leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom en schuif je.
+= TalkBack now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the Actions menu to zoom and pan.
+Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 6 cm per uur"), en hoog- en laagwater voluit. Volgend en vorig meetpunt staan in het menu Acties op de naam en het getal.
+= The large number is read as one sentence ("Water level +85 cm NAP, rising 6 cm per hour"), and high and low water in full. Next and previous station are in the Actions menu on the name and the number.
