@@ -2,6 +2,7 @@
 
 Geldt voor de apps *Waterstand* voor Android en iOS en de firmware voor de ESP32-schermen.
 Laatst bijgewerkt: 11 december 2026.
+Webversie: https://doc-nl.github.io/waterstand/privacy.html
 
 ## Kort gezegd
 
@@ -49,6 +50,7 @@ Maker: Marc Elvery.
 
 Applies to the *Waterstand* apps for Android and iOS and the firmware for the ESP32 displays.
 Last updated: 11 December 2026.
+Web version: https://doc-nl.github.io/waterstand/privacy.html#en
 
 ## In short
 
