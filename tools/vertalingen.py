@@ -22,8 +22,8 @@ LIT = r'"((?:[^"\\]|\\.)*)"'
 JAVA_DIR = "android/app/src/main/java/io/github/docnl/waterstand"
 # Teksten die via een variabele vertaald worden (L(naam)), dus niet letterlijk in de code staan.
 EXTRA = {
-    "ios": ["Rijn", "Maas", "Dienst der Hydrografie (NLLAT2018), publiek domein", "Vertrekken", "Aankomen om", "N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"],
-    "android": ["Rijn", "Maas", "Dienst der Hydrografie (NLLAT2018), publiek domein", "N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"],
+    "ios": ["Rijn", "Maas", "Dienst der Hydrografie (NLLAT2018), publiek domein", "Vertrekken", "Aankomen om", "N", "NO", "O", "ZO", "Z", "ZW", "W", "NW", "noorden", "noordoosten", "oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten"],
+    "android": ["Rijn", "Maas", "Dienst der Hydrografie (NLLAT2018), publiek domein", "N", "NO", "O", "ZO", "Z", "ZW", "W", "NW", "noorden", "noordoosten", "oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten"],
 }
 
 

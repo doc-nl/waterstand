@@ -201,8 +201,8 @@ agger · 2e laagwater {0}
 = agger · 2nd low water {0}
 agger · 1e laagwater was {0}
 = agger · 1st low water was {0}
-Details over watertemperatuur en afvoer
-= Details on water temperature and river discharge
+Details over wind, watertemperatuur en afvoer
+= Details on wind, water temperature and river discharge
 Stromingplanner (test)
 = Current planner (test)
 Informatie en uitleg over het getij
@@ -333,8 +333,8 @@ Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten
 = Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo and the current forecast of the planner from RWSOS. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.
 Over deze gegevens: rijkswaterstaatdata.nl
 = About this data: rijkswaterstaatdata.nl
-Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)
-= Wind in the planner: Open-Meteo.com (CC BY 4.0)
+Wind bij het meetpunt en in de vaarplanner: weerdata door Open-Meteo.com (CC BY 4.0)
+= Wind at the station and in the planner: weather data by Open-Meteo.com (CC BY 4.0)
 Nieuw
 = New
 Lijst met Duitse meetpunten ophalen…
@@ -1272,3 +1272,67 @@ Liever een eigen zin, zoals "Wanneer is het hoogwater"? Maak in de Opdrachten-ap
 = Prefer your own phrase, such as "When is high tide"? In the Shortcuts app, make a shortcut with the High tide action from Waterstand and give the shortcut that name.
 Siri: vraag "Wat is de waterstand", "Wanneer is het hoogwater volgens Waterstand" of "Wanneer is het laagwater volgens Waterstand" en Siri zegt het antwoord voor het dichtstbijzijnde meetpunt, zonder dat de app opengaat. De acties staan ook in de Opdrachten-app.
 = Siri: ask "What is the water level in Waterstand", "When is high tide in Waterstand" or "When is low tide in Waterstand" and Siri answers for the nearest station, without opening the app. The actions are also in the Shortcuts app.
+
+# ---------- Wind bij het meetpunt (iOS 3.4, Android 3.9) ----------
+Wind bij het meetpunt: onder hoog- en laagwater de windrichting en windkracht in Beaufort, met een pijl waar de wind heen waait en de stoten als die flink harder zijn. Tik erop voor meer, met de wind voor de komende 12 uur. Werkt ook bij Belgische en Duitse meetpunten; uit te zetten in de instellingen (Wind). Weerdata door Open-Meteo.com.
+= Wind at the station: below high and low water the wind direction and force in Beaufort, with an arrow showing where the wind blows to and the gusts when they are much stronger. Tap it for more, with the wind for the next 12 hours. Also works at Belgian and German stations; can be switched off in the settings (Wind). Weather data by Open-Meteo.com.
+Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.
+= Wind: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), a weather model forecast for the location of the station, not a measurement.
+Wind en water
+= Wind and water
+Wind bij {0}
+= Wind at {0}
+uit het {0}
+= from the {0}
+stoten tot {0} Bft, {1}
+= gusts up to {0} Bft, {1}
+verwachting voor {0}
+= forecast for {0}
+Komende uren
+= Next hours
+zwaarste stoten: {0} Bft om {1}
+= strongest gusts: {0} Bft at {1}
+Wind is nu niet beschikbaar.
+= Wind is not available right now.
+Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.
+= Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.
+De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting.
+= The wind is shown as direction and force in Beaufort, with an arrow showing where the wind blows to (as on a weather map). If the gusts are at least 2 Beaufort stronger, they are shown too. It is the weather model forecast for the location of the station (Open-Meteo), not a measurement.
+Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren.
+= Tap the line with temperature, wind and discharge for details, including the wind for the next hours.
+Watertemperatuur, Rivierafvoer en Wind: elk apart aan of uit in de regel onder hoog- en laagwater.
+= Water temperature, River discharge and Wind: each on or off separately in the line below high and low water.
+Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.
+= All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. The wind comes from Open-Meteo. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.
+Wind
+= Wind
+Onder hoog- en laagwater: windkracht en -richting bij het meetpunt, met stoten (Open-Meteo)
+= Below high and low water: wind force and direction at the station, with gusts (Open-Meteo)
+windstil
+= calm
+Windstil
+= Calm
+{0} {1} Bft
+= {0} {1} Bft
+stoten {0}
+= gusts {0}
+Wind {0} {1} Beaufort
+= Wind {0} {1} Beaufort
+{0} m/s ({1} km/u)
+= {0} m/s ({1} km/h)
+noorden
+= north
+noordoosten
+= northeast
+oosten
+= east
+zuidoosten
+= southeast
+zuiden
+= south
+zuidwesten
+= southwest
+westen
+= west
+noordwesten
+= northwest

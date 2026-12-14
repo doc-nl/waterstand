@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(980);
+        HashMap<String, String> t = new HashMap<>(996);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -438,12 +438,16 @@ final class TaalEN {
         t.put("morgen springtij", "spring tide tomorrow");
         t.put("nacht", "night");
         t.put("nieuw", "new");
+        t.put("noorden", "north");
+        t.put("noordoosten", "northeast");
+        t.put("noordwesten", "northwest");
         t.put("nu", "now");
         t.put("onbekend meetpunt", "unknown station");
         t.put("onder", "set");
         t.put("onder {0}", "below {0}");
         t.put("onleesbaar antwoord", "unreadable response");
         t.put("onleesbare lijst", "unreadable list");
+        t.put("oosten", "east");
         t.put("op", "rise");
         t.put("op zee, cm MSL", "at sea, cm MSL");
         t.put("op zee, cm t.o.v. gemiddeld zeeniveau", "at sea, cm relative to mean sea level");
@@ -474,9 +478,13 @@ final class TaalEN {
         t.put("wassend {0}%", "waxing {0}%");
         t.put("wat het water werkelijk deed, elke tien minuten gemeten.", "what the water actually did, measured every ten minutes.");
         t.put("wat het water werkelijk deed.", "what the water actually did.");
+        t.put("westen", "west");
         t.put("wind {0} Bft {1}", "wind {0} Bft {1}");
         t.put("zelf gekozen · tik om te wijzigen", "chosen by you · tap to change");
         t.put("zon op", "sunrise");
+        t.put("zuiden", "south");
+        t.put("zuidoosten", "southeast");
+        t.put("zuidwesten", "southwest");
         t.put("{0} aan de Noordzeekust en langs Elbe, Weser en Ems met astronomisch getij van het BSH (vanaf vandaag 9:00)", "{0} on the North Sea coast and along the Elbe, Weser and Ems with astronomical tide from the BSH (from 9:00 today)");
         t.put("{0} cm/u", "{0} cm/h");
         t.put("{0} dag", "{0} days");

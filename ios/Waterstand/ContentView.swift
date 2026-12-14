@@ -383,9 +383,9 @@ struct ContentView: View {
         Text(what).foregroundColor(Theme.dim) + Text(" \(Format.clock(t.time)) \(Format.signed(model.display(t.value)))")
     }
 
-    // MARK: - Watertemperatuur en afvoer
+    // MARK: - Watertemperatuur, wind en afvoer
 
-    /// Eén regel: temperatuur van het dichtstbijzijnde meetpunt dat die meet, afvoer van Rijn en Maas
+    /// Eén regel: temperatuur van het dichtstbijzijnde meetpunt dat die meet, wind op het meetpunt, afvoer van Rijn en Maas
     /// met een pijl voor de verwachting over 24 uur. Tik voor details.
     @ViewBuilder
     private var extras: some View {
@@ -414,8 +414,8 @@ struct ContentView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(L("Details over watertemperatuur en afvoer"))
-        } else if model.extraOn && (model.station?.land ?? .nl) == .nl {
+            .accessibilityHint(L("Details over wind, watertemperatuur en afvoer"))
+        } else if model.windOn || ((model.tempOn || model.flowOn) && (model.station?.land ?? .nl) == .nl) {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
             Text(" ")
                 .font(.hoofd(15, weight: .medium))
@@ -429,6 +429,12 @@ struct ContentView: View {
         if model.tempOn, let t = e.temp {
             parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
                          + Text(" " + Extra.celsius(t.value)))
+        }
+        if model.windOn, let w = e.wind {
+            // Pijl waar de wind heen waait, zoals op een weerkaart; voorgelezen als hele zin
+            parts.append((Text(Image(systemName: "wind")).foregroundColor(Theme.dim)
+                          + Text(" " + Wind.short(w.now)))
+                .accessibilityLabel(Wind.spoken(w.now)))
         }
         if model.flowOn {
             for f in e.flows {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Details bij de regel met watertemperatuur en afvoer.
+/// Details bij de regel met watertemperatuur, wind en afvoer.
 struct ExtraView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -10,20 +10,29 @@ struct ExtraView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if let e = model.extra {
-                        if model.tempOn { tempBlock(e.temp) }
+                        if model.tempOn && (model.station?.land ?? .nl) == .nl { tempBlock(e.temp) }
+                        if model.windOn { windBlock(e.wind) }
                         if model.flowOn { ForEach(e.flows, id: \.river.code) { flowBlock($0) } }
-                        if model.flowOn && e.flows.isEmpty { note(L("Afvoer van Rijn en Maas is nu niet beschikbaar.")) }
+                        if model.flowOn && e.flows.isEmpty && (model.station?.land ?? .nl) == .nl { note(L("Afvoer van Rijn en Maas is nu niet beschikbaar.")) }
                     } else {
                         note(L("Nog geen gegevens opgehaald."))
                     }
                     if model.flowOn { note(L("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.")) }
-                    note(L("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."))
+                    if (model.tempOn || model.flowOn) && (model.station?.land ?? .nl) == .nl {
+                        note(L("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."))
+                    }
+                    if model.windOn {
+                        // Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
+                        Text(LocalizedStringKey(L("Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.")))
+                            .font(.app(13)).foregroundColor(Theme.dim).tint(Theme.meas)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Theme.panel.ignoresSafeArea())
-            .navigationTitle(L("Temperatuur en afvoer"))
+            .navigationTitle(model.windOn ? L("Wind en water") : L("Temperatuur en afvoer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 SluitToolbarItem { dismiss() }
@@ -49,6 +58,40 @@ struct ExtraView: View {
                 }
             } else {
                 line(L("Geen meetpunt met watertemperatuur binnen {0} km.", Int(Extra.maxTempKm)))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func windBlock(_ w: Wind.Info?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            title(L("Wind bij {0}", model.station?.naam ?? L("het meetpunt")))
+            if let w {
+                let n = w.now
+                big(Wind.headline(n))
+                    .accessibilityLabel(Wind.spoken(n))
+                if Wind.bft(n.speed) > 0 { line(L("uit het {0}", L(Wind.richtingVoluit(n.from)))) }
+                line(Wind.speed(n.speed))
+                line(L("stoten tot {0} Bft, {1}", Wind.bft(n.gust), Wind.speed(n.gust)))
+                line(L("verwachting voor {0}", model.dayClock(n.t)))
+                let rows = Wind.outlook(w)
+                if !rows.isEmpty {
+                    title(L("Komende uren")).padding(.top, 10)
+                    ForEach(rows, id: \.t) { h in
+                        HStack(spacing: 12) {
+                            Text(Format.clock(h.t)).monospacedDigit().foregroundColor(Theme.dim)
+                                .frame(minWidth: 52, alignment: .leading)
+                            Text(Wind.short(h)).foregroundColor(Theme.stn)
+                        }
+                        .font(.app(15))
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                if let g = Wind.maxGust(w), Wind.bft(g.gust) > Wind.bft(n.gust) {
+                    line(L("zwaarste stoten: {0} Bft om {1}", Wind.bft(g.gust), Format.clock(g.t))).padding(.top, 4)
+                }
+            } else {
+                line(L("Wind is nu niet beschikbaar."))
             }
         }
     }
