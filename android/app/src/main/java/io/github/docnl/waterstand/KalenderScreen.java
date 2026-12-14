@@ -1,0 +1,1155 @@
+package io.github.docnl.waterstand;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.DatePicker;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.concurrent.Executor;
+
+/**
+ * Getijkalender over het hele scherm: per maand het getijverschil per dag, springtij en doodtij,
+ * maanfasen, en per dag de hoog- en laagwatertijden. Tik op de maandnaam om een datum te kiezen;
+ * "Dag bekijken" toont de getijlijn van één dag met zon en maan. Zelfde opzet als
+ * GetijKalenderView.swift van de iOS-app.
+ */
+final class KalenderScreen extends FrameLayout {
+    interface Host {
+        void close();
+
+        void style(AlertDialog d);
+    }
+
+    private static final int PANEL = 0xFF0C1C28;
+    private static final Object LOADING = new Object(), NONE = new Object(), FAILED = new Object();
+
+    private final Host host;
+    private final Executor executor;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final float dp;
+
+    private final String code;
+    private final boolean msl;
+    private final String naam, unit;
+    private final double lat, lon;
+    private final long today;
+
+    private int year, month;  // month 1..12
+    private long selected;
+    /** Per maand ("2027-1"): een GetijKalender.Month, of LOADING/NONE/FAILED. */
+    private final Map<String, Object> states = new HashMap<>();
+    private int[] curve;
+    private long curveFor;
+    private boolean curveFailed;
+
+    private final ScrollView monthView, dayView;
+    private final TextView monthTitle, status, legendText;
+    private final MonthGrid grid;
+    private final LinearLayout card;
+    private final TextView dayTitle, dayName;
+    private final LinearLayout dayBody;
+
+    KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, String fallbackName, long now) {
+        super(c);
+        this.host = host;
+        this.executor = executor;
+        dp = c.getResources().getDisplayMetrics().density;
+        code = station != null ? station.code : null;
+        msl = station != null && station.has(Stations.M);
+        naam = station != null ? station.naam : fallbackName;
+        lat = station != null ? station.lat : 52.0;
+        lon = station != null ? station.lon : 4.3;
+        unit = msl ? "cm MSL" : "cm NAP";
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(now * 1000L);
+        today = startOfDay(cal);
+        selected = today;
+        year = cal.get(Calendar.YEAR);
+        month = cal.get(Calendar.MONTH) + 1;
+        setBackgroundColor(Theme.BG);
+        setClickable(true);
+
+        // ---- Maandoverzicht
+        monthView = new SwipeScroll(c, new Swipe() {
+            @Override
+            public void swipe(int dir) {
+                shiftMonth(dir);
+            }
+        });
+        addView(monthView, new LayoutParams(-1, -1));
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(px(16), px(8), px(16), px(20));
+        monthView.addView(col);
+
+        LinearLayout head = new LinearLayout(c);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = text(26, Theme.TEXT, true);
+        title.setText(L.t("Getijkalender"));
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(Sluitknop.knop(c, new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                KalenderScreen.this.host.close();
+            }
+        }), new LinearLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT)));
+        col.addView(head);
+        TextView sub = text(14, Theme.STN, false);
+        sub.setText(naam + " " + Format.DOT + " " + L.t("astronomisch getij"));
+        col.addView(sub);
+
+        LinearLayout nav = new LinearLayout(c);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.setPadding(0, px(14), 0, 0);
+        nav.addView(navButton("‹", L.t("Vorige maand"), new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                shiftMonth(-1);
+            }
+        }), new LinearLayout.LayoutParams(px(44), px(44)));
+        monthTitle = text(19, Theme.TEXT, true);
+        monthTitle.setGravity(Gravity.CENTER);
+        monthTitle.setMinHeight(px(44));
+        monthTitle.setContentDescription(L.t("Kies een datum"));
+        monthTitle.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickDate();
+            }
+        });
+        nav.addView(monthTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        nav.addView(navButton("›", L.t("Volgende maand"), new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                shiftMonth(1);
+            }
+        }), new LinearLayout.LayoutParams(px(44), px(44)));
+        col.addView(nav);
+
+        grid = new MonthGrid(c);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
+        glp.topMargin = px(10);
+        col.addView(grid, glp);
+
+        status = text(14, Theme.DIM, false);
+        status.setPadding(0, px(10), 0, 0);
+        status.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (states.get(key(year, month)) == FAILED) loadShown();
+            }
+        });
+        col.addView(status);
+        legendText = text(12, Theme.STN, false);
+        legendText.setPadding(0, px(10), 0, 0);
+        legendText.setLineSpacing(0, 1.2f);
+        col.addView(legendText);
+
+        card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(px(16), px(12), px(16), px(4));
+        card.setBackground(rounded(PANEL, 16));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = px(14);
+        col.addView(card, clp);
+
+        // ---- Dag
+        dayView = new SwipeScroll(c, new Swipe() {
+            @Override
+            public void swipe(int dir) {
+                shiftDay(dir);
+            }
+        });
+        dayView.setVisibility(GONE);
+        addView(dayView, new LayoutParams(-1, -1));
+        LinearLayout dcol = new LinearLayout(c);
+        dcol.setOrientation(LinearLayout.VERTICAL);
+        dcol.setPadding(px(16), px(8), px(16), px(20));
+        dayView.addView(dcol);
+
+        LinearLayout top = new LinearLayout(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView back = text(16, Theme.MEAS, false);
+        back.setText("‹  " + L.t("Kalender"));
+        back.setMinHeight(px(44));
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showMonth();
+            }
+        });
+        top.addView(back, new LinearLayout.LayoutParams(0, -2, 1f));
+        ImageButton pick = new ImageButton(c);
+        pick.setImageResource(R.drawable.ic_calendar);
+        pick.setColorFilter(Theme.GEAR);
+        pick.setBackground(rounded(Theme.BTN, 12));
+        pick.setPadding(px(10), px(10), px(10), px(10));
+        pick.setContentDescription(L.t("Kies een datum"));
+        pick.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pickDate();
+            }
+        });
+        top.addView(pick, new LinearLayout.LayoutParams(px(44), px(44)));
+        top.addView(new View(c), new LinearLayout.LayoutParams(px(8), 1));
+        top.addView(Sluitknop.knop(c, new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                KalenderScreen.this.host.close();
+            }
+        }), new LinearLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT)));
+        dcol.addView(top);
+
+        LinearLayout dnav = new LinearLayout(c);
+        dnav.setGravity(Gravity.CENTER_VERTICAL);
+        dnav.setPadding(0, px(8), 0, 0);
+        dnav.addView(navButton("‹", L.t("Vorige dag"), new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                shiftDay(-1);
+            }
+        }), new LinearLayout.LayoutParams(px(44), px(44)));
+        LinearLayout mid = new LinearLayout(c);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setGravity(Gravity.CENTER);
+        dayTitle = text(18, Theme.TEXT, true);
+        dayTitle.setGravity(Gravity.CENTER);
+        dayTitle.setSingleLine(true);
+        autoSize(dayTitle, 12, 18);
+        mid.addView(dayTitle, new LinearLayout.LayoutParams(-1, px(26)));
+        dayName = text(13, Theme.STN, false);
+        dayName.setGravity(Gravity.CENTER);
+        dayName.setSingleLine(true);
+        dayName.setEllipsize(TextUtils.TruncateAt.END);
+        dayName.setText(naam);
+        mid.addView(dayName, new LinearLayout.LayoutParams(-1, -2));
+        dnav.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
+        dnav.addView(navButton("›", L.t("Volgende dag"), new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                shiftDay(1);
+            }
+        }), new LinearLayout.LayoutParams(px(44), px(44)));
+        dcol.addView(dnav);
+        dayBody = new LinearLayout(c);
+        dayBody.setOrientation(LinearLayout.VERTICAL);
+        dcol.addView(dayBody);
+
+        refresh();
+        loadShown();
+    }
+
+    /** Terug-gebaar: van de dag naar de maand, anders sluiten. */
+    void back() {
+        if (dayView.getVisibility() == VISIBLE) showMonth();
+        else host.close();
+    }
+
+    // ---- Datums --------------------------------------------------------------------------------
+
+    private static long startOfDay(Calendar c) {
+        Calendar d = (Calendar) c.clone();
+        d.set(Calendar.HOUR_OF_DAY, 0);
+        d.set(Calendar.MINUTE, 0);
+        d.set(Calendar.SECOND, 0);
+        d.set(Calendar.MILLISECOND, 0);
+        return d.getTimeInMillis() / 1000L;
+    }
+
+    private static Calendar cal(long t) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(t * 1000L);
+        return c;
+    }
+
+    private static String key(int y, int m) {
+        return y + "-" + m;
+    }
+
+    private int[] monthOf(long start) {
+        Calendar c = cal(start);
+        return new int[] {c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1};
+    }
+
+    private GetijKalender.Month monthData(long start) {
+        int[] ym = monthOf(start);
+        Object s = states.get(key(ym[0], ym[1]));
+        return s instanceof GetijKalender.Month ? (GetijKalender.Month) s : null;
+    }
+
+    private GetijKalender.Day day(long start) {
+        GetijKalender.Month mo = monthData(start);
+        return mo != null ? mo.day(start) : null;
+    }
+
+    /** Datum opgemaakt in de taal van de app, met een sjabloon zoals "EEEEdMMMM". */
+    private static String format(String template, long t) {
+        String pattern = android.text.format.DateFormat.getBestDateTimePattern(L.locale(), template);
+        return new SimpleDateFormat(pattern, L.locale()).format(new Date(t * 1000L));
+    }
+
+    private void shiftMonth(int k) {
+        Calendar c = Calendar.getInstance();
+        c.clear();
+        c.set(year, month - 1, 1);
+        c.add(Calendar.MONTH, k);
+        int dayNo = cal(selected).get(Calendar.DAY_OF_MONTH);
+        year = c.get(Calendar.YEAR);
+        month = c.get(Calendar.MONTH) + 1;
+        // Zelfde dagnummer in de nieuwe maand (of de laatste dag)
+        c.set(Calendar.DAY_OF_MONTH, Math.min(dayNo, c.getActualMaximum(Calendar.DAY_OF_MONTH)));
+        selected = c.getTimeInMillis() / 1000L;
+        refresh();
+        loadShown();
+    }
+
+    private void shiftDay(int k) {
+        Calendar c = cal(selected);
+        c.add(Calendar.DAY_OF_MONTH, k);
+        select(c);
+    }
+
+    private void select(Calendar c) {
+        selected = startOfDay(c);
+        year = c.get(Calendar.YEAR);
+        month = c.get(Calendar.MONTH) + 1;
+        refresh();
+        loadShown();
+    }
+
+    // ---- Ophalen ------------------------------------------------------------------------------
+
+    /** De getoonde maand, daarna de volgende (voor "over 3 dagen springtij" aan het eind), en de lijn van de dag. */
+    private void loadShown() {
+        final int y = year, m = month;
+        load(y, m, new Runnable() {
+            @Override
+            public void run() {
+                Calendar c = Calendar.getInstance();
+                c.clear();
+                c.set(y, m - 1, 1);
+                c.add(Calendar.MONTH, 1);
+                load(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, null);
+            }
+        });
+        if (dayView.getVisibility() == VISIBLE) loadCurve();
+    }
+
+    private void load(final int y, final int m, final Runnable after) {
+        final String k = key(y, m);
+        Object s = states.get(k);
+        if (s instanceof GetijKalender.Month || s == NONE) {
+            if (after != null) after.run();
+            return;
+        }
+        if (s == LOADING) return;
+        if (code == null) {
+            states.put(k, NONE);
+            refresh();
+            return;
+        }
+        states.put(k, LOADING);
+        refresh();
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                Object result;
+                try {
+                    GetijKalender.Month mo = GetijKalender.month(code, msl, y, m);
+                    result = mo != null ? mo : NONE;
+                } catch (Exception e) {
+                    result = FAILED;
+                }
+                final Object r = result;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        states.put(k, r);
+                        if (!isAttachedToWindow()) return;
+                        refresh();
+                        if (r != FAILED && after != null) after.run();
+                    }
+                });
+            }
+        });
+    }
+
+    private void loadCurve() {
+        final long start = selected;
+        if (code == null || (curveFor == start && curve != null)) return;
+        curve = null;
+        curveFailed = false;
+        curveFor = start;
+        Calendar c = cal(start);
+        c.add(Calendar.DAY_OF_MONTH, 1);
+        final long end = c.getTimeInMillis() / 1000L;
+        executor.execute(new Runnable() {
+            @Override
+            public void run() {
+                int[] v = null;
+                boolean failed = false;
+                try {
+                    v = GetijKalender.curve(code, start, end);
+                } catch (Exception e) {
+                    failed = true;
+                }
+                final int[] values = v;
+                final boolean f = failed;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (curveFor != start) return;
+                        curve = values;
+                        curveFailed = f;
+                        if (isAttachedToWindow()) refreshDay();
+                    }
+                });
+            }
+        });
+    }
+
+    // ---- Springtij en doodtij -----------------------------------------------------------------
+
+    /** "springtij", "doodtij", "morgen springtij" of "over 5 dagen doodtij" (binnen de geladen maanden). */
+    private Object[] tag(GetijKalender.Day d) {
+        if (d.spring) return new Object[] {L.t("springtij"), Theme.WARN};
+        if (d.neap) return new Object[] {L.t("doodtij"), Theme.DOWN};
+        List<GetijKalender.Day> days = new ArrayList<>();
+        int[] ym = monthOf(d.start);
+        for (int k = 0; k <= 1; k++) {
+            Calendar c = Calendar.getInstance();
+            c.clear();
+            c.set(ym[0], ym[1] - 1, 1);
+            c.add(Calendar.MONTH, k);
+            Object s = states.get(key(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1));
+            if (s instanceof GetijKalender.Month) days.addAll(((GetijKalender.Month) s).days);
+        }
+        for (GetijKalender.Day next : days) {
+            if (next.start <= d.start || !(next.spring || next.neap)) continue;
+            int n = (int) Math.round((next.start - d.start) / 86400.0);
+            if (n == 1) return new Object[] {next.spring ? L.t("morgen springtij") : L.t("morgen doodtij"), Theme.STN};
+            return new Object[] {next.spring ? L.t("over {0} dagen springtij", n) : L.t("over {0} dagen doodtij", n), Theme.STN};
+        }
+        return null;
+    }
+
+    // ---- Weergave maand -----------------------------------------------------------------------
+
+    private void refresh() {
+        monthTitle.setText(format("LLLLyyyy", GetijKalender.dayStart(year, month, 0)) + "  ▾");
+        grid.requestLayout();
+        grid.invalidate();
+        Object s = states.get(key(year, month));
+        status.setTextColor(Theme.DIM);
+        status.setVisibility(VISIBLE);
+        if (code == null) {
+            status.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
+        } else if (s == null || s == LOADING) {
+            status.setText(L.t("astronomisch getij ophalen…"));
+        } else if (s == NONE) {
+            status.setText(L.t("Rijkswaterstaat heeft voor deze maand (nog) geen astronomisch getij."));
+        } else if (s == FAILED) {
+            status.setText(L.t("Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen."));
+            status.setTextColor(Theme.ERR);
+        } else if (!((GetijKalender.Month) s).tidal()) {
+            status.setText(L.t("Hier is nauwelijks getij (gemiddeld {0} cm).", ((GetijKalender.Month) s).mean));
+        } else {
+            status.setVisibility(GONE);
+        }
+        if (s instanceof GetijKalender.Month && ((GetijKalender.Month) s).tidal()) {
+            SpannableStringBuilder sb = new SpannableStringBuilder(L.t("staafje = getijverschil") + "    ");
+            span(sb, L.t("S"), Theme.WARN);
+            sb.append(" ").append(L.t("springtij")).append("    ");
+            span(sb, L.t("D"), Theme.DOWN);
+            sb.append(" ").append(L.t("doodtij")).append("    ");
+            sb.append(L.t("gemiddeld {0} cm", ((GetijKalender.Month) s).mean));
+            legendText.setText(sb);
+            legendText.setVisibility(VISIBLE);
+        } else {
+            legendText.setVisibility(GONE);
+        }
+        refreshCard();
+        if (dayView.getVisibility() == VISIBLE) refreshDay();
+    }
+
+    private void refreshCard() {
+        card.removeAllViews();
+        GetijKalender.Day d = day(selected);
+        if (d == null) {
+            card.setVisibility(GONE);
+            return;
+        }
+        card.setVisibility(VISIBLE);
+        LinearLayout head = new LinearLayout(getContext());
+        head.setGravity(Gravity.BOTTOM);
+        TextView t = text(17, Theme.TEXT, true);
+        t.setText(format("EEEEdMMMM", d.start));
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        Object[] tg = tag(d);
+        if (tg != null) {
+            TextView tv = text(13, (Integer) tg[1], true);
+            tv.setText((String) tg[0]);
+            head.addView(tv);
+        }
+        card.addView(head);
+        GetijKalender.Month mo = monthData(d.start);
+        if (d.range != GetijKalender.NONE && mo != null && mo.tidal()) {
+            TextView r = text(13, Theme.STN, false);
+            r.setText(L.t("getijverschil {0} cm (gemiddeld {1})", d.range, mo.mean));
+            r.setPadding(0, px(2), 0, 0);
+            card.addView(r);
+        }
+        LinearLayout row = null;
+        for (int i = 0; i < d.extremes.size(); i++) {
+            if (i % 2 == 0) {
+                row = new LinearLayout(getContext());
+                row.setPadding(0, i == 0 ? px(10) : px(6), 0, 0);
+                card.addView(row);
+            }
+            GetijKalender.Extreme e = d.extremes.get(i);
+            SpannableStringBuilder sb = new SpannableStringBuilder();
+            span(sb, e.high ? L.t("HW") : L.t("LW"), e.high ? Theme.MEAS : Theme.LEG);
+            sb.append("  ").append(Format.clock(e.t)).append("  ");
+            span(sb, Format.signed(e.cm) + " cm", Theme.STN);
+            TextView tv = text(16, Theme.TEXT, false);
+            tv.setText(sb);
+            row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        if (row != null && d.extremes.size() % 2 == 1) row.addView(new View(getContext()), new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView open = text(15, Theme.MEAS, true);
+        open.setText(L.t("Dag bekijken") + "  ›");
+        open.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        open.setMinHeight(px(44));
+        open.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showDay();
+            }
+        });
+        card.addView(open, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    // ---- Dag ---------------------------------------------------------------------------------
+
+    private void showDay() {
+        dayView.setVisibility(VISIBLE);
+        monthView.setVisibility(GONE);
+        dayView.scrollTo(0, 0);
+        refreshDay();
+        loadCurve();
+    }
+
+    private void showMonth() {
+        dayView.setVisibility(GONE);
+        monthView.setVisibility(VISIBLE);
+        refresh();
+    }
+
+    private void refreshDay() {
+        Context c = getContext();
+        dayTitle.setText(format("EEEEdMMMMyyyy", selected));
+        dayBody.removeAllViews();
+        GetijKalender.Day d = day(selected);
+        long mid = selected + 12 * 3600;
+        TimeZone tz = TimeZone.getDefault();
+        Astro.RiseSet sun = Astro.sun(mid, lat, lon, tz);
+        Astro.RiseSet moon = Astro.moon(mid, lat, lon, tz);
+        double phase = WaterData.moonPhase(mid);
+
+        if (d != null) {
+            // Pillen: springtij/doodtij en getijverschil
+            LinearLayout pills = new LinearLayout(c);
+            pills.setPadding(0, px(12), 0, 0);
+            Object[] tg = tag(d);
+            if (tg != null) pills.addView(pill((String) tg[0], (Integer) tg[1], true));
+            GetijKalender.Month mo = monthData(d.start);
+            if (d.range != GetijKalender.NONE && mo != null && mo.tidal()) {
+                if (tg != null) pills.addView(new View(c), new LinearLayout.LayoutParams(px(8), 1));
+                // Past de tekst niet naast de andere, dan kleiner (zoals op iOS)
+                TextView r = pill(L.t("getijverschil {0} cm", d.range) + " " + Format.DOT + " " + L.t("gemiddeld {0}", mo.mean),
+                        Theme.LEG, false);
+                autoSize(r, 9, 13);
+                r.setGravity(Gravity.CENTER_VERTICAL);
+                pills.addView(r, new LinearLayout.LayoutParams(0, px(28), 1f));
+            }
+            if (pills.getChildCount() > 0) dayBody.addView(pills);
+
+            // Getijlijn
+            LinearLayout chartBox = panel(12, 12);
+            DayChart chart = new DayChart(c, d, curveFor == d.start ? curve : null, sun, MainActivity.nowMs() / 1000L);
+            StringBuilder desc = new StringBuilder();
+            for (GetijKalender.Extreme e : d.extremes) {
+                if (desc.length() > 0) desc.append("; ");
+                desc.append(e.high ? L.t("hoogwater") : L.t("laagwater")).append(" ").append(Format.clock(e.t))
+                        .append(", ").append(e.cm).append(" cm");
+            }
+            chart.setContentDescription(desc);
+            chartBox.addView(chart, new LinearLayout.LayoutParams(-1, px(190)));
+            SpannableStringBuilder lg = new SpannableStringBuilder(unit + ", " + L.t("astronomisch") + "    " + L.t("donker = nacht"));
+            if (curveFailed && curveFor == d.start) {
+                lg.append("    ");
+                span(lg, L.t("lijn niet opgehaald"), Theme.ERR);
+            }
+            TextView lgv = text(12, Theme.STN, false);
+            lgv.setText(lg);
+            lgv.setPadding(px(4), px(4), 0, 0);
+            chartBox.addView(lgv);
+            addSpaced(chartBox);
+
+            // Hoog- en laagwater
+            if (!d.extremes.isEmpty()) {
+                LinearLayout list = panel(16, 6);
+                for (int i = 0; i < d.extremes.size(); i++) {
+                    GetijKalender.Extreme e = d.extremes.get(i);
+                    LinearLayout r = new LinearLayout(c);
+                    r.setGravity(Gravity.CENTER_VERTICAL);
+                    TextView w = text(13, e.high ? Theme.MEAS : Theme.LEG, true);
+                    w.setText(e.high ? L.t("hoogwater") : L.t("laagwater"));
+                    r.addView(w, new LinearLayout.LayoutParams(px(92), -2));
+                    TextView tm = text(17, Theme.TEXT, false);
+                    tm.setText(Format.clock(e.t));
+                    r.addView(tm, new LinearLayout.LayoutParams(0, -2, 1f));
+                    TextView h = text(17, Theme.STN, false);
+                    h.setText(Format.signed(e.cm) + " cm");
+                    r.addView(h);
+                    list.addView(r, new LinearLayout.LayoutParams(-1, px(38)));
+                    if (i < d.extremes.size() - 1) {
+                        View line = new View(c);
+                        line.setBackgroundColor(Theme.GRID);
+                        list.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, px(1))));
+                    }
+                }
+                addSpaced(list);
+            }
+        } else {
+            int[] ym = monthOf(selected);
+            Object s = states.get(key(ym[0], ym[1]));
+            TextView miss = text(14, Theme.DIM, false);
+            miss.setGravity(Gravity.CENTER);
+            miss.setMinHeight(px(120));
+            if (code == null) {
+                miss.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
+            } else if (s == NONE) {
+                miss.setText(L.t("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij."));
+            } else if (s == FAILED) {
+                miss.setText(L.t("Ophalen bij Rijkswaterstaat lukte niet."));
+                miss.setTextColor(Theme.ERR);
+            } else {
+                miss.setText(L.t("astronomisch getij ophalen…"));
+            }
+            dayBody.addView(miss, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        // Zon en maan
+        LinearLayout sm = panel(16, 12);
+        String dash = "–";
+        SpannableStringBuilder s1 = new SpannableStringBuilder();
+        span(s1, "☀  ", Theme.WARN);
+        span(s1, L.t("zon op") + " ", Theme.STN);
+        s1.append(sun.rise != 0 ? Format.clock(sun.rise) : dash);
+        span(s1, " " + Format.DOT + " " + L.t("onder") + " ", Theme.STN);
+        s1.append(sun.set != 0 ? Format.clock(sun.set) : dash);
+        TextView sunT = text(15, Theme.TEXT, false);
+        sunT.setText(s1);
+        sm.addView(sunT);
+        LinearLayout mr = new LinearLayout(c);
+        mr.setGravity(Gravity.CENTER_VERTICAL);
+        mr.setPadding(0, px(8), 0, 0);
+        MoonView mv = new MoonView(c);
+        mv.setPhase(phase);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(px(16), px(16));
+        mlp.rightMargin = px(8);
+        mr.addView(mv, mlp);
+        SpannableStringBuilder s2 = new SpannableStringBuilder();
+        span(s2, L.t("maan op") + " ", Theme.STN);
+        s2.append(moon.rise != 0 ? Format.clock(moon.rise) : dash);
+        span(s2, " " + Format.DOT + " " + L.t("onder") + " ", Theme.STN);
+        s2.append(moon.set != 0 ? Format.clock(moon.set) : dash);
+        span(s2, " " + Format.DOT + " " + L.t("{0}% verlicht", Math.round(WaterData.moonIllumination(phase) * 100)), Theme.STN);
+        TextView moonT = text(15, Theme.TEXT, false);
+        moonT.setText(s2);
+        mr.addView(moonT, new LinearLayout.LayoutParams(0, -2, 1f));
+        sm.addView(mr);
+        addSpaced(sm);
+
+        TextView note = text(12, Theme.STN, false);
+        note.setText(L.t("Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."));
+        note.setPadding(0, px(12), 0, 0);
+        dayBody.addView(note);
+    }
+
+    private void addSpaced(View v) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = px(12);
+        dayBody.addView(v, lp);
+    }
+
+    private LinearLayout panel(int padH, int padV) {
+        LinearLayout p = new LinearLayout(getContext());
+        p.setOrientation(LinearLayout.VERTICAL);
+        p.setPadding(px(padH), px(padV), px(padH), px(padV));
+        p.setBackground(rounded(PANEL, 16));
+        return p;
+    }
+
+    private TextView pill(String s, int color, boolean bold) {
+        TextView t = text(13, color, bold);
+        t.setText(s);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setPadding(px(10), px(5), px(10), px(5));
+        t.setBackground(rounded(PANEL, 14));
+        return t;
+    }
+
+    // ---- Datum kiezen --------------------------------------------------------------------------
+
+    /** Kalendertje: een dag aantikken (of Vandaag) kiest hem meteen; het kruisje sluit zonder te kiezen. */
+    private void pickDate() {
+        Context c = getContext();
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        final DatePicker dp1 = new DatePicker(c);
+        box.addView(dp1, new LinearLayout.LayoutParams(-2, -2));
+        TextView todayBtn = text(16, Theme.MEAS, true);
+        todayBtn.setText(L.t("Vandaag"));
+        todayBtn.setGravity(Gravity.CENTER);
+        todayBtn.setMinHeight(px(44));
+        todayBtn.setPadding(px(16), 0, px(16), px(8));
+        box.addView(todayBtn, new LinearLayout.LayoutParams(-2, -2));
+        ScrollView sv = new ScrollView(c);
+        sv.addView(box);
+        final AlertDialog d = Sluitknop.dialoog(new AlertDialog.Builder(c, android.R.style.Theme_Material_Dialog_Alert)
+                .setView(sv), c, L.t("Kies een datum"));
+        final Calendar sel = cal(selected);
+        dp1.init(sel.get(Calendar.YEAR), sel.get(Calendar.MONTH), sel.get(Calendar.DAY_OF_MONTH),
+                new DatePicker.OnDateChangedListener() {
+                    @Override
+                    public void onDateChanged(DatePicker v, int y, int m, int dd) {
+                        // Alleen een ander jaar gekozen (zelfde maand en dag): nog niet sluiten
+                        if (m == sel.get(Calendar.MONTH) && dd == sel.get(Calendar.DAY_OF_MONTH)
+                                && y != sel.get(Calendar.YEAR)) {
+                            sel.set(Calendar.YEAR, y);
+                            return;
+                        }
+                        Calendar ch = Calendar.getInstance();
+                        ch.clear();
+                        ch.set(y, m, dd);
+                        d.dismiss();
+                        select(ch);
+                    }
+                });
+        todayBtn.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                d.dismiss();
+                select(cal(today));
+            }
+        });
+        host.style(d);
+    }
+
+    // ---- Hulpjes ------------------------------------------------------------------------------
+
+    private int px(float d) {
+        return Math.round(d * dp);
+    }
+
+    private TextView text(float sp, int color, boolean bold) {
+        TextView t = new TextView(getContext());
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextColor(color);
+        t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+        return t;
+    }
+
+    /** Tekst verkleint tot hij past (tot min sp), in plaats van afgekapt te worden. */
+    private static void autoSize(TextView t, int min, int max) {
+        t.setEllipsize(null);
+        t.setAutoSizeTextTypeUniformWithConfiguration(min, max, 1, TypedValue.COMPLEX_UNIT_SP);
+    }
+
+    private GradientDrawable rounded(int color, float radius) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(radius * dp);
+        return g;
+    }
+
+    private TextView navButton(String s, String description, OnClickListener l) {
+        TextView t = text(24, Theme.TEXT, true);
+        t.setText(s);
+        t.setGravity(Gravity.CENTER);
+        t.setIncludeFontPadding(false);
+        t.setBackground(rounded(Theme.BTN, 12));
+        t.setContentDescription(description);
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private static void span(SpannableStringBuilder sb, String s, int color) {
+        int start = sb.length();
+        sb.append(s);
+        sb.setSpan(new ForegroundColorSpan(color), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    private interface Swipe {
+        void swipe(int dir);
+    }
+
+    /** ScrollView die een horizontale veeg doorgeeft (naar links = volgende). */
+    private final class SwipeScroll extends ScrollView {
+        private final Swipe swipe;
+        private float downX, downY;
+        private boolean horizontal;
+
+        SwipeScroll(Context c, Swipe swipe) {
+            super(c);
+            this.swipe = swipe;
+            setFillViewport(true);
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    horizontal = false;
+                    break;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getX() - downX, dy = e.getY() - downY;
+                    if (Math.abs(dx) > 30 * dp && Math.abs(dx) > Math.abs(dy) * 1.5f) horizontal = true;
+                    if (horizontal) return true;
+                    break;
+                }
+                default:
+                    break;
+            }
+            return super.onInterceptTouchEvent(e);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            if (horizontal) {
+                if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                    float dx = e.getX() - downX, dy = e.getY() - downY;
+                    if (Math.abs(dx) > 60 * dp && Math.abs(dx) > Math.abs(dy) * 1.5f) swipe.swipe(dx < 0 ? 1 : -1);
+                    horizontal = false;
+                } else if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    horizontal = false;
+                }
+                return true;
+            }
+            return super.onTouchEvent(e);
+        }
+    }
+
+    /** Maandraster: per dag het nummer, maanfase of S/D, en een staafje voor het getijverschil. */
+    private final class MonthGrid extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private final RectF rect = new RectF(), oval = new RectF();
+        private final float gap, cellH, headH;
+        private float downX, downY;
+
+        MonthGrid(Context c) {
+            super(c);
+            gap = 6 * dp;
+            cellH = 64 * dp;
+            headH = 22 * dp;
+            setClickable(true);
+        }
+
+        private int leadingBlanks() {
+            Calendar c = Calendar.getInstance(L.locale());
+            c.clear();
+            c.set(year, month - 1, 1);
+            return (c.get(Calendar.DAY_OF_WEEK) - c.getFirstDayOfWeek() + 7) % 7;
+        }
+
+        private int firstWeekday() {
+            return Calendar.getInstance(L.locale()).getFirstDayOfWeek();
+        }
+
+        private int rows() {
+            return (leadingBlanks() + GetijKalender.daysInMonth(year, month) + 6) / 7;
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            int width = MeasureSpec.getSize(w);
+            setMeasuredDimension(width, Math.round(headH + rows() * (cellH + gap)));
+        }
+
+        private float cellW() {
+            return (getWidth() - 6 * gap) / 7f;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cw = cellW();
+            // Weekdagen
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
+            paint.setTypeface(Typeface.DEFAULT);
+            paint.setColor(Theme.DIM);
+            String[] names = Format.days();
+            int fw = firstWeekday();
+            for (int i = 0; i < 7; i++) {
+                String s = names[(fw - 1 + i) % 7];
+                canvas.drawText(s, i * (cw + gap) + cw / 2, 14 * dp, paint);
+            }
+            Object st = states.get(key(year, month));
+            GetijKalender.Month mo = st instanceof GetijKalender.Month ? (GetijKalender.Month) st : null;
+            int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+            if (mo != null) {
+                for (GetijKalender.Day d : mo.days) {
+                    if (d.range == GetijKalender.NONE) continue;
+                    lo = Math.min(lo, d.range);
+                    hi = Math.max(hi, d.range);
+                }
+            }
+            boolean tidal = mo != null && mo.tidal();
+            int blanks = leadingBlanks(), n = GetijKalender.daysInMonth(year, month);
+            float sd = getResources().getDisplayMetrics().scaledDensity;
+            for (int i = 0; i < n; i++) {
+                int pos = blanks + i;
+                float x = (pos % 7) * (cw + gap), y = headH + (pos / 7) * (cellH + gap);
+                long start = GetijKalender.dayStart(year, month, i);
+                GetijKalender.Day d = mo != null ? mo.day(start) : null;
+                boolean on = start == selected, isToday = start == today;
+                rect.set(x, y, x + cw, y + cellH);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(on ? Theme.BTN : PANEL);
+                canvas.drawRoundRect(rect, 10 * dp, 10 * dp, paint);
+                if (on) {
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(2 * dp);
+                    paint.setColor(Theme.MEAS);
+                    rect.inset(dp, dp);
+                    canvas.drawRoundRect(rect, 9 * dp, 9 * dp, paint);
+                    paint.setStyle(Paint.Style.FILL);
+                }
+                // Dagnummer
+                paint.setTextAlign(Paint.Align.LEFT);
+                paint.setTextSize(14 * sd);
+                paint.setTypeface(Typeface.create("sans-serif", isToday ? Typeface.BOLD : Typeface.NORMAL));
+                paint.setFakeBoldText(isToday);
+                paint.setColor(isToday ? Theme.MEAS : Theme.TEXT);
+                canvas.drawText(String.valueOf(i + 1), x + 5 * dp, y + 6 * dp + 14 * sd * 0.85f, paint);
+                paint.setFakeBoldText(false);
+                // Maanfase, of S/D
+                if (d != null && !Double.isNaN(d.quarter)) {
+                    float r = 5.5f * dp;
+                    MoonView.draw(canvas, x + cw - 5 * dp - r, y + 6 * dp + r + dp, r, d.quarter, paint, path, oval);
+                } else if (d != null && (d.spring || d.neap)) {
+                    paint.setTextAlign(Paint.Align.RIGHT);
+                    paint.setTextSize(11 * sd);
+                    paint.setFakeBoldText(true);
+                    paint.setColor(d.spring ? Theme.WARN : Theme.DOWN);
+                    canvas.drawText(d.spring ? L.t("S") : L.t("D"), x + cw - 5 * dp, y + 6 * dp + 11 * sd * 0.9f, paint);
+                    paint.setFakeBoldText(false);
+                }
+                // Staafje getijverschil
+                if (tidal && d != null && d.range != GetijKalender.NONE) {
+                    float bh = hi > lo ? 6 + (d.range - lo) / (float) (hi - lo) * 28 : 20;
+                    int color = d.spring ? Theme.WARN : d.neap ? Theme.DOWN : on ? Theme.MEAS : Theme.ASTRO;
+                    paint.setColor(color);
+                    rect.set(x + cw / 2 - 4 * dp, y + cellH - 6 * dp - bh * dp, x + cw / 2 + 4 * dp, y + cellH - 6 * dp);
+                    canvas.drawRoundRect(rect, 3 * dp, 3 * dp, paint);
+                }
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                downX = e.getX();
+                downY = e.getY();
+                return true;
+            }
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                if (Math.abs(e.getX() - downX) > 12 * dp || Math.abs(e.getY() - downY) > 12 * dp) return true;
+                float cw = cellW();
+                int colI = (int) (e.getX() / (cw + gap));
+                int rowI = (int) ((e.getY() - headH) / (cellH + gap));
+                if (e.getY() < headH || colI < 0 || colI > 6) return true;
+                int i = rowI * 7 + colI - leadingBlanks();
+                if (i >= 0 && i < GetijKalender.daysInMonth(year, month)) {
+                    selected = GetijKalender.dayStart(year, month, i);
+                    performClick();
+                    refresh();
+                }
+                return true;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean performClick() {
+            return super.performClick();
+        }
+    }
+
+    /**
+     * Getijlijn van één dag (astronomisch, gestippeld zoals in de grafiek), met de nacht donkerder
+     * en hoog- en laagwater met hun tijd.
+     */
+    private final class DayChart extends View {
+        private final GetijKalender.Day day;
+        private final int[] curve;
+        private final Astro.RiseSet sun;
+        private final long now;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        DayChart(Context c, GetijKalender.Day day, int[] curve, Astro.RiseSet sun, long now) {
+            super(c);
+            this.day = day;
+            this.curve = curve;
+            this.sun = sun;
+            this.now = now;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float sd = getResources().getDisplayMetrics().scaledDensity;
+            float left = 34 * dp, right = 6 * dp, top = 18 * dp, bottom = 22 * dp;
+            float w = getWidth() - left - right, h = getHeight() - top - bottom;
+            float span = Math.max(1, day.end - day.start);
+            int vmin = Integer.MAX_VALUE, vmax = Integer.MIN_VALUE;
+            for (GetijKalender.Extreme e : day.extremes) {
+                vmin = Math.min(vmin, e.cm);
+                vmax = Math.max(vmax, e.cm);
+            }
+            if (curve != null) {
+                for (int v : curve) {
+                    if (v == WaterData.NO_VALUE) continue;
+                    vmin = Math.min(vmin, v);
+                    vmax = Math.max(vmax, v);
+                }
+            }
+            if (vmin > vmax) return;
+            double pad = Math.max(5, (vmax - vmin) * 0.12);
+            double lo = vmin - pad, hi = vmax + pad;
+
+            // Nacht
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor((Theme.BG & 0x00FFFFFF) | 0xCC000000);
+            if (sun.rise != 0) canvas.drawRect(left, top, x(sun.rise, left, w, span), top + h, paint);
+            if (sun.set != 0) canvas.drawRect(x(sun.set, left, w, span), top, left + w, top + h, paint);
+
+            // Hulplijnen op ronde waarden
+            double range = hi - lo;
+            double step = 1000;
+            for (double s : new double[] {5, 10, 20, 25, 50, 100, 200, 250, 500}) {
+                if (range / s <= 4) {
+                    step = s;
+                    break;
+                }
+            }
+            paint.setTextSize(11 * sd);
+            paint.setTypeface(Typeface.DEFAULT);
+            paint.setStrokeWidth(Math.max(1, dp));
+            for (double v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+                float yy = y(v, lo, hi, top, h);
+                paint.setColor(v == 0 ? Theme.ZERO : Theme.GRID);
+                canvas.drawLine(left, yy, left + w, yy, paint);
+                paint.setColor(Theme.STN);
+                paint.setTextAlign(Paint.Align.RIGHT);
+                canvas.drawText(Format.signed((int) v), left - 6 * dp, yy + 4 * sd, paint);
+            }
+            paint.setTextAlign(Paint.Align.CENTER);
+            for (int hr = 0; hr <= 24; hr += 6) {
+                canvas.drawText(String.format(java.util.Locale.ROOT, "%02d", hr), left + w * hr / 24f, top + h + 16 * dp, paint);
+            }
+
+            // Lijn
+            if (curve != null) {
+                Path p = new Path();
+                boolean pen = false;
+                for (int i = 0; i < curve.length; i++) {
+                    if (curve[i] == WaterData.NO_VALUE) {
+                        pen = false;
+                        continue;
+                    }
+                    float px1 = x(day.start + (long) i * GetijKalender.SLOT, left, w, span), py = y(curve[i], lo, hi, top, h);
+                    if (pen) p.lineTo(px1, py);
+                    else p.moveTo(px1, py);
+                    pen = true;
+                }
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(2.5f * dp);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setPathEffect(new DashPathEffect(new float[] {5 * dp, 5 * dp}, 0));
+                paint.setColor(Theme.ASTRO);
+                canvas.drawPath(p, paint);
+                paint.setPathEffect(null);
+                paint.setStyle(Paint.Style.FILL);
+            }
+
+            // Nu
+            if (now >= day.start && now < day.end) {
+                paint.setColor((Theme.TEXT & 0x00FFFFFF) | 0x80000000);
+                paint.setStrokeWidth(Math.max(1, dp));
+                float xn = x(now, left, w, span);
+                canvas.drawLine(xn, top, xn, top + h, paint);
+            }
+
+            // Hoog- en laagwater
+            paint.setTextSize(11 * sd);
+            paint.setFakeBoldText(true);
+            paint.setTextAlign(Paint.Align.CENTER);
+            for (GetijKalender.Extreme e : day.extremes) {
+                int c = e.high ? Theme.MEAS : Theme.LEG;
+                float ex = x(e.t, left, w, span), ey = y(e.cm, lo, hi, top, h);
+                paint.setColor(c);
+                canvas.drawCircle(ex, ey, 4 * dp, paint);
+                float ly = e.high ? Math.max(top - 6 * dp, ey - 11 * dp) : Math.min(top + h + 4 * dp, ey + 12 * dp);
+                float lx = Math.min(Math.max(ex, left + 16 * dp), left + w - 16 * dp);
+                canvas.drawText(Format.clock(e.t), lx, ly + 4 * sd, paint);
+            }
+            paint.setFakeBoldText(false);
+        }
+
+        private float x(long t, float left, float w, float span) {
+            return left + (t - day.start) / span * w;
+        }
+
+        private float y(double v, double lo, double hi, float top, float h) {
+            return top + h - (float) ((v - lo) / (hi - lo)) * h;
+        }
+    }
+}

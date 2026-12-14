@@ -155,8 +155,6 @@ boven {0}
 = above {0}
 Grenzen van Rijkswaterstaat: {0}
 = Rijkswaterstaat thresholds: {0}
-Eigen grens in cm NAP, als lijn in de grafiek
-= Your own threshold in cm NAP, shown as a line in the chart
 Geen waarschuwing
 = No warning
 
@@ -291,10 +289,6 @@ Taal
 = Language
 Volgt de taal van je telefoon ({0})
 = Follows your phone's language ({0})
-Watertemperatuur en afvoer
-= Water temperature and discharge
-Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt dat die meet, en de afvoer van Rijn (Lobith) en Maas (Megen). Tik erop voor meer.
-= Line below high and low water: temperature from the nearest station that measures it, and the discharge of the Rhine (Lobith) and Meuse (Megen). Tap it for more.
 Scherm aan laten
 = Keep screen on
 Handig als vaste waterstandsklok aan de lader
@@ -629,8 +623,6 @@ Het hoofdscherm
 = The main screen
 Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding.
 = At the top is the station, by default the nearest Rijkswaterstaat station with a measurement. Below it the time of the latest measurement and, when a threshold is exceeded, the warning.
-Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel).
-= The big number is the latest measured water level in cm relative to NAP (the Dutch reference level, close to mean sea level), with an arrow showing whether the water is rising or falling. For Belgian stations it is cm TAW, for German ones the level on the gauge board (cm gauge).
 Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.
 = Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if you have it switched on, the water temperature and the discharge of the Rhine and Meuse.
 De lijnen in de grafiek
@@ -653,14 +645,10 @@ Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de 
 = Drag one finger over the chart to a moment. The big number and the legend follow, in the colour of the line.
 Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.
 = Pinch with two fingers to zoom in or out, up to 48 hours back and 48 hours ahead. Move two fingers sideways together to pan.
-Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu.
-= Double-tap the chart or tap ↺ Now to go back to now.
 Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige.
 = Swipe left over the name or the big number for the next station (further away), right for the previous one.
 Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.
 = Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.
-Tik op de maan voor zon en maan: op- en ondergang, schemering, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.
-= Tap the moon for sun and moon: rise and set, twilight, today's tidal range and that of the next four weeks, and when it is spring tide and neap tide.
 Tik op de regel met temperatuur en afvoer voor de details.
 = Tap the line with temperature and discharge for the details.
 In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" om weer het dichtstbijzijnde te volgen.
@@ -694,6 +682,37 @@ Gegevens
 Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.
 = All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.
 
+Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.
+= Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.
+Sluit een scherm met het kruisje rechtsboven.
+= Close a screen with the cross at the top right.
+Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar.
+= Close a screen with the cross at the top right or with the back gesture.
+Getijkalender: hoog- en laagwater op elke dag die je kiest.
+= Tide calendar: high and low water on any day you choose.
+Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij.
+= The calendar button at the bottom, or the moon screen, opens the tide calendar for your station. For each day you see high and low water with time and height, a bar for the tidal range, the moon phases, and S for spring tide and N for neap tide.
+Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.
+= Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.
+Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil.
+= Tap a day for the day card with high and low water and the tidal range.
+Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag.
+= View day shows that day's tide curve and sun and moon rise and set. Swipe or tap the arrows for the previous or next day.
+De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.
+= The calendar shows the astronomical tide from Rijkswaterstaat, currently up to the end of 2027: only the effect of sun and moon. Wind and river discharge can make the real water level tens of centimetres higher or lower.
+Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee.
+= With the boat at the bottom you work out when best to sail between the Prins Clausbrug (Wantij) in Dordrecht and the mouth of the Kil at Bruggehof, going with the current.
+Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen.
+= Choose the direction (to the Kil or to Dordrecht) and whether you want to depart, or arrive by a certain time.
+In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug.
+= In the planner settings you set your speed through the water (km/h or knots) and the height of your boat above the water, for the Prins Hendrikbrug.
+De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af.
+= The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.
+Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit.
+= This is still a test feature: the result is an aid, always keep a good lookout yourself.
+Wat is er nieuw: per versie wat er veranderd is.
+= What's new: what changed in each version.
+
 # ---------- Informatie: over het getij ----------
 Eb en vloed
 = Ebb and flood
@@ -713,8 +732,8 @@ Astronomisch, verwacht en gemeten
 = Astronomical, forecast and measured
 Astronomisch getij
 = Astronomical tide
-jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind, luchtdruk en rivier.
-= can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind, air pressure and river.
+jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier.
+= can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind or air pressure and with a river discharge that is normal for the time of year.
 Verwachting
 = Forecast
 Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit.
@@ -733,8 +752,6 @@ Luchtdruk: bij lage luchtdruk staat het water hoger, ongeveer 1 cm per hectopasc
 = Air pressure: with low air pressure the water is higher, about 1 cm per hectopascal.
 Rivierafvoer: in de rivieren, zoals bij Dordrecht, komt er ook water van boven. Bij veel afvoer van Rijn en Maas staat het water hoger en is het getij kleiner; hoe verder landinwaarts, hoe meer de rivier het wint van het getij.
 = River discharge: in the rivers, such as at Dordrecht, water also comes from upstream. With high discharge of the Rhine and Meuse the water is higher and the tide smaller; the further inland, the more the river wins over the tide.
-Rond Dordrecht speelt ook de Maeslantkering mee: die gaat dicht bij een zware storm, en dan volgt het water binnen de kering het getij niet meer.
-= Around Dordrecht the Maeslant storm surge barrier also plays a role: it closes in a severe storm, and then the water behind the barrier no longer follows the tide.
 Wat is een agger?
 = What is an agger?
 Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen.
@@ -751,6 +768,8 @@ Schets van een getijkromme met twee laagwaters kort na elkaar
 = Sketch of a tide curve with two low waters shortly after each other
 
 # ---------- Wat is er nieuw (iOS) ----------
+Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, de stromingplanner, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL).
+= Information (i button) updated with everything added recently: the tide calendar, the current planner, the close cross, the tide clock on the moon screen and stations at sea (cm MSL).
 Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren.
 = The same close cross at the top right everywhere to close a screen, instead of buttons such as Done, Close or Cancel.
 Getijkalender: tik op een dag in de datumkiezer en hij is meteen gekozen.
@@ -869,8 +888,6 @@ op zee, cm MSL
 = at sea, cm MSL
 Dit meetpunt is nu gekozen.
 = This station is currently selected.
-Regel onder hoog- en laagwater: temperatuur van het dichtstbijzijnde meetpunt en de afvoer van Rijn en Maas
-= Line below high and low water: temperature from the nearest station and the discharge of the Rhine and Meuse
 Informatie: handleiding en uitleg over het getij
 = Information: manual and how tides work
 Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.
@@ -1099,3 +1116,97 @@ Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmee
 = Height above ALAT (chart datum): switch it on in the settings and at 56 tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg the big number, the chart, high and low water and the thresholds are shown in cm above ALAT, the datum of the depths on nautical charts. On rivers it stays cm NAP.
 Vul je de kaartdiepte van je plek in, dan staat onder de grafiek de echte waterdiepte (of "droog"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
 = Enter the chart depth at your spot and the real water depth (or "dry") appears below the chart. NAP–ALAT comes from the Netherlands Hydrographic Service and is accurate to about 30 cm: always keep a margin.
+Rivierafvoer
+= River discharge
+Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt
+= Below high and low water: the temperature from the nearest station
+Onder hoog- en laagwater: de afvoer van Rijn en Maas
+= Below high and low water: the discharge of the Rhine and Meuse
+Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater.
+= Water temperature and River discharge: each on or off separately in the line below high and low water.
+Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen.
+= Water temperature and river discharge each have their own switch in the settings.
+Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen.
+= If the line with temperature and discharge does not fit on the screen, it continues on a second line instead of being cut off.
+Met de weergave Grotere tekst (Scherm en helderheid > Weergave) past het hoofdscherm nu ook: niets valt meer rechts van het scherm af.
+= With the Larger Text display zoom (Display & Brightness > Display Zoom) the main screen now fits too: nothing falls off the right edge anymore.
+
+# ---------- Toegankelijkheid (VoiceOver/TalkBack) ----------
+Toegankelijkheid
+= Accessibility
+Volgend meetpunt
+= Next station
+Vorig meetpunt
+= Previous station
+stijgt {0} cm per uur
+= rising {0} cm per hour
+daalt {0} cm per uur
+= falling {0} cm per hour
+gelijk
+= steady
+Geen actuele meting
+= No current measurement
+Waterstand {0} {1}
+= Water level {0} {1}
+Hoogwater om {0}, {1} cm
+= High water at {0}, {1} cm
+Laagwater om {0}, {1} cm
+= Low water at {0}, {1} cm
+Geen gegevens
+= No data
+verwacht {0}
+= forecast {0}
+astronomisch {0}
+= astronomical {0}
+geen data
+= no data
+{0} terug
+= {0} back
+{0} vooruit
+= {0} ahead
+Van {0} tot {1}
+= From {0} to {1}
+Waterstand {0}
+= Water level {0}
+Tijd
+= Time
+Veeg omhoog of omlaag om door de tijd te gaan.
+= Swipe up or down to move through time.
+Inzoomen
+= Zoom in
+Uitzoomen
+= Zoom out
+Eerder
+= Earlier
+Later
+= Later
+VoiceOver leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; met de acties (veeg omhoog of omlaag nadat je Acties in de rotor kiest) zoom je in of uit, schuif je eerder of later, of ga je terug naar nu.
+= VoiceOver reads out the large number, high and low water and the chart. On the chart, swipe up or down to move through time; with the actions (swipe up or down after choosing Actions in the rotor) you zoom in or out, move earlier or later, or go back to now.
+Met Grafiekdetails in de rotor hoor je de lijnen als toonhoogte (Audio Graphs).
+= With Chart Details in the rotor you hear the lines as pitch (Audio Graphs).
+Op de naam en het grote getal zijn Volgend meetpunt en Vorig meetpunt acties, in plaats van vegen.
+= On the name and the large number, Next station and Previous station are actions, instead of swiping.
+De tekst volgt de Tekstgrootte van je telefoon. Op het hoofdscherm, het maanscherm en de getijkalender groeit hij beperkt mee, zodat alles blijft passen.
+= Text follows your phone's Text Size. On the main screen, the moon screen and the tide calendar it grows only a little, so everything still fits.
+
+# ---------- Wat is er nieuw (iOS 3.1) ----------
+VoiceOver leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; met de acties zoom en schuif je.
+= VoiceOver now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the actions to zoom and pan.
+Audio Graphs: kies in de VoiceOver-rotor Grafiekdetails om de lijnen als toonhoogte te beluisteren.
+= Audio Graphs: choose Chart Details in the VoiceOver rotor to listen to the lines as pitch.
+Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 6 cm per uur"), en hoog- en laagwater voluit. Volgend en vorig meetpunt zijn VoiceOver-acties op de naam en het getal.
+= The large number is read as one sentence ("Water level +85 cm NAP, rising 6 cm per hour"), and high and low water in full. Next and previous station are VoiceOver actions on the name and the number.
+De tekst volgt nu de Tekstgrootte van je telefoon (Instellingen > Toegankelijkheid > Weergave en tekstgrootte), op het hoofdscherm beperkt zodat alles blijft passen.
+= Text now follows your phone's Text Size (Settings > Accessibility > Display & Text Size), limited on the main screen so everything still fits.
+
+# ---------- Toegankelijkheid (Android) ----------
+TalkBack leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom je in of uit, schuif je eerder of later, of ga je terug naar nu.
+= TalkBack reads out the large number, high and low water and the chart. On the chart, swipe up or down to move through time; in the Actions menu you zoom in or out, move earlier or later, or go back to now.
+Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het menu Acties, in plaats van vegen.
+= On the name and the large number, Next station and Previous station are in the Actions menu, instead of swiping.
+De tekst volgt de lettergrootte van je telefoon.
+= Text follows your phone's font size.
+TalkBack leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom en schuif je.
+= TalkBack now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the Actions menu to zoom and pan.
+Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 6 cm per uur"), en hoog- en laagwater voluit. Volgend en vorig meetpunt staan in het menu Acties op de naam en het getal.
+= The large number is read as one sentence ("Water level +85 cm NAP, rising 6 cm per hour"), and high and low water in full. Next and previous station are in the Actions menu on the name and the number.

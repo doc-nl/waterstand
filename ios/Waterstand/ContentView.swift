@@ -44,8 +44,11 @@ struct ContentView: View {
                     .padding(.horizontal, 12)
                     .padding(.top, 12)
                     .padding(.bottom, 4)
+                    // Nooit breder dan het scherm (smal toestel of weergave Grotere tekst)
+                    .frame(width: geo.size.width)
                 }
             }
+            .volgTekstgrootte()
             .nightFilter(model.nightActive)
         }
         .sheet(isPresented: $model.showSettings) {
@@ -107,11 +110,12 @@ struct ContentView: View {
     private var header: some View {
         VStack(spacing: 0) {
             StationName(text: model.station?.naam ?? L("Meetpunt kiezen")) { model.showPicker = true }
+                .accessibilityActions { stationActions }
                 .padding(.top, 8)
                 .padding(.bottom, 4)
             let status = model.status
             Text(status.0.isEmpty ? " " : status.0)
-                .font(.system(size: 14))
+                .font(.hoofd(14))
                 .foregroundColor(status.1)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
@@ -133,15 +137,23 @@ struct ContentView: View {
                     MoonView(phase: WaterData.moonPhase(model.now))
                         .frame(width: 34, height: 34)
                     ForEach(moonText, id: \.self) { line in
-                        Text(line)
-                            .font(.system(size: 13))
-                            .foregroundColor(Theme.dim)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
+                        // Past "wassend 23%" niet (smal scherm, weergave Grotere tekst), dan op
+                        // twee regels in plaats van "wassend 2…"
+                        ViewThatFits(in: .horizontal) {
+                            Text(line).lineLimit(1).fixedSize()
+                            Text(line)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .minimumScaleFactor(0.7)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(.hoofd(13))
+                        .foregroundColor(Theme.dim)
                     }
                 }
                 .padding(.vertical, 8)
-                .frame(width: 76)
+                // Breder bij grotere Tekstgrootte, anders valt "wassend 23%" af
+                .frame(width: Schaal.size(76, max: 1.15))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L("Zon en maan, {0}", Astro.phaseName(WaterData.moonPhase(model.now))))
@@ -157,21 +169,41 @@ struct ContentView: View {
                 .frame(height: UIFont.systemFont(ofSize: numberSize, weight: .black).lineHeight)
                 .padding(.leading, 4)
                 .padding(.trailing, 12)
+                // VoiceOver: getal, eenheid en trend als één zin; vegen omhoog/omlaag = ander meetpunt
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(bigSentence(v))
+                .accessibilityActions { stationActions }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(model.unitShown)
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.hoofd(17, weight: .medium))
                     .foregroundColor(Theme.stn)
                 Text(v.trend)
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.hoofd(17, weight: .medium))
                     .foregroundColor(v.trendColor)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: 84, alignment: .leading)
+            .frame(width: Schaal.size(84, max: Schaal.hoofdMax), alignment: .leading)
+            .accessibilityHidden(true)
         }
         // Ook met een trendtekst van drie regels ("verwacht" + dag + tijd) blijft de regel even hoog
-        .frame(maxWidth: .infinity, minHeight: 4 + 4 * UIFont.systemFont(ofSize: 17, weight: .medium).lineHeight)
+        .frame(maxWidth: .infinity, minHeight: 4 + 4 * UIFont.systemFont(ofSize: Schaal.size(17, max: Schaal.hoofdMax), weight: .medium).lineHeight)
+    }
+
+    /// Het grote getal voor VoiceOver: "Waterstand +85 cm NAP, stijgt 6 cm per uur", of bij de
+    /// cursor "+90 cm NAP, verwacht za 14:20".
+    private func bigSentence(_ v: ValueInfo) -> String {
+        if model.cursorSlot < 0 { return model.hoofdZin }
+        if v.raw == WaterData.noValue { return v.trend }
+        return "\(v.number) \(model.unitShown), \(v.trend)"
+    }
+
+    /// Acties voor VoiceOver in plaats van vegen over naam of getal.
+    @ViewBuilder
+    private var stationActions: some View {
+        Button(L("Volgend meetpunt")) { model.meetpuntVoorlezen(1) }
+        Button(L("Vorig meetpunt")) { model.meetpuntVoorlezen(-1) }
     }
 
     /// Onder het maantje: "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%",
@@ -283,13 +315,13 @@ struct ContentView: View {
             // legenda zelf werd "Verwacht" dan afgekapt
             if d.valid, let depth = model.depthText(valueInfo.raw) {
                 Text(depth)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.hoofd(15, weight: .semibold))
                     .foregroundColor(Theme.meas)
                     .padding(.bottom, 4)
             }
             if let note {
                 Text(note)
-                    .font(.system(size: 13))
+                    .font(.hoofd(13))
                     .foregroundColor(Theme.dim)
                     .multilineTextAlignment(.center)
             }
@@ -318,7 +350,7 @@ struct ContentView: View {
 
     private func legendText(_ s: String, _ color: Color) -> some View {
         Text(s)
-            .font(.system(size: 15, weight: .medium))
+            .font(.hoofd(15, weight: .medium))
             .foregroundColor(color)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -337,15 +369,16 @@ struct ContentView: View {
         if ti.lw.valid { line = line + tide(L("LW"), ti.lw) }
         return VStack(spacing: 2) {
             line
-                .font(.system(size: 17, weight: .medium))
+                .font(.hoofd(17, weight: .medium))
                 .foregroundColor(Theme.leg)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                .accessibilityLabel(model.getijZin)
             if ti.agger && ti.lw2.valid {
                 let t = "\(Format.clock(ti.lw2.time)) \(Format.signed(model.display(ti.lw2.value)))"
                 Text(ti.lw2.time > ti.lw.time ? L("agger · 2e laagwater {0}", t)
                      : L("agger · 1e laagwater was {0}", t))
-                    .font(.system(size: 14))
+                    .font(.hoofd(14))
                     .foregroundColor(Theme.dim)
             }
         }
@@ -363,38 +396,57 @@ struct ContentView: View {
     /// met een pijl voor de verwachting over 24 uur. Tik voor details.
     @ViewBuilder
     private var extras: some View {
-        if model.extraOn, let e = model.extra, e.temp != nil || !e.flows.isEmpty {
+        let parts = model.extra.map { extrasParts($0) } ?? []
+        if model.extraOn, !parts.isEmpty {
             Button { model.showExtra = true } label: {
-                extrasLine(e)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Theme.leg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
+                // Past het niet op één regel (smal scherm, weergave Grotere tekst), dan verder op een
+                // tweede regel in plaats van afkappen; pas als ook dat niet past kleiner.
+                ViewThatFits(in: .horizontal) {
+                    extrasJoin(parts).lineLimit(1).fixedSize()
+                    VStack(spacing: 2) {
+                        let k = (parts.count + 1) / 2
+                        extrasJoin(Array(parts[..<k])).lineLimit(1).fixedSize()
+                        extrasJoin(Array(parts[k...])).lineLimit(1).fixedSize()
+                    }
+                    VStack(spacing: 2) {
+                        ForEach(parts.indices, id: \.self) { i in
+                            parts[i].lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                    }
+                }
+                .font(.hoofd(15, weight: .medium))
+                .foregroundColor(Theme.leg)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint(L("Details over watertemperatuur en afvoer"))
         } else if model.extraOn && (model.station?.land ?? .nl) == .nl {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
             Text(" ")
-                .font(.system(size: 15, weight: .medium))
+                .font(.hoofd(15, weight: .medium))
                 .padding(.vertical, 4)
                 .accessibilityHidden(true)
         }
     }
 
-    private func extrasLine(_ e: Extra.Info) -> Text {
+    private func extrasParts(_ e: Extra.Info) -> [Text] {
         var parts: [Text] = []
-        if let t = e.temp {
+        if model.tempOn, let t = e.temp {
             parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
                          + Text(" " + Extra.celsius(t.value)))
         }
-        for f in e.flows {
-            parts.append(Text(L(f.river.label) + " ").foregroundColor(Theme.dim)
-                         + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+        if model.flowOn {
+            for f in e.flows {
+                parts.append(Text(L(f.river.label) + " ").foregroundColor(Theme.dim)
+                             + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+            }
         }
+        return parts
+    }
+
+    private func extrasJoin(_ parts: [Text]) -> Text {
         guard let first = parts.first else { return Text("") }
         return parts.dropFirst().reduce(first) { $0 + Text("   \(Format.dot)   ").foregroundColor(Theme.dim) + $1 }
     }
@@ -402,49 +454,50 @@ struct ContentView: View {
     // MARK: - Knoppen
 
     private var buttons: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 0) {
             Button {
                 if !model.fetching { model.fetch() }
             } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 22, weight: .semibold))
-                    .frame(width: 56, height: 44)
+                    .font(.hoofd(22, weight: .semibold))
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Verversen"))
             Button {
                 showPlanner = true
             } label: {
                 Image(systemName: "sailboat.fill")
-                    .font(.system(size: 22))
-                    .frame(width: 56, height: 44)
+                    .font(.hoofd(22))
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Stromingplanner (test)"))
             Button {
                 showKalender = true
             } label: {
                 Image(systemName: "calendar")
-                    .font(.system(size: 22, weight: .semibold))
-                    .frame(width: 56, height: 44)
+                    .font(.hoofd(22, weight: .semibold))
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Getijkalender"))
             Button {
                 showInfo = true
             } label: {
                 Image(systemName: "info.circle")
-                    .font(.system(size: 22, weight: .semibold))
-                    .frame(width: 56, height: 44)
+                    .font(.hoofd(22, weight: .semibold))
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Informatie en uitleg over het getij"))
             Button {
                 model.showSettings = true
             } label: {
                 Image(systemName: "gearshape.fill")
-                    .font(.system(size: 22))
-                    .frame(width: 56, height: 44)
+                    .font(.hoofd(22))
+                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Instellingen"))
         }
         .foregroundColor(Theme.gear)
+        .frame(maxWidth: .infinity)
         .padding(.top, 4)
     }
 }
@@ -477,8 +530,12 @@ struct StationName: View {
     @State private var offset: CGFloat = 0
     @State private var scrolling = false
     @State private var boxWidth: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    private static let font = UIFont.systemFont(ofSize: 20, weight: .medium)
+    /// Bij een grotere Tekstgrootte mag de naam over twee regels (dan niet doorschuiven).
+    private var twoLines: Bool { typeSize > .large }
+
+    private static var font: UIFont { UIFont.systemFont(ofSize: Schaal.size(20, max: Schaal.hoofdMax), weight: .medium) }
 
     init(text: String, onPick: @escaping () -> Void) {
         self.text = text
@@ -494,12 +551,13 @@ struct StationName: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Text(text)
-                    .lineLimit(1)
+                    .lineLimit(twoLines ? 2 : 1)
+                    .multilineTextAlignment(.center)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity)
             }
         }
-        .font(.system(size: 20, weight: .medium))
+        .font(.hoofd(20, weight: .medium))
         .foregroundColor(Theme.stn)
         .clipped()
         .background(GeometryReader { g in
@@ -517,6 +575,7 @@ struct StationName: View {
     /// Laat de naam één keer doorschuiven; false als de naam al past.
     private func scrollOnce() -> Bool {
         if scrolling { return true }
+        if twoLines { return false }
         let full = (text as NSString).size(withAttributes: [.font: StationName.font]).width
         let over = ceil(full - boxWidth)
         guard boxWidth > 0, over > 0 else { return false }

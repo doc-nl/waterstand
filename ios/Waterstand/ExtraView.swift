@@ -10,13 +10,13 @@ struct ExtraView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     if let e = model.extra {
-                        tempBlock(e.temp)
-                        ForEach(e.flows, id: \.river.code) { flowBlock($0) }
-                        if e.flows.isEmpty { note(L("Afvoer van Rijn en Maas is nu niet beschikbaar.")) }
+                        if model.tempOn { tempBlock(e.temp) }
+                        if model.flowOn { ForEach(e.flows, id: \.river.code) { flowBlock($0) } }
+                        if model.flowOn && e.flows.isEmpty { note(L("Afvoer van Rijn en Maas is nu niet beschikbaar.")) }
                     } else {
                         note(L("Nog geen gegevens opgehaald."))
                     }
-                    note(L("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s."))
+                    if model.flowOn { note(L("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.")) }
                     note(L("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."))
                 }
                 .padding(24)
@@ -67,18 +67,18 @@ struct ExtraView: View {
     }
 
     private func title(_ s: String) -> some View {
-        Text(s).font(.system(size: 16, weight: .semibold)).foregroundColor(Theme.text)
+        Text(s).font(.app(16, weight: .semibold)).foregroundColor(Theme.text)
     }
 
     private func big(_ s: String) -> some View {
-        Text(s).font(.system(size: 34, weight: .black)).foregroundColor(Theme.meas)
+        Text(s).font(.app(34, weight: .black)).foregroundColor(Theme.meas)
     }
 
     private func line(_ s: String) -> some View {
-        Text(s).font(.system(size: 15)).foregroundColor(Theme.stn).fixedSize(horizontal: false, vertical: true)
+        Text(s).font(.app(15)).foregroundColor(Theme.stn).fixedSize(horizontal: false, vertical: true)
     }
 
     private func note(_ s: String) -> some View {
-        Text(s).font(.system(size: 13)).foregroundColor(Theme.dim).fixedSize(horizontal: false, vertical: true)
+        Text(s).font(.app(13)).foregroundColor(Theme.dim).fixedSize(horizontal: false, vertical: true)
     }
 }

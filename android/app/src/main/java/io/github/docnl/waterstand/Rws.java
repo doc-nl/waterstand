@@ -334,6 +334,8 @@ public final class Rws {
                 if (mw == null || !mw.has("Waarde_Numeriek") || mw.isNull("Waarde_Numeriek")) continue;
                 long t = WaterData.parseIsoTime(m.optString("Tijdstip", ""));
                 if (t == Long.MIN_VALUE) continue;
+                // Geen metingen na "nu" (kan alleen met een vaste klok, zoals voor schermafdrukken)
+                if (s == WaterData.METING && t > out.fetchedAt) continue;
                 if (out.put(s, t, mw.getDouble("Waarde_Numeriek"))) ++count;
             }
         }

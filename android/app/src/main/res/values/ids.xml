@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Acties voor TalkBack (toegankelijkheid) -->
+    <item name="a11y_zoom_in" type="id" />
+    <item name="a11y_zoom_out" type="id" />
+    <item name="a11y_earlier" type="id" />
+    <item name="a11y_later" type="id" />
+    <item name="a11y_now" type="id" />
+    <item name="a11y_next_station" type="id" />
+    <item name="a11y_prev_station" type="id" />
+</resources>

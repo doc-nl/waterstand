@@ -14,6 +14,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -118,6 +119,92 @@ public class ChartView extends View {
         line.setStrokeCap(Paint.Cap.ROUND);
         line.setStrokeJoin(Paint.Join.ROUND);
         setContentDescription(L.t("Grafiek van de waterstand"));
+        setFocusable(true);
+        setAccessibilityDelegate(new A11y());
+    }
+
+    // ---- Toegankelijkheid (TalkBack) ------------------------------------------------------
+
+    /** Korte tekst van de cursor ("za 14:20: gemeten +85 cm NAP"), door de activity gezet. */
+    private String a11yCursor = "";
+
+    public void setA11yCursorText(String s) {
+        a11yCursor = s != null ? s : "";
+    }
+
+    /** Uren t.o.v. nu waar de cursorlijn staat, of nu als er geen cursor is. */
+    private float cursorHours() {
+        int s = cursorLineSlot();
+        if (s < 0) return Math.max(viewFrom, Math.min(viewTo, 0));
+        return (s - WaterData.NOW_SLOT) / (float) WaterData.SLOTS_PER_HOUR;
+    }
+
+    /**
+     * Cursor een stap verder (dir = +1) of terug: ongeveer 1/24 van het venster, op hele 10
+     * minuten; voorbij de rand schuift het venster mee.
+     */
+    public void stepCursor(int dir) {
+        float sph = WaterData.SLOTS_PER_HOUR;
+        float step = Math.max(1 / sph, Math.round((viewTo - viewFrom) / 24 * sph) / sph);
+        float t = cursorHours() + dir * step;
+        if (t > viewTo) panBy(t - viewTo);
+        else if (t < viewFrom) panBy(t - viewFrom);
+        setCursor(t);
+    }
+
+    /** "Van 12 uur terug tot 12 uur vooruit". */
+    public String windowText() {
+        return L.t("Van {0} tot {1}", reachPart(viewFrom), reachPart(viewTo));
+    }
+
+    private static String reachPart(float h) {
+        if (Math.abs(h) < 0.5f) return L.t("nu");
+        String r = Format.reach(Math.abs(h)).replace("+", "");
+        return h < 0 ? L.t("{0} terug", r) : L.t("{0} vooruit", r);
+    }
+
+    /**
+     * TalkBack: vegen omhoog/omlaag (scrollen) verschuift de cursor door de tijd; acties voor
+     * zoomen, schuiven en terug naar nu, in plaats van knijpen en slepen.
+     */
+    private final class A11y extends AccessibilityDelegate {
+        @Override
+        public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(host, info);
+            info.setScrollable(true);
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.a11y_zoom_in, L.t("Inzoomen")));
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.a11y_zoom_out, L.t("Uitzoomen")));
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.a11y_earlier, L.t("Eerder")));
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.a11y_later, L.t("Later")));
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(R.id.a11y_now, L.t("Terug naar nu")));
+        }
+
+        @Override
+        public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+            if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+                stepCursor(action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? 1 : -1);
+                announceForAccessibility(a11yCursor);
+                return true;
+            }
+            if (action == R.id.a11y_zoom_in || action == R.id.a11y_zoom_out) {
+                zoomBy(action == R.id.a11y_zoom_in ? 2 : 0.5f, cursorHours());
+                announceForAccessibility(windowText());
+                return true;
+            }
+            if (action == R.id.a11y_earlier || action == R.id.a11y_later) {
+                panBy((action == R.id.a11y_later ? 1 : -1) * (viewTo - viewFrom) / 2);
+                announceForAccessibility(windowText());
+                return true;
+            }
+            if (action == R.id.a11y_now) {
+                resetView();
+                announceForAccessibility(a11yCursor);
+                return true;
+            }
+            return super.performAccessibilityAction(host, action, args);
+        }
     }
 
     public void setListener(Listener l) {
@@ -135,6 +222,15 @@ public class ChartView extends View {
         hoursBack = back;
         hoursAhead = ahead;
         resetView();
+    }
+
+    /** Opgeteld bij de labels van de y-as: NAP boven ALAT als de hoogte t.o.v. ALAT getoond wordt. */
+    private int shift;
+
+    public void setShift(int s) {
+        if (s == shift) return;
+        shift = s;
+        invalidate();
     }
 
     /** Grenslijnen en de gehaalde grens (MIN_VALUE = geen); low = ondergrens (verlaagd). */
@@ -410,7 +506,7 @@ public class ChartView extends View {
 
         // Ruimte voor de aslabels
         // Breed genoeg voor het langste getal (Epen Geul Cottessen: +11975), minstens drie cijfers
-        int digits = Math.max(3, String.valueOf((int) Math.ceil(Math.max(Math.abs(rangeLo), Math.abs(rangeHi)))).length());
+        int digits = Math.max(3, String.valueOf((int) Math.ceil(Math.max(Math.abs(rangeLo + shift), Math.abs(rangeHi + shift)))).length());
         StringBuilder proto = new StringBuilder("−");
         for (int i = 0; i < digits; i++) proto.append('0');
         float labelW = label.measureText(proto.toString()) + 8 * dp;
@@ -428,8 +524,9 @@ public class ChartView extends View {
         label.setTextAlign(Paint.Align.RIGHT);
         label.setColor(Theme.DIM);
         Paint.FontMetrics fm = label.getFontMetrics();
-        for (int v = (int) Math.ceil(rangeLo / step) * step; v <= rangeHi; v += step) {
-            float y = yFor(v, rangeLo, rangeHi, top, h);
+        // In getoonde waarden (cm ALAT of NAP), zodat de labels ronde getallen zijn
+        for (int v = (int) Math.ceil((rangeLo + shift) / step) * step; v - shift <= rangeHi; v += step) {
+            float y = yFor(v - shift, rangeLo, rangeHi, top, h);
             grid.setColor(v == 0 ? Theme.ZERO : Theme.GRID);
             canvas.drawLine(left, y, right, y, grid);
             canvas.drawText(Format.signed(v), left - 8 * dp, y - (fm.ascent + fm.descent) / 2, label);

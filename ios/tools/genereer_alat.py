@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genereer Waterstand/Alat.swift: per getijmeetpunt hoeveel NAP boven ALAT ligt.
+"""Genereer Waterstand/Alat.swift (en Android AlatTabel.java): per getijmeetpunt hoeveel NAP boven ALAT ligt.
 
     python3 ios/tools/genereer_alat.py            # haalt de waarden op (internet nodig)
     python3 ios/tools/genereer_alat.py --csv F    # gebruikt een eerder opgehaalde CSV
@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 STATIONS = ROOT / "ios/Waterstand/Stations.swift"
 UIT = ROOT / "ios/Waterstand/Alat.swift"
+UIT_ANDROID = ROOT / "android/app/src/main/java/io/github/docnl/waterstand/AlatTabel.java"
 CSV_UIT = ROOT / "ios/tools/nap_alat.csv"
 WFS = ("https://inspire.bathy.online/geoserver/NAP_LAT/wfs?service=WFS&version=2.0.0&request=GetFeature"
        "&typeNames=NAP_LAT:OF.MultiPointObservation&outputFormat=application/json"
@@ -81,7 +82,17 @@ def main():
         "// Automatisch gegenereerd door ios/tools/genereer_alat.py. Niet met de hand aanpassen.\n\n"
         "extension Alat {\n    static let napBovenAlat: [String: Int] = [\n" + regels + "\n    ]\n}\n",
         encoding="utf-8")
-    print(f"{len(keep)} meetpunten naar {UIT}")
+    java = "\n".join(f'        t.put("{c}", {cm});' for c, _, cm, _ in keep)
+    UIT_ANDROID.write_text(
+        "package io.github.docnl.waterstand;\n\nimport java.util.HashMap;\n\n"
+        "/**\n * NAP boven ALAT in cm voor " + str(len(keep)) + " getijmeetpunten aan zee, in de Waddenzee, de Zeeuwse\n"
+        " * wateren en de Nieuwe Waterweg. Bron: Dienst der Hydrografie, NLLAT2018 (publiek domein).\n"
+        " * Automatisch gegenereerd door ios/tools/genereer_alat.py. Niet met de hand aanpassen.\n */\n"
+        "final class AlatTabel {\n    private AlatTabel() {}\n\n"
+        "    static HashMap<String, Integer> tabel() {\n        HashMap<String, Integer> t = new HashMap<>(" + str(len(keep) * 2) + ");\n"
+        + java + "\n        return t;\n    }\n}\n",
+        encoding="utf-8")
+    print(f"{len(keep)} meetpunten naar {UIT} en {UIT_ANDROID}")
 
 
 if __name__ == "__main__":
