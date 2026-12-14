@@ -8,6 +8,9 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.3", lines: [
+            L("Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan."),
+        ]),
         Version(name: "3.2", lines: [
             L("Siri: vraag \"Wat is de waterstand\", \"Wanneer is het hoogwater volgens Waterstand\" of \"Wanneer is het laagwater volgens Waterstand\" en Siri zegt het antwoord voor het dichtstbijzijnde meetpunt, zonder dat de app opengaat. De acties staan ook in de Opdrachten-app."),
         ]),
