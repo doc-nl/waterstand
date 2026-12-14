@@ -376,6 +376,8 @@ public class MainActivity extends Activity {
             statusKind = Kind.INFO;
             render();
             if (station != null) fetch();
+            // Getijkalender open: die volgt het nieuwe meetpunt (gekozen vanuit de kalender)
+            if (kalenderScreen != null) kalenderScreen.setStation(kalenderStation(), station != null ? station.naam : "");
         }
         if (station == null) {
             setStatus(hasLocationPermission() ? L.t("Locatie zoeken… of tik hier om een meetpunt te kiezen")
@@ -2827,8 +2829,7 @@ public class MainActivity extends Activity {
     /** Getijkalender van het meetpunt (of de buur waar het astronomisch getij vandaan komt). */
     private void openKalender() {
         if (kalenderScreen != null) return;
-        Stations.Station st = shown.astroFrom != null ? shown.astroFrom
-                : station != null && station.has(Stations.A) && station.isNl() ? station : null;
+        Stations.Station st = kalenderStation();
         kalenderScreen = new KalenderScreen(this, new KalenderScreen.Host() {
             @Override
             public void close() {
@@ -2839,11 +2840,21 @@ public class MainActivity extends Activity {
             public void style(AlertDialog d) {
                 showStyled(d);
             }
+
+            @Override
+            public void pickStation() {
+                MainActivity.this.pickStation();
+            }
         }, Rws.POOL, st, station != null ? station.naam : "", nowMs() / 1000L);
         root.addView(kalenderScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         applyNight(kalenderScreen);
         setMoonBack(true);
+    }
+
+    /** Meetpunt van de getijkalender: waar het astronomisch getij vandaan komt. */
+    private Stations.Station kalenderStation() {
+        return shown.astroFrom != null ? shown.astroFrom : KalenderScreen.bron(station);
     }
 
     private void closeKalender() {
