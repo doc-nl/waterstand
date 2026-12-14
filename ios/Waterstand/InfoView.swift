@@ -86,6 +86,10 @@ struct InfoView: View {
             Bullet(L("Op de naam en het grote getal zijn Volgend meetpunt en Vorig meetpunt acties, in plaats van vegen."))
             Bullet(L("De tekst volgt de Tekstgrootte van je telefoon. Op het hoofdscherm, het maanscherm en de getijkalender groeit hij beperkt mee, zodat alles blijft passen."))
         }
+        InfoSection(L("Siri"), icon: "mic.fill") {
+            Para(L("Vraag het aan Siri zonder de app te openen: \"Wat is de waterstand\", \"Wanneer is het hoogwater volgens Waterstand\" of \"Wanneer is het laagwater volgens Waterstand\". Siri zegt het antwoord voor het meetpunt het dichtst bij waar je nu bent."))
+            Para(L("Liever een eigen zin, zoals \"Wanneer is het hoogwater\"? Maak in de Opdrachten-app een opdracht met de actie Hoogwater van Waterstand en geef de opdracht die naam."))
+        }
         InfoSection(L("Meetpunt kiezen"), icon: "mappin.and.ellipse") {
             Para(L("In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" om weer het dichtstbijzijnde te volgen."))
             Para(L("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen)."))

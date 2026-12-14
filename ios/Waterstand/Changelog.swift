@@ -8,6 +8,9 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.2", lines: [
+            L("Siri: vraag \"Wat is de waterstand\", \"Wanneer is het hoogwater volgens Waterstand\" of \"Wanneer is het laagwater volgens Waterstand\" en Siri zegt het antwoord voor het dichtstbijzijnde meetpunt, zonder dat de app opengaat. De acties staan ook in de Opdrachten-app."),
+        ]),
         Version(name: "3.1", lines: [
             L("VoiceOver leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; met de acties zoom en schuif je."),
             L("Audio Graphs: kies in de VoiceOver-rotor Grafiekdetails om de lijnen als toonhoogte te beluisteren."),

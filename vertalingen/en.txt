@@ -1214,3 +1214,61 @@ TalkBack leest de grafiek nu voor: de waterstand met trend, het volgende hoog- e
 = TalkBack now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the Actions menu to zoom and pan.
 Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 6 cm per uur"), en hoog- en laagwater voluit. Volgend en vorig meetpunt staan in het menu Acties op de naam en het getal.
 = The large number is read as one sentence ("Water level +85 cm NAP, rising 6 cm per hour"), and high and low water in full. Next and previous station are in the Actions menu on the name and the number.
+
+# ---------- Spraak (Siri / Google Assistent) ----------
+Ik weet niet waar je bent. Open de app Waterstand één keer en sta locatie toe, of kies daar een meetpunt.
+= I don't know where you are. Open the Waterstand app once and allow location, or choose a station there.
+Ik kan de gegevens van {0} nu niet ophalen. Probeer het straks nog eens.
+= I can't get the data for {0} right now. Please try again later.
+Er is nu geen waterstand van {0}.
+= There is no water level for {0} right now.
+Bij {0} is de verwachte waterstand {1}.
+= The forecast water level at {0} is {1}.
+De waterstand bij {0} is {1}.
+= The water level at {0} is {1}.
+Het water stijgt {0} centimeter per uur.
+= The water is rising {0} centimetres per hour.
+Het water daalt {0} centimeter per uur.
+= The water is falling {0} centimetres per hour.
+Het water staat vrijwel stil.
+= The water is almost still.
+Gemeten om {0}.
+= Measured at {0}.
+Bij {0} kan ik geen volgend hoogwater vinden.
+= I can't find the next high tide at {0}.
+Bij {0} kan ik geen volgend laagwater vinden.
+= I can't find the next low tide at {0}.
+Het volgende hoogwater bij {0} is {1}, {2}.
+= The next high tide at {0} is {1}, {2}.
+Het volgende laagwater bij {0} is {1}, {2}.
+= The next low tide at {0} is {1}, {2}.
+Het volgende laagwater bij {0} is een dubbel laagwater: {1}, {2}, en {3}, {4}.
+= The next low tide at {0} is a double low water: {1}, {2}, and {3}, {4}.
+om {0}
+= at {0}
+morgen om {0}
+= tomorrow at {0}
+{0} om {1}
+= {0} at {1}
+{0} centimeter op de peilschaal
+= {0} centimetres on the gauge
+{0} centimeter onder TAW
+= {0} centimetres below TAW
+{0} centimeter boven TAW
+= {0} centimetres above TAW
+{0} centimeter onder gemiddeld zeeniveau
+= {0} centimetres below mean sea level
+{0} centimeter boven gemiddeld zeeniveau
+= {0} centimetres above mean sea level
+{0} centimeter onder NAP
+= {0} centimetres below NAP
+{0} centimeter boven NAP
+= {0} centimetres above NAP
+Siri
+= Siri
+Vraag het aan Siri zonder de app te openen: "Wat is de waterstand", "Wanneer is het hoogwater volgens Waterstand" of "Wanneer is het laagwater volgens Waterstand". Siri zegt het antwoord voor het meetpunt het dichtst bij waar je nu bent.
+= Ask Siri without opening the app: "What is the water level in Waterstand", "When is high tide in Waterstand" or "When is low tide in Waterstand". Siri answers for the station closest to where you are now.
+Liever een eigen zin, zoals "Wanneer is het hoogwater"? Maak in de Opdrachten-app een opdracht met de actie Hoogwater van Waterstand en geef de opdracht die naam.
+= Prefer your own phrase, such as "When is high tide"? In the Shortcuts app, make a shortcut with the High tide action from Waterstand and give the shortcut that name.
+Siri: vraag "Wat is de waterstand", "Wanneer is het hoogwater volgens Waterstand" of "Wanneer is het laagwater volgens Waterstand" en Siri zegt het antwoord voor het dichtstbijzijnde meetpunt, zonder dat de app opengaat. De acties staan ook in de Opdrachten-app.
+= Siri: ask "What is the water level in Waterstand", "When is high tide in Waterstand" or "When is low tide in Waterstand" and Siri answers for the nearest station, without opening the app. The actions are also in the Shortcuts app.
