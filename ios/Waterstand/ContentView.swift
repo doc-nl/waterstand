@@ -137,11 +137,18 @@ struct ContentView: View {
                     MoonView(phase: WaterData.moonPhase(model.now))
                         .frame(width: 34, height: 34)
                     ForEach(moonText, id: \.self) { line in
-                        Text(line)
-                            .font(.hoofd(13))
-                            .foregroundColor(Theme.dim)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
+                        // Past "wassend 23%" niet (smal scherm, weergave Grotere tekst), dan op
+                        // twee regels in plaats van "wassend 2…"
+                        ViewThatFits(in: .horizontal) {
+                            Text(line).lineLimit(1).fixedSize()
+                            Text(line)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .minimumScaleFactor(0.7)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(.hoofd(13))
+                        .foregroundColor(Theme.dim)
                     }
                 }
                 .padding(.vertical, 8)
