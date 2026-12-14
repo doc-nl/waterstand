@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(996);
+        HashMap<String, String> t = new HashMap<>(1036);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -28,7 +28,7 @@ final class TaalEN {
         t.put("Alarm", "Alarm");
         t.put("Alarm Uit / RWS / Eigen. Met RWS gelden alle vijf de grenzen van Rijkswaterstaat, ook verlaagde waterstand; een lijn verschijnt als die binnen de grafiek valt.", "Alarm Off / RWS / Own. With RWS all five Rijkswaterstaat thresholds apply, including low water level; a line appears when it falls within the chart.");
         t.put("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens.", "Alarm: Off, RWS (the Rijkswaterstaat thresholds for this station: low, slightly raised, raised, high water and extreme) or Own (one threshold you choose yourself). Beyond a threshold the area between the line and the threshold is coloured.");
-        t.put("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.", "All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.");
+        t.put("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.", "All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. The wind comes from Open-Meteo. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.");
         t.put("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald.", "Stations are only shown and data only fetched for countries that are switched on.");
         t.put("Altijd rood en gedimd", "Always red and dimmed");
         t.put("Astro", "Astro");
@@ -73,6 +73,7 @@ final class TaalEN {
         t.put("De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af.", "The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.");
         t.put("De tekst volgt de lettergrootte van je telefoon.", "Text follows your phone's font size.");
         t.put("De widgets volgen de taal van de app.", "The widgets follow the language of the app.");
+        t.put("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting.", "The wind is shown as direction and force in Beaufort, with an arrow showing where the wind blows to (as on a weather map). If the gusts are at least 2 Beaufort stronger, they are shown too. It is the weather model forecast for the location of the station (Open-Meteo), not a measurement.");
         t.put("Deels in het donker", "Partly in the dark");
         t.put("Deze informatie.", "This information.");
         t.put("Dienst der Hydrografie (NLLAT2018), publiek domein", "Netherlands Hydrographic Service (NLLAT2018), public domain");
@@ -173,6 +174,7 @@ final class TaalEN {
         t.put("Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.", "Pinch with two fingers to zoom in or out, up to 48 hours back and 48 hours ahead. Move two fingers sideways together to pan.");
         t.put("Knop \"Wat is er nieuw\" met deze lijst.", "\"What's new\" button with this list.");
         t.put("Knoppen onderaan", "Buttons at the bottom");
+        t.put("Komende uren", "Next hours");
         t.put("LW", "LW");
         t.put("Laagwater om {0}, {1} cm", "Low water at {0}, {1} cm");
         t.put("Laatste kwartier", "Last quarter");
@@ -220,9 +222,10 @@ final class TaalEN {
         t.put("Normale kleuren", "Normal colours");
         t.put("Nu", "Now");
         t.put("O", "E");
-        t.put("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.", "Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if you have it switched on, the water temperature and the discharge of the Rhine and Meuse.");
+        t.put("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.", "Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.");
         t.put("Onder hoog- en laagwater: de afvoer van Rijn en Maas", "Below high and low water: the discharge of the Rhine and Meuse");
         t.put("Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt", "Below high and low water: the temperature from the nearest station");
+        t.put("Onder hoog- en laagwater: windkracht en -richting bij het meetpunt, met stoten (Open-Meteo)", "Below high and low water: wind force and direction at the station, with gusts (Open-Meteo)");
         t.put("Onderaan de instellingen een uitgebreidere bronvermelding: de gegevens zijn open data van Rijkswaterstaat. Tik erop voor de uitleg van Rijkswaterstaat over deze gegevens.", "At the bottom of the settings a more detailed source attribution: the data is open data from Rijkswaterstaat. Tap it for the Rijkswaterstaat explanation of this data.");
         t.put("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil.", "The sun also pulls on the water, but less than half as strongly as the moon. At new and full moon the sun and moon are in line and reinforce each other: spring tide, with higher high waters and lower low waters. At first and last quarter they work against each other: neap tide, with a small tidal range.");
         t.put("Ook nieuw: Epen Geul Cottessen (alleen meting, zet \"Meetpunten met alleen een meting\" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire.", "Also new: Epen Geul Cottessen (measurement only, switch on \"Stations with measurements only\"), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven and Kralendijk on Bonaire.");
@@ -288,7 +291,7 @@ final class TaalEN {
         t.put("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.", "Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.");
         t.put("Tik hier om een meetpunt te kiezen", "Tap here to choose a station");
         t.put("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.", "Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.");
-        t.put("Tik op de regel met temperatuur en afvoer voor de details.", "Tap the line with temperature and discharge for the details.");
+        t.put("Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren.", "Tap the line with temperature, wind and discharge for details, including the wind for the next hours.");
         t.put("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil.", "Tap a day for the day card with high and low water and the tidal range.");
         t.put("Tik op een dag voor de dagkaart, en op Dag bekijken voor de getijlijn van die dag. Veeg over de kalender voor de vorige of volgende maand of dag.", "Tap a day for its summary, and View day for that day's tide curve. Swipe across the calendar for the previous or next month or day.");
         t.put("Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.", "Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.");
@@ -345,19 +348,28 @@ final class TaalEN {
         t.put("Waterstand", "Water level");
         t.put("Waterstand {0} {1}", "Water level {0} {1}");
         t.put("Watertemperatuur", "Water temperature");
-        t.put("Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater.", "Water temperature and River discharge: each on or off separately in the line below high and low water.");
         t.put("Watertemperatuur en afvoer: onder hoog- en laagwater de temperatuur van het dichtstbijzijnde meetpunt (de minst diepe opname) en de afvoer van de Rijn bij Lobith en de Maas bij Megen, met een pijl voor de verwachting. Tik erop voor details. Uit te zetten in de instellingen.", "Water temperature and discharge: below high and low water the temperature from the nearest station (the shallowest sensor) and the discharge of the Rhine at Lobith and the Meuse at Megen, with an arrow for the forecast. Tap it for details. Can be switched off in the settings.");
         t.put("Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen.", "Water temperature and river discharge each have their own switch in the settings.");
+        t.put("Watertemperatuur, Rivierafvoer en Wind: elk apart aan of uit in de regel onder hoog- en laagwater.", "Water temperature, River discharge and Wind: each on or off separately in the line below high and low water.");
         t.put("Widget: grafiek", "Widget: chart");
         t.put("Widget: waterstand", "Widget: water level");
         t.put("Widget: waterstand en grafiek", "Widget: water level and chart");
         t.put("Widgets", "Widgets");
         t.put("Widgets: de grafiek schuift nu elke 5 minuten mee en na 15 minuten komen er nieuwe gegevens, zoals op de iPhone. Staat het scherm uit, dan gebeurt dat pas als je het weer aanzet, dus het kost geen extra batterij.", "Widgets: the chart now moves along every 5 minutes and new data arrives after 15 minutes, as on the iPhone. When the screen is off this waits until you turn it back on, so it costs no extra battery.");
         t.put("Widgets: zet de waterstand op je beginscherm. Er zijn drie soorten: alleen het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt (of automatisch het dichtstbij) en voor de grafieken een eigen aantal uren. Tik op een widget om de app op dat meetpunt te openen.", "Widgets: put the water level on your home screen. There are three kinds: just the number with high and low water, a small chart and a wide chart. Each widget gets its own station (or automatically the nearest) and, for the charts, its own number of hours. Tap a widget to open the app at that station.");
+        t.put("Wind", "Wind");
+        t.put("Wind bij het meetpunt en in de vaarplanner: weerdata door Open-Meteo.com (CC BY 4.0)", "Wind at the station and in the planner: weather data by Open-Meteo.com (CC BY 4.0)");
+        t.put("Wind bij het meetpunt: onder hoog- en laagwater de windrichting en windkracht in Beaufort, met een pijl waar de wind heen waait en de stoten als die flink harder zijn. Tik erop voor meer, met de wind voor de komende 12 uur. Werkt ook bij Belgische en Duitse meetpunten; uit te zetten in de instellingen (Wind). Weerdata door Open-Meteo.com.", "Wind at the station: below high and low water the wind direction and force in Beaufort, with an arrow showing where the wind blows to and the gusts when they are much stronger. Tap it for more, with the wind for the next 12 hours. Also works at Belgian and German stations; can be switched off in the settings (Wind). Weather data by Open-Meteo.com.");
+        t.put("Wind bij {0}", "Wind at {0}");
+        t.put("Wind en water", "Wind and water");
+        t.put("Wind is nu niet beschikbaar.", "Wind is not available right now.");
         t.put("Wind tegen stroom op {0} ({1} Bft)", "Wind against current on the {0} ({1} Bft)");
         t.put("Wind {0} Bft", "Wind {0} Bft");
+        t.put("Wind {0} {1} Beaufort", "Wind {0} {1} Beaufort");
         t.put("Wind, luchtdruk en rivier", "Wind, air pressure and river");
         t.put("Wind: een harde wind uit het noordwesten stuwt het Noordzeewater tegen de kust op. Bij storm kan het water meer dan 2 meter hoger komen dan het astronomisch getij. Oostenwind blaast het water juist weg: dan valt het laagwater extra laag.", "Wind: a strong north-westerly wind pushes North Sea water up against the coast. In a storm the water can rise more than 2 metres above the astronomical tide. An easterly wind blows the water away instead: then low water is extra low.");
+        t.put("Wind: weerdata door Open-Meteo.com (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.", "Wind: weather data by Open-Meteo.com (CC BY 4.0), a weather model forecast for the location of the station, not a measurement.");
+        t.put("Windstil", "Calm");
         t.put("Z", "S");
         t.put("ZO", "SE");
         t.put("ZW", "SW");
@@ -458,6 +470,8 @@ final class TaalEN {
         t.put("springtij (1 tot 4 dagen na nieuwe en volle maan)", "spring tide (1 to 4 days after new and full moon)");
         t.put("staafje = getijverschil", "bar = tidal range");
         t.put("stijgt {0} cm per uur", "rising {0} cm per hour");
+        t.put("stoten tot {0} Bft, {1}", "gusts up to {0} Bft, {1}");
+        t.put("stoten {0}", "gusts {0}");
         t.put("stroom onbekend", "current unknown");
         t.put("stroom {0}: geen antwoord", "current {0}: no response");
         t.put("stroom {0}: geen verwachting", "current {0}: no forecast");
@@ -465,6 +479,7 @@ final class TaalEN {
         t.put("tegen", "against");
         t.put("tot", "to");
         t.put("uit", "off");
+        t.put("uit het {0}", "from the {0}");
         t.put("vaartijd {0}", "travel time {0}");
         t.put("van eerste licht tot donker: zon 6° of 12° onder de horizon", "from first light to dark: sun 6° or 12° below the horizon");
         t.put("vandaag", "today");
@@ -474,22 +489,26 @@ final class TaalEN {
         t.put("verwacht", "forecast");
         t.put("verwacht {0}", "forecast {0}");
         t.put("verwachting over 24 uur: {0}", "forecast in 24 hours: {0}");
+        t.put("verwachting voor {0}", "forecast for {0}");
         t.put("vol", "full");
         t.put("wassend {0}%", "waxing {0}%");
         t.put("wat het water werkelijk deed, elke tien minuten gemeten.", "what the water actually did, measured every ten minutes.");
         t.put("wat het water werkelijk deed.", "what the water actually did.");
         t.put("westen", "west");
         t.put("wind {0} Bft {1}", "wind {0} Bft {1}");
+        t.put("windstil", "calm");
         t.put("zelf gekozen · tik om te wijzigen", "chosen by you · tap to change");
         t.put("zon op", "sunrise");
         t.put("zuiden", "south");
         t.put("zuidoosten", "southeast");
         t.put("zuidwesten", "southwest");
+        t.put("zwaarste stoten: {0} Bft om {1}", "strongest gusts: {0} Bft at {1}");
         t.put("{0} aan de Noordzeekust en langs Elbe, Weser en Ems met astronomisch getij van het BSH (vanaf vandaag 9:00)", "{0} on the North Sea coast and along the Elbe, Weser and Ems with astronomical tide from the BSH (from 9:00 today)");
         t.put("{0} cm/u", "{0} cm/h");
         t.put("{0} dag", "{0} days");
         t.put("{0} dagen", "{0} days");
         t.put("{0} extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij", "{0} extra stations on lakes, canals and at locks, without forecast or tide");
+        t.put("{0} m/s ({1} km/u)", "{0} m/s ({1} km/h)");
         t.put("{0} meetpunten, {1} met verwachting (Rijn, Elbe, Oder, Donau en de kust)", "{0} stations, {1} with a forecast (Rhine, Elbe, Oder, Danube and the coast)");
         t.put("{0} om {1}", "{0} at {1}");
         t.put("{0} over 1 dag", "{0} in 1 day");
@@ -501,6 +520,7 @@ final class TaalEN {
         t.put("{0} uur", "{0} h");
         t.put("{0} van Rijkswaterstaat voor dit meetpunt", "{0} from Rijkswaterstaat for this station");
         t.put("{0} vooruit", "{0} ahead");
+        t.put("{0} {1} Bft", "{0} {1} Bft");
         t.put("{0} °C t.o.v. 24 uur eerder", "{0} °C compared to 24 hours earlier");
         t.put("{0} → aankomst {1}", "{0} → arrival {1}");
         t.put("{0}% verlicht", "{0}% illuminated");

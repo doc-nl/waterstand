@@ -92,10 +92,12 @@ public final class Extra {
     public static final class Info {
         public Temp temp;
         public final List<Flow> flows = new ArrayList<>();
+        /** Wind op de plek van het meetpunt (Open-Meteo, zie Wind.java); null als uit of niet gelukt. */
+        public Wind.Info wind;
         public long fetchedAt;
 
         public boolean isEmpty() {
-            return temp == null && flows.isEmpty();
+            return temp == null && flows.isEmpty() && wind == null;
         }
     }
 
@@ -135,14 +137,25 @@ public final class Extra {
      * dan ontbreekt dat stukje. Temperatuur en beide rivieren gaan tegelijk de deur uit.
      */
     public static Info fetch(final double lat, final double lon, final long now) {
-        Future<Temp> temp = Rws.POOL.submit(new Callable<Temp>() {
+        return fetch(lat, lon, now, true, false);
+    }
+
+    /** rws: temperatuur en afvoer ophalen (alleen zinvol in Nederland); wind: wind van Open-Meteo. */
+    public static Info fetch(final double lat, final double lon, final long now, boolean rws, boolean wind) {
+        Future<Temp> temp = !rws ? null : Rws.POOL.submit(new Callable<Temp>() {
             @Override
             public Temp call() {
                 return fetchTemp(lat, lon, now);
             }
         });
+        Future<Wind.Info> windF = !wind ? null : Rws.POOL.submit(new Callable<Wind.Info>() {
+            @Override
+            public Wind.Info call() {
+                return Wind.fetch(lat, lon);
+            }
+        });
         List<Future<Flow>> flows = new ArrayList<>();
-        for (final River river : RIVERS) {
+        if (rws) for (final River river : RIVERS) {
             flows.add(Rws.POOL.submit(new Callable<Flow>() {
                 @Override
                 public Flow call() {
@@ -153,13 +166,18 @@ public final class Extra {
         Info d = new Info();
         d.fetchedAt = now;
         try {
-            d.temp = temp.get();
+            if (temp != null) d.temp = temp.get();
             for (Future<Flow> f : flows) {
                 Flow fl = f.get();
                 if (fl != null) d.flows.add(fl);
             }
         } catch (Exception e) {
             // wat er is, is er
+        }
+        try {
+            if (windF != null) d.wind = windF.get();
+        } catch (Exception e) {
+            // dan zonder wind
         }
         return d;
     }

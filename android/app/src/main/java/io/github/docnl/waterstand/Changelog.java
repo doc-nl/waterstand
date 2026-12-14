@@ -8,6 +8,7 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"3.9", L.t("Wind bij het meetpunt: onder hoog- en laagwater de windrichting en windkracht in Beaufort, met een pijl waar de wind heen waait en de stoten als die flink harder zijn. Tik erop voor meer, met de wind voor de komende 12 uur. Werkt ook bij Belgische en Duitse meetpunten; uit te zetten in de instellingen (Wind). Weerdata door Open-Meteo.com.")},
         {"3.7", L.t("Widgets: de grafiek schuift nu elke 5 minuten mee en na 15 minuten komen er nieuwe gegevens, zoals op de iPhone. Staat het scherm uit, dan gebeurt dat pas als je het weer aanzet, dus het kost geen extra batterij."),
                 L.t("In de widgetkiezer zie je nu een voorbeeld van elke widget, en TalkBack leest bij een widget het meetpunt, de waterstand en het volgende hoog- en laagwater voor.")},
         {"3.6", L.t("TalkBack leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom en schuif je."),

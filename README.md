@@ -56,7 +56,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | Zon en maan: op/onder, schemering, maanfase, getijklok | ✓ | ✓ | ✓ |
 | Getijverschil voor de komende vier weken (staafjes) | – | ✓ | ✓ |
 | Watertemperatuur en afvoer van Rijn en Maas | ✓ | ✓ | ✓ |
-| Wind bij het meetpunt (Beaufort, richting, stoten) | ✓ | ✓ | – |
+| Wind bij het meetpunt (Beaufort, richting, stoten) | – | ✓ | ✓ |
 | Uitleg over het getij en de bediening | ✓ | ✓ | ✓ |
 | Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | – | ✓ | – (volgt) |
 | Hoogte t.o.v. ALAT (zeekaart) en echte waterdiepte uit de kaartdiepte | – | ✓ | – (volgt) |

@@ -87,7 +87,8 @@ final class InfoView extends LinearLayout {
         section(L.t("Het hoofdscherm"));
         para(L.t("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding."));
         para(L.t("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."));
-        para(L.t("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas."));
+        para(L.t("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."));
+        para(L.t("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting."));
         section(L.t("De lijnen in de grafiek"));
         legend(Theme.MEAS, false, L.t("Gemeten"), L.t("wat het water werkelijk deed."));
         legend(Theme.FCST, false, L.t("Verwacht"), L.t("de verwachting van Rijkswaterstaat, met wind, luchtdruk en rivierafvoer erin."));
@@ -100,7 +101,7 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige."));
         bullet(L.t("Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen."));
         bullet(L.t("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is."));
-        bullet(L.t("Tik op de regel met temperatuur en afvoer voor de details."));
+        bullet(L.t("Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren."));
         bullet(L.t("Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar."));
         section(L.t("Toegankelijkheid"));
         bullet(L.t("TalkBack leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom je in of uit, schuif je eerder of later, of ga je terug naar nu."));
@@ -133,7 +134,7 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."));
         bullet(L.t("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."));
         bullet(L.t("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."));
-        bullet(L.t("Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater."));
+        bullet(L.t("Watertemperatuur, Rivierafvoer en Wind: elk apart aan of uit in de regel onder hoog- en laagwater."));
         bullet(L.t("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."));
         bullet(L.t("Scherm aan laten: handig als waterstandsklok aan de lader."));
         bullet(L.t("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."));
@@ -141,7 +142,7 @@ final class InfoView extends LinearLayout {
         if (MainActivity.WIDGETS) section(L.t("Widgets"));
         if (MainActivity.WIDGETS) para(L.t("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en hoeveel uur de grafiek terug en vooruit kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen."));
         section(L.t("Gegevens"));
-        para(L.t("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."));
+        para(L.t("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."));
     }
 
     // ---- Over het getij ----------------------------------------------------------------

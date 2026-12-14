@@ -623,8 +623,6 @@ Het hoofdscherm
 = The main screen
 Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding.
 = At the top is the station, by default the nearest Rijkswaterstaat station with a measurement. Below it the time of the latest measurement and, when a threshold is exceeded, the warning.
-Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.
-= Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if you have it switched on, the water temperature and the discharge of the Rhine and Meuse.
 De lijnen in de grafiek
 = The lines in the chart
 Gemeten
@@ -649,8 +647,6 @@ Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verd
 = Swipe left over the name or the big number for the next station (further away), right for the previous one.
 Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.
 = Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.
-Tik op de regel met temperatuur en afvoer voor de details.
-= Tap the line with temperature and discharge for the details.
 In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" om weer het dichtstbijzijnde te volgen.
 = In the list you can search and sort by name or distance. At the top right you switch to the map: tap a pin and then Choose. If you pick a station yourself, it stays; choose "automatic" to follow the nearest one again.
 In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).
@@ -679,8 +675,6 @@ Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en
 = Put the water level on your Home Screen: press and hold the Home Screen, tap + and search for Waterstand. For each widget you choose the station and how far the chart looks (press and hold the widget and choose Edit Widget).
 Gegevens
 = Data
-Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.
-= All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.
 
 Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.
 = Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.
@@ -1126,8 +1120,6 @@ Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt
 = Below high and low water: the temperature from the nearest station
 Onder hoog- en laagwater: de afvoer van Rijn en Maas
 = Below high and low water: the discharge of the Rhine and Meuse
-Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater.
-= Water temperature and River discharge: each on or off separately in the line below high and low water.
 Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen.
 = Water temperature and river discharge each have their own switch in the settings.
 Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen.
@@ -1336,3 +1328,5 @@ westen
 = west
 noordwesten
 = northwest
+Wind: weerdata door Open-Meteo.com (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.
+= Wind: weather data by Open-Meteo.com (CC BY 4.0), a weather model forecast for the location of the station, not a measurement.
