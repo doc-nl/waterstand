@@ -70,6 +70,7 @@ struct ContentView: View {
         .sheet(isPresented: $showInfo) { InfoView().nightFilter(model.nightActive) }
         .fullScreenCover(isPresented: $showKalender) {
             GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
+                .environmentObject(model)
                 .nightFilter(model.nightActive)
         }
         .onChange(of: scenePhase) {

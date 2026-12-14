@@ -688,6 +688,8 @@ Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender 
 = The calendar button at the bottom, or the moon screen, opens the tide calendar for your station. For each day you see high and low water with time and height, a bar for the tidal range, the moon phases, and S for spring tide and N for neap tide.
 Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.
 = Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.
+Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt.
+= Tap the station name to pick another station in the calendar. The chosen date stays, and the app switches to that station too.
 Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil.
 = Tap a day for the day card with high and low water and the tidal range.
 Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag.
@@ -1330,3 +1332,10 @@ noordwesten
 = northwest
 Wind: weerdata door Open-Meteo.com (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.
 = Wind: weather data by Open-Meteo.com (CC BY 4.0), a weather model forecast for the location of the station, not a measurement.
+# ---------- Meetpunt kiezen in de getijkalender (iOS 3.3 / Android 3.8) ----------
+Meetpunt: {0}
+= Station: {0}
+Kies een ander meetpunt
+= Choose another station
+Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan.
+= Tide calendar: tap the station name to pick another station right away, without going back first. The chosen date stays.

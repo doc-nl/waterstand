@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1036);
+        HashMap<String, String> t = new HashMap<>(1044);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -121,6 +121,7 @@ final class TaalEN {
         t.put("Getijkalender", "Tide calendar");
         t.put("Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027.", "Tide calendar (calendar button at the bottom, or from the moon screen): pick a date and see high and low water per day with time and height, the tidal range, spring tide (S) and neap tide (N), the moon phases and sun and moon rise and set. Based on the astronomical tide from Rijkswaterstaat, currently up to the end of 2027.");
         t.put("Getijkalender: hoog- en laagwater op elke dag die je kiest.", "Tide calendar: high and low water on any day you choose.");
+        t.put("Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan.", "Tide calendar: tap the station name to pick another station right away, without going back first. The chosen date stays.");
         t.put("Getijverschil", "Tidal range");
         t.put("Getijverschil per dag, de komende vier weken", "Tidal range per day, the next four weeks");
         t.put("Grafiek van de waterstand", "Water level chart");
@@ -166,6 +167,7 @@ final class TaalEN {
         t.put("Kalender", "Calendar");
         t.put("Kies", "Choose");
         t.put("Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen.", "Choose the direction (to the Kil or to Dordrecht) and whether you want to depart, or arrive by a certain time.");
+        t.put("Kies een ander meetpunt", "Choose another station");
         t.put("Kies een datum", "Choose a date");
         t.put("Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)", "Mouth of the Kil at Bruggehof → Prins Clausbrug (Wantij)");
         t.put("Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar.", "Ready for Google Play: suitable for Android 16, and the back button also closes the sun and moon screen with the new back gesture.");
@@ -196,6 +198,7 @@ final class TaalEN {
         t.put("Meetpunt kiezen op de kaart: tik in de meetpuntenlijst op Kaart, dan op een stip. Het gekozen meetpunt is groen.", "Choose a station on the map: in the station list tap Map, then a dot. The chosen station is green.");
         t.put("Meetpunt kiezen: lang drukken op de naam of tik op de regel eronder.", "Choose a station: long press on the name or tap the line below it.");
         t.put("Meetpunt onbekend. Kies een ander meetpunt.", "Unknown station. Choose another station.");
+        t.put("Meetpunt: {0}", "Station: {0}");
         t.put("Meetpunten met alleen een meting", "Stations with measurements only");
         t.put("Meetpunten met alleen een meting (152 stuks op meren, kanalen en bij sluizen) staan achter een schakelaar in de instellingen, standaard uit.", "Stations with measurements only (152 of them on lakes, canals and at locks) are behind a switch in the settings, off by default.");
         t.put("Meetpunten van de Duitse waterwegen", "Stations on the German waterways");
@@ -291,6 +294,7 @@ final class TaalEN {
         t.put("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.", "Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.");
         t.put("Tik hier om een meetpunt te kiezen", "Tap here to choose a station");
         t.put("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.", "Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.");
+        t.put("Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt.", "Tap the station name to pick another station in the calendar. The chosen date stays, and the app switches to that station too.");
         t.put("Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren.", "Tap the line with temperature, wind and discharge for details, including the wind for the next hours.");
         t.put("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil.", "Tap a day for the day card with high and low water and the tidal range.");
         t.put("Tik op een dag voor de dagkaart, en op Dag bekijken voor de getijlijn van die dag. Veeg over de kalender voor de vorige of volgende maand of dag.", "Tap a day for its summary, and View day for that day's tide curve. Swipe across the calendar for the previous or next month or day.");

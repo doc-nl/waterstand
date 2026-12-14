@@ -121,6 +121,7 @@ struct MoonScreen: View {
         .task(id: astroCode) { await loadGetij() }
         .fullScreenCover(isPresented: $showKalender) {
             GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
+                .environmentObject(model)
                 .nightFilter(model.nightActive)
         }
     }
