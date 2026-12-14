@@ -119,7 +119,8 @@ final class Melding {
                     e.start = Math.min(e.start, d.timeOf(i));
                 }
             }
-            for (int i = start; i < WaterData.GRID_SLOTS; ++i) {
+            // De verwachting pas na de laatste meting: daarvoor weten we wat er echt gemeten is
+            for (int i = heeftMeting ? start + 1 : start; i < WaterData.GRID_SLOTS; ++i) {
                 int v = d.values[WaterData.VERWACHTING][i];
                 if (v == WaterData.NO_VALUE) continue;
                 long t = d.timeOf(i);
@@ -192,7 +193,8 @@ final class Melding {
         } else {
             sb.append(L.t("Verwacht om {0}: {1}.", dagKlok(e.start, nu), grens));
         }
-        if (e.piekTijd > e.metingTijd || !e.gemeten) {
+        // Hoogste/laagste alleen als dat nog komt
+        if (e.piekTijd > Math.max(nu, e.metingTijd)) {
             String p = w(e.piek, verschuif, eenheid), pt = dagKlok(e.piekTijd, nu);
             sb.append(' ').append(e.grens.low ? L.t("Laagste {0} om {1}.", p, pt) : L.t("Hoogste {0} om {1}.", p, pt));
         }

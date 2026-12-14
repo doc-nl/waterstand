@@ -37,9 +37,13 @@ extension AppModel {
     }
 
     /// Meldingen opnieuw inplannen voor het getoonde meetpunt.
+    /// Wacht even, zodat het verstellen van de grens in stappen niet bij elke tussenstap meldt.
     func herplanMeldingen() {
-        guard let st = station, shown.valid else { return }
-        let d = shown
-        Task { await Meldingen.herplan(d, station: st) }
+        Meldingen.wacht?.cancel()
+        Meldingen.wacht = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard !Task.isCancelled, let self, let st = self.station, self.shown.valid else { return }
+            await Meldingen.herplan(self.shown, station: st)
+        }
     }
 }

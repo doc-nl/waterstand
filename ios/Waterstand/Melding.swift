@@ -81,8 +81,10 @@ enum Melding {
                     i -= 1
                 }
             }
-            if start < WaterData.gridSlots {
-                for i in start..<WaterData.gridSlots {
+            // De verwachting pas na de laatste meting: daarvoor weten we wat er echt gemeten is
+            let eerste = heeftMeting ? start + 1 : start
+            if eerste < WaterData.gridSlots {
+                for i in eerste..<WaterData.gridSlots {
                     let v = d.values[WaterData.verwachting][i]
                     if v == WaterData.noValue { continue }
                     let t = d.timeOf(i)
@@ -152,7 +154,8 @@ enum Melding {
         } else {
             regels.append(L("Verwacht om {0}: {1}.", dagKlok(e.start, nu: nu), grens))
         }
-        if e.piekTijd > e.metingTijd || !e.gemeten {
+        // Hoogste/laagste alleen als dat nog komt
+        if e.piekTijd > max(nu, e.metingTijd) {
             regels.append(e.grens.low ? L("Laagste {0} om {1}.", w(e.piek), dagKlok(e.piekTijd, nu: nu))
                                       : L("Hoogste {0} om {1}.", w(e.piek), dagKlok(e.piekTijd, nu: nu)))
         }

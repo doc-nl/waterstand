@@ -1841,17 +1841,26 @@ public class MainActivity extends Activity {
 
     /** Meldingen opnieuw inplannen voor het getoonde meetpunt (op de achtergrond). */
     private void herplanMeldingen() {
-        if (!shown.valid || station == null) return;
-        final WaterData d = shown;
-        final Stations.Station st = station;
-        final Context app = getApplicationContext();
-        Rws.POOL.execute(new Runnable() {
-            @Override
-            public void run() {
-                Melding.plan(app, d, st);
-            }
-        });
+        // Even wachten, zodat het verstellen van de grens in stappen niet bij elke tussenstap meldt
+        handler.removeCallbacks(meldingPlan);
+        handler.postDelayed(meldingPlan, 2000);
     }
+
+    private final Runnable meldingPlan = new Runnable() {
+        @Override
+        public void run() {
+            if (!shown.valid || station == null) return;
+            final WaterData d = shown;
+            final Stations.Station st = station;
+            final Context app = getApplicationContext();
+            Rws.POOL.execute(new Runnable() {
+                @Override
+                public void run() {
+                    Melding.plan(app, d, st);
+                }
+            });
+        }
+    };
 
     /** Schakelaar Melding bij grens: aan vraagt zo nodig eerst de toestemming van Android. */
     private void setMelding(boolean on) {

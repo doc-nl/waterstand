@@ -55,6 +55,9 @@ enum Meldingen {
 
     // MARK: - Plannen
 
+    /// Uitgestelde planronde vanuit de app (zie AppModel.herplanMeldingen).
+    static var wacht: Task<Void, Never>?
+
     /// Planrondes na elkaar, nooit door elkaar heen.
     private static var keten: Task<Void, Never>?
 
