@@ -119,11 +119,16 @@ struct InfoView: View {
             Bullet(L("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."))
             Bullet(L("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."))
             Bullet(L("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."))
+            Bullet(L("Melding bij grens: een pushmelding als het water een grens passeert, eventueel tot 3 uur van tevoren (zie hieronder)."))
             Bullet(L("Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater."))
             Bullet(L("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."))
             Bullet(L("Scherm aan laten: handig als waterstandsklok aan de lader."))
             Bullet(L("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."))
             Bullet(L("Wat is er nieuw: per versie wat er veranderd is."))
+        }
+        InfoSection(L("Melding bij grens"), icon: "bell.badge") {
+            Para(L("Zet bij een alarm (RWS of Eigen) Melding bij grens aan en je krijgt een pushmelding zodra de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Met Van tevoren komt de melding tot 3 uur eerder. Elke keer dat het water een grens passeert krijg je één melding, voor het meetpunt dat de app het laatst toonde."))
+            Para(L("Er is geen server: de app plant de meldingen zelf in op basis van de laatst opgehaalde verwachting, en ververst die af en toe op de achtergrond. Hoe vaak bepaalt je telefoon zelf; heb je de app lang niet geopend of in de batterijbesparing, dan kan een melding te laat komen of op een oudere verwachting zijn gebaseerd. Vertrouw er dus niet blind op."))
         }
         InfoSection(L("Widgets"), icon: "rectangle.3.group") {
             Para(L("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en hoe ver de grafiek kijkt (houd de widget ingedrukt en kies Wijzig widget)."))

@@ -1272,3 +1272,37 @@ Liever een eigen zin, zoals "Wanneer is het hoogwater"? Maak in de Opdrachten-ap
 = Prefer your own phrase, such as "When is high tide"? In the Shortcuts app, make a shortcut with the High tide action from Waterstand and give the shortcut that name.
 Siri: vraag "Wat is de waterstand", "Wanneer is het hoogwater volgens Waterstand" of "Wanneer is het laagwater volgens Waterstand" en Siri zegt het antwoord voor het dichtstbijzijnde meetpunt, zonder dat de app opengaat. De acties staan ook in de Opdrachten-app.
 = Siri: ask "What is the water level in Waterstand", "When is high tide in Waterstand" or "When is low tide in Waterstand" and Siri answers for the nearest station, without opening the app. The actions are also in the Shortcuts app.
+
+# ---------- Melding bij grens ----------
+Melding bij grens
+= Threshold notification
+Een pushmelding als de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Voor het meetpunt dat de app het laatst toonde.
+= A push notification when the Rijkswaterstaat measurement or forecast goes past a threshold, even when the app is closed. For the station the app showed last.
+Van tevoren
+= In advance
+bij grens
+= at threshold
+{0} min
+= {0} min
+Meldingen staan uit voor Waterstand in de instellingen van iOS
+= Notifications are off for Waterstand in the iOS settings
+Meldingen staan uit voor Waterstand in de instellingen van Android
+= Notifications are off for Waterstand in the Android settings
+Gemeten {0} om {1}, {2}.
+= Measured {0} at {1}, {2}.
+Verwachting: nu {0}.
+= Forecast: now {0}.
+Verwacht om {0}: {1}.
+= Expected at {0}: {1}.
+Hoogste {0} om {1}.
+= Highest {0} at {1}.
+Laagste {0} om {1}.
+= Lowest {0} at {1}.
+Zet bij een alarm (RWS of Eigen) Melding bij grens aan en je krijgt een pushmelding zodra de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Met Van tevoren komt de melding tot 3 uur eerder. Elke keer dat het water een grens passeert krijg je één melding, voor het meetpunt dat de app het laatst toonde.
+= With an alarm (RWS or Own), switch on Threshold notification and you get a push notification as soon as the Rijkswaterstaat measurement or forecast goes past a threshold, even when the app is closed. With In advance the notification comes up to 3 hours earlier. Each time the water passes a threshold you get one notification, for the station the app showed last.
+Er is geen server: de app plant de meldingen zelf in op basis van de laatst opgehaalde verwachting, en ververst die af en toe op de achtergrond. Hoe vaak bepaalt je telefoon zelf; heb je de app lang niet geopend of in de batterijbesparing, dan kan een melding te laat komen of op een oudere verwachting zijn gebaseerd. Vertrouw er dus niet blind op.
+= There is no server: the app schedules the notifications itself from the last forecast it fetched, and refreshes that now and then in the background. Your phone decides how often; if you haven't opened the app for a long time or it is in battery saving, a notification can come late or be based on an older forecast. So don't rely on it blindly.
+Melding bij grens: een pushmelding als het water een grens passeert, eventueel tot 3 uur van tevoren (zie hieronder).
+= Threshold notification: a push notification when the water passes a threshold, optionally up to 3 hours in advance (see below).
+Melding bij grens: zet in de instellingen onder Alarm de melding aan en je krijgt een pushmelding zodra de meting of de verwachting voorbij een grens van Rijkswaterstaat of je eigen grens gaat, ook als de app dicht is. Kies zelf of hij op het moment zelf komt of tot 3 uur van tevoren.
+= Threshold notification: switch it on in the settings under Alarm and you get a push notification as soon as the measurement or forecast goes past a Rijkswaterstaat threshold or your own threshold, even when the app is closed. Choose whether it comes at that moment or up to 3 hours in advance.

@@ -121,6 +121,7 @@ final class AppModel: NSObject, ObservableObject {
     func pause() {
         tickTask?.cancel()
         tickTask = nil
+        Meldingen.planAchtergrond()
     }
 
     private func tick() {
@@ -349,6 +350,7 @@ final class AppModel: NSObject, ObservableObject {
                 statusText = ""
                 statusKind = .info
                 fetchExtra()
+                herplanMeldingen()
             } catch {
                 fetching = false
                 guard generation == fetchGeneration else { return }
@@ -548,6 +550,7 @@ final class AppModel: NSObject, ObservableObject {
             customLevel = mode
             defaults.set(mode, forKey: "warnCustom")
         }
+        herplanMeldingen()
     }
 
     var warnLabel: String { Format.signed(display(customLevel)) }

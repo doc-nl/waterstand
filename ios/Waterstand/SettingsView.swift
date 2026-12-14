@@ -45,6 +45,18 @@ struct SettingsView: View {
                     }
                     centered(model.warnSub)
 
+                    if model.warnKind != 0 {
+                        Toggle(isOn: Binding(get: { model.meldingOn }, set: { model.setMelding($0) })) {
+                            Text(L("Melding bij grens")).font(.app(16)).foregroundColor(Theme.stn)
+                        }
+                        .padding(.top, 16)
+                        .padding(.bottom, 4)
+                        small(L("Een pushmelding als de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Voor het meetpunt dat de app het laatst toonde."))
+                        if model.meldingOn {
+                            StepperRow(name: L("Van tevoren"), value: model.meldingVoorafLabel) { model.stepMeldingVooraf($0) }
+                        }
+                    }
+
                     SegmentRow(name: L("Nachtmodus"), options: [L("Uit"), L("Aan"), L("Auto")], selected: model.nightMode) {
                         model.setNightMode($0)
                     }
