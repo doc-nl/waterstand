@@ -381,7 +381,20 @@ final class AppModel: NSObject, ObservableObject {
         extraFetching = true
         let wind = windOn
         Task {
-            let info = await Extra.fetch(lat: st.lat, lon: st.lon, now: t, rws: rws, wind: wind)
+            async let rwsPart = Extra.fetch(lat: st.lat, lon: st.lon, now: t, rws: rws, wind: false)
+            var w: Wind.Info?
+            if wind {
+                w = await Wind.fetch(lat: st.lat, lon: st.lon)
+                // Open-Meteo is meestal veel sneller dan Rijkswaterstaat: de wind alvast tonen
+                if station === st, let w {
+                    var e = st.code == extraFor ? (extra ?? Extra.Info(fetchedAt: t)) : Extra.Info(fetchedAt: t)
+                    e.wind = w
+                    extra = e
+                    extraFor = st.code
+                }
+            }
+            var info = await rwsPart
+            info.wind = w
             extraFetching = false
             guard station === st else { return }
             extra = info

@@ -559,7 +559,39 @@ public class MainActivity extends Activity {
         executor.execute(new Runnable() {
             @Override
             public void run() {
-                final Extra.Info info = Extra.fetch(st.lat, st.lon, t, rws, wind);
+                // Eigen thread (niet Rws.POOL): Extra.fetch zet zelf taken in die pool en wacht erop
+                java.util.concurrent.FutureTask<Extra.Info> rwsPart = new java.util.concurrent.FutureTask<>(new java.util.concurrent.Callable<Extra.Info>() {
+                    @Override
+                    public Extra.Info call() {
+                        return Extra.fetch(st.lat, st.lon, t, rws, false);
+                    }
+                });
+                new Thread(rwsPart, "extra-rws").start();
+                final Wind.Info w = wind ? Wind.fetch(st.lat, st.lon) : null;
+                if (w != null) {
+                    // Open-Meteo is meestal veel sneller dan Rijkswaterstaat: de wind alvast tonen
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (station != st) return;
+                            Extra.Info e = st.code.equals(extraFor) && extra != null ? extra : new Extra.Info();
+                            if (e.fetchedAt == 0) e.fetchedAt = t;
+                            e.wind = w;
+                            extra = e;
+                            extraFor = st.code;
+                            renderExtra();
+                        }
+                    });
+                }
+                Extra.Info got;
+                try {
+                    got = rwsPart.get();
+                } catch (Exception ex) {
+                    got = new Extra.Info();
+                    got.fetchedAt = t;
+                }
+                got.wind = w;
+                final Extra.Info info = got;
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
