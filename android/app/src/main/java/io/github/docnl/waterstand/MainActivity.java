@@ -377,6 +377,8 @@ public class MainActivity extends Activity {
             statusKind = Kind.INFO;
             render();
             if (station != null) fetch();
+            // Getijkalender open: die volgt het nieuwe meetpunt (gekozen vanuit de kalender)
+            if (kalenderScreen != null) kalenderScreen.setStation(kalenderStation(), station != null ? station.naam : "");
         }
         if (station == null) {
             setStatus(hasLocationPermission() ? L.t("Locatie zoeken… of tik hier om een meetpunt te kiezen")
@@ -538,19 +540,29 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Watertemperatuur en afvoer: hooguit elke 15 minuten, of meteen bij een ander meetpunt. */
+    /** Wat er bij de laatste keer ophalen gevraagd is, zodat een net aangezette schakelaar meteen ophaalt. */
+    private boolean extraAskedRws, extraAskedWind;
+
+    /**
+     * Watertemperatuur, afvoer en wind: hooguit elke 15 minuten, of meteen bij een ander meetpunt
+     * (of als een schakelaar net is aangezet en dat stukje nog ontbreekt).
+     */
     private void fetchExtra() {
         final Stations.Station st = station;
         if (!extraOn() || st == null || extraFetching) return;
-        // Temperatuur en Rijn/Maas-afvoer komen van Rijkswaterstaat: zeggen niets in België of Duitsland
-        if (!st.isNl()) {
+        // Temperatuur en Rijn/Maas-afvoer komen van Rijkswaterstaat: zeggen niets in België of Duitsland.
+        // Wind (Open-Meteo) werkt overal.
+        final boolean rws = st.isNl() && (tempOn() || flowOn());
+        final boolean wind = windOn();
+        if (!rws && !wind) {
             extra = null;
             extraFor = st.code;
             renderExtra();
             return;
         }
         final long t = nowMs() / 1000L;
-        if (st.code.equals(extraFor) && extra != null && t - extra.fetchedAt < 15 * 60) return;
+        boolean missing = (wind && !extraAskedWind) || (rws && !extraAskedRws);
+        if (st.code.equals(extraFor) && extra != null && t - extra.fetchedAt < 15 * 60 && !missing) return;
         if (!st.code.equals(extraFor)) {
             extra = extraCache.get(st.code);
             renderExtra();
@@ -559,7 +571,39 @@ public class MainActivity extends Activity {
         executor.execute(new Runnable() {
             @Override
             public void run() {
-                final Extra.Info info = Extra.fetch(st.lat, st.lon, t);
+                // Eigen thread (niet Rws.POOL): Extra.fetch zet zelf taken in die pool en wacht erop
+                java.util.concurrent.FutureTask<Extra.Info> rwsPart = new java.util.concurrent.FutureTask<>(new java.util.concurrent.Callable<Extra.Info>() {
+                    @Override
+                    public Extra.Info call() {
+                        return Extra.fetch(st.lat, st.lon, t, rws, false);
+                    }
+                });
+                new Thread(rwsPart, "extra-rws").start();
+                final Wind.Info w = wind ? Wind.fetch(st.lat, st.lon) : null;
+                if (w != null) {
+                    // Open-Meteo is meestal veel sneller dan Rijkswaterstaat: de wind alvast tonen
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (station != st) return;
+                            Extra.Info e = st.code.equals(extraFor) && extra != null ? extra : new Extra.Info();
+                            if (e.fetchedAt == 0) e.fetchedAt = t;
+                            e.wind = w;
+                            extra = e;
+                            extraFor = st.code;
+                            renderExtra();
+                        }
+                    });
+                }
+                Extra.Info got;
+                try {
+                    got = rwsPart.get();
+                } catch (Exception ex) {
+                    got = new Extra.Info();
+                    got.fetchedAt = t;
+                }
+                got.wind = w;
+                final Extra.Info info = got;
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
@@ -567,6 +611,8 @@ public class MainActivity extends Activity {
                         if (station != st) return;
                         extra = info;
                         extraFor = st.code;
+                        extraAskedRws = rws;
+                        extraAskedWind = wind;
                         if (!info.isEmpty()) extraCache.put(st.code, info);
                         renderExtra();
                     }
@@ -585,9 +631,14 @@ public class MainActivity extends Activity {
         return prefs.getBoolean("extraFlow", prefs.getBoolean("extra", true));
     }
 
-    /** Regel met watertemperatuur en/of afvoer onder hoog- en laagwater tonen. */
+    /** Wind bij het meetpunt onder hoog- en laagwater tonen (standaard aan). */
+    private boolean windOn() {
+        return prefs.getBoolean("extraWind", true);
+    }
+
+    /** Regel met watertemperatuur, afvoer en/of wind onder hoog- en laagwater tonen. */
     private boolean extraOn() {
-        return tempOn() || flowOn();
+        return tempOn() || flowOn() || windOn();
     }
 
     private void renderExtra() {
@@ -599,6 +650,13 @@ public class MainActivity extends Activity {
                 SpannableStringBuilder p = new SpannableStringBuilder();
                 span(p, L.t("Water") + " ", Theme.DIM);
                 p.append(Extra.celsius(extra.temp.value));
+                parts.add(p);
+            }
+            if (windOn() && extra.wind != null) {
+                // Pijl waar de wind heen waait, zoals op een weerkaart
+                SpannableStringBuilder p = new SpannableStringBuilder();
+                span(p, L.t("Wind") + " ", Theme.DIM);
+                p.append(Wind.shortText(extra.wind.now));
                 parts.add(p);
             }
             if (flowOn()) for (Extra.Flow f : extra.flows) {
@@ -632,7 +690,7 @@ public class MainActivity extends Activity {
             }
             tvExtra.setText(sb);
             tvExtra.setVisibility(View.VISIBLE);
-        } else if (extraOn() && nl) {
+        } else if (windOn() || ((tempOn() || flowOn()) && nl)) {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
             tvExtra.setText(" ");
             tvExtra.setVisibility(View.INVISIBLE);
@@ -641,7 +699,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Details bij de regel met watertemperatuur en afvoer. */
+    /** Details bij de regel met watertemperatuur, wind en afvoer. */
     private void showExtra() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -649,8 +707,9 @@ public class MainActivity extends Activity {
         Extra.Info e = extra;
         if (e != null) {
             Extra.Temp t = e.temp;
-            if (tempOn()) extraTitle(box, L.t("Watertemperatuur"));
-            if (!tempOn()) {
+            boolean nl = station == null || station.isNl();
+            if (tempOn() && nl) extraTitle(box, L.t("Watertemperatuur"));
+            if (!tempOn() || !nl) {
                 // uitgezet in de instellingen
             } else if (t != null) {
                 extraBig(box, Extra.celsius(t.value));
@@ -661,6 +720,7 @@ public class MainActivity extends Activity {
             } else {
                 extraLine(box, L.t("Geen meetpunt met watertemperatuur binnen {0} km.", (int) Extra.MAX_TEMP_KM));
             }
+            if (windOn()) windBlock(box, e.wind);
             if (flowOn()) for (Extra.Flow f : e.flows) {
                 extraTitle(box, L.t("Afvoer {0} bij {1}", L.t(f.river.label), f.river.plaats));
                 extraBig(box, Extra.flow(f.value) + " " + Extra.arrow(f.value, f.in24h));
@@ -670,16 +730,46 @@ public class MainActivity extends Activity {
                     extraLine(box, L.t("hoogste verwachting: {0} {1}", Extra.flow(f.peak), dayClock(f.peakTime)));
                 if (Double.isNaN(f.in24h)) extraLine(box, L.t("geen verwachting beschikbaar"));
             }
-            if (flowOn() && e.flows.isEmpty()) extraNote(box, L.t("Afvoer van Rijn en Maas is nu niet beschikbaar."));
+            if (flowOn() && e.flows.isEmpty() && nl) extraNote(box, L.t("Afvoer van Rijn en Maas is nu niet beschikbaar."));
         } else {
             extraNote(box, L.t("Nog geen gegevens opgehaald."));
         }
-        if (flowOn()) extraNote(box, L.t("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s."));
-        extraNote(box, L.t("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."));
+        boolean nlSt = station == null || station.isNl();
+        if (flowOn() && nlSt) extraNote(box, L.t("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s."));
+        if ((tempOn() || flowOn()) && nlSt) extraNote(box, L.t("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."));
+        if (windOn()) {
+            // Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
+            extraNote(box, L.t("Wind: weerdata door Open-Meteo.com (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting."));
+            addSourceLink(box, "open-meteo.com", "https://open-meteo.com/");
+        }
         ScrollView sv = new ScrollView(this);
         sv.addView(box);
         showStyled(Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setView(sv), this, L.t("Temperatuur en afvoer")));
+                .setView(sv), this, windOn() ? L.t("Wind en water") : L.t("Temperatuur en afvoer")));
+    }
+
+    /** Wind bij het meetpunt, met de verwachting voor de komende uren. */
+    private void windBlock(LinearLayout box, Wind.Info w) {
+        extraTitle(box, L.t("Wind bij {0}", station != null ? station.naam : L.t("het meetpunt")));
+        if (w == null) {
+            extraLine(box, L.t("Wind is nu niet beschikbaar."));
+            return;
+        }
+        Wind.Hour n = w.now;
+        extraBig(box, Wind.headline(n));
+        box.getChildAt(box.getChildCount() - 1).setContentDescription(Wind.spoken(n));
+        if (Wind.bft(n.speed) > 0) extraLine(box, L.t("uit het {0}", Wind.richtingVoluit(n.from)));
+        extraLine(box, Wind.speed(n.speed));
+        extraLine(box, L.t("stoten tot {0} Bft, {1}", Wind.bft(n.gust), Wind.speed(n.gust)));
+        extraLine(box, L.t("verwachting voor {0}", dayClock(n.t)));
+        java.util.List<Wind.Hour> rows = Wind.outlook(w);
+        if (!rows.isEmpty()) {
+            extraTitle(box, L.t("Komende uren"));
+            for (Wind.Hour h : rows) extraLine(box, Format.clock(h.t) + "   " + Wind.shortText(h));
+        }
+        Wind.Hour g = Wind.maxGust(w);
+        if (g != null && Wind.bft(g.gust) > Wind.bft(n.gust))
+            extraLine(box, L.t("zwaarste stoten: {0} Bft om {1}", Wind.bft(g.gust), Format.clock(g.t)));
     }
 
     private void extraTitle(LinearLayout box, String s) {
@@ -2187,6 +2277,24 @@ public class MainActivity extends Activity {
         };
         tempSw.setOnCheckedChangeListener(extraListener);
         flowSw.setOnCheckedChangeListener(extraListener);
+        final Switch windSw = new Switch(this);
+        windSw.setText(L.t("Wind"));
+        windSw.setTextColor(Theme.STN);
+        windSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        windSw.setChecked(windOn());
+        windSw.setPadding(0, px(16), 0, px(4));
+        box.addView(windSw, new LinearLayout.LayoutParams(-1, -2));
+        TextView windInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        windInfo.setText(L.t("Onder hoog- en laagwater: windkracht en -richting bij het meetpunt, met stoten (Open-Meteo)"));
+        box.addView(windInfo);
+        windSw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                prefs.edit().putBoolean("extraWind", on).apply();
+                renderExtra();
+                if (on) fetchExtra();
+            }
+        });
 
         TextView landen = text(16, Theme.STN, Typeface.BOLD);
         landen.setText(L.t("Landen"));
@@ -2279,6 +2387,7 @@ public class MainActivity extends Activity {
             addSourceLink(box, L.t("Duits getij aan de kust: {0}, CC BY 4.0", Bsh.BRON), Bsh.INFO_URL);
         }
         if (landOn(Stations.BE)) addSourceLink(box, L.t("België: {0}", Hic.bron()), Hic.INFO_URL);
+        addSourceLink(box, L.t("Wind bij het meetpunt en in de vaarplanner: weerdata door Open-Meteo.com (CC BY 4.0)"), "https://open-meteo.com/");
         final TextView alatSource = text(12, Theme.DIM, Typeface.NORMAL);
         alatSource.setText(link("NAP–ALAT: " + L.t(Alat.BRON)));
         alatSource.setPadding(0, 0, 0, px(8));
@@ -2937,8 +3046,7 @@ public class MainActivity extends Activity {
     /** Getijkalender van het meetpunt (of de buur waar het astronomisch getij vandaan komt). */
     private void openKalender() {
         if (kalenderScreen != null) return;
-        Stations.Station st = shown.astroFrom != null ? shown.astroFrom
-                : station != null && station.has(Stations.A) && station.isNl() ? station : null;
+        Stations.Station st = kalenderStation();
         kalenderScreen = new KalenderScreen(this, new KalenderScreen.Host() {
             @Override
             public void close() {
@@ -2949,11 +3057,21 @@ public class MainActivity extends Activity {
             public void style(AlertDialog d) {
                 showStyled(d);
             }
+
+            @Override
+            public void pickStation() {
+                MainActivity.this.pickStation();
+            }
         }, Rws.POOL, st, station != null ? station.naam : "", nowMs() / 1000L);
         root.addView(kalenderScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         applyNight(kalenderScreen);
         setMoonBack(true);
+    }
+
+    /** Meetpunt van de getijkalender: waar het astronomisch getij vandaan komt. */
+    private Stations.Station kalenderStation() {
+        return shown.astroFrom != null ? shown.astroFrom : KalenderScreen.bron(station);
     }
 
     private void closeKalender() {

@@ -52,6 +52,8 @@ enum Extra {
     struct Info: Codable, Sendable {
         var temp: Temp?
         var flows: [Flow] = []
+        /// Wind op de plek van het meetpunt (Open-Meteo, zie Wind.swift); nil als uit of niet gelukt.
+        var wind: Wind.Info?
         var fetchedAt = 0
     }
 
@@ -73,18 +75,20 @@ enum Extra {
     /// Haalt alles op. Fouten per onderdeel worden ingeslikt: dan ontbreekt dat stukje.
     /// Temperatuur en beide rivieren (meting en verwachting) gaan tegelijk de deur uit over de
     /// open verbinding van `Rws.session`, zodat je alleen op het traagste antwoord wacht.
-    static func fetch(lat: Double, lon: Double, now: Int) async -> Info {
+    /// `rws`: temperatuur en afvoer ophalen (alleen zinvol in Nederland); `wind`: wind van Open-Meteo.
+    static func fetch(lat: Double, lon: Double, now: Int, rws: Bool = true, wind: Bool = false) async -> Info {
         let start = Date()
-        async let temp = fetchTemp(lat, lon, now: now)
+        async let temp: Temp? = rws ? await fetchTemp(lat, lon, now: now) : nil
+        async let windInfo: Wind.Info? = wind ? await Wind.fetch(lat: lat, lon: lon) : nil
         let flows = await withTaskGroup(of: (Int, Flow?).self) { group -> [Flow] in
-            for (i, river) in rivers.enumerated() {
+            for (i, river) in rivers.enumerated() where rws {
                 group.addTask { (i, await fetchFlow(river, now: now)) }
             }
             var r = [Flow?](repeating: nil, count: rivers.count)
             for await (i, f) in group { r[i] = f }
             return r.compactMap { $0 }
         }
-        let d = Info(temp: await temp, flows: flows, fetchedAt: now)
+        let d = Info(temp: await temp, flows: flows, wind: await windInfo, fetchedAt: now)
         let ms = Int(Date().timeIntervalSince(start) * 1000)
         Rws.log.notice("extra: \(ms, privacy: .public) ms")
         return d

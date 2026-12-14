@@ -59,7 +59,8 @@ struct InfoView: View {
         InfoSection(L("Het hoofdscherm"), icon: "drop.fill") {
             Para(L("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding."))
             Para(L("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."))
-            Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas."))
+            Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."))
+            Para(L("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting."))
         }
         InfoSection(L("De lijnen in de grafiek"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.meas, dashed: false, name: L("Gemeten"),
@@ -77,7 +78,7 @@ struct InfoView: View {
             Bullet(L("Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige."))
             Bullet(L("Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen."))
             Bullet(L("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is."))
-            Bullet(L("Tik op de regel met temperatuur en afvoer voor de details."))
+            Bullet(L("Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren."))
             Bullet(L("Sluit een scherm met het kruisje rechtsboven."))
         }
         InfoSection(L("Toegankelijkheid"), icon: "accessibility") {
@@ -104,6 +105,7 @@ struct InfoView: View {
         InfoSection(L("Getijkalender"), icon: "calendar") {
             Para(L("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij."))
             Bullet(L("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand."))
+            Bullet(L("Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt."))
             Bullet(L("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil."))
             Bullet(L("Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag."))
             Para(L("De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."))
@@ -120,7 +122,7 @@ struct InfoView: View {
             Bullet(L("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."))
             Bullet(L("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."))
             Bullet(L("Melding bij grens: een pushmelding als het water een grens passeert, eventueel tot 3 uur van tevoren (zie hieronder)."))
-            Bullet(L("Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater."))
+            Bullet(L("Watertemperatuur, Rivierafvoer en Wind: elk apart aan of uit in de regel onder hoog- en laagwater."))
             Bullet(L("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."))
             Bullet(L("Scherm aan laten: handig als waterstandsklok aan de lader."))
             Bullet(L("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."))
@@ -134,7 +136,7 @@ struct InfoView: View {
             Para(L("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en hoe ver de grafiek kijkt (houd de widget ingedrukt en kies Wijzig widget)."))
         }
         InfoSection(L("Gegevens"), icon: "antenna.radiowaves.left.and.right") {
-            Para(L("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."))
+            Para(L("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."))
         }
     }
 

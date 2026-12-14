@@ -97,6 +97,13 @@ struct SettingsView: View {
                     .padding(.bottom, 4)
                     small(L("Onder hoog- en laagwater: de afvoer van Rijn en Maas"))
 
+                    Toggle(isOn: Binding(get: { model.windOn }, set: { model.windOn = $0 })) {
+                        Text(L("Wind")).font(.app(16)).foregroundColor(Theme.stn)
+                    }
+                    .padding(.top, 16)
+                    .padding(.bottom, 4)
+                    small(L("Onder hoog- en laagwater: windkracht en -richting bij het meetpunt, met stoten (Open-Meteo)"))
+
                     Toggle(isOn: Binding(get: { model.keepOn }, set: { model.keepOn = $0 })) {
                         Text(L("Scherm aan laten")).font(.app(16)).foregroundColor(Theme.stn)
                     }
@@ -191,7 +198,7 @@ struct SettingsView: View {
                                 .foregroundColor(Theme.meas)
                                 .padding(.top, 6)
                         }
-                        Text(L("Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)"))
+                        Text(L("Wind bij het meetpunt en in de vaarplanner: weerdata door Open-Meteo.com (CC BY 4.0)"))
                             .padding(.top, 6)
                         Link("open-meteo.com", destination: AppModel.openMeteoURL)
                             .foregroundColor(Theme.meas)
