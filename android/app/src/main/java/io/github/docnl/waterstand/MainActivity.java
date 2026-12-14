@@ -162,6 +162,7 @@ public class MainActivity extends Activity {
         } else {
             updateLocation();
         }
+        Melding.planAchtergrond(this);
     }
 
     /** Tik op een widget met een vast meetpunt: dat meetpunt kiezen (zoals op iOS). */
@@ -390,6 +391,16 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        if (code == 2) {  // meldingen
+            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            if (ok) {
+                setMelding(true);
+            } else {
+                showToast(L.t("Meldingen staan uit voor Waterstand in de instellingen van Android"));
+                if (meldingRefresh != null) meldingRefresh.run();
+            }
+            return;
+        }
         if (hasLocationPermission()) {
             updateLocation();
         } else if (station == null) {
@@ -517,6 +528,7 @@ public class MainActivity extends Activity {
                             statusKind = Kind.INFO;
                             render();
                             fetchExtra();
+                            herplanMeldingen();
                         } else {
                             setStatus(err, Kind.ERROR);
                         }
@@ -1819,6 +1831,55 @@ public class MainActivity extends Activity {
         ed.apply();
         renderWarning();
         renderStatus();
+        herplanMeldingen();
+    }
+
+    // ---- Melding bij grens (Melding.java) ----------------------------------------------------
+
+    /** Bijwerken van de schakelaar in de instellingen als de toestemming binnenkomt; null = dicht. */
+    private Runnable meldingRefresh;
+
+    /** Meldingen opnieuw inplannen voor het getoonde meetpunt (op de achtergrond). */
+    private void herplanMeldingen() {
+        if (!shown.valid || station == null) return;
+        final WaterData d = shown;
+        final Stations.Station st = station;
+        final Context app = getApplicationContext();
+        Rws.POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                Melding.plan(app, d, st);
+            }
+        });
+    }
+
+    /** Schakelaar Melding bij grens: aan vraagt zo nodig eerst de toestemming van Android. */
+    private void setMelding(boolean on) {
+        if (on && android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 2);
+            return;
+        }
+        Melding.zet(this, on);
+        if (on && !Melding.toegestaan(this)) showToast(L.t("Meldingen staan uit voor Waterstand in de instellingen van Android"));
+        herplanMeldingen();
+        if (meldingRefresh != null) meldingRefresh.run();
+    }
+
+    private String meldingVoorafLabel() {
+        int m = Melding.vooraf(this);
+        if (m == 0) return L.t("bij grens");
+        if (m < 60) return L.t("{0} min", m);
+        return L.t("{0} uur", m / 60);
+    }
+
+    private void stepMeldingVooraf(int dir) {
+        int[] st = Melding.VOORAF;
+        int i = 0;
+        for (int k = 0; k < st.length; ++k) if (st[k] == Melding.vooraf(this)) i = k;
+        i = Math.max(0, Math.min(st.length - 1, i + dir));
+        prefs.edit().putInt(Melding.PREF_VOORAF, st[i]).apply();
+        herplanMeldingen();
     }
 
     private String warnSub() {
@@ -2030,6 +2091,19 @@ public class MainActivity extends Activity {
         warnInfo.setPadding(0, px(6), 0, 0);
         box.addView(warnInfo, new LinearLayout.LayoutParams(-1, -2));
 
+        // Melding bij grens
+        final Switch meldSw = new Switch(this);
+        meldSw.setText(L.t("Melding bij grens"));
+        meldSw.setTextColor(Theme.STN);
+        meldSw.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        meldSw.setPadding(0, px(16), 0, px(4));
+        box.addView(meldSw, new LinearLayout.LayoutParams(-1, -2));
+        final TextView meldInfo = text(13, Theme.DIM, Typeface.NORMAL);
+        meldInfo.setText(L.t("Een pushmelding als de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Voor het meetpunt dat de app het laatst toonde."));
+        box.addView(meldInfo);
+        final TextView meldVal = stepper(box, L.t("Van tevoren"));
+        final View meldRow = (View) meldVal.getParent();
+
         final TextView[] nightSeg = segmentRow(box, L.t("Nachtmodus"), new String[] {L.t("Uit"), L.t("Aan"), L.t("Auto")});
         final TextView nightInfo = text(13, Theme.DIM, Typeface.NORMAL);
         nightInfo.setGravity(Gravity.CENTER);
@@ -2222,6 +2296,18 @@ public class MainActivity extends Activity {
                 warnVal.setText(Format.signed(display(customLevel)));
                 warnRow.setVisibility(warnKind() == 2 ? View.VISIBLE : View.GONE);
                 warnInfo.setText(warnSub());
+                boolean meldAan = Melding.aan(MainActivity.this) && Melding.toegestaan(MainActivity.this);
+                int meldZicht = warnKind() != 0 ? View.VISIBLE : View.GONE;
+                meldSw.setVisibility(meldZicht);
+                meldInfo.setVisibility(meldZicht);
+                if (meldSw.isChecked() != meldAan) {
+                    meldSw.setTag("stil");
+                    meldSw.setChecked(meldAan);
+                    meldSw.setTag(null);
+                }
+                meldVal.setText(meldingVoorafLabel());
+                meldVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, Melding.vooraf(MainActivity.this) == 0 ? 15 : 18);
+                meldRow.setVisibility(meldAan && warnKind() != 0 ? View.VISIBLE : View.GONE);
                 selectSegment(nightSeg, nightMode);
                 alatInfo.setText(alatText());
                 boolean depthOn = alatOn() && alatOffset() != Alat.NONE;
@@ -2262,6 +2348,21 @@ public class MainActivity extends Activity {
             @Override
             public void step(int dir) {
                 stepCustom(dir);
+            }
+        }, refresh);
+        meldingRefresh = refresh;
+        meldSw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(android.widget.CompoundButton b, boolean on) {
+                if (b.getTag() != null) return;  // door refresh gezet
+                setMelding(on);
+                refresh.run();
+            }
+        });
+        bindStepper(meldVal, new Step() {
+            @Override
+            public void step(int dir) {
+                stepMeldingVooraf(dir);
             }
         }, refresh);
         bindStepper(depthVal, new Step() {

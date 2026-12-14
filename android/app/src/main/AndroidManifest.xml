@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
@@ -40,6 +42,11 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_grafiek" />
         </receiver>
         <receiver android:name=".WaterWidget$Tik" android:exported="false" />
+        <receiver android:name=".Melding$Toon" android:exported="false" />
+        <service
+            android:name=".Melding$Job"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
         <receiver android:name=".WaterWidget$Breed" android:label="Waterstand en grafiek" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_breed" />

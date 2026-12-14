@@ -19,8 +19,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-3.7}"
-VERSION_CODE="${VERSION_CODE:-28}"
+VERSION_NAME="${VERSION_NAME:-4.0}"
+VERSION_CODE="${VERSION_CODE:-31}"
 MIN_SDK=26
 TARGET_SDK=36
 SRC=app/src/main
