@@ -275,6 +275,8 @@ struct StepperRow: View {
             Text(value)
                 .font(.app(22, weight: .bold))
                 .foregroundColor(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .frame(width: 72)
             round("+") { step(1) }
         }

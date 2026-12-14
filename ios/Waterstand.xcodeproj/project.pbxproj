@@ -58,6 +58,7 @@
 				GetijMaand.swift,
 				InfoView.swift,
 				Localizable.xcstrings,
+				Melding.swift,
 				Meldingen.swift,
 				MoonScreen.swift,
 				MoonViews.swift,
