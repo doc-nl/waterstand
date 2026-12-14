@@ -58,6 +58,25 @@ final class WidgetRender {
         }
     }
 
+    /** Tekst voor TalkBack: meetpunt, waterstand, trend en het volgende hoog- en laagwater. */
+    static String beschrijving(Entry e) {
+        Info i = new Info(e);
+        StringBuilder sb = new StringBuilder(i.naam);
+        if (e.data == null || !e.data.valid || e.data.lastSlot() < 0) {
+            sb.append(". ").append(e.melding != null ? e.melding : L.t("Geen actuele meting"));
+            return sb.toString();
+        }
+        sb.append(". ").append(L.t("Waterstand {0} {1}", i.getal, i.eenheid));
+        int rate = e.data.ratePerHour();
+        if (rate != WaterData.NO_VALUE) {
+            sb.append(", ").append(rate > 0 ? L.t("stijgt {0} cm per uur", rate)
+                    : rate < 0 ? L.t("daalt {0} cm per uur", -rate) : L.t("gelijk"));
+        }
+        if (i.hw.valid) sb.append(". ").append(L.t("Hoogwater om {0}, {1} cm", Format.clock(i.hw.time), Format.signed(i.hw.value)));
+        if (i.lw.valid) sb.append(". ").append(L.t("Laagwater om {0}, {1} cm", Format.clock(i.lw.time), Format.signed(i.lw.value)));
+        return sb.toString();
+    }
+
     private static float s;  // pixels per dp
     private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
 

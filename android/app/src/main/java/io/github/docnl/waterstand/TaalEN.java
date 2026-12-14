@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(976);
+        HashMap<String, String> t = new HashMap<>(980);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -150,6 +150,7 @@ final class TaalEN {
         t.put("In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug.", "In the planner settings you set your speed through the water (km/h or knots) and the height of your boat above the water, for the Prins Hendrikbrug.");
         t.put("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).", "In the settings you switch Belgium and Germany on or off, and the stations that only have measurements (lakes, canals, locks).");
         t.put("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.", "In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. If you pick a station yourself, it stays; choose \"automatic\" (or the location arrow on the map) to follow the nearest one again.");
+        t.put("In de widgetkiezer zie je nu een voorbeeld van elke widget, en TalkBack leest bij een widget het meetpunt, de waterstand en het volgende hoog- en laagwater voor.", "The widget picker now shows a preview of each widget, and TalkBack reads out the station, the water level and the next high and low water for a widget.");
         t.put("In het donker", "In the dark");
         t.put("Informatie", "Information");
         t.put("Informatie: handleiding en uitleg over het getij", "Information: manual and how tides work");
@@ -351,6 +352,7 @@ final class TaalEN {
         t.put("Widget: waterstand", "Widget: water level");
         t.put("Widget: waterstand en grafiek", "Widget: water level and chart");
         t.put("Widgets", "Widgets");
+        t.put("Widgets: de grafiek schuift nu elke 5 minuten mee en na 15 minuten komen er nieuwe gegevens, zoals op de iPhone. Staat het scherm uit, dan gebeurt dat pas als je het weer aanzet, dus het kost geen extra batterij.", "Widgets: the chart now moves along every 5 minutes and new data arrives after 15 minutes, as on the iPhone. When the screen is off this waits until you turn it back on, so it costs no extra battery.");
         t.put("Widgets: zet de waterstand op je beginscherm. Er zijn drie soorten: alleen het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt (of automatisch het dichtstbij) en voor de grafieken een eigen aantal uren. Tik op een widget om de app op dat meetpunt te openen.", "Widgets: put the water level on your home screen. There are three kinds: just the number with high and low water, a small chart and a wide chart. Each widget gets its own station (or automatically the nearest) and, for the charts, its own number of hours. Tap a widget to open the app at that station.");
         t.put("Wind tegen stroom op {0} ({1} Bft)", "Wind against current on the {0} ({1} Bft)");
         t.put("Wind {0} Bft", "Wind {0} Bft");
@@ -359,7 +361,7 @@ final class TaalEN {
         t.put("Z", "S");
         t.put("ZO", "SE");
         t.put("ZW", "SW");
-        t.put("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt; tik op de widget om de app te openen.", "Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget; tap the widget to open the app.");
+        t.put("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en hoeveel uur de grafiek terug en vooruit kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen.", "Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget and how many hours the chart looks back and ahead; press and hold the widget to change that later. The chart moves along every 5 minutes. Tap the widget to open the app.");
         t.put("Zoeken", "Search");
         t.put("Zon", "Sun");
         t.put("Zon en maan", "Sun and moon");
