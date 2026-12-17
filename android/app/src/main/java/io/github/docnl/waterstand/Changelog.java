@@ -8,6 +8,7 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"4.1", L.t("Getijkalender: valt springtij of doodtij op dezelfde dag als een maanfase, dan staan de S of D en het maantje er nu allebei.")},
         {"4.0", L.t("Melding bij grens: zet in de instellingen onder Alarm de melding aan en je krijgt een pushmelding zodra de meting of de verwachting voorbij een grens van Rijkswaterstaat of je eigen grens gaat, ook als de app dicht is. Kies zelf of hij op het moment zelf komt of tot 3 uur van tevoren.")},
         {"3.9", L.t("Wind bij het meetpunt: onder hoog- en laagwater de windrichting en windkracht in Beaufort, met een pijl waar de wind heen waait en de stoten als die flink harder zijn. Tik erop voor meer, met de wind voor de komende 12 uur. Werkt ook bij Belgische en Duitse meetpunten; uit te zetten in de instellingen (Wind). Weerdata door Open-Meteo.com.")},
         {"3.8", L.t("Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan.")},

@@ -1300,6 +1300,9 @@ Melding bij grens: een pushmelding als het water een grens passeert, eventueel t
 = Threshold notification: a push notification when the water passes a threshold, optionally up to 3 hours in advance (see below).
 Melding bij grens: zet in de instellingen onder Alarm de melding aan en je krijgt een pushmelding zodra de meting of de verwachting voorbij een grens van Rijkswaterstaat of je eigen grens gaat, ook als de app dicht is. Kies zelf of hij op het moment zelf komt of tot 3 uur van tevoren.
 = Threshold notification: switch it on in the settings under Alarm and you get a push notification as soon as the measurement or forecast goes past a Rijkswaterstaat threshold or your own threshold, even when the app is closed. Choose whether it comes at that moment or up to 3 hours in advance.
+# ---------- Android 4.1 ----------
+Getijkalender: valt springtij of doodtij op dezelfde dag als een maanfase, dan staan de S of D en het maantje er nu allebei.
+= Tide calendar: when spring or neap tide falls on the same day as a moon phase, the S or N and the little moon are now both shown.
 # ---------- Wind bij het meetpunt (iOS 3.4, Android 3.9) ----------
 Wind bij het meetpunt: onder hoog- en laagwater de windrichting en windkracht in Beaufort, met een pijl waar de wind heen waait en de stoten als die flink harder zijn. Tik erop voor meer, met de wind voor de komende 12 uur. Werkt ook bij Belgische en Duitse meetpunten; uit te zetten in de instellingen (Wind). Weerdata door Open-Meteo.com.
 = Wind at the station: below high and low water the wind direction and force in Beaufort, with an arrow showing where the wind blows to and the gusts when they are much stronger. Tap it for more, with the wind for the next 12 hours. Also works at Belgian and German stations; can be switched off in the settings (Wind). Weather data by Open-Meteo.com.
