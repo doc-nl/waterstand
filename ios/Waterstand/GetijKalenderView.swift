@@ -320,14 +320,17 @@ struct GetijKalenderView: View {
             .fixedSize()
     }
 
-    @ViewBuilder
+    /// S of D en het maantje, allebei als een dag springtij (of doodtij) en een maanfase heeft.
     private func dayMark(_ day: GetijKalender.Day?) -> some View {
-        if let q = day?.quarter {
-            MoonView(phase: q).frame(width: 11, height: 11).accessibilityHidden(true)
-        } else if day?.spring == true {
-            Text(L("S")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.warn).fixedSize()
-        } else if day?.neap == true {
-            Text(L("D")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.down).fixedSize()
+        HStack(spacing: 2) {
+            if day?.spring == true {
+                Text(L("S")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.warn).fixedSize()
+            } else if day?.neap == true {
+                Text(L("D")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.down).fixedSize()
+            }
+            if let q = day?.quarter {
+                MoonView(phase: q).frame(width: 11, height: 11).accessibilityHidden(true)
+            }
         }
     }
 
