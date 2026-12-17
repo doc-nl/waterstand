@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1076);
+        HashMap<String, String> t = new HashMap<>(1080);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -124,6 +124,7 @@ final class TaalEN {
         t.put("Getijkalender", "Tide calendar");
         t.put("Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027.", "Tide calendar (calendar button at the bottom, or from the moon screen): pick a date and see high and low water per day with time and height, the tidal range, spring tide (S) and neap tide (N), the moon phases and sun and moon rise and set. Based on the astronomical tide from Rijkswaterstaat, currently up to the end of 2027.");
         t.put("Getijkalender: hoog- en laagwater op elke dag die je kiest.", "Tide calendar: high and low water on any day you choose.");
+        t.put("Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen.", "Tide calendar: low water is always on the left and high water on the right, so they no longer swap places.");
         t.put("Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan.", "Tide calendar: tap the station name to pick another station right away, without going back first. The chosen date stays.");
         t.put("Getijkalender: valt springtij of doodtij op dezelfde dag als een maanfase, dan staan de S of D en het maantje er nu allebei.", "Tide calendar: when spring or neap tide falls on the same day as a moon phase, the S or N and the little moon are now both shown.");
         t.put("Getijverschil", "Tidal range");
@@ -286,6 +287,7 @@ final class TaalEN {
         t.put("Sneller: de grafiek staat bij het openen en bij vegen naar een ander meetpunt meteen klaar uit het geheugen. De eerste keer komen meting, verwachting en astronomisch getij in één verzoek; daarna haalt de app alleen het nieuwe stuk op (ruim driekwart minder gegevens).", "Faster: when opening and when swiping to another station the chart is ready immediately from memory. The first time, measurement, forecast and astronomical tide arrive in one request; after that the app only fetches the new part (over three quarters less data).");
         t.put("Springtij", "Spring tide");
         t.put("Springtij en doodtij", "Spring tide and neap tide");
+        t.put("Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.", "Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.");
         t.put("Standaard", "Default");
         t.put("Start op 12 uur terug en 12 uur vooruit; links en rechts onder de grafiek staat hoe ver hij reikt (\"−12 uur\", \"+1,5 dag\").", "Starts at 12 hours back and 12 hours ahead; below the chart on the left and right it shows how far it reaches (\"−12 h\", \"+1.5 days\").");
         t.put("Statusregel: tijd van de meting met de melding erachter, met dag (\"21:00 · Verlaagde waterstand om zo 18:20\").", "Status line: time of the measurement followed by the warning, with the day (\"21:00 · Low water level at Sun 18:20\").");

@@ -8,6 +8,11 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.6", lines: [
+            L("Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm."),
+            L("Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen."),
+            L("Getijkalender: valt springtij of doodtij op dezelfde dag als een maanfase, dan staan de S of D en het maantje er nu allebei."),
+        ]),
         Version(name: "3.5", lines: [
             L("Melding bij grens: zet in de instellingen onder Alarm de melding aan en je krijgt een pushmelding zodra de meting of de verwachting voorbij een grens van Rijkswaterstaat of je eigen grens gaat, ook als de app dicht is. Kies zelf of hij op het moment zelf komt of tot 3 uur van tevoren."),
         ]),
