@@ -1054,16 +1054,19 @@ final class KalenderScreen extends FrameLayout {
                 paint.setColor(isToday ? Theme.MEAS : Theme.TEXT);
                 canvas.drawText(String.valueOf(i + 1), x + 5 * dp, y + 6 * dp + 14 * sd * 0.85f, paint);
                 paint.setFakeBoldText(false);
-                // Maanfase, of S/D
+                // Maanfase rechts, S/D ervoor (allebei als een dag springtij/doodtij en een maanfase heeft)
+                float markRight = x + cw - 5 * dp;
                 if (d != null && !Double.isNaN(d.quarter)) {
                     float r = 5.5f * dp;
-                    MoonView.draw(canvas, x + cw - 5 * dp - r, y + 6 * dp + r + dp, r, d.quarter, paint, path, oval);
-                } else if (d != null && (d.spring || d.neap)) {
+                    MoonView.draw(canvas, markRight - r, y + 6 * dp + r + dp, r, d.quarter, paint, path, oval);
+                    markRight -= 2 * r + 2 * dp;
+                }
+                if (d != null && (d.spring || d.neap)) {
                     paint.setTextAlign(Paint.Align.RIGHT);
                     paint.setTextSize(11 * sd);
                     paint.setFakeBoldText(true);
                     paint.setColor(d.spring ? Theme.WARN : Theme.DOWN);
-                    canvas.drawText(d.spring ? L.t("S") : L.t("D"), x + cw - 5 * dp, y + 6 * dp + 11 * sd * 0.9f, paint);
+                    canvas.drawText(d.spring ? L.t("S") : L.t("D"), markRight, y + 6 * dp + 11 * sd * 0.9f, paint);
                     paint.setFakeBoldText(false);
                 }
                 // Staafje getijverschil
