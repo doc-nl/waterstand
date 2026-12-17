@@ -201,8 +201,8 @@ agger · 2e laagwater {0}
 = agger · 2nd low water {0}
 agger · 1e laagwater was {0}
 = agger · 1st low water was {0}
-Details over watertemperatuur en afvoer
-= Details on water temperature and river discharge
+Details over wind, watertemperatuur en afvoer
+= Details on wind, water temperature and river discharge
 Stromingplanner (test)
 = Current planner (test)
 Informatie en uitleg over het getij
@@ -333,8 +333,8 @@ Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten
 = Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo and the current forecast of the planner from RWSOS. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.
 Over deze gegevens: rijkswaterstaatdata.nl
 = About this data: rijkswaterstaatdata.nl
-Wind in de vaarplanner: Open-Meteo.com (CC BY 4.0)
-= Wind in the planner: Open-Meteo.com (CC BY 4.0)
+Wind bij het meetpunt en in de vaarplanner: weerdata door Open-Meteo.com (CC BY 4.0)
+= Wind at the station and in the planner: weather data by Open-Meteo.com (CC BY 4.0)
 Nieuw
 = New
 Lijst met Duitse meetpunten ophalen…
@@ -623,8 +623,6 @@ Het hoofdscherm
 = The main screen
 Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding.
 = At the top is the station, by default the nearest Rijkswaterstaat station with a measurement. Below it the time of the latest measurement and, when a threshold is exceeded, the warning.
-Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur en de afvoer van Rijn en Maas.
-= Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if you have it switched on, the water temperature and the discharge of the Rhine and Meuse.
 De lijnen in de grafiek
 = The lines in the chart
 Gemeten
@@ -649,8 +647,6 @@ Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verd
 = Swipe left over the name or the big number for the next station (further away), right for the previous one.
 Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.
 = Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.
-Tik op de regel met temperatuur en afvoer voor de details.
-= Tap the line with temperature and discharge for the details.
 In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" om weer het dichtstbijzijnde te volgen.
 = In the list you can search and sort by name or distance. At the top right you switch to the map: tap a pin and then Choose. If you pick a station yourself, it stays; choose "automatic" to follow the nearest one again.
 In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).
@@ -679,8 +675,6 @@ Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en
 = Put the water level on your Home Screen: press and hold the Home Screen, tap + and search for Waterstand. For each widget you choose the station and how far the chart looks (press and hold the widget and choose Edit Widget).
 Gegevens
 = Data
-Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.
-= All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.
 
 Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.
 = Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.
@@ -694,6 +688,8 @@ Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender 
 = The calendar button at the bottom, or the moon screen, opens the tide calendar for your station. For each day you see high and low water with time and height, a bar for the tidal range, the moon phases, and S for spring tide and N for neap tide.
 Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.
 = Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.
+Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt.
+= Tap the station name to pick another station in the calendar. The chosen date stays, and the app switches to that station too.
 Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil.
 = Tap a day for the day card with high and low water and the tidal range.
 Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag.
@@ -1126,8 +1122,6 @@ Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt
 = Below high and low water: the temperature from the nearest station
 Onder hoog- en laagwater: de afvoer van Rijn en Maas
 = Below high and low water: the discharge of the Rhine and Meuse
-Watertemperatuur en Rivierafvoer: elk apart aan of uit in de regel onder hoog- en laagwater.
-= Water temperature and River discharge: each on or off separately in the line below high and low water.
 Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen.
 = Water temperature and river discharge each have their own switch in the settings.
 Past de regel met temperatuur en afvoer niet op het scherm, dan gaat hij verder op een tweede regel in plaats van af te kappen.
@@ -1272,3 +1266,109 @@ Liever een eigen zin, zoals "Wanneer is het hoogwater"? Maak in de Opdrachten-ap
 = Prefer your own phrase, such as "When is high tide"? In the Shortcuts app, make a shortcut with the High tide action from Waterstand and give the shortcut that name.
 Siri: vraag "Wat is de waterstand", "Wanneer is het hoogwater volgens Waterstand" of "Wanneer is het laagwater volgens Waterstand" en Siri zegt het antwoord voor het dichtstbijzijnde meetpunt, zonder dat de app opengaat. De acties staan ook in de Opdrachten-app.
 = Siri: ask "What is the water level in Waterstand", "When is high tide in Waterstand" or "When is low tide in Waterstand" and Siri answers for the nearest station, without opening the app. The actions are also in the Shortcuts app.
+
+# ---------- Melding bij grens ----------
+Melding bij grens
+= Threshold notification
+Een pushmelding als de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Voor het meetpunt dat de app het laatst toonde.
+= A push notification when the Rijkswaterstaat measurement or forecast goes past a threshold, even when the app is closed. For the station the app showed last.
+Van tevoren
+= In advance
+bij grens
+= at threshold
+{0} min
+= {0} min
+Meldingen staan uit voor Waterstand in de instellingen van iOS
+= Notifications are off for Waterstand in the iOS settings
+Meldingen staan uit voor Waterstand in de instellingen van Android
+= Notifications are off for Waterstand in the Android settings
+Gemeten {0} om {1}, {2}.
+= Measured {0} at {1}, {2}.
+Verwachting: nu {0}.
+= Forecast: now {0}.
+Verwacht om {0}: {1}.
+= Expected at {0}: {1}.
+Hoogste {0} om {1}.
+= Highest {0} at {1}.
+Laagste {0} om {1}.
+= Lowest {0} at {1}.
+Zet bij een alarm (RWS of Eigen) Melding bij grens aan en je krijgt een pushmelding zodra de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Met Van tevoren komt de melding tot 3 uur eerder. Elke keer dat het water een grens passeert krijg je één melding, voor het meetpunt dat de app het laatst toonde.
+= With an alarm (RWS or Own), switch on Threshold notification and you get a push notification as soon as the Rijkswaterstaat measurement or forecast goes past a threshold, even when the app is closed. With In advance the notification comes up to 3 hours earlier. Each time the water passes a threshold you get one notification, for the station the app showed last.
+Er is geen server: de app plant de meldingen zelf in op basis van de laatst opgehaalde verwachting, en ververst die af en toe op de achtergrond. Hoe vaak bepaalt je telefoon zelf; heb je de app lang niet geopend of in de batterijbesparing, dan kan een melding te laat komen of op een oudere verwachting zijn gebaseerd. Vertrouw er dus niet blind op.
+= There is no server: the app schedules the notifications itself from the last forecast it fetched, and refreshes that now and then in the background. Your phone decides how often; if you haven't opened the app for a long time or it is in battery saving, a notification can come late or be based on an older forecast. So don't rely on it blindly.
+Melding bij grens: een pushmelding als het water een grens passeert, eventueel tot 3 uur van tevoren (zie hieronder).
+= Threshold notification: a push notification when the water passes a threshold, optionally up to 3 hours in advance (see below).
+Melding bij grens: zet in de instellingen onder Alarm de melding aan en je krijgt een pushmelding zodra de meting of de verwachting voorbij een grens van Rijkswaterstaat of je eigen grens gaat, ook als de app dicht is. Kies zelf of hij op het moment zelf komt of tot 3 uur van tevoren.
+= Threshold notification: switch it on in the settings under Alarm and you get a push notification as soon as the measurement or forecast goes past a Rijkswaterstaat threshold or your own threshold, even when the app is closed. Choose whether it comes at that moment or up to 3 hours in advance.
+# ---------- Wind bij het meetpunt (iOS 3.4, Android 3.9) ----------
+Wind bij het meetpunt: onder hoog- en laagwater de windrichting en windkracht in Beaufort, met een pijl waar de wind heen waait en de stoten als die flink harder zijn. Tik erop voor meer, met de wind voor de komende 12 uur. Werkt ook bij Belgische en Duitse meetpunten; uit te zetten in de instellingen (Wind). Weerdata door Open-Meteo.com.
+= Wind at the station: below high and low water the wind direction and force in Beaufort, with an arrow showing where the wind blows to and the gusts when they are much stronger. Tap it for more, with the wind for the next 12 hours. Also works at Belgian and German stations; can be switched off in the settings (Wind). Weather data by Open-Meteo.com.
+Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.
+= Wind: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), a weather model forecast for the location of the station, not a measurement.
+Wind en water
+= Wind and water
+Wind bij {0}
+= Wind at {0}
+uit het {0}
+= from the {0}
+stoten tot {0} Bft, {1}
+= gusts up to {0} Bft, {1}
+verwachting voor {0}
+= forecast for {0}
+Komende uren
+= Next hours
+zwaarste stoten: {0} Bft om {1}
+= strongest gusts: {0} Bft at {1}
+Wind is nu niet beschikbaar.
+= Wind is not available right now.
+Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.
+= Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.
+De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting.
+= The wind is shown as direction and force in Beaufort, with an arrow showing where the wind blows to (as on a weather map). If the gusts are at least 2 Beaufort stronger, they are shown too. It is the weather model forecast for the location of the station (Open-Meteo), not a measurement.
+Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren.
+= Tap the line with temperature, wind and discharge for details, including the wind for the next hours.
+Watertemperatuur, Rivierafvoer en Wind: elk apart aan of uit in de regel onder hoog- en laagwater.
+= Water temperature, River discharge and Wind: each on or off separately in the line below high and low water.
+Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water.
+= All data comes directly from Rijkswaterstaat (Waterwebservices), and for Belgium and Germany from the HIC, PEGELONLINE and the BSH. The wind comes from Open-Meteo. Measurements are provisional and may be corrected later. Do not use the app as your only source for safety on the water.
+Wind
+= Wind
+Onder hoog- en laagwater: windkracht en -richting bij het meetpunt, met stoten (Open-Meteo)
+= Below high and low water: wind force and direction at the station, with gusts (Open-Meteo)
+windstil
+= calm
+Windstil
+= Calm
+{0} {1} Bft
+= {0} {1} Bft
+stoten {0}
+= gusts {0}
+Wind {0} {1} Beaufort
+= Wind {0} {1} Beaufort
+{0} m/s ({1} km/u)
+= {0} m/s ({1} km/h)
+noorden
+= north
+noordoosten
+= northeast
+oosten
+= east
+zuidoosten
+= southeast
+zuiden
+= south
+zuidwesten
+= southwest
+westen
+= west
+noordwesten
+= northwest
+Wind: weerdata door Open-Meteo.com (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.
+= Wind: weather data by Open-Meteo.com (CC BY 4.0), a weather model forecast for the location of the station, not a measurement.
+# ---------- Meetpunt kiezen in de getijkalender (iOS 3.3 / Android 3.8) ----------
+Meetpunt: {0}
+= Station: {0}
+Kies een ander meetpunt
+= Choose another station
+Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan.
+= Tide calendar: tap the station name to pick another station right away, without going back first. The chosen date stays.

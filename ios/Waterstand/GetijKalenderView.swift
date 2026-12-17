@@ -5,8 +5,24 @@ extension AppModel {
     /// app er al voor gebruikt. nil buiten Nederland of zonder astronomisch getij.
     var kalenderStation: Stations.Station? {
         if let from = shown.astroFrom { return from }
-        guard let st = station, st.has(Stations.A), st.land == .nl else { return nil }
-        return st
+        return Stations.kalenderBron(station)
+    }
+}
+
+extension Stations {
+    /// Meetpunt met astronomisch getij voor de kalender van `st`: het meetpunt zelf, of (bij een
+    /// getijpunt zonder eigen astronomisch getij) het dichtstbijzijnde Nederlandse punt binnen 15 km
+    /// met dezelfde hoogtemaat, zoals de app dat ook voor de grafiek doet.
+    static func kalenderBron(_ st: Station?) -> Station? {
+        guard let st, st.land == .nl else { return nil }
+        if st.has(A) { return st }
+        guard st.has(T) else { return nil }
+        for other in byDistance(st.lat, st.lon) {
+            if other === st || !other.has(A) || other.land != .nl || other.has(M) != st.has(M) { continue }
+            if distanceKm(st.lat, st.lon, other) > Rws.fallbackKm { break }
+            return other
+        }
+        return nil
     }
 }
 
@@ -17,11 +33,11 @@ final class KalenderModel: ObservableObject {
         case loading, ready(GetijKalender.Month), none, failed
     }
 
-    let code: String?
-    let msl: Bool
-    let naam: String
-    let lat: Double, lon: Double
-    let unit: String
+    @Published private(set) var code: String?
+    private(set) var msl = false
+    @Published private(set) var naam = ""
+    private(set) var lat = 52.0, lon = 4.3
+    private(set) var unit = "cm NAP"
     let today: Int
 
     @Published var year: Int
@@ -29,6 +45,8 @@ final class KalenderModel: ObservableObject {
     /// Begin (lokale middernacht) van de gekozen dag.
     @Published var selected: Int
     @Published var showPicker = false
+    /// Meetpuntkeuze vanuit de kalender (maand- en dagscherm).
+    @Published var showStations = false
     @Published private(set) var states: [String: State] = [:]
     @Published private(set) var curve: [Int]?
     @Published private(set) var curveFor = 0
@@ -37,12 +55,6 @@ final class KalenderModel: ObservableObject {
     let cal = Calendar.current
 
     init(station: Stations.Station?, fallbackName: String, now: Int) {
-        code = station?.code
-        msl = station?.has(Stations.M) ?? false
-        naam = station?.naam ?? fallbackName
-        lat = station?.lat ?? 52.0
-        lon = station?.lon ?? 4.3
-        unit = msl ? "cm MSL" : "cm NAP"
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(now)))
         today = Int(start.timeIntervalSince1970)
@@ -50,6 +62,21 @@ final class KalenderModel: ObservableObject {
         let c = cal.dateComponents([.year, .month], from: start)
         year = c.year ?? 2026
         month = c.month ?? 1
+        setStation(station, fallbackName: fallbackName)
+    }
+
+    /// Ander meetpunt: gekozen datum blijft staan, de maanden en de daglijn worden opnieuw opgehaald.
+    func setStation(_ station: Stations.Station?, fallbackName: String) {
+        code = station?.code
+        msl = station?.has(Stations.M) ?? false
+        naam = station?.naam ?? fallbackName
+        lat = station?.lat ?? 52.0
+        lon = station?.lon ?? 4.3
+        unit = msl ? "cm MSL" : "cm NAP"
+        states = [:]
+        curve = nil
+        curveFor = 0
+        curveFailed = false
     }
 
     private func key(_ y: Int, _ m: Int) -> String { "\(y)-\(m)" }
@@ -206,6 +233,7 @@ final class KalenderModel: ObservableObject {
 /// Getijkalender: per maand het getijverschil per dag, springtij en doodtij, maanfasen, en per dag de
 /// hoog- en laagwatertijden. Tik op de maandnaam om een datum te kiezen.
 struct GetijKalenderView: View {
+    @EnvironmentObject private var model: AppModel
     @StateObject private var k: KalenderModel
     @Environment(\.dismiss) private var dismiss
     @State private var showDay = false
@@ -235,7 +263,17 @@ struct GetijKalenderView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $k.showPicker) { DatumKiezer(k: k) }
-        .task(id: "\(k.year)-\(k.month)") {
+        .sheet(isPresented: $k.showStations) {
+            NavigationStack { StationPickerView() }
+                .environmentObject(model)
+                .preferredColorScheme(.dark)
+                .nightFilter(model.nightActive)
+        }
+        // Ander meetpunt gekozen (ook "automatisch", dat pas later een plek vindt): kalender volgt
+        .onChange(of: model.station?.code) {
+            k.setStation(model.kalenderStation, fallbackName: model.station?.naam ?? "")
+        }
+        .task(id: "\(k.code ?? "-")-\(k.year)-\(k.month)") {
             await k.load(k.year, k.month)
             // De volgende maand alvast, voor "over 3 dagen springtij" aan het eind van de maand
             if let d = k.cal.date(byAdding: .month, value: 1, to: k.monthDate) {
@@ -254,9 +292,7 @@ struct GetijKalenderView: View {
                 Spacer()
                 Sluitknop { dismiss() }
             }
-            Text(k.naam + " " + Format.dot + " " + L("astronomisch getij"))
-                .font(.hoofd(14))
-                .foregroundColor(Theme.stn)
+            KalenderMeetpuntKnop(k: k, subtitle: L("astronomisch getij"))
         }
     }
 
@@ -607,11 +643,7 @@ struct KalenderDagView: View {
                             .foregroundColor(Theme.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        Text(k.naam)
-                            .font(.hoofd(13))
-                            .foregroundColor(Theme.stn)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                        KalenderMeetpuntKnop(k: k, subtitle: nil, size: 13)
                     }
                     .frame(maxWidth: .infinity)
                     navButton("chevron.right", L("Volgende dag")) { k.shiftDay(1) }
@@ -641,7 +673,7 @@ struct KalenderDagView: View {
             let w = v.translation.width
             if abs(w) > 60 && abs(w) > abs(v.translation.height) * 1.5 { k.shiftDay(w < 0 ? 1 : -1) }
         })
-        .task(id: k.selected) {
+        .task(id: "\(k.code ?? "-")-\(k.selected)") {
             await k.loadSelectedMonth()
             await k.loadCurve()
         }
@@ -837,5 +869,36 @@ struct KalenderDagChart: View {
                          at: CGPoint(x: lx, y: ly), anchor: .center)
             }
         }
+    }
+}
+
+/// Naam van het meetpunt met pijltje: tik om een ander meetpunt te kiezen, zonder de kalender te
+/// sluiten. De gekozen datum blijft staan.
+struct KalenderMeetpuntKnop: View {
+    @ObservedObject var k: KalenderModel
+    let subtitle: String?
+    var size: CGFloat = 14
+
+    var body: some View {
+        Button { k.showStations = true } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "mappin.and.ellipse")
+                    .font(.hoofd(size - 1, weight: .semibold))
+                    .foregroundColor(Theme.meas)
+                (Text(k.naam).foregroundColor(Theme.text)
+                    + Text(subtitle.map { " " + Format.dot + " " + $0 } ?? "").foregroundColor(Theme.stn))
+                    .font(.hoofd(size))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Image(systemName: "chevron.down")
+                    .font(.hoofd(size - 3, weight: .bold))
+                    .foregroundColor(Theme.gear)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("Meetpunt: {0}", k.naam))
+        .accessibilityHint(L("Kies een ander meetpunt"))
     }
 }

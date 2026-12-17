@@ -63,6 +63,9 @@ final class AppModel: NSObject, ObservableObject {
     @Published private(set) var extra: Extra.Info?
     private var extraFor = ""
     private var extraFetching = false
+    /// Wat er bij de laatste keer ophalen gevraagd is, zodat een net aangezette schakelaar meteen ophaalt.
+    private var extraAskedRws = false
+    private var extraAskedWind = false
     @Published var showExtra = false
 
     @Published var showSettings = false
@@ -121,6 +124,7 @@ final class AppModel: NSObject, ObservableObject {
     func pause() {
         tickTask?.cancel()
         tickTask = nil
+        Meldingen.planAchtergrond()
     }
 
     private func tick() {
@@ -259,6 +263,8 @@ final class AppModel: NSObject, ObservableObject {
             if let st, let cachedExtra = Cache.loadExtra(st.code, now: AppModel.nowS()) {
                 extra = cachedExtra
                 extraFor = st.code
+                extraAskedRws = cachedExtra.temp != nil || !cachedExtra.flows.isEmpty
+                extraAskedWind = cachedExtra.wind != nil
             }
             dataVersion += 1
             statusText = ""
@@ -349,6 +355,7 @@ final class AppModel: NSObject, ObservableObject {
                 statusText = ""
                 statusKind = .info
                 fetchExtra()
+                herplanMeldingen()
             } catch {
                 fetching = false
                 guard generation == fetchGeneration else { return }
@@ -357,26 +364,46 @@ final class AppModel: NSObject, ObservableObject {
         }
     }
 
-    /// Watertemperatuur en afvoer: hooguit elke 15 minuten, of meteen bij een ander meetpunt.
+    /// Watertemperatuur, afvoer en wind: hooguit elke 15 minuten, of meteen bij een ander meetpunt
+    /// (of als een schakelaar net is aangezet en dat stukje nog ontbreekt).
     private func fetchExtra() {
         guard extraOn, let st = station, !extraFetching else { return }
-        // Temperatuur en Rijn/Maas-afvoer komen van Rijkswaterstaat: zeggen niets in België of Duitsland
-        if st.land != .nl {
+        // Temperatuur en Rijn/Maas-afvoer komen van Rijkswaterstaat: zeggen niets in België of Duitsland.
+        // Wind (Open-Meteo) werkt overal.
+        let rws = st.land == .nl && (tempOn || flowOn)
+        if !rws && !windOn {
             extra = nil
             extraFor = st.code
             return
         }
         let t = AppModel.nowS()
-        if st.code == extraFor, let e = extra, t - e.fetchedAt < 15 * 60 { return }
+        let missing = (windOn && !extraAskedWind) || (rws && !extraAskedRws)
+        if st.code == extraFor, let e = extra, t - e.fetchedAt < 15 * 60, !missing { return }
         if st.code != extraFor { extra = nil }
         extraFetching = true
+        let wind = windOn
         Task {
-            let info = await Extra.fetch(lat: st.lat, lon: st.lon, now: t)
+            async let rwsPart = Extra.fetch(lat: st.lat, lon: st.lon, now: t, rws: rws, wind: false)
+            var w: Wind.Info?
+            if wind {
+                w = await Wind.fetch(lat: st.lat, lon: st.lon)
+                // Open-Meteo is meestal veel sneller dan Rijkswaterstaat: de wind alvast tonen
+                if station === st, let w {
+                    var e = st.code == extraFor ? (extra ?? Extra.Info(fetchedAt: t)) : Extra.Info(fetchedAt: t)
+                    e.wind = w
+                    extra = e
+                    extraFor = st.code
+                }
+            }
+            var info = await rwsPart
+            info.wind = w
             extraFetching = false
             guard station === st else { return }
             extra = info
             extraFor = st.code
-            if info.temp != nil || !info.flows.isEmpty { Cache.saveExtra(info, code: st.code) }
+            extraAskedRws = rws
+            extraAskedWind = wind
+            if info.temp != nil || !info.flows.isEmpty || info.wind != nil { Cache.saveExtra(info, code: st.code) }
         }
     }
 
@@ -400,8 +427,18 @@ final class AppModel: NSObject, ObservableObject {
         }
     }
 
-    /// Regel met watertemperatuur en/of afvoer onder hoog- en laagwater tonen.
-    var extraOn: Bool { tempOn || flowOn }
+    /// Wind bij het meetpunt onder hoog- en laagwater tonen (standaard aan).
+    var windOn: Bool {
+        get { defaults.object(forKey: "extraWind") as? Bool ?? true }
+        set {
+            objectWillChange.send()
+            defaults.set(newValue, forKey: "extraWind")
+            if newValue { fetchExtra() }
+        }
+    }
+
+    /// Regel met watertemperatuur, afvoer en/of wind onder hoog- en laagwater tonen.
+    var extraOn: Bool { tempOn || flowOn || windOn }
 
     private static func message(for error: Error, bron: String = "Rijkswaterstaat") -> String {
         if let e = error as? Rws.RwsError { return L("Ophalen mislukt ({0})", e.message) }
@@ -548,6 +585,7 @@ final class AppModel: NSObject, ObservableObject {
             customLevel = mode
             defaults.set(mode, forKey: "warnCustom")
         }
+        herplanMeldingen()
     }
 
     var warnLabel: String { Format.signed(display(customLevel)) }

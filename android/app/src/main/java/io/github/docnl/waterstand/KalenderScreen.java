@@ -47,6 +47,27 @@ final class KalenderScreen extends FrameLayout {
         void close();
 
         void style(AlertDialog d);
+
+        /** Meetpunt kiezen (lijst of kaart); de app roept daarna {@link #setStation} aan. */
+        void pickStation();
+    }
+
+    /**
+     * Meetpunt met astronomisch getij voor de kalender van {@code st}: het meetpunt zelf, of (bij een
+     * getijpunt zonder eigen astronomisch getij) het dichtstbijzijnde Nederlandse punt binnen 15 km
+     * met dezelfde hoogtemaat, zoals de app dat ook voor de grafiek doet.
+     */
+    static Stations.Station bron(Stations.Station st) {
+        if (st == null || !st.isNl()) return null;
+        if (st.has(Stations.A)) return st;
+        if (!st.has(Stations.T)) return null;
+        for (Stations.Station other : Stations.byDistance(st.lat, st.lon)) {
+            if (other == st || !other.has(Stations.A) || !other.isNl()
+                    || other.has(Stations.M) != st.has(Stations.M)) continue;
+            if (Stations.distanceKm(st.lat, st.lon, other) > Rws.FALLBACK_KM) break;
+            return other;
+        }
+        return null;
     }
 
     private static final int PANEL = 0xFF0C1C28;
@@ -57,10 +78,12 @@ final class KalenderScreen extends FrameLayout {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final float dp;
 
-    private final String code;
-    private final boolean msl;
-    private final String naam, unit;
-    private final double lat, lon;
+    private String code;
+    private boolean msl;
+    private String naam, unit;
+    private double lat, lon;
+    /** Telt op bij elk ander meetpunt, zodat late antwoorden van het vorige meetpunt vervallen. */
+    private int gen;
     private final long today;
 
     private int year, month;  // month 1..12
@@ -75,7 +98,7 @@ final class KalenderScreen extends FrameLayout {
     private final TextView monthTitle, status, legendText;
     private final MonthGrid grid;
     private final LinearLayout card;
-    private final TextView dayTitle, dayName;
+    private final TextView dayTitle, dayName, sub;
     private final LinearLayout dayBody;
 
     KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, String fallbackName, long now) {
@@ -83,12 +106,7 @@ final class KalenderScreen extends FrameLayout {
         this.host = host;
         this.executor = executor;
         dp = c.getResources().getDisplayMetrics().density;
-        code = station != null ? station.code : null;
-        msl = station != null && station.has(Stations.M);
-        naam = station != null ? station.naam : fallbackName;
-        lat = station != null ? station.lat : 52.0;
-        lon = station != null ? station.lon : 4.3;
-        unit = msl ? "cm MSL" : "cm NAP";
+        assign(station, fallbackName);
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(now * 1000L);
         today = startOfDay(cal);
@@ -123,9 +141,10 @@ final class KalenderScreen extends FrameLayout {
             }
         }), new LinearLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT)));
         col.addView(head);
-        TextView sub = text(14, Theme.STN, false);
-        sub.setText(naam + " " + Format.DOT + " " + L.t("astronomisch getij"));
-        col.addView(sub);
+        // Naam van het meetpunt met pijltje: tik om een ander meetpunt te kiezen
+        sub = text(14, Theme.STN, false);
+        stationButton(sub);
+        col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout nav = new LinearLayout(c);
         nav.setGravity(Gravity.CENTER_VERTICAL);
@@ -252,7 +271,7 @@ final class KalenderScreen extends FrameLayout {
         dayName.setGravity(Gravity.CENTER);
         dayName.setSingleLine(true);
         dayName.setEllipsize(TextUtils.TruncateAt.END);
-        dayName.setText(naam);
+        stationButton(dayName);
         mid.addView(dayName, new LinearLayout.LayoutParams(-1, -2));
         dnav.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
         dnav.addView(navButton("›", L.t("Volgende dag"), new OnClickListener() {
@@ -266,8 +285,66 @@ final class KalenderScreen extends FrameLayout {
         dayBody.setOrientation(LinearLayout.VERTICAL);
         dcol.addView(dayBody);
 
+        showStationName();
         refresh();
         loadShown();
+    }
+
+    private void assign(Stations.Station station, String fallbackName) {
+        code = station != null ? station.code : null;
+        msl = station != null && station.has(Stations.M);
+        naam = station != null ? station.naam : fallbackName;
+        lat = station != null ? station.lat : 52.0;
+        lon = station != null ? station.lon : 4.3;
+        unit = msl ? "cm MSL" : "cm NAP";
+    }
+
+    /** Ander meetpunt: de gekozen datum blijft staan, maanden en daglijn worden opnieuw opgehaald. */
+    void setStation(Stations.Station station, String fallbackName) {
+        String old = code;
+        assign(station, fallbackName);
+        showStationName();
+        if (old == null ? code == null : old.equals(code)) return;
+        gen++;
+        states.clear();
+        curve = null;
+        curveFor = 0;
+        curveFailed = false;
+        refresh();
+        if (dayView.getVisibility() == VISIBLE) refreshDay();
+        loadShown();
+    }
+
+    private void stationButton(TextView t) {
+        t.setMinHeight(px(44));
+        t.setGravity((t == dayName ? Gravity.CENTER_HORIZONTAL : Gravity.START) | Gravity.CENTER_VERTICAL);
+        t.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                host.pickStation();
+            }
+        });
+    }
+
+    private void showStationName() {
+        SpannableStringBuilder b = new SpannableStringBuilder();
+        b.append(naam);
+        b.setSpan(new ForegroundColorSpan(Theme.TEXT), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        SpannableStringBuilder top = new SpannableStringBuilder(b);
+        int s = top.length();
+        top.append(" " + Format.DOT + " " + L.t("astronomisch getij"));
+        top.setSpan(new ForegroundColorSpan(Theme.STN), s, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int a = top.length();
+        top.append("  ▾");
+        top.setSpan(new ForegroundColorSpan(Theme.GEAR), a, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sub.setText(top);
+        int d = b.length();
+        b.append("  ▾");
+        b.setSpan(new ForegroundColorSpan(Theme.GEAR), d, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        dayName.setText(b);
+        String cd = L.t("Meetpunt: {0}", naam) + ". " + L.t("Kies een ander meetpunt");
+        sub.setContentDescription(cd);
+        dayName.setContentDescription(cd);
     }
 
     /** Terug-gebaar: van de dag naar de maand, anders sluiten. */
@@ -381,6 +458,9 @@ final class KalenderScreen extends FrameLayout {
         }
         states.put(k, LOADING);
         refresh();
+        final String code = this.code;
+        final boolean msl = this.msl;
+        final int g = gen;
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -395,6 +475,7 @@ final class KalenderScreen extends FrameLayout {
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (g != gen) return;  // intussen ander meetpunt gekozen
                         states.put(k, r);
                         if (!isAttachedToWindow()) return;
                         refresh();
@@ -414,6 +495,8 @@ final class KalenderScreen extends FrameLayout {
         Calendar c = cal(start);
         c.add(Calendar.DAY_OF_MONTH, 1);
         final long end = c.getTimeInMillis() / 1000L;
+        final String code = this.code;
+        final int g = gen;
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -429,7 +512,7 @@ final class KalenderScreen extends FrameLayout {
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (curveFor != start) return;
+                        if (curveFor != start || g != gen) return;
                         curve = values;
                         curveFailed = f;
                         if (isAttachedToWindow()) refreshDay();

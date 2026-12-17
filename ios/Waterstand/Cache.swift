@@ -84,6 +84,18 @@ enum Cache {
         write(s, to: directory, name: name)
     }
 
+    /// Schrijft meteen (voor de achtergrondtaak van de meldingen, die direct daarna kan stoppen).
+    static func saveNow(_ s: Snapshot) {
+        guard let name = fileName(s.code) else { return }
+        let fm = FileManager.default
+        try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let enc = PropertyListEncoder()
+        enc.outputFormat = .binary
+        guard let data = try? enc.encode(s) else { return }
+        try? data.write(to: directory.appendingPathComponent(name), options: .atomic)
+        prune(directory)
+    }
+
     /// Codeert binair en schrijft atomair op de achtergrond; daarna opruimen.
     private static func write<T: Encodable & Sendable>(_ value: T, to dir: URL, name: String) {
         Task.detached(priority: .utility) {

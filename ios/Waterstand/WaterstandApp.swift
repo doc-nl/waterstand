@@ -1,8 +1,13 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct WaterstandApp: App {
     @StateObject private var model = AppModel()
+
+    init() {
+        UNUserNotificationCenter.current().delegate = MeldingDelegate.shared
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -10,6 +15,10 @@ struct WaterstandApp: App {
                 .environmentObject(model)
                 .preferredColorScheme(.dark)
                 .onOpenURL { model.openWidgetURL($0) }
+        }
+        // Pushmelding bij een grens: op de achtergrond verversen en de meldingen opnieuw inplannen
+        .backgroundTask(.appRefresh(Meldingen.taakID)) {
+            await Meldingen.achtergrond()
         }
     }
 }

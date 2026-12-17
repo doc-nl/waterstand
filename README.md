@@ -56,6 +56,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | Zon en maan: op/onder, schemering, maanfase, getijklok | ✓ | ✓ | ✓ |
 | Getijverschil voor de komende vier weken (staafjes) | – | ✓ | ✓ |
 | Watertemperatuur en afvoer van Rijn en Maas | ✓ | ✓ | ✓ |
+| Wind bij het meetpunt (Beaufort, richting, stoten) | – | ✓ | ✓ |
 | Uitleg over het getij en de bediening | ✓ | ✓ | ✓ |
 | Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | – | ✓ | – (volgt) |
 | Hoogte t.o.v. ALAT (zeekaart) en echte waterdiepte uit de kaartdiepte | – | ✓ | – (volgt) |
@@ -128,7 +129,7 @@ Overige bronnen (alleen in de apps):
 | Duitse meetpunten en waterstanden | [PEGELONLINE](https://www.pegelonline.wsv.de/) van de Wasserstraßen- und Schifffahrtsverwaltung des Bundes (WSV) | [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0) |
 | Astronomisch getij en verwachting aan de Duitse kust | [BSH](https://www.bsh.de/) (Bundesamt für Seeschifffahrt und Hydrographie) | CC BY 4.0 |
 | Belgische getijpunten (cm TAW) | [Hydrologisch Informatiecentrum](https://www.waterinfo.vlaanderen.be/) van het Waterbouwkundig Laboratorium | volgens de voorwaarden van het HIC; geautomatiseerd gebruik zonder token is beperkt |
-| Wind in de stromingplanner | [weerdata door Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Wind bij het meetpunt en in de stromingplanner | [weerdata door Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
 | Kaart (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bijdragers | ODbL |
 | Kaart (iOS) | Apple Kaarten (MapKit) | voorwaarden van Apple |
 
