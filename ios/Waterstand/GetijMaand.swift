@@ -56,35 +56,18 @@ enum GetijMaand {
         guard known.count >= 7 else { return nil }
         let mean = Int((Double(known.reduce(0, +)) / Double(known.count)).rounded())
 
-        // Over drie dagen gemiddeld, zodat het verschil tussen dag- en nachttij niet stoort
-        var smooth = [Double?](repeating: nil, count: n)
-        for d in 0..<n {
-            let near = (max(0, d - 1)...min(n - 1, d + 1)).compactMap { ranges[$0] }
-            if near.count >= 2 { smooth[d] = Double(near.reduce(0, +)) / Double(near.count) }
+        // Springtij: hoogste hoogwater vanaf nieuwe/volle maan en de vier dagen erna; doodtij: laagste
+        // hoogwater vanaf eerste/laatste kwartier en de vier dagen erna (zelfde regel als de getijkalender)
+        var perDay = [[GetijKalender.Extreme]](repeating: [], count: n)
+        for e in GetijKalender.detect(values, t0: t0) {
+            guard let d = (0..<n).first(where: { e.t >= dayStarts[$0] && e.t < dayStarts[$0 + 1] }) else { continue }
+            perDay[d].append(e)
         }
+        let quarters = (0..<n).map { GetijKalender.quarter(dayStarts[$0], dayStarts[$0 + 1]) }
+        let (springs, neaps) = GetijKalender.springNeap(perDay: perDay, quarters: quarters)
         return Info(code: code, dayStarts: Array(dayStarts.prefix(n)), ranges: ranges, today: today,
-                    mean: mean, spring: extreme(smooth, from: today, highest: true),
-                    neap: extreme(smooth, from: today, highest: false))
-    }
-
-    /// Eerste dag vanaf `from` die de hoogste (of laagste) is van vier dagen ervoor tot vier erna.
-    static func extreme(_ s: [Double?], from: Int, highest: Bool) -> Int? {
-        let w = 4
-        guard from < s.count else { return nil }
-        for d in from..<s.count {
-            guard let v = s[d], d - w >= 0, d + w < s.count else { continue }
-            var best = true
-            for k in (d - w)...(d + w) where k != d {
-                guard let o = s[k] else { continue }
-                // Bij gelijke waarden telt de eerste dag
-                if highest ? (o > v || (o == v && k < d)) : (o < v || (o == v && k < d)) {
-                    best = false
-                    break
-                }
-            }
-            if best { return d }
-        }
-        return nil
+                    mean: mean, spring: springs.filter { $0 >= today }.min(),
+                    neap: neaps.filter { $0 >= today }.min())
     }
 
     /// Hoogste min laagste waarde in een halve getijperiode voor en na `t`, of nil bij gaten.

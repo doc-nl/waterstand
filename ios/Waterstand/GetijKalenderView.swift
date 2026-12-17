@@ -218,6 +218,20 @@ final class KalenderModel: ObservableObject {
 
     // MARK: - Opmaak
 
+    /// Hoog- en laagwater als rijen van twee: laagwater links, hoogwater rechts, op volgorde van tijd.
+    /// Begint de dag met hoogwater, dan blijft links in de eerste rij leeg.
+    static func lwHwCells(_ extremes: [GetijKalender.Extreme]) -> [GetijKalender.Extreme?] {
+        var rows: [(GetijKalender.Extreme?, GetijKalender.Extreme?)] = []
+        for e in extremes {
+            if e.high, let last = rows.last, last.0 != nil, last.1 == nil {
+                rows[rows.count - 1].1 = e
+            } else {
+                rows.append(e.high ? (nil, e) : (e, nil))
+            }
+        }
+        return rows.flatMap { [$0.0, $0.1] }
+    }
+
     static func format(_ template: String, _ t: Int) -> String {
         let f = DateFormatter()
         f.locale = Taal.huidig.locale
@@ -505,17 +519,22 @@ struct GetijKalenderView: View {
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
                           alignment: .leading, spacing: 6) {
-                    ForEach(d.extremes, id: \.t) { e in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(e.high ? L("HW") : L("LW"))
-                                .font(.hoofd(12, weight: .bold))
-                                .foregroundColor(e.high ? Theme.meas : Theme.leg)
-                                .frame(width: 26, alignment: .leading)
-                            Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
-                            Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
+                    // Laagwater altijd links, hoogwater rechts (anders verspringen ze per dag)
+                    ForEach(Array(KalenderModel.lwHwCells(d.extremes).enumerated()), id: \.offset) { _, cell in
+                        if let e = cell {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(e.high ? L("HW") : L("LW"))
+                                    .font(.hoofd(12, weight: .bold))
+                                    .foregroundColor(e.high ? Theme.meas : Theme.leg)
+                                    .frame(width: 26, alignment: .leading)
+                                Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
+                                Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
+                            }
+                            .font(.hoofd(16))
+                            .accessibilityElement(children: .combine)
+                        } else {
+                            Color.clear.frame(height: 1).accessibilityHidden(true)
                         }
-                        .font(.hoofd(16))
-                        .accessibilityElement(children: .combine)
                     }
                 }
                 .padding(.top, 10)

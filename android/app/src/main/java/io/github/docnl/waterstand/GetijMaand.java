@@ -1,8 +1,10 @@
 package io.github.docnl.waterstand;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
 
@@ -92,44 +94,32 @@ public final class GetijMaand {
         }
         if (knownCount < 7) return null;
         int mean = (int) Math.round((double) knownSum / knownCount);
-        // Over drie dagen gemiddeld, zodat het verschil tussen dag- en nachttij niet stoort
-        double[] smooth = new double[n];
-        for (int d = 0; d < n; ++d) {
-            double sum = 0;
-            int c = 0;
-            for (int k = Math.max(0, d - 1); k <= Math.min(n - 1, d + 1); ++k) {
-                if (ranges[k] != NONE) {
-                    sum += ranges[k];
-                    c++;
-                }
-            }
-            smooth[d] = c >= 2 ? sum / c : Double.NaN;
-        }
-        long[] starts = new long[n];
-        System.arraycopy(dayStarts, 0, starts, 0, n);
-        return new Info(code, starts, ranges, today, mean, extreme(smooth, today, true), extreme(smooth, today, false));
-    }
-
-    /** Eerste dag vanaf from die de hoogste (of laagste) is van vier dagen ervoor tot vier erna. */
-    static int extreme(double[] s, int from, boolean highest) {
-        final int w = 4;
-        for (int d = from; d < s.length; ++d) {
-            double v = s[d];
-            if (Double.isNaN(v) || d - w < 0 || d + w >= s.length) continue;
-            boolean best = true;
-            for (int k = d - w; k <= d + w; ++k) {
-                if (k == d || Double.isNaN(s[k])) continue;
-                double o = s[k];
-                // Bij gelijke waarden telt de eerste dag
-                if (highest ? (o > v || (o == v && k < d)) : (o < v || (o == v && k < d))) {
-                    best = false;
+        // Springtij: hoogste hoogwater vanaf nieuwe/volle maan en de vier dagen erna; doodtij: laagste
+        // hoogwater vanaf eerste/laatste kwartier en de vier dagen erna (zelfde regel als de getijkalender)
+        List<List<GetijKalender.Extreme>> perDay = new ArrayList<>();
+        for (int d = 0; d < n; ++d) perDay.add(new ArrayList<GetijKalender.Extreme>());
+        for (GetijKalender.Extreme e : GetijKalender.detect(values, t0)) {
+            for (int d = 0; d < n; ++d) {
+                if (e.t >= dayStarts[d] && e.t < dayStarts[d + 1]) {
+                    perDay.get(d).add(e);
                     break;
                 }
             }
-            if (best) return d;
         }
-        return -1;
+        double[] quarters = new double[n];
+        for (int d = 0; d < n; ++d) quarters[d] = GetijKalender.quarter(dayStarts[d], dayStarts[d + 1]);
+        boolean[] springs = new boolean[n], neaps = new boolean[n];
+        GetijKalender.springNeap(perDay, quarters, springs, neaps);
+        int spring = -1, neap = -1;
+        for (int d = n - 1; d >= today; --d) {
+            if (springs[d]) spring = d;
+            if (neaps[d]) neap = d;
+        }
+        long[] starts = new long[n];
+        System.arraycopy(dayStarts, 0, starts, 0, n);
+        return new Info(code, starts, ranges, today, mean, spring, neap);
     }
+
 
     /** Hoogste min laagste waarde in een halve getijperiode voor en na t, of NONE bij gaten. */
     static int rangeAround(long t, long t0, int[] values) {

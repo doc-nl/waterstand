@@ -19,15 +19,15 @@ final class GetijMaandTests: XCTestCase {
         XCTAssertEqual(starts.count, GetijMaand.daysBack + GetijMaand.daysAhead + 1)
         let t0 = starts[0] - 7 * 3600
         let count = (starts.last! + 7 * 3600 - t0) / GetijMaand.slot + 1
-        let springAt = starts[GetijMaand.daysBack + 9] + 12 * 3600  // midden op dag 9 na vandaag
+        // Springtij midden op dag 4 na vandaag (11 dec, twee dagen na nieuwe maan van 9 dec)
+        let springAt = starts[GetijMaand.daysBack + 4] + 12 * 3600
         let values = synthetic(t0: t0, count: count, springAt: springAt)
         guard let g = GetijMaand.compute(code: "x", t0: t0, values: values, dayStarts: starts,
                                          today: GetijMaand.daysBack) else { return XCTFail("geen info") }
-        XCTAssertEqual(g.spring, GetijMaand.daysBack + 9)
-        // Doodtij ruim 7 dagen eerder of later: eerder valt vóór vandaag, dus later (dag 16 of 17)
-        XCTAssertNotNil(g.neap)
-        XCTAssertTrue([GetijMaand.daysBack + 1, GetijMaand.daysBack + 2, GetijMaand.daysBack + 16,
-                       GetijMaand.daysBack + 17].contains(g.neap!), "doodtij op \(g.neap!)")
+        // Hoogste hoogwater vanaf nieuwe maan (9 dec) en de vier dagen erna
+        XCTAssertEqual(g.spring, GetijMaand.daysBack + 4)
+        // Laagste hoogwater vanaf eerste kwartier (17 dec) en de vier dagen erna
+        XCTAssertEqual(g.neap, GetijMaand.daysBack + 11)
         XCTAssertTrue(g.tidal)
         XCTAssertEqual(Double(g.mean), 100, accuracy: 8)
         XCTAssertEqual(Double(g.ranges[g.spring!]!), 140, accuracy: 6)
