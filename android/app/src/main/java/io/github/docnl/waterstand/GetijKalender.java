@@ -314,31 +314,53 @@ final class GetijKalender {
             known++;
         }
         int mean = known == 0 ? 0 : (int) Math.round((double) total / known);
-        // Over drie dagen gemiddeld (zoals op het maanscherm), zodat dag- en nachttij niet storen
-        double[] smooth = new double[n];
-        for (int i = 0; i < n; i++) {
-            double s = 0;
-            int c = 0;
-            for (int k = Math.max(0, i - 1); k <= Math.min(n - 1, i + 1); k++) {
-                if (ranges[k] != NONE) {
-                    s += ranges[k];
-                    c++;
-                }
-            }
-            smooth[i] = c >= 2 ? s / c : Double.NaN;
-        }
         boolean tidal = mean >= 10;
+        double[] quarters = new double[n];
+        for (int i = 0; i < n; i++) quarters[i] = quarter(dayStarts[i], dayStarts[i + 1]);
+        boolean[] springs = new boolean[n], neaps = new boolean[n];
+        springNeap(perDay, quarters, springs, neaps);
         List<Day> days = new ArrayList<>();
         for (int i = MARGIN_DAYS; i < n - MARGIN_DAYS; i++) {
             days.add(new Day(dayStarts[i], dayStarts[i + 1], perDay.get(i), ranges[i],
-                    tidal && GetijMaand.extreme(smooth, i, true) == i,
-                    tidal && GetijMaand.extreme(smooth, i, false) == i,
-                    quarter(dayStarts[i], dayStarts[i + 1])));
+                    tidal && springs[i], tidal && neaps[i], quarters[i]));
         }
         return new Month(year, month, days, mean);
     }
 
     /** Nieuwe maan, eerste kwartier, volle maan of laatste kwartier tussen from en to, of NaN. */
+    /**
+     * Springtij: de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna.
+     * Doodtij: de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna.
+     * Bij gelijke waarden telt de eerste dag.
+     */
+    static void springNeap(List<List<Extreme>> perDay, double[] quarters, boolean[] springs, boolean[] neaps) {
+        int n = perDay.size();
+        int[] maxHW = new int[n], minHW = new int[n];
+        for (int i = 0; i < n; i++) {
+            maxHW[i] = NONE;
+            minHW[i] = NONE;
+            for (Extreme e : perDay.get(i)) {
+                if (!e.high) continue;
+                if (maxHW[i] == NONE || e.cm > maxHW[i]) maxHW[i] = e.cm;
+                if (minHW[i] == NONE || e.cm < minHW[i]) minHW[i] = e.cm;
+            }
+        }
+        for (int p = 0; p < n; p++) {
+            if (Double.isNaN(quarters[p])) continue;
+            boolean spring = quarters[p] == 0 || quarters[p] == 0.5;
+            int[] v = spring ? maxHW : minHW;
+            int best = -1;
+            for (int i = p; i <= Math.min(p + 4, n - 1); i++) {
+                if (v[i] == NONE) continue;
+                if (best < 0 || (spring ? v[i] > v[best] : v[i] < v[best])) best = i;
+            }
+            if (best >= 0) {
+                if (spring) springs[best] = true;
+                else neaps[best] = true;
+            }
+        }
+    }
+
     static double quarter(long from, long to) {
         double p0 = WaterData.moonPhase(from), p1 = WaterData.moonPhase(to);
         if (p1 < p0) return 0;  // door nul: nieuwe maan

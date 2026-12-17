@@ -189,21 +189,39 @@ enum GetijKalender {
         let known = ranges.compactMap { $0 }
         let total = Double(known.reduce(0, +))
         let mean = known.isEmpty ? 0 : Int((total / Double(known.count)).rounded())
-        // Over drie dagen gemiddeld (zoals op het maanscherm), zodat dag- en nachttij niet storen
-        var smooth = [Double?](repeating: nil, count: n)
-        for i in 0..<n {
-            let near = (max(0, i - 1)...min(n - 1, i + 1)).compactMap { ranges[$0] }
-            if near.count >= 2 { smooth[i] = Double(near.reduce(0, +)) / Double(near.count) }
-        }
         let tidal = mean >= 10
+        let quarters = (0..<n).map { quarter(dayStarts[$0], dayStarts[$0 + 1]) }
+        let (springs, neaps) = springNeap(perDay: perDay, quarters: quarters)
         var days: [Day] = []
         for i in marginDays..<(n - marginDays) {
             days.append(Day(start: dayStarts[i], end: dayStarts[i + 1], extremes: perDay[i], range: ranges[i],
-                            spring: tidal && GetijMaand.extreme(smooth, from: i, highest: true) == i,
-                            neap: tidal && GetijMaand.extreme(smooth, from: i, highest: false) == i,
-                            quarter: quarter(dayStarts[i], dayStarts[i + 1])))
+                            spring: tidal && springs.contains(i),
+                            neap: tidal && neaps.contains(i),
+                            quarter: quarters[i]))
         }
         return Month(year: year, month: month, days: days, mean: mean)
+    }
+
+    /// Springtij: de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna.
+    /// Doodtij: de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna.
+    /// Bij gelijke waarden telt de eerste dag.
+    static func springNeap(perDay: [[Extreme]], quarters: [Double?]) -> (Set<Int>, Set<Int>) {
+        let n = perDay.count
+        let maxHW = perDay.map { $0.filter { $0.high }.map(\.cm).max() }
+        let minHW = perDay.map { $0.filter { $0.high }.map(\.cm).min() }
+        var springs = Set<Int>(), neaps = Set<Int>()
+        for p in 0..<n {
+            guard let q = quarters[p] else { continue }
+            let spring = q == 0 || q == 0.5
+            var best: Int?
+            for i in p...min(p + 4, n - 1) {
+                guard let v = spring ? maxHW[i] : minHW[i] else { continue }
+                if let b = best, let bv = spring ? maxHW[b] : minHW[b], spring ? v <= bv : v >= bv { continue }
+                best = i
+            }
+            if let b = best { if spring { springs.insert(b) } else { neaps.insert(b) } }
+        }
+        return (springs, neaps)
     }
 
     /// Nieuwe maan, eerste kwartier, volle maan of laatste kwartier tussen `from` en `to`, of nil.

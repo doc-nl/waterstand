@@ -613,23 +613,31 @@ final class KalenderScreen extends FrameLayout {
             r.setPadding(0, px(2), 0, 0);
             card.addView(r);
         }
-        LinearLayout row = null;
-        for (int i = 0; i < d.extremes.size(); i++) {
-            if (i % 2 == 0) {
-                row = new LinearLayout(getContext());
-                row.setPadding(0, i == 0 ? px(10) : px(6), 0, 0);
-                card.addView(row);
-            }
-            GetijKalender.Extreme e = d.extremes.get(i);
-            SpannableStringBuilder sb = new SpannableStringBuilder();
-            span(sb, e.high ? L.t("HW") : L.t("LW"), e.high ? Theme.MEAS : Theme.LEG);
-            sb.append("  ").append(Format.clock(e.t)).append("  ");
-            span(sb, Format.signed(e.cm) + " cm", Theme.STN);
-            TextView tv = text(16, Theme.TEXT, false);
-            tv.setText(sb);
-            row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+        // Laagwater altijd links, hoogwater rechts (anders verspringen ze per dag); op volgorde van tijd
+        List<GetijKalender.Extreme[]> rows = new ArrayList<>();
+        for (GetijKalender.Extreme e : d.extremes) {
+            GetijKalender.Extreme[] last = rows.isEmpty() ? null : rows.get(rows.size() - 1);
+            if (e.high && last != null && last[0] != null && last[1] == null) last[1] = e;
+            else rows.add(e.high ? new GetijKalender.Extreme[] {null, e} : new GetijKalender.Extreme[] {e, null});
         }
-        if (row != null && d.extremes.size() % 2 == 1) row.addView(new View(getContext()), new LinearLayout.LayoutParams(0, 1, 1f));
+        for (int r = 0; r < rows.size(); r++) {
+            LinearLayout row = new LinearLayout(getContext());
+            row.setPadding(0, r == 0 ? px(10) : px(6), 0, 0);
+            card.addView(row);
+            for (GetijKalender.Extreme e : rows.get(r)) {
+                if (e == null) {
+                    row.addView(new View(getContext()), new LinearLayout.LayoutParams(0, 1, 1f));
+                    continue;
+                }
+                SpannableStringBuilder sb = new SpannableStringBuilder();
+                span(sb, e.high ? L.t("HW") : L.t("LW"), e.high ? Theme.MEAS : Theme.LEG);
+                sb.append("  ").append(Format.clock(e.t)).append("  ");
+                span(sb, Format.signed(e.cm) + " cm", Theme.STN);
+                TextView tv = text(16, Theme.TEXT, false);
+                tv.setText(sb);
+                row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+            }
+        }
         TextView open = text(15, Theme.MEAS, true);
         open.setText(L.t("Dag bekijken") + "  ›");
         open.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);

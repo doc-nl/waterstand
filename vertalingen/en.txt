@@ -1375,3 +1375,8 @@ Kies een ander meetpunt
 = Choose another station
 Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan.
 = Tide calendar: tap the station name to pick another station right away, without going back first. The chosen date stays.
+
+Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.
+= Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.
+Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen.
+= Tide calendar: low water is always on the left and high water on the right, so they no longer swap places.
