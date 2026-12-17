@@ -348,6 +348,25 @@ struct GetijKalenderView: View {
         })
     }
 
+    private func dayNumber(_ number: Int, _ isToday: Bool) -> some View {
+        Text(String(number))
+            .font(.hoofd(14, weight: isToday ? .heavy : .semibold))
+            .foregroundColor(isToday ? Theme.meas : Theme.text)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private func dayMark(_ day: GetijKalender.Day?) -> some View {
+        if let q = day?.quarter {
+            MoonView(phase: q).frame(width: 11, height: 11).accessibilityHidden(true)
+        } else if day?.spring == true {
+            Text(L("S")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.warn).fixedSize()
+        } else if day?.neap == true {
+            Text(L("D")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.down).fixedSize()
+        }
+    }
+
     private func dayCell(number: Int, start: Int, day: GetijKalender.Day?, tidal: Bool, lo: Int, hi: Int) -> some View {
         let on = start == k.selected
         let isToday = start == k.today
@@ -362,18 +381,19 @@ struct GetijKalenderView: View {
         if day?.neap == true { label += ", " + L("doodtij") }
         return Button { k.selected = start } label: {
             VStack(spacing: 0) {
-                HStack(spacing: 2) {
-                    Text(String(number))
-                        .font(.hoofd(14, weight: isToday ? .heavy : .semibold))
-                        .foregroundColor(isToday ? Theme.meas : Theme.text)
-                    Spacer(minLength: 0)
-                    if let q = day?.quarter {
-                        MoonView(phase: q).frame(width: 11, height: 11).accessibilityHidden(true)
-                    } else if day?.spring == true {
-                        Text(L("S")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.warn)
-                    } else if day?.neap == true {
-                        Text(L("D")).font(.hoofd(11, weight: .heavy)).foregroundColor(Theme.down)
+                // Past het dagnummer niet naast maantje/S/D (smal scherm, grotere tekst), dan het
+                // teken eronder in plaats van "…" als dagnummer
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 2) {
+                        dayNumber(number, isToday)
+                        Spacer(minLength: 0)
+                        dayMark(day)
                     }
+                    VStack(alignment: .leading, spacing: 1) {
+                        dayNumber(number, isToday)
+                        dayMark(day)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Spacer(minLength: 0)
                 RoundedRectangle(cornerRadius: 3)
@@ -429,16 +449,27 @@ struct GetijKalenderView: View {
     @ViewBuilder
     private var legend: some View {
         if case .ready(let mo) = k.state, mo.tidal {
-            HStack(spacing: 14) {
-                Text(L("staafje = getijverschil"))
-                (Text(L("S")).bold().foregroundColor(Theme.warn) + Text(" " + L("springtij")))
-                (Text(L("D")).bold().foregroundColor(Theme.down) + Text(" " + L("doodtij")))
-                Text(L("gemiddeld {0} cm", mo.mean))
+            let bar = Text(L("staafje = getijverschil"))
+            let spring = Text(L("S")).bold().foregroundColor(Theme.warn) + Text(" " + L("springtij"))
+            let neap = Text(L("D")).bold().foregroundColor(Theme.down) + Text(" " + L("doodtij"))
+            let mean = Text(L("gemiddeld {0} cm", mo.mean))
+            // Eén regel als het past, anders twee (smal scherm, grotere tekst)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { bar; spring; neap; mean }
+                    .lineLimit(1).fixedSize()
+                VStack(spacing: 3) {
+                    HStack(spacing: 14) { bar; mean }.lineLimit(1).fixedSize()
+                    HStack(spacing: 14) { spring; neap }.lineLimit(1).fixedSize()
+                }
+                VStack(spacing: 3) {
+                    HStack(spacing: 14) { bar; mean }
+                    HStack(spacing: 14) { spring; neap }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             }
             .font(.hoofd(12))
             .foregroundColor(Theme.stn)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
         }
     }
 
@@ -446,14 +477,22 @@ struct GetijKalenderView: View {
     private var card: some View {
         if let d = k.day(k.selected) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(KalenderModel.format("EEEEdMMMM", d.start))
-                        .font(.hoofd(17, weight: .bold))
-                        .foregroundColor(Theme.text)
-                    Spacer()
-                    if let t = k.tag(d) {
-                        Text(t.text).font(.hoofd(13, weight: .semibold)).foregroundColor(t.color)
+                let title = Text(KalenderModel.format("EEEEdMMMM", d.start))
+                    .font(.hoofd(17, weight: .bold))
+                    .foregroundColor(Theme.text)
+                let tag = k.tag(d).map { Text($0.text).font(.hoofd(13, weight: .semibold)).foregroundColor($0.color) }
+                // Datum en "over 4 dagen springtij" naast elkaar als het past, anders onder elkaar
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline) {
+                        title.lineLimit(1).fixedSize()
+                        Spacer()
+                        tag?.lineLimit(1).fixedSize()
                     }
+                    VStack(alignment: .leading, spacing: 2) {
+                        title.lineLimit(1).minimumScaleFactor(0.7)
+                        tag
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
                     Text(L("getijverschil {0} cm (gemiddeld {1})", r, mo.mean))
