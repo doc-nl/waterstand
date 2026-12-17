@@ -6,6 +6,7 @@
     android:targetCellHeight="2"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget"
+    android:previewLayout="@layout/widget_voorbeeld_getal"
     android:description="@string/widget_getal"
     android:configure="io.github.docnl.waterstand.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable|configuration_optional"

@@ -6,4 +6,5 @@
     <string name="widget_getal">The latest measured water level with high and low water.</string>
     <string name="widget_grafiek">Measured, forecast and astronomical tide around now.</string>
     <string name="widget_breed">Water level, chart and the next high and low water.</string>
+    <string name="widget_vb_trend">↑ 8 cm/h</string>
 </resources>

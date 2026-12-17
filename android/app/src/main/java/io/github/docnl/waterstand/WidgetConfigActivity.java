@@ -191,6 +191,7 @@ public class WidgetConfigActivity extends Activity {
                 WaterWidget.init(app);
                 int kind = WaterWidget.kindOf(app, wid);
                 if (kind >= 0) WaterWidget.refresh(app, AppWidgetManager.getInstance(app), wid, kind, true);
+                WaterWidget.planTik(app);
             }
         }, "widget").start();
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id));

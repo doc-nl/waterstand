@@ -1,9 +1,11 @@
 package io.github.docnl.waterstand;
 
 import android.Manifest;
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -22,8 +24,11 @@ import android.widget.RemoteViews;
  * meetpunt (automatisch het dichtstbijzijnde, of vast gekozen) en de grafiek een eigen bereik,
  * te kiezen bij het plaatsen. Zelfde opzet als de widgets van de iOS-app.
  *
- * Android ververst een widget hooguit elke 30 minuten; staat de app open, dan worden widgets
- * met hetzelfde meetpunt bijgewerkt na elke verversing van de app (uit de cache, zonder netwerk).
+ * Android ververst een widget zelf hooguit elke 30 minuten. Daarom zet de widget een wekker
+ * (zonder het toestel te wekken): elke 5 minuten schuift de grafiek mee, en zijn de gegevens
+ * 15 minuten oud, dan haalt hij nieuwe op, zoals de iOS-widgets. Staat het scherm uit, dan
+ * gebeurt dat pas als het weer aangaat. Staat de app open, dan worden widgets met hetzelfde
+ * meetpunt ook bijgewerkt na elke verversing van de app (uit de cache, zonder netwerk).
  */
 public abstract class WaterWidget extends AppWidgetProvider {
     static final int GETAL = 0, GRAFIEK = 1, BREED = 2;
@@ -52,6 +57,44 @@ public abstract class WaterWidget extends AppWidgetProvider {
     }
 
     static final Class<?>[] CLASSES = {Getal.class, Grafiek.class, Breed.class};
+
+    /** Tekenen uit de cache, ophalen, of ophalen als de gegevens {@link #VERS_SECONDEN} oud zijn. */
+    static final int CACHE = 0, OPHALEN = 1, ALS_OUD = 2;
+    static final long TIK_SECONDEN = 5 * 60, VERS_SECONDEN = 15 * 60;
+
+    // ---- Elke 5 minuten meeschuiven ------------------------------------------------------
+
+    /** Wekker voor de volgende tik. Niet-wekkend: bij een uit scherm wacht hij tot het weer aangaat. */
+    static void planTik(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        am.set(AlarmManager.RTC, System.currentTimeMillis() + TIK_SECONDEN * 1000L, tikIntent(c));
+    }
+
+    private static PendingIntent tikIntent(Context c) {
+        Intent i = new Intent(c, Tik.class);
+        i.setAction("io.github.docnl.waterstand.WIDGET_TIK");
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Ontvangt de tik: alle widgets opnieuw tekenen, oude gegevens verversen, volgende tik plannen. */
+    public static final class Tik extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final PendingResult pending = goAsync();
+            final Context app = context.getApplicationContext();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (refreshAll(app, ALS_OUD, null) > 0) planTik(app);
+                    } finally {
+                        pending.finish();
+                    }
+                }
+            }, "widget-tik").start();
+        }
+    }
 
     // ---- Instellingen per widget --------------------------------------------------------
 
@@ -101,7 +144,8 @@ public abstract class WaterWidget extends AppWidgetProvider {
             public void run() {
                 try {
                     init(app);
-                    for (int id : ids) refresh(app, mgr, id, kind(), true);
+                    for (int id : ids) refresh(app, mgr, id, kind(), OPHALEN);
+                    planTik(app);
                 } finally {
                     pending.finish();
                 }
@@ -119,7 +163,7 @@ public abstract class WaterWidget extends AppWidgetProvider {
             public void run() {
                 try {
                     init(app);
-                    refresh(app, mgr, id, kind(), false);
+                    refresh(app, mgr, id, kind(), CACHE);
                 } finally {
                     pending.finish();
                 }
@@ -129,14 +173,22 @@ public abstract class WaterWidget extends AppWidgetProvider {
 
     /** Alle widgets van alle soorten opnieuw tekenen (fetch = ook ophalen). Niet op de hoofdthread. */
     static void refreshAll(Context c, boolean fetch, String onlyCode) {
+        refreshAll(c, fetch ? OPHALEN : CACHE, onlyCode);
+    }
+
+    /** Idem met een van {@link #CACHE}, {@link #OPHALEN}, {@link #ALS_OUD}. Geeft het aantal widgets. */
+    static int refreshAll(Context c, int mode, String onlyCode) {
         init(c);
         AppWidgetManager mgr = AppWidgetManager.getInstance(c);
+        int n = 0;
         for (int k = 0; k < CLASSES.length; ++k) {
             for (int id : mgr.getAppWidgetIds(new ComponentName(c, CLASSES[k]))) {
+                ++n;
                 if (onlyCode != null && !onlyCode.equals(code(c, id))) continue;
-                refresh(c, mgr, id, k, fetch);
+                refresh(c, mgr, id, k, mode);
             }
         }
+        return n;
     }
 
     /** Soort van een widget, of -1. */
@@ -149,6 +201,10 @@ public abstract class WaterWidget extends AppWidgetProvider {
     }
 
     static void refresh(Context c, AppWidgetManager mgr, int id, int kind, boolean fetch) {
+        refresh(c, mgr, id, kind, fetch ? OPHALEN : CACHE);
+    }
+
+    static void refresh(Context c, AppWidgetManager mgr, int id, int kind, int mode) {
         String code = code(c, id);
         boolean auto = code.isEmpty();
         double lat = Double.NaN, lon = Double.NaN;
@@ -173,6 +229,8 @@ public abstract class WaterWidget extends AppWidgetProvider {
                     : L.t("Meetpunt onbekend. Kies een ander meetpunt.");
         } else {
             WaterData cached = Cache.load(st.code, now);
+            boolean fetch = mode == OPHALEN || (mode == ALS_OUD
+                    && (cached == null || !cached.valid || now - cached.fetchedAt >= VERS_SECONDEN));
             if (fetch) {
                 try {
                     Rws.Result r = cached != null && Rws.canUpdate(cached, now)
@@ -209,6 +267,7 @@ public abstract class WaterWidget extends AppWidgetProvider {
         RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget);
         rv.setImageViewBitmap(R.id.widget_image, bmp);
         rv.setViewVisibility(R.id.widget_text, View.GONE);
+        rv.setContentDescription(R.id.widget_image, WidgetRender.beschrijving(e));
         // Tik opent de app; bij een vast meetpunt meteen bij dat meetpunt
         Intent open = new Intent(c, MainActivity.class);
         open.setAction("io.github.docnl.waterstand.WIDGET_" + id);
