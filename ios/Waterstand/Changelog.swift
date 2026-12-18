@@ -8,6 +8,12 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.9", lines: [
+            L("Hoog- en laagwater staan er alleen nog bij meetpunten met getij. Bij een rivier zonder getij (zoals Venlo of Lobith) verschenen anders rimpels van een paar centimeter als hoog- en laagwater."),
+            L("Getijkalender liggend: de maand staat links en de dagkaart rechts, zodat je ze tegelijk ziet."),
+            L("Getijkalender: de uitleg van springtij en doodtij staat netjes onder elkaar en zegt nu \"meestal 1 tot 4 dagen\"; bij de dagkaart heet het gemiddelde nu maandgemiddelde."),
+            L("Watertemperatuur en afvoer worden met VoiceOver nu in hele zinnen voorgelezen (\"neemt af\") in plaats van met pijltjes."),
+        ]),
         Version(name: "3.8", lines: [
             L("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\")."),
             L("Liggend met grotere tekst past alles beter: het grote getal wordt kleiner in plaats van afgekapt, de legenda gaat zo nodig over twee regels."),

@@ -8,6 +8,9 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"4.6", L.t("Hoog- en laagwater staan er alleen nog bij meetpunten met getij. Bij een rivier zonder getij (zoals Venlo of Lobith) verschenen anders rimpels van een paar centimeter als hoog- en laagwater."),
+                L.t("Getijkalender: de uitleg van springtij en doodtij staat netjes onder elkaar en zegt nu \"meestal 1 tot 4 dagen\"; bij de dagkaart heet het gemiddelde nu maandgemiddelde."),
+                L.t("Watertemperatuur en afvoer worden met TalkBack nu in hele zinnen voorgelezen (\"neemt af\") in plaats van met pijltjes.")},
         {"4.5", L.t("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\")."),
                 L.t("Liggend met grote letters past alles beter: de linkerkolom kan scrollen zodat de knoppen bereikbaar blijven, en opzet staat zo nodig op een tweede regel."),
                 L.t("Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook."),

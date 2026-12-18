@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1108);
+        HashMap<String, String> t = new HashMap<>(1114);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -126,6 +126,7 @@ final class TaalEN {
         t.put("Getijkalender", "Tide calendar");
         t.put("Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027.", "Tide calendar (calendar button at the bottom, or from the moon screen): pick a date and see high and low water per day with time and height, the tidal range, spring tide (S) and neap tide (N), the moon phases and sun and moon rise and set. Based on the astronomical tide from Rijkswaterstaat, currently up to the end of 2027.");
         t.put("Getijkalender: LW, HW, tijden en hoogtes staan nu netjes onder elkaar, ook op een smaller scherm of met grotere tekst. Laagwater en hoogwater beginnen allebei bovenaan, zonder lege vakken ertussen. Past het niet naast elkaar, dan eerst zonder \"cm\" en anders onder elkaar op volgorde van tijd.", "Tide calendar: LW, HW, times and heights now line up neatly, also on a narrower screen or with larger text. Low and high water both start at the top, without empty slots in between. If they do not fit side by side, first without \"cm\" and otherwise one below the other in order of time.");
+        t.put("Getijkalender: de uitleg van springtij en doodtij staat netjes onder elkaar en zegt nu \"meestal 1 tot 4 dagen\"; bij de dagkaart heet het gemiddelde nu maandgemiddelde.", "Tide calendar: the spring and neap tide key is neatly aligned and now says \"usually 1 to 4 days\"; the day card now calls the average the monthly average.");
         t.put("Getijkalender: hoog- en laagwater op elke dag die je kiest.", "Tide calendar: high and low water on any day you choose.");
         t.put("Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen.", "Tide calendar: low water is always on the left and high water on the right, so they no longer swap places.");
         t.put("Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te kiezen, zonder eerst terug te gaan. De gekozen datum blijft staan.", "Tide calendar: tap the station name to pick another station right away, without going back first. The chosen date stays.");
@@ -151,6 +152,7 @@ final class TaalEN {
         t.put("Het ontstaat doordat de getijgolf in de ondiepe Noordzee vervormt. Naast het gewone getij van twee keer per dag ontstaan dan kleinere getijden van vier en zes keer per dag. Waar die op een bepaalde manier samenvallen, krijgt de getijkromme een extra deuk rond laagwater.", "It happens because the tidal wave is distorted in the shallow North Sea. Besides the normal twice-daily tide, smaller tides of four and six times a day arise. Where these combine in a particular way, the tide curve gets an extra dent around low water.");
         t.put("Het verschil tussen meting en astronomisch heet opzet (of afzet als het water lager staat).", "The difference between measurement and astronomical tide is called surge (or negative surge when the water is lower).");
         t.put("Hier is nauwelijks getij (gemiddeld {0} cm).", "There is hardly any tide here (average {0} cm).");
+        t.put("Hoog- en laagwater staan er alleen nog bij meetpunten met getij. Bij een rivier zonder getij (zoals Venlo of Lobith) verschenen anders rimpels van een paar centimeter als hoog- en laagwater.", "High and low water are now only shown at stations with a tide. At a river without tide (such as Venlo or Lobith), ripples of a few centimetres used to show up as high and low water.");
         t.put("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\").", "High and low water: a long, flat top (as at Den Helder) now counts as high water, an agger only when the two low waters are within about 5 hours, and the day is shown when the high or low water is not today (\"Sat 02:20\").");
         t.put("Hoogste {0} om {1}.", "Highest {0} at {1}.");
         t.put("Hoogte boven water: {0} m", "Height above water: {0} m");
@@ -377,6 +379,7 @@ final class TaalEN {
         t.put("Waterstand", "Water level");
         t.put("Waterstand {0} {1}", "Water level {0} {1}");
         t.put("Watertemperatuur", "Water temperature");
+        t.put("Watertemperatuur en afvoer worden met TalkBack nu in hele zinnen voorgelezen (\"neemt af\") in plaats van met pijltjes.", "TalkBack now reads water temperature and discharge as full sentences (\"decreasing\") instead of arrows.");
         t.put("Watertemperatuur en afvoer: onder hoog- en laagwater de temperatuur van het dichtstbijzijnde meetpunt (de minst diepe opname) en de afvoer van de Rijn bij Lobith en de Maas bij Megen, met een pijl voor de verwachting. Tik erop voor details. Uit te zetten in de instellingen.", "Water temperature and discharge: below high and low water the temperature from the nearest station (the shallowest sensor) and the discharge of the Rhine at Lobith and the Meuse at Megen, with an arrow for the forecast. Tap it for details. Can be switched off in the settings.");
         t.put("Watertemperatuur en rivierafvoer hebben elk een eigen schakelaar in de instellingen.", "Water temperature and river discharge each have their own switch in the settings.");
         t.put("Watertemperatuur, Rivierafvoer en Wind: elk apart aan of uit in de regel onder hoog- en laagwater.", "Water temperature, River discharge and Wind: each on or off separately in the line below high and low water.");
