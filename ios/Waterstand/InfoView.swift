@@ -92,7 +92,7 @@ struct InfoView: View {
             Para(L("Liever een eigen zin, zoals \"Wanneer is het hoogwater\"? Maak in de Opdrachten-app een opdracht met de actie Hoogwater van Waterstand en geef de opdracht die naam."))
         }
         InfoSection(L("Meetpunt kiezen"), icon: "mappin.and.ellipse") {
-            Para(L("In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" om weer het dichtstbijzijnde te volgen."))
+            Para(L("In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je tussen lijst en kaart; de app onthoudt wat je het laatst gebruikte. Op de kaart tik je op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje rechtsonder op de kaart) om weer het dichtstbijzijnde te volgen."))
             Para(L("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen)."))
         }
         InfoSection(L("Knoppen onderaan"), icon: "square.grid.2x2") {
@@ -103,7 +103,7 @@ struct InfoView: View {
             IconRow(icon: "gearshape.fill", text: L("Instellingen."))
         }
         InfoSection(L("Getijkalender"), icon: "calendar") {
-            Para(L("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij."))
+            Para(L("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je laagwater links en hoogwater rechts, met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij (hoe die bepaald worden staat bij Over het getij)."))
             Bullet(L("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand."))
             Bullet(L("Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt."))
             Bullet(L("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil."))
@@ -150,7 +150,7 @@ struct InfoView: View {
         }
         InfoSection(L("Springtij en doodtij"), icon: "moon.stars") {
             Para(L("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil."))
-            Para(L("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. Op het maanscherm zie je de datum van springtij en doodtij voor jouw meetpunt, berekend uit het astronomisch getij van Rijkswaterstaat."))
+            Para(L("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna. Zo staan ze op het maanscherm en in de getijkalender (S en D)."))
         }
         InfoSection(L("Astronomisch, verwacht en gemeten"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.astro, dashed: true, name: L("Astronomisch getij"),

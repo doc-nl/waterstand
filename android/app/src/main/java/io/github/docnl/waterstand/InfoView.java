@@ -108,7 +108,7 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het menu Acties, in plaats van vegen."));
         bullet(L.t("De tekst volgt de lettergrootte van je telefoon."));
         section(L.t("Meetpunt kiezen"));
-        para(L.t("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen."));
+        para(L.t("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Met Lijst linksboven ga je terug naar de lijst; de app onthoudt wat je het laatst gebruikte. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen."));
         para(L.t("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen)."));
         section(L.t("Knoppen onderaan"));
         bullet("↻ " + L.t("Verversen. De app ververst ook vanzelf als hij open staat."));
@@ -117,7 +117,7 @@ final class InfoView extends LinearLayout {
         bullet("ⓘ " + L.t("Deze informatie."));
         bullet("⚙ " + L.t("Instellingen."));
         section(L.t("Getijkalender"));
-        para(L.t("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij."));
+        para(L.t("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je laagwater links en hoogwater rechts, met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij (hoe die bepaald worden staat bij Over het getij)."));
         bullet(L.t("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand."));
         bullet(L.t("Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt."));
         bullet(L.t("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil."));
@@ -159,7 +159,7 @@ final class InfoView extends LinearLayout {
         para(L.t("Het getij komt vanuit de Atlantische Oceaan als een golf de Noordzee in en draait daar tegen de klok in rond. Daarom is het in Vlissingen eerder hoogwater dan in Hoek van Holland, en daar weer eerder dan in Den Helder en Delfzijl. Het verschil tussen hoog en laag (het tijverschil) is bij Vlissingen bijna 4 meter, bij Den Helder ruim 1 meter."));
         section(L.t("Springtij en doodtij"));
         para(L.t("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil."));
-        para(L.t("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. Op het maanscherm zie je de datum van springtij en doodtij voor jouw meetpunt, berekend uit het astronomisch getij van Rijkswaterstaat."));
+        para(L.t("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna. Zo staan ze op het maanscherm en in de getijkalender (S en D)."));
         section(L.t("Astronomisch, verwacht en gemeten"));
         legend(Theme.ASTRO, true, L.t("Astronomisch getij"), L.t("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier."));
         legend(Theme.FCST, false, L.t("Verwachting"), L.t("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit."));
