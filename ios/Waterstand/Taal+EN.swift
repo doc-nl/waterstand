@@ -431,7 +431,7 @@ extension Taal {
         "Zon": "Sun",
         "Zon en maan": "Sun and moon",
         "Zon en maan, {0}": "Sun and moon, {0}",
-        "Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook, zodra de app dat getij heeft.": "Sun and moon: spring tide and neap tide at the top, and how many days to go, now come from the tide at your station, as in the tide calendar. Below the moon on the main screen too, once the app has that tide.",
+        "Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook.": "Sun and moon: spring tide and neap tide at the top, and how many days to go, now come from the tide at your station, as in the tide calendar. Below the moon on the main screen too.",
         "afnemend {0}%": "waning {0}%",
         "afraden": "not advised",
         "agger · 1e laagwater was {0}": "agger · 1st low water was {0}",

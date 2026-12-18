@@ -11,7 +11,7 @@ enum Changelog {
         Version(name: "3.8", lines: [
             L("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\")."),
             L("Liggend met grotere tekst past alles beter: het grote getal wordt kleiner in plaats van afgekapt, de legenda gaat zo nodig over twee regels."),
-            L("Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook, zodra de app dat getij heeft."),
+            L("Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook."),
         ]),
         Version(name: "3.7", lines: [
             L("Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen."),

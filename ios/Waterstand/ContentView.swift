@@ -11,6 +11,8 @@ struct ContentView: View {
     @State private var showPlanner = false
     @State private var showInfo = false
     @State private var showKalender = false
+    /// Springtij/doodtij vandaag volgens de getijkalender (nil = geen getij van het meetpunt: dan de maan).
+    @State private var snToday: (key: String, sn: Int?)?
 
     var body: some View {
         GeometryReader { geo in
@@ -80,6 +82,7 @@ struct ContentView: View {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
         .onAppear { model.resume() }
+        .task(id: snKey) { await loadSpringNeap() }
     }
 
     private func info(height: CGFloat, width: CGFloat) -> some View {
@@ -227,16 +230,32 @@ struct ContentView: View {
         return lines
     }
 
-    /// Springtij (+1), doodtij (−1) of geen van beide (0) vandaag. Heeft de app het getij van het
-    /// meetpunt al (na het maanscherm), dan alleen op de springtij- of doodtijdag van het meetpunt, zoals
-    /// op het maanscherm en in de getijkalender; anders volgens de maan.
+    /// Sleutel voor springtij/doodtij vandaag: meetpunt van de getijkalender en de datum.
+    private var snKey: String? {
+        guard let st = model.kalenderStation else { return nil }
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: TimeInterval(model.now)))
+        return "\(st.code)|\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    /// Springtij (+1), doodtij (−1) of geen van beide (0) vandaag: met getij van het meetpunt alleen
+    /// op de springtij- of doodtijdag uit de getijkalender (zoals op het maanscherm), anders volgens de maan.
     private var springNeapToday: Int {
-        let code: String? = model.shown.astroFrom?.code
-            ?? (model.station.flatMap { $0.has(Stations.A) && $0.land == .nl ? $0.code : nil })
-        if let code, let g = GetijMaand.cached(code: code, now: model.now), g.tidal {
-            return g.spring == g.today ? 1 : g.neap == g.today ? -1 : 0
+        guard let key = snKey else { return WaterData.springNeap(model.now) }
+        guard let v = snToday, v.key == key else { return 0 }  // nog aan het ophalen: niets tonen
+        return v.sn ?? WaterData.springNeap(model.now)
+    }
+
+    /// Haalt de maand van de getijkalender (klein, daarna op schijf) en kijkt of vandaag springtij of doodtij is.
+    private func loadSpringNeap() async {
+        guard let key = snKey, let st = model.kalenderStation else { return }
+        let now = model.now
+        let c = Calendar.current.dateComponents([.year, .month], from: Date(timeIntervalSince1970: TimeInterval(now)))
+        var sn: Int?
+        if let mo = try? await GetijKalender.month(code: st.code, msl: st.has(Stations.M), year: c.year ?? 2026, month: c.month ?? 1),
+           mo.tidal, let d = mo.days.first(where: { now >= $0.start && now < $0.end }) {
+            sn = d.spring ? 1 : d.neap ? -1 : 0
         }
-        return WaterData.springNeap(model.now)
+        snToday = (key, sn)
     }
 
     private struct ValueInfo {

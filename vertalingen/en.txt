@@ -1384,8 +1384,8 @@ Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoo
 = High and low water: a long, flat top (as at Den Helder) now counts as high water, an agger only when the two low waters are within about 5 hours, and the day is shown when the high or low water is not today ("Sat 02:20").
 Liggend met grotere tekst past alles beter: het grote getal wordt kleiner in plaats van afgekapt, de legenda gaat zo nodig over twee regels.
 = Landscape with larger text fits better: the big number gets smaller instead of being cut off, and the legend uses two lines if needed.
-Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook, zodra de app dat getij heeft.
-= Sun and moon: spring tide and neap tide at the top, and how many days to go, now come from the tide at your station, as in the tide calendar. Below the moon on the main screen too, once the app has that tide.
+Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook.
+= Sun and moon: spring tide and neap tide at the top, and how many days to go, now come from the tide at your station, as in the tide calendar. Below the moon on the main screen too.
 Liggend met grote letters past alles beter: de linkerkolom kan scrollen zodat de knoppen bereikbaar blijven, en opzet staat zo nodig op een tweede regel.
 = Landscape with large font sizes fits better: the left column can scroll so the buttons stay reachable, and surge goes on a second line if needed.
 Meetpunt kiezen: in de lijst staat nu een zoekveld.

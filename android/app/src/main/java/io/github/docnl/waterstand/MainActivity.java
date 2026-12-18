@@ -1656,17 +1656,57 @@ public class MainActivity extends Activity {
         ((View) tvMoon.getParent()).setContentDescription(L.t("Zon en maan, {0}", name));
     }
 
+    /** Springtij/doodtij vandaag volgens de getijkalender: sleutel (meetpunt|datum) en waarde (null = maan). */
+    private String snKey;
+    private Integer snValue;
+    private boolean snLoading;
+
     /**
-     * Springtij (+1), doodtij (-1) of geen van beide (0) vandaag. Heeft de app het getij van het
-     * meetpunt al (na het maanscherm), dan alleen op de springtij- of doodtijdag van het meetpunt, zoals
-     * op het maanscherm en in de getijkalender; anders volgens de maan.
+     * Springtij (+1), doodtij (-1) of geen van beide (0) vandaag: met getij van het meetpunt alleen op
+     * de springtij- of doodtijdag uit de getijkalender (zoals op het maanscherm), anders volgens de
+     * maan. De maand van de kalender is klein en blijft daarna op schijf; tijdens het ophalen niets.
      */
     private int springNeapToday(long now) {
-        String code = shown != null && shown.astroFrom != null ? shown.astroFrom.code
-                : station != null && station.has(Stations.A) && station.isNl() ? station.code : null;
-        GetijMaand.Info g = code != null ? GetijMaand.cached(code, now, TimeZone.getDefault()) : null;
-        if (g != null && g.tidal()) return g.spring == g.today ? 1 : g.neap == g.today ? -1 : 0;
-        return WaterData.springNeap(now);
+        final Stations.Station st = shown != null ? kalenderStation() : null;
+        if (st == null) return WaterData.springNeap(now);
+        final java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(now * 1000L);
+        final String key = st.code + "|" + c.get(java.util.Calendar.YEAR) + "-" + c.get(java.util.Calendar.DAY_OF_YEAR);
+        if (key.equals(snKey) && !snLoading) return snValue != null ? snValue : WaterData.springNeap(now);
+        if (!key.equals(snKey)) {
+            snKey = key;
+            snValue = null;
+            snLoading = true;
+            final long t = now;
+            executor.execute(new Runnable() {
+                @Override
+                public void run() {
+                    Integer v = null;
+                    try {
+                        GetijKalender.Month mo = GetijKalender.month(st.code, st.has(Stations.M),
+                                c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1);
+                        if (mo != null && mo.tidal()) {
+                            for (GetijKalender.Day d : mo.days) {
+                                if (t >= d.start && t < d.end) v = d.spring ? 1 : d.neap ? -1 : 0;
+                            }
+                        }
+                    } catch (Exception e) {
+                        v = null;  // offline of fout: dan volgens de maan
+                    }
+                    final Integer result = v;
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!key.equals(snKey)) return;  // intussen ander meetpunt of andere dag
+                            snValue = result;
+                            snLoading = false;
+                            if (tvMoon != null) renderMoon();
+                        }
+                    });
+                }
+            });
+        }
+        return 0;
     }
 
     private void setStatus(String text, Kind kind) {
