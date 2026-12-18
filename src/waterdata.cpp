@@ -238,6 +238,10 @@ int extremeAt(const int16_t *v, int n, int i, int w, bool high, int mid, int dro
 
 }  // namespace
 
+TideInfo shownTides(const Data &d, time_t now) {
+  return d.hasSeries(ASTRONOMISCH) ? nextTides(d, now) : TideInfo();
+}
+
 TideInfo nextTides(const Data &d, time_t now) {
   TideInfo info;
   // Kies de reeks: verwachting als die genoeg waarden heeft, anders astronomisch.

@@ -43,7 +43,7 @@ final class WidgetRender {
                 trend = (rate > 0 ? "↑" : rate < 0 ? "↓" : "→") + " " + L.t("{0} cm/u", Math.abs(rate));
                 trendKleur = rate > 0 ? Theme.UP : rate < 0 ? Theme.DOWN : Theme.STN;
             }
-            WaterData.TideInfo ti = d.nextTides(e.now);
+            WaterData.TideInfo ti = d.shownTides(e.now);
             hw = ti.hw;
             lw = ti.lw;
         }

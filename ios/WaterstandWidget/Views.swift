@@ -28,7 +28,7 @@ struct WidgetInfo {
         gemeten = L("gemeten {0}", Format.clock(d.lastMeasurementTime))
         // Ouder dan een uur: geel, zoals de status in de app
         if e.now - d.lastMeasurementTime > 3600 { gemetenKleur = Theme.warn }
-        let ti = d.nextTides(e.now)
+        let ti = d.shownTides(e.now)
         hw = ti.hw
         lw = ti.lw
     }

@@ -243,6 +243,12 @@ final class WaterData {
         return left >= drop && right >= drop
     }
 
+    /// Hoog- en laagwater om te tonen: alleen bij een meetpunt met astronomisch getij.
+    /// Een rivier zonder getij (Venlo, Lobith) zou anders rimpels van een paar cm als HW/LW tonen.
+    func shownTides(_ now: Int) -> TideInfo {
+        hasSeries(WaterData.astronomisch) ? nextTides(now) : TideInfo()
+    }
+
     /// Eerstvolgend hoog- en laagwater na `now`, uit de verwachting (of het astronomisch getij).
     func nextTides(_ now: Int) -> TideInfo {
         var info = TideInfo()
