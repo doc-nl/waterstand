@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1080);
+        HashMap<String, String> t = new HashMap<>(1084);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -191,6 +191,7 @@ final class TaalEN {
         t.put("Lange meetpuntnaam: tik erop en hij schuift een keer door, zodat je de rest ziet.", "Long station name: tap it and it scrolls once, so you can see the rest.");
         t.put("Later", "Later");
         t.put("Licht verhoogd", "Slightly raised");
+        t.put("Lijst", "List");
         t.put("Lijst met Duitse meetpunten ophalen…", "Fetching the list of German stations…");
         t.put("Locatie onbekend: kies een meetpunt in de lijst", "Location unknown: choose a station from the list");
         t.put("Locatie staat uit: tik hier om een meetpunt te kiezen", "Location is off: tap here to choose a station");
@@ -202,6 +203,7 @@ final class TaalEN {
         t.put("Meetpunt (op afstand)", "Station (by distance)");
         t.put("Meetpunt (op naam)", "Station (by name)");
         t.put("Meetpunt kiezen", "Choose station");
+        t.put("Meetpunt kiezen onthoudt of je de lijst of de kaart gebruikte, zoals op de iPhone. Op de kaart staat linksboven een knop terug naar de lijst.", "Choosing a station remembers whether you used the list or the map, as on the iPhone. On the map, a button at the top left takes you back to the list.");
         t.put("Meetpunt kiezen op de kaart: tik in de meetpuntenlijst op Kaart, dan op een stip. Het gekozen meetpunt is groen.", "Choose a station on the map: in the station list tap Map, then a dot. The chosen station is green.");
         t.put("Meetpunt kiezen: lang drukken op de naam of tik op de regel eronder.", "Choose a station: long press on the name or tap the line below it.");
         t.put("Meetpunt onbekend. Kies een ander meetpunt.", "Unknown station. Choose another station.");

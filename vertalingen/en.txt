@@ -1380,3 +1380,6 @@ Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogst
 = Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.
 Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen.
 = Tide calendar: low water is always on the left and high water on the right, so they no longer swap places.
+
+Meetpunt kiezen onthoudt of je de lijst of de kaart gebruikte, zoals op de iPhone. Op de kaart staat linksboven een knop terug naar de lijst.
+= Choosing a station remembers whether you used the list or the map, as on the iPhone. On the map, a button at the top left takes you back to the list.
