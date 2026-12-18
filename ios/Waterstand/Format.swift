@@ -33,6 +33,24 @@ enum Format {
         return days[(wd - 1) % 7]
     }
 
+    static var months: [String] {
+        Taal.huidig == .en ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            : ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"]
+    }
+
+    /// "vr 18 dec 01:30": weekdag, datum en tijd in de eigen tijdzone.
+    static func dateClock(_ t: Int) -> String {
+        let c = Calendar.current.dateComponents([.day, .month], from: Date(timeIntervalSince1970: TimeInterval(t)))
+        return "\(weekday(t)) \(c.day ?? 1) \(months[((c.month ?? 1) - 1) % 12]) \(clock(t))"
+    }
+
+    /// Melding bij oude data: datum en tijd van de meting en hoe oud, in minuten, uren of dagen.
+    static func staleData(_ t: Int, ageMin: Int) -> String {
+        if ageMin >= 48 * 60 { return L("Data van {0} · {1} dagen oud", dateClock(t), ageMin / 1440) }
+        if ageMin >= 120 { return L("Data van {0} · {1} uur oud", dateClock(t), ageMin / 60) }
+        return L("Data van {0} · {1} min oud", dateClock(t), ageMin)
+    }
+
     /// "−12 uur", "+1,5 dag", "+2 dagen", "nu": tijd ten opzichte van nu voor de randen.
     static func reach(_ hours: Double) -> String {
         let h = Int(hours.rounded())

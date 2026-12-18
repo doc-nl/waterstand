@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.7", lines: [
+            L("Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen."),
+            L("Getijkalender: LW, HW, tijden en hoogtes staan nu netjes onder elkaar, ook op een smaller scherm of met grotere tekst. Laagwater en hoogwater beginnen allebei bovenaan, zonder lege vakken ertussen. Past het niet naast elkaar, dan eerst zonder \"cm\" en anders onder elkaar op volgorde van tijd."),
+        ]),
         Version(name: "3.6", lines: [
             L("Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm."),
             L("Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen."),

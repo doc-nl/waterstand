@@ -135,9 +135,21 @@ final class GetijKalender {
         if (ex == null) ex = load(key);
         if (ex == null) {
             ex = fetchExtremes(code, msl, from, to);
-            if (ex != null && !ex.isEmpty()) save(ex, key);
+            // Alleen bewaren als de maand helemaal gedekt is: loopt het getij van Rijkswaterstaat
+            // nog niet tot het eind, dan later opnieuw ophalen
+            if (ex != null && !ex.isEmpty() && ex.get(ex.size() - 1).t >= starts[MARGIN_DAYS + n]) save(ex, key);
         }
         if (ex == null || ex.isEmpty()) return null;
+        // Alleen getij in de dagen ervoor of erna (zoals januari als het getij tot eind december
+        // gaat): deze maand zelf heeft geen getij
+        boolean inMonth = false;
+        for (Extreme e : ex) {
+            if (e.t >= starts[MARGIN_DAYS] && e.t < starts[MARGIN_DAYS + n]) {
+                inMonth = true;
+                break;
+            }
+        }
+        if (!inMonth) return null;
         synchronized (MEMORY) {
             MEMORY.put(key, ex);
         }

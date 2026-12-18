@@ -641,7 +641,7 @@ final class AppModel: NSObject, ObservableObject {
         }
         let t = Format.clock(shown.lastMeasurementTime)
         let ageMin = (now - shown.lastMeasurementTime) / 60
-        if ageMin > 25 { return (L("Data van {0} · {1} min oud", t, ageMin), Theme.warn) }
+        if ageMin > 25 { return (Format.staleData(shown.lastMeasurementTime, ageMin: ageMin), Theme.warn) }
         // Grens gehaald of verwacht: tijd van de meting plus de melding, zonder waterstand
         // (die staat al groot in beeld en in de grafiek)
         let w = warning

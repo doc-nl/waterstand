@@ -40,6 +40,21 @@ final class Format {
                 : new String[] {"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"};
     }
 
+    /** "vr 18 dec 01:30": weekdag, datum en tijd in de eigen tijdzone. */
+    static String dateClock(long t) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(t * 1000L);
+        return days()[c.get(java.util.Calendar.DAY_OF_WEEK) - 1] + " " + c.get(java.util.Calendar.DAY_OF_MONTH) + " "
+                + months()[c.get(java.util.Calendar.MONTH)] + " " + clock(t);
+    }
+
+    /** Melding bij oude data: datum en tijd van de meting en hoe oud, in minuten, uren of dagen. */
+    static String staleData(long t, long ageMin) {
+        if (ageMin >= 48 * 60) return L.t("Data van {0} · {1} dagen oud", dateClock(t), ageMin / 1440);
+        if (ageMin >= 120) return L.t("Data van {0} · {1} uur oud", dateClock(t), ageMin / 60);
+        return L.t("Data van {0} · {1} min oud", dateClock(t), ageMin);
+    }
+
     /** "−12 uur", "+1,5 dag", "+2 dagen", "nu": tijd ten opzichte van nu voor de randen. */
     public static String reach(float hours) {
         int h = Math.round(hours);

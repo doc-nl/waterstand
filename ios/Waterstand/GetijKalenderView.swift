@@ -218,18 +218,13 @@ final class KalenderModel: ObservableObject {
 
     // MARK: - Opmaak
 
-    /// Hoog- en laagwater als rijen van twee: laagwater links, hoogwater rechts, op volgorde van tijd.
-    /// Begint de dag met hoogwater, dan blijft links in de eerste rij leeg.
+    /// Hoog- en laagwater als rijen van twee: alle laagwaters links, alle hoogwaters rechts, elke
+    /// kolom op volgorde van tijd en allebei bovenaan beginnend (geen trapje met lege vakken).
     static func lwHwCells(_ extremes: [GetijKalender.Extreme]) -> [GetijKalender.Extreme?] {
-        var rows: [(GetijKalender.Extreme?, GetijKalender.Extreme?)] = []
-        for e in extremes {
-            if e.high, let last = rows.last, last.0 != nil, last.1 == nil {
-                rows[rows.count - 1].1 = e
-            } else {
-                rows.append(e.high ? (nil, e) : (e, nil))
-            }
+        let lows = extremes.filter { !$0.high }, highs = extremes.filter { $0.high }
+        return (0..<max(lows.count, highs.count)).flatMap { i -> [GetijKalender.Extreme?] in
+            [i < lows.count ? lows[i] : nil, i < highs.count ? highs[i] : nil]
         }
-        return rows.flatMap { [$0.0, $0.1] }
     }
 
     static func format(_ template: String, _ t: Int) -> String {
@@ -396,7 +391,11 @@ struct GetijKalenderView: View {
         if let r = day?.range { label += ", " + L("getijverschil {0} cm", r) }
         if day?.spring == true { label += ", " + L("springtij") }
         if day?.neap == true { label += ", " + L("doodtij") }
-        return Button { k.selected = start } label: {
+        return Button {
+            // Een veeg naar een andere maand die op een dag begint, kan daarna nog als tik op die
+            // dag aankomen: dan niet de dag uit de vorige maand kiezen
+            if k.monthOf(start) == (k.year, k.month) { k.selected = start }
+        } label: {
             VStack(spacing: 0) {
                 // Past het dagnummer niet naast maantje/S/D (smal scherm, grotere tekst), dan het
                 // teken eronder in plaats van "…" als dagnummer
@@ -469,17 +468,17 @@ struct GetijKalenderView: View {
             let bar = Text(L("staafje = getijverschil"))
             let spring = Text(L("S")).bold().foregroundColor(Theme.warn) + Text(" " + L("springtij"))
             let neap = Text(L("D")).bold().foregroundColor(Theme.down) + Text(" " + L("doodtij"))
-            let mean = Text(L("gemiddeld {0} cm", mo.mean))
-            // Eén regel als het past, anders twee (smal scherm, grotere tekst)
+            // Eén regel als het past, anders twee (smal scherm, grotere tekst). Het gemiddelde
+            // getijverschil staat al in de dagkaart eronder.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { bar; spring; neap; mean }
+                HStack(spacing: 14) { bar; spring; neap }
                     .lineLimit(1).fixedSize()
-                VStack(spacing: 3) {
-                    HStack(spacing: 14) { bar; mean }.lineLimit(1).fixedSize()
+                VStack(alignment: .leading, spacing: 3) {
+                    bar.lineLimit(1).fixedSize()
                     HStack(spacing: 14) { spring; neap }.lineLimit(1).fixedSize()
                 }
-                VStack(spacing: 3) {
-                    HStack(spacing: 14) { bar; mean }
+                VStack(alignment: .leading, spacing: 3) {
+                    bar
                     HStack(spacing: 14) { spring; neap }
                 }
                 .lineLimit(1)
@@ -488,6 +487,63 @@ struct GetijKalenderView: View {
             .font(.hoofd(12))
             .foregroundColor(Theme.stn)
         }
+    }
+
+    /// Laagwater altijd links, hoogwater rechts (anders verspringen ze per dag), in een raster zodat
+    /// LW, HW, tijden en hoogtes onder elkaar staan. Past dat niet (smal scherm, grotere tekst), dan
+    /// eerst zonder "cm" en anders één kolom op volgorde van tijd.
+    private func lwHw(_ extremes: [GetijKalender.Extreme]) -> some View {
+        let cells = KalenderModel.lwHwCells(extremes)
+        let rows = stride(from: 0, to: cells.count, by: 2).map { (cells[$0], cells[$0 + 1]) }
+        return ViewThatFits(in: .horizontal) {
+            lwHwGrid(rows, unit: true)
+            lwHwGrid(rows, unit: false)
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 6) {
+                ForEach(extremes, id: \.t) { e in
+                    GridRow { lwHwParts(e, unit: true) }
+                        .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .font(.hoofd(16))
+        .lineLimit(1)
+    }
+
+    private func lwHwGrid(_ rows: [(GetijKalender.Extreme?, GetijKalender.Extreme?)], unit: Bool) -> some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 6) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                GridRow {
+                    lwHwSlot(row.0, unit: unit)
+                    Color.clear.frame(width: 6, height: 1).gridCellUnsizedAxes(.vertical)
+                    lwHwSlot(row.1, unit: unit)
+                }
+            }
+        }
+        .fixedSize()
+    }
+
+    /// Drie cellen (soort, tijd, hoogte), of drie lege als er aan deze kant niets is.
+    @ViewBuilder
+    private func lwHwSlot(_ e: GetijKalender.Extreme?, unit: Bool) -> some View {
+        if let e {
+            lwHwParts(e, unit: unit)
+        } else {
+            ForEach(0..<3, id: \.self) { _ in
+                Color.clear.frame(width: 1, height: 1).gridCellUnsizedAxes([.horizontal, .vertical])
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func lwHwParts(_ e: GetijKalender.Extreme, unit: Bool) -> some View {
+        Text(e.high ? L("HW") : L("LW"))
+            .font(.hoofd(12, weight: .bold))
+            .foregroundColor(e.high ? Theme.meas : Theme.leg)
+            .accessibilityLabel(e.high ? L("hoogwater") : L("laagwater"))
+        Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
+        Text(Format.signed(e.cm) + (unit ? " cm" : "")).monospacedDigit().foregroundColor(Theme.stn)
+            .gridColumnAlignment(.trailing)
     }
 
     @ViewBuilder
@@ -512,31 +568,12 @@ struct GetijKalenderView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                    Text(L("getijverschil {0} cm (gemiddeld {1})", r, mo.mean))
+                    Text(L("getijverschil {0} cm (gemiddeld {1} cm)", r, mo.mean))
                         .font(.hoofd(13))
                         .foregroundColor(Theme.stn)
                         .padding(.top, 2)
                 }
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
-                          alignment: .leading, spacing: 6) {
-                    // Laagwater altijd links, hoogwater rechts (anders verspringen ze per dag)
-                    ForEach(Array(KalenderModel.lwHwCells(d.extremes).enumerated()), id: \.offset) { _, cell in
-                        if let e = cell {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(e.high ? L("HW") : L("LW"))
-                                    .font(.hoofd(12, weight: .bold))
-                                    .foregroundColor(e.high ? Theme.meas : Theme.leg)
-                                    .frame(width: 26, alignment: .leading)
-                                Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
-                                Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
-                            }
-                            .font(.hoofd(16))
-                            .accessibilityElement(children: .combine)
-                        } else {
-                            Color.clear.frame(height: 1).accessibilityHidden(true)
-                        }
-                    }
-                }
+                lwHw(d.extremes)
                 .padding(.top, 10)
                 HStack {
                     Spacer()
@@ -731,7 +768,7 @@ struct KalenderDagView: View {
                     .background(Capsule().fill(Theme.panel))
             }
             if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0}", mo.mean))
+                Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0} cm", mo.mean))
                     .font(.hoofd(13))
                     .foregroundColor(Theme.leg)
                     .lineLimit(1)

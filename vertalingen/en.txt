@@ -109,6 +109,10 @@ geen actuele meting
 = no recent measurement
 Data van {0} · {1} min oud
 = Data from {0} · {1} min old
+Data van {0} · {1} uur oud
+= Data from {0} · {1} h old
+Data van {0} · {1} dagen oud
+= Data from {0} · {1} days old
 {0} om {1}
 = {0} at {1}
 gemeten om {0}
@@ -1056,8 +1060,8 @@ Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen.
 = Could not fetch data from Rijkswaterstaat. Tap to try again.
 staafje = getijverschil
 = bar = tidal range
-getijverschil {0} cm (gemiddeld {1})
-= tidal range {0} cm (average {1})
+getijverschil {0} cm (gemiddeld {1} cm)
+= tidal range {0} cm (average {1} cm)
 Dag bekijken
 = View day
 Datum
@@ -1072,8 +1076,6 @@ Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind 
 = Astronomical tide from Rijkswaterstaat: only the influence of the sun and moon. Wind and river discharge can make the actual water level tens of centimetres higher or lower.
 Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij.
 = Rijkswaterstaat has no astronomical tide for this date (yet).
-gemiddeld {0}
-= average {0}
 astronomisch
 = astronomical
 donker = nacht
@@ -1378,6 +1380,12 @@ Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te k
 
 Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.
 = Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.
+Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen.
+= If you still see old data when opening the app, it now also shows the date, and how old the data is in minutes, hours or days.
+
+Getijkalender: LW, HW, tijden en hoogtes staan nu netjes onder elkaar, ook op een smaller scherm of met grotere tekst. Laagwater en hoogwater beginnen allebei bovenaan, zonder lege vakken ertussen. Past het niet naast elkaar, dan eerst zonder "cm" en anders onder elkaar op volgorde van tijd.
+= Tide calendar: LW, HW, times and heights now line up neatly, also on a narrower screen or with larger text. Low and high water both start at the top, without empty slots in between. If they do not fit side by side, first without "cm" and otherwise one below the other in order of time.
+
 Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen.
 = Tide calendar: low water is always on the left and high water on the right, so they no longer swap places.
 

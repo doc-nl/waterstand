@@ -645,6 +645,7 @@ public class MainActivity extends Activity {
         if (tvExtra == null) return;
         boolean nl = station == null || station.isNl();
         java.util.List<SpannableStringBuilder> parts = new java.util.ArrayList<SpannableStringBuilder>();
+        int firstFlow = -1;
         if (extra != null) {
             if (tempOn() && extra.temp != null) {
                 SpannableStringBuilder p = new SpannableStringBuilder();
@@ -660,6 +661,7 @@ public class MainActivity extends Activity {
                 parts.add(p);
             }
             if (flowOn()) for (Extra.Flow f : extra.flows) {
+                if (firstFlow < 0) firstFlow = parts.size();
                 SpannableStringBuilder p = new SpannableStringBuilder();
                 span(p, f.river.label + " ", Theme.DIM);
                 p.append(Extra.flow(f.value)).append(" ").append(Extra.arrow(f.value, f.in24h));
@@ -667,21 +669,27 @@ public class MainActivity extends Activity {
             }
         }
         if (!parts.isEmpty()) {
-            // Past het niet op één regel (smal toestel, grote letters), dan op een nieuwe regel verder
-            // in plaats van afkappen.
+            // Alles op één regel als het past. Anders temperatuur en wind op de eerste regel en de
+            // afvoer van Rijn en Maas samen op de volgende, zoals op de iPhone. Past ook dat niet
+            // (smal toestel, grote letters), dan binnen zo'n groep op een nieuwe regel verder in
+            // plaats van afkappen.
             int avail = tvExtra.getWidth() - tvExtra.getPaddingLeft() - tvExtra.getPaddingRight();
             if (avail <= 0) avail = getResources().getDisplayMetrics().widthPixels - px(32);
             String sep = "   " + Format.DOT + "   ";
             android.text.TextPaint paint = tvExtra.getPaint();
+            float sepW = paint.measureText(sep), total = 0;
+            for (SpannableStringBuilder p : parts) total += (total > 0 ? sepW : 0) + paint.measureText(p.toString());
+            boolean split = total > avail && firstFlow > 0;
             SpannableStringBuilder sb = new SpannableStringBuilder();
             float lineW = 0;
-            for (SpannableStringBuilder p : parts) {
+            for (int i = 0; i < parts.size(); i++) {
+                SpannableStringBuilder p = parts.get(i);
                 float w = paint.measureText(p.toString());
                 if (sb.length() == 0) {
                     lineW = w;
-                } else if (lineW + paint.measureText(sep) + w <= avail) {
+                } else if (!(split && i == firstFlow) && lineW + sepW + w <= avail) {
                     span(sb, sep, Theme.DIM);
-                    lineW += paint.measureText(sep) + w;
+                    lineW += sepW + w;
                 } else {
                     sb.append("\n");
                     lineW = w;
@@ -1631,7 +1639,7 @@ public class MainActivity extends Activity {
             long ageMin = (now - shown.lastMeasurementTime) / 60;
             String base;
             if (ageMin > 25) {
-                base = L.t("Data van {0} · {1} min oud", t, ageMin);
+                base = Format.staleData(shown.lastMeasurementTime, ageMin);
                 color = Theme.WARN;
             } else if (warnActive) {
                 base = t;
