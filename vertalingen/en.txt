@@ -1380,6 +1380,16 @@ Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te k
 
 Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.
 = Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.
+Hoog- en laagwater staan er alleen nog bij meetpunten met getij. Bij een rivier zonder getij (zoals Venlo of Lobith) verschenen anders rimpels van een paar centimeter als hoog- en laagwater.
+= High and low water are now only shown at stations with a tide. At a river without tide (such as Venlo or Lobith), ripples of a few centimetres used to show up as high and low water.
+Getijkalender liggend: de maand staat links en de dagkaart rechts, zodat je ze tegelijk ziet.
+= Tide calendar in landscape: the month is on the left and the day card on the right, so you see both at once.
+Getijkalender: de uitleg van springtij en doodtij staat netjes onder elkaar en zegt nu "meestal 1 tot 4 dagen"; bij de dagkaart heet het gemiddelde nu maandgemiddelde.
+= Tide calendar: the spring and neap tide key is neatly aligned and now says "usually 1 to 4 days"; the day card now calls the average the monthly average.
+Watertemperatuur en afvoer worden met VoiceOver nu in hele zinnen voorgelezen ("neemt af") in plaats van met pijltjes.
+= VoiceOver now reads water temperature and discharge as full sentences ("decreasing") instead of arrows.
+Watertemperatuur en afvoer worden met TalkBack nu in hele zinnen voorgelezen ("neemt af") in plaats van met pijltjes.
+= TalkBack now reads water temperature and discharge as full sentences ("decreasing") instead of arrows.
 Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is ("za 02:20").
 = High and low water: a long, flat top (as at Den Helder) now counts as high water, an agger only when the two low waters are within about 5 hours, and the day is shown when the high or low water is not today ("Sat 02:20").
 Liggend met grotere tekst past alles beter: het grote getal wordt kleiner in plaats van afgekapt, de legenda gaat zo nodig over twee regels.
