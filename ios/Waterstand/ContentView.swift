@@ -7,9 +7,12 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showPlanner = false
     @State private var showInfo = false
     @State private var showKalender = false
+    /// Springtij/doodtij vandaag volgens de getijkalender (nil = geen getij van het meetpunt: dan de maan).
+    @State private var snToday: (key: String, sn: Int?)?
 
     var body: some View {
         GeometryReader { geo in
@@ -18,8 +21,10 @@ struct ContentView: View {
                 if verticalSizeClass == .compact {
                     // Liggend: gegevens links, grafiek rechts
                     HStack(spacing: 0) {
-                        info(height: geo.size.height, landscape: true)
-                            .frame(width: geo.size.width * 0.4)
+                        // Bij grotere tekst krijgt de linkerkolom wat meer ruimte, anders werd het getal "+…"
+                        let col = geo.size.width * (typeSize > .large ? 0.48 : 0.42)
+                        info(height: geo.size.height, width: col)
+                            .frame(width: col)
                         ChartView()
                             .padding(.top, 12)
                             .padding(.bottom, 8)
@@ -77,14 +82,18 @@ struct ContentView: View {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
         .onAppear { model.resume() }
+        .task(id: snKey) { await loadSpringNeap() }
     }
 
-    private func info(height: CGFloat, landscape: Bool) -> some View {
-        VStack(spacing: 0) {
+    private func info(height: CGFloat, width: CGFloat) -> some View {
+        // Het grote getal mag niet breder worden dan wat naast maan en eenheid overblijft
+        // (ongeveer 2,6 keer de lettergrootte voor "+123"), anders kapt SwiftUI het af tot "+…".
+        let room = width - 24 - Schaal.size(76, max: 1.15) - Schaal.size(84, max: Schaal.hoofdMax) - 16
+        return VStack(spacing: 0) {
             Spacer(minLength: 0)
             VStack(spacing: 0) {
                 header
-                bigRow(numberSize: max(48, min(86, height * 0.2)))
+                bigRow(numberSize: max(36, min(86, height * 0.2, room / 2.6)))
             }
             .contentShape(Rectangle())
             .simultaneousGesture(stationSwipe)
@@ -168,6 +177,7 @@ struct ContentView: View {
                 // Vaste hoogte: een breed getal (zoals -238 bij Antwerpen) wordt kleiner
                 // geschaald, en dan zou de regel lager worden en de grafiek op en neer springen
                 .frame(height: UIFont.systemFont(ofSize: numberSize, weight: .black).lineHeight)
+                .layoutPriority(1)
                 .padding(.leading, 4)
                 .padding(.trailing, 12)
                 // VoiceOver: getal, eenheid en trend als één zin; vegen omhoog/omlaag = ander meetpunt
@@ -211,13 +221,41 @@ struct ContentView: View {
     /// met springtij of doodtij eronder. Alleen een percentage ("0%") zei bij nieuwe maan weinig.
     private var moonText: [String] {
         let p = WaterData.moonPhase(model.now)
-        let sn = WaterData.springNeap(model.now)
+        let sn = springNeapToday
         let name = Astro.phaseName(p)
         let pct = Int((WaterData.moonIllumination(p) * 100).rounded())
         var lines = [name == L("Nieuwe maan") || name == L("Volle maan") ? name.lowercased()
                      : (p < 0.5 ? L("wassend {0}%", pct) : L("afnemend {0}%", pct))]
         if sn != 0 { lines.append(sn > 0 ? L("springtij") : L("doodtij")) }
         return lines
+    }
+
+    /// Sleutel voor springtij/doodtij vandaag: meetpunt van de getijkalender en de datum.
+    private var snKey: String? {
+        guard let st = model.kalenderStation else { return nil }
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: TimeInterval(model.now)))
+        return "\(st.code)|\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
+    }
+
+    /// Springtij (+1), doodtij (−1) of geen van beide (0) vandaag: met getij van het meetpunt alleen
+    /// op de springtij- of doodtijdag uit de getijkalender (zoals op het maanscherm), anders volgens de maan.
+    private var springNeapToday: Int {
+        guard let key = snKey else { return WaterData.springNeap(model.now) }
+        guard let v = snToday, v.key == key else { return 0 }  // nog aan het ophalen: niets tonen
+        return v.sn ?? WaterData.springNeap(model.now)
+    }
+
+    /// Haalt de maand van de getijkalender (klein, daarna op schijf) en kijkt of vandaag springtij of doodtij is.
+    private func loadSpringNeap() async {
+        guard let key = snKey, let st = model.kalenderStation else { return }
+        let now = model.now
+        let c = Calendar.current.dateComponents([.year, .month], from: Date(timeIntervalSince1970: TimeInterval(now)))
+        var sn: Int?
+        if let mo = try? await GetijKalender.month(code: st.code, msl: st.has(Stations.M), year: c.year ?? 2026, month: c.month ?? 1),
+           mo.tidal, let d = mo.days.first(where: { now >= $0.start && now < $0.end }) {
+            sn = d.spring ? 1 : d.neap ? -1 : 0
+        }
+        snToday = (key, sn)
     }
 
     private struct ValueInfo {
@@ -296,18 +334,23 @@ struct ContentView: View {
             // geen astronomisch getij), anders springt de grafiek op en neer bij het schuiven
             ZStack {
                 legendText(L("Astro") + " 0", Theme.leg).hidden()
-                HStack(spacing: 0) {
-                    if hasF {
-                        Swatch(color: Theme.fcst, dashed: false)
-                        legendText(L("Verwacht") + " " + (f != WaterData.noValue ? Format.signed(model.display(f)) : "?"), Theme.leg)
+                let fText: String? = hasF ? L("Verwacht") + " " + (f != WaterData.noValue ? Format.signed(model.display(f)) : "?") : nil
+                let aText: String? = hasA ? L("Astro") + " " + (a != WaterData.noValue ? Format.signed(model.display(a)) : "?") : nil
+                let oText: String? = m != WaterData.noValue && aM != WaterData.noValue ? L("opzet") + " " + Format.signed(m - aM) : nil
+                // Op één regel als het past; anders (liggend, grotere tekst) opzet op een tweede regel
+                // in plaats van "Verwac…"; pas als ook dat niet past kleiner.
+                ViewThatFits(in: .horizontal) {
+                    legendRow(fText, aText, oText).fixedSize()
+                    VStack(spacing: 2) {
+                        legendRow(fText, aText, nil).fixedSize()
+                        if oText != nil { legendRow(nil, nil, oText).fixedSize() }
                     }
-                    if hasA {
-                        Swatch(color: Theme.astro, dashed: true)
-                        legendText(L("Astro") + " " + (a != WaterData.noValue ? Format.signed(model.display(a)) : "?"), Theme.leg)
+                    VStack(spacing: 2) {
+                        if fText != nil { legendRow(fText, nil, nil).fixedSize() }
+                        if aText != nil { legendRow(nil, aText, nil).fixedSize() }
+                        if oText != nil { legendRow(nil, nil, oText).fixedSize() }
                     }
-                    if m != WaterData.noValue && aM != WaterData.noValue {
-                        legendText(L("opzet") + " " + Format.signed(m - aM), Theme.stn)
-                    }
+                    legendRow(fText, aText, oText)
                 }
             }
             .padding(.vertical, 6)
@@ -349,6 +392,21 @@ struct ContentView: View {
         return nil
     }
 
+    /// Verwacht, Astro en opzet (wat er is) naast elkaar, met hun streepje.
+    private func legendRow(_ f: String?, _ a: String?, _ o: String?) -> some View {
+        HStack(spacing: 0) {
+            if let f {
+                Swatch(color: Theme.fcst, dashed: false)
+                legendText(f, Theme.leg)
+            }
+            if let a {
+                Swatch(color: Theme.astro, dashed: true)
+                legendText(a, Theme.leg)
+            }
+            if let o { legendText(o, Theme.stn) }
+        }
+    }
+
     private func legendText(_ s: String, _ color: Color) -> some View {
         Text(s)
             .font(.hoofd(15, weight: .medium))
@@ -376,7 +434,7 @@ struct ContentView: View {
                 .minimumScaleFactor(0.7)
                 .accessibilityLabel(model.getijZin)
             if ti.agger && ti.lw2.valid {
-                let t = "\(Format.clock(ti.lw2.time)) \(Format.signed(model.display(ti.lw2.value)))"
+                let t = "\(Format.tideClock(ti.lw2.time, now: model.now)) \(Format.signed(model.display(ti.lw2.value)))"
                 Text(ti.lw2.time > ti.lw.time ? L("agger · 2e laagwater {0}", t)
                      : L("agger · 1e laagwater was {0}", t))
                     .font(.hoofd(14))
@@ -388,7 +446,7 @@ struct ContentView: View {
     }
 
     private func tide(_ what: String, _ t: WaterData.Tide) -> Text {
-        Text(what).foregroundColor(Theme.dim) + Text(" \(Format.clock(t.time)) \(Format.signed(model.display(t.value)))")
+        Text(what).foregroundColor(Theme.dim) + Text(" \(Format.tideClock(t.time, now: model.now)) \(Format.signed(model.display(t.value)))")
     }
 
     // MARK: - Watertemperatuur, wind en afvoer
@@ -408,6 +466,13 @@ struct ContentView: View {
                         let k = (parts.count + 1) / 2
                         extrasJoin(Array(parts[..<k])).lineLimit(1).fixedSize()
                         extrasJoin(Array(parts[k...])).lineLimit(1).fixedSize()
+                    }
+                    // Elk onderdeel op een eigen regel, allemaal even groot (liggend met grotere tekst
+                    // werd de temperatuur anders veel kleiner dan wind en afvoer)
+                    VStack(spacing: 2) {
+                        ForEach(parts.indices, id: \.self) { i in
+                            parts[i].lineLimit(1).fixedSize()
+                        }
                     }
                     VStack(spacing: 2) {
                         ForEach(parts.indices, id: \.self) { i in

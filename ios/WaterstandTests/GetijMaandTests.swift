@@ -11,39 +11,62 @@ final class GetijMaandTests: XCTestCase {
         }
     }
 
+    /// Dagen van de getijkalender rond `starts`, uit een reeks op 10 minuten (zoals voor Moerdijk vóór 2027).
+    private func calendarDays(_ starts: [Int], cal: Calendar, values: (Int, Int) -> [Int]) -> [GetijKalender.Day] {
+        let m = GetijKalender.marginDays
+        let first = Date(timeIntervalSince1970: TimeInterval(starts[0]))
+        let ext = (-m...(starts.count - 1 + m)).map { k in
+            Int(cal.date(byAdding: .day, value: k, to: first)!.timeIntervalSince1970)
+        }
+        let t0 = ext[0] - 7 * 3600
+        let count = (ext.last! + 7 * 3600 - t0) / GetijMaand.slot + 1
+        let extremes = GetijKalender.detect(values(t0, count), t0: t0)
+        return GetijKalender.build(year: 2026, month: 12, extremes: extremes, dayStarts: ext, calendar: cal).days
+    }
+
     func testSpringNeapAndRange() {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
         let now = T.time("2026-12-06T23:00:00Z")
         let starts = GetijMaand.dayStarts(now: now, calendar: cal)
         XCTAssertEqual(starts.count, GetijMaand.daysBack + GetijMaand.daysAhead + 1)
-        let t0 = starts[0] - 7 * 3600
-        let count = (starts.last! + 7 * 3600 - t0) / GetijMaand.slot + 1
         // Springtij midden op dag 4 na vandaag (11 dec, twee dagen na nieuwe maan van 9 dec)
         let springAt = starts[GetijMaand.daysBack + 4] + 12 * 3600
-        let values = synthetic(t0: t0, count: count, springAt: springAt)
-        guard let g = GetijMaand.compute(code: "x", t0: t0, values: values, dayStarts: starts,
-                                         today: GetijMaand.daysBack) else { return XCTFail("geen info") }
-        // Hoogste hoogwater vanaf nieuwe maan (9 dec) en de vier dagen erna
+        let days = calendarDays(starts, cal: cal) { t0, count in self.synthetic(t0: t0, count: count, springAt: springAt) }
+        guard let g = GetijMaand.compute(code: "x", dayStarts: starts, today: GetijMaand.daysBack, days: days)
+        else { return XCTFail("geen info") }
+        // Grootste getijverschil vanaf nieuwe maan (9 dec) en de vier dagen erna
         XCTAssertEqual(g.spring, GetijMaand.daysBack + 4)
-        // Laagste hoogwater vanaf eerste kwartier (17 dec) en de vier dagen erna
+        // Kleinste getijverschil vanaf eerste kwartier (17 dec) en de vier dagen erna
         XCTAssertEqual(g.neap, GetijMaand.daysBack + 11)
         XCTAssertTrue(g.tidal)
         XCTAssertEqual(Double(g.mean), 100, accuracy: 8)
         XCTAssertEqual(Double(g.ranges[g.spring!]!), 140, accuracy: 6)
     }
 
-    func testGapsAndFlatWater() {
+    func testAggerCountsOnce() {
+        // Een agger (twee laagwaters kort na elkaar) mag het getijverschil niet vergroten
+        let day = 86400, start = T.time("2026-12-01T00:00:00Z")
+        var ex: [GetijKalender.Extreme] = []
+        var t = start - day
+        while t < start + 2 * day {
+            ex.append(GetijKalender.Extreme(t: t, cm: 100, high: true))
+            ex.append(GetijKalender.Extreme(t: t + 5 * 3600, cm: -60, high: false))
+            ex.append(GetijKalender.Extreme(t: t + 7 * 3600, cm: -55, high: false))
+            t += 44700
+        }
+        // 100 − (−60) = 160, of 155 in een uur waarvan het venster alleen het tweede laagwater ziet
+        let r = GetijKalender.dayRange(ex, from: start, to: start + day) ?? 0
+        XCTAssertTrue(r >= 155 && r <= 160, "getijverschil \(r)")
+    }
+
+    func testFlatWater() {
         let now = T.time("2026-12-06T23:00:00Z")
         let starts = GetijMaand.dayStarts(now: now)
-        let t0 = starts[0] - 7 * 3600
-        let count = (starts.last! + 7 * 3600 - t0) / GetijMaand.slot + 1
-        let flat = [Int](repeating: 3, count: count)
-        let g = GetijMaand.compute(code: "x", t0: t0, values: flat, dayStarts: starts, today: GetijMaand.daysBack)
-        XCTAssertEqual(g?.mean, 0)
-        XCTAssertEqual(g?.tidal, false)
-        let empty = [Int](repeating: WaterData.noValue, count: count)
-        XCTAssertNil(GetijMaand.compute(code: "x", t0: t0, values: empty, dayStarts: starts, today: GetijMaand.daysBack))
+        // Vlak water heeft geen hoog- en laagwaters, dus geen getijverschil
+        let flat = calendarDays(starts, cal: .current) { _, count in [Int](repeating: 3, count: count) }
+        XCTAssertNil(GetijMaand.compute(code: "x", dayStarts: starts, today: GetijMaand.daysBack, days: flat))
+        XCTAssertNil(GetijMaand.compute(code: "x", dayStarts: starts, today: GetijMaand.daysBack, days: []))
     }
 
     func testTwilightDordrecht() {

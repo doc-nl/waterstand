@@ -25,8 +25,6 @@ public final class GetijMaand {
     /** Dagen terug (om een springtij van gisteren niet voor een van vandaag te houden) en vooruit. */
     static final int DAYS_BACK = 5, DAYS_AHEAD = 30;
     static final int SLOT = 600;
-    /** Halve getijperiode (6 u 12 min): het venster rond elk uur bevat één hoog- en één laagwater. */
-    static final int HALF_WINDOW_SLOTS = 37;
     static final int NONE = Integer.MIN_VALUE;
 
     public static final class Info {
@@ -65,79 +63,33 @@ public final class GetijMaand {
     }
 
     /**
-     * Rekent het getijverschil per dag uit een reeks op een raster van 10 minuten vanaf t0
-     * (ontbrekend = WaterData.NO_VALUE). dayStarts heeft één element meer dan het aantal dagen.
+     * Zet de dagen van de getijkalender (getijverschil, springtij en doodtij) op de dagen vanaf
+     * dayStarts[0]; dayStarts heeft één element meer dan het aantal dagen. Zo noemen maanscherm,
+     * hoofdscherm en kalender altijd dezelfde dag.
      */
-    static Info compute(String code, long t0, int[] values, long[] dayStarts, int today) {
+    static Info compute(String code, long[] dayStarts, int today, List<GetijKalender.Day> days) {
         int n = dayStarts.length - 1;
         if (n <= 0 || today < 0 || today >= n) return null;
+        Map<Long, GetijKalender.Day> byStart = new HashMap<>();
+        for (GetijKalender.Day d : days) byStart.put(d.start, d);
         int[] ranges = new int[n];
-        int knownCount = 0;
+        int knownCount = 0, spring = -1, neap = -1;
         long knownSum = 0;
-        for (int d = 0; d < n; ++d) {
-            ranges[d] = NONE;
-            long sum = 0;
-            int count = 0;
-            for (long t = dayStarts[d] + 1800; t < dayStarts[d + 1]; t += 3600) {
-                int r = rangeAround(t, t0, values);
-                if (r != NONE) {
-                    sum += r;
-                    count++;
-                }
-            }
-            // Minstens 20 van de (meestal) 24 uren, anders is het daggemiddelde scheef
-            if (count >= 20) {
-                ranges[d] = (int) Math.round((double) sum / count);
-                knownSum += ranges[d];
-                knownCount++;
-            }
+        for (int i = 0; i < n; ++i) {
+            GetijKalender.Day d = byStart.get(dayStarts[i]);
+            ranges[i] = d == null ? NONE : d.range;
+            if (d == null) continue;
+            if (i >= today && d.spring && spring < 0) spring = i;
+            if (i >= today && d.neap && neap < 0) neap = i;
+            if (d.range == NONE) continue;
+            knownSum += d.range;
+            knownCount++;
         }
         if (knownCount < 7) return null;
         int mean = (int) Math.round((double) knownSum / knownCount);
-        // Springtij: hoogste hoogwater vanaf nieuwe/volle maan en de vier dagen erna; doodtij: laagste
-        // hoogwater vanaf eerste/laatste kwartier en de vier dagen erna (zelfde regel als de getijkalender)
-        List<List<GetijKalender.Extreme>> perDay = new ArrayList<>();
-        for (int d = 0; d < n; ++d) perDay.add(new ArrayList<GetijKalender.Extreme>());
-        for (GetijKalender.Extreme e : GetijKalender.detect(values, t0)) {
-            for (int d = 0; d < n; ++d) {
-                if (e.t >= dayStarts[d] && e.t < dayStarts[d + 1]) {
-                    perDay.get(d).add(e);
-                    break;
-                }
-            }
-        }
-        double[] quarters = new double[n];
-        for (int d = 0; d < n; ++d) quarters[d] = GetijKalender.quarter(dayStarts[d], dayStarts[d + 1]);
-        boolean[] springs = new boolean[n], neaps = new boolean[n];
-        GetijKalender.springNeap(perDay, quarters, springs, neaps);
-        int spring = -1, neap = -1;
-        for (int d = n - 1; d >= today; --d) {
-            if (springs[d]) spring = d;
-            if (neaps[d]) neap = d;
-        }
         long[] starts = new long[n];
         System.arraycopy(dayStarts, 0, starts, 0, n);
         return new Info(code, starts, ranges, today, mean, spring, neap);
-    }
-
-
-    /** Hoogste min laagste waarde in een halve getijperiode voor en na t, of NONE bij gaten. */
-    static int rangeAround(long t, long t0, int[] values) {
-        int c = (int) ((t - t0) / SLOT);
-        int a = c - HALF_WINDOW_SLOTS, b = c + HALF_WINDOW_SLOTS;
-        if (a < 0 || b >= values.length) return NONE;
-        int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE + 1, missing = 0;
-        for (int i = a; i <= b; ++i) {
-            int v = values[i];
-            if (v == WaterData.NO_VALUE) {
-                missing++;
-                continue;
-            }
-            lo = Math.min(lo, v);
-            hi = Math.max(hi, v);
-        }
-        if (missing > 6 || hi < lo) return NONE;
-        return hi - lo;
     }
 
     /** Zet een antwoord van Rijkswaterstaat op het raster vanaf t0. */
@@ -183,33 +135,28 @@ public final class GetijMaand {
 
     private static final Map<String, Info> CACHE = new HashMap<>();
 
+
     /**
-     * Haalt het astronomisch getij van ruim een maand op (ongeveer 1,7 MB, één keer per dag per
-     * meetpunt; daarna uit het geheugen) en rekent het getijverschil uit. null als er geen is.
-     * Blokkeert: niet op de hoofdthread aanroepen.
+     * Haalt de maanden van de getijkalender op die de dagen raken (klein, en daarna op schijf) en
+     * zet het getijverschil per dag op een rij. null als er geen getij is. Blokkeert: niet op de
+     * hoofdthread aanroepen.
      */
-    public static Info load(String code, long now, TimeZone tz) throws IOException {
+    public static Info load(String code, boolean msl, long now, TimeZone tz) throws IOException {
         long[] starts = dayStarts(now, tz);
         String key = code + "|" + starts[DAYS_BACK];
         synchronized (CACHE) {
             if (CACHE.containsKey(key)) return CACHE.get(key);
         }
-        long margin = (long) (HALF_WINDOW_SLOTS + 1) * SLOT;
-        long t0 = (starts[0] - margin) / SLOT * SLOT;
-        long t1 = starts[starts.length - 1] + margin;
-        String payload;
-        try {
-            payload = Rws.post(Rws.requestBody(code, WaterData.ASTRONOMISCH, t0, t1), "astronomisch");
-        } catch (JSONException e) {
-            throw new Rws.RwsException("astronomisch: " + L.t("aanvraag mislukt"));
+        List<GetijKalender.Day> days = new ArrayList<>();
+        Calendar c = Calendar.getInstance(tz);
+        c.setTimeInMillis(starts[0] * 1000L);
+        c.set(Calendar.DAY_OF_MONTH, 1);
+        while (c.getTimeInMillis() / 1000L < starts[starts.length - 1]) {
+            GetijKalender.Month mo = GetijKalender.month(code, msl, c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1);
+            if (mo != null) days.addAll(mo.days);
+            c.add(Calendar.MONTH, 1);
         }
-        if (payload == null) return null;
-        Info info;
-        try {
-            info = compute(code, t0, parse(payload, t0, (int) ((t1 - t0) / SLOT) + 1), starts, DAYS_BACK);
-        } catch (JSONException e) {
-            throw new Rws.RwsException("astronomisch: " + L.t("onleesbaar antwoord"));
-        }
+        Info info = compute(code, starts, DAYS_BACK, days);
         if (info != null) {
             synchronized (CACHE) {
                 CACHE.put(key, info);

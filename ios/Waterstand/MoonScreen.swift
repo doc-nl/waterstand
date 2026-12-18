@@ -11,12 +11,10 @@ struct MoonScreen: View {
 
     enum GetijState { case loading, ready, none, failed }
 
-    /// Meetpunt waarvan het astronomisch getij komt: het eigen, of de buur die de app er al voor gebruikt.
-    private var astroCode: String? {
-        if let from = model.shown.astroFrom { return from.code }
-        guard let st = model.station, st.has(Stations.A), st.land == .nl else { return nil }  // maandoverzicht komt van RWS
-        return st.code
-    }
+    /// Meetpunt waarvan het getijverschil komt: hetzelfde als voor de getijkalender, zodat beide
+    /// dezelfde springtij- en doodtijdag noemen.
+    private var bron: Stations.Station? { model.kalenderStation }
+    private var astroCode: String? { bron?.code }
 
     var body: some View {
         let now = model.now
@@ -27,20 +25,36 @@ struct MoonScreen: View {
         let perDay = 1.0 / WaterData.synodic
         let toSpring = min(daysUntil(phase, perDay), daysUntil(phase, 0.5 + perDay))
         let toNeap = min(daysUntil(phase, 0.25 + perDay), daysUntil(phase, 0.75 + perDay))
+        // Kop en "over n dagen": met het getij van het meetpunt alleen daaruit (dezelfde dagen als de
+        // getijkalender en de regels onderaan), zodat ze elkaar niet tegenspreken. Zonder getij van het
+        // meetpunt (België, Duitsland, rivier) volgens de maan. Tijdens het ophalen nog niets, anders
+        // sprong "over 7 dagen" naar "over 10 dagen".
+        var kop = sn
         var days = Int((sn > 0 ? toNeap : sn < 0 ? toSpring : min(toSpring, toNeap)).rounded())
-        var what = sn > 0 ? L("doodtij") : sn < 0 ? L("springtij") : (toSpring < toNeap ? L("springtij") : L("doodtij"))
-        // Met het getij van het meetpunt: de eerstvolgende dag van daar, die kan een paar dagen schuiven
+        var toSpringNext = sn > 0 ? false : sn < 0 ? true : toSpring < toNeap
+        var showDays = true
+        let waiting = getijState == .loading && astroCode != nil
         if let g = getij, g.tidal {
-            var next: (day: Int, what: String)?
-            for (index, name) in [(g.spring, L("springtij")), (g.neap, L("doodtij"))] {
+            // Eerstvolgende springtij- of doodtijdag na vandaag
+            var next: (day: Int, spring: Bool)?
+            for (index, spring) in [(g.spring, true), (g.neap, false)] {
                 guard let i = index, i > g.today else { continue }
-                if next == nil || i < next!.day { next = (i, name) }
+                if next == nil || i < next!.day { next = (i, spring) }
             }
+            if g.spring == g.today { kop = 1 } else if g.neap == g.today { kop = -1 } else { kop = 0 }
             if let next {
                 days = next.day - g.today
-                what = next.what
+                toSpringNext = next.spring
+            } else {
+                showDays = false
             }
+        } else if waiting {
+            kop = 0
+            showDays = false
         }
+        let what = toSpringNext ? L("springtij") : L("doodtij")
+        let kopText = kop > 0 ? L("Springtij") : kop < 0 ? L("Doodtij")
+            : waiting ? " " : (toSpringNext ? L("Naar springtij") : L("Naar doodtij"))
 
         return ScrollView {
             VStack(spacing: 0) {
@@ -75,12 +89,12 @@ struct MoonScreen: View {
                         Text(L("nieuw")).font(.hoofd(13)).foregroundColor(Theme.dim)
                         TideClockView(phase: phase).frame(width: 140, height: 140)
                         Text(L("vol")).font(.hoofd(13)).foregroundColor(Theme.dim)
-                        Text(sn > 0 ? L("Springtij") : sn < 0 ? L("Doodtij") : (toSpring < toNeap ? L("Naar springtij") : L("Naar doodtij")))
+                        Text(kopText)
                             .font(.hoofd(17, weight: .medium))
-                            .foregroundColor(sn > 0 ? Theme.meas : sn < 0 ? Theme.leg : Theme.text)
+                            .foregroundColor(kop > 0 ? Theme.meas : kop < 0 ? Theme.leg : Theme.text)
                             .padding(.top, 10)
                             .padding(.bottom, 2)
-                        Text(days <= 1 ? L("{0} over 1 dag", what) : L("{0} over {1} dagen", what, days))
+                        Text(!showDays ? " " : days <= 1 ? L("{0} over 1 dag", what) : L("{0} over {1} dagen", what, days))
                             .font(.hoofd(14))
                             .foregroundColor(Theme.dim)
                     }
@@ -139,7 +153,7 @@ struct MoonScreen: View {
         }
         getijState = .loading
         do {
-            getij = try await GetijMaand.load(code: code, now: model.now)
+            getij = try await GetijMaand.load(code: code, msl: bron?.has(Stations.M) ?? false, now: model.now)
             getijState = getij == nil ? .none : .ready
         } catch {
             getijState = .failed
@@ -155,7 +169,7 @@ struct MoonScreen: View {
                 .font(.hoofd(20, weight: .bold))
                 .foregroundColor(Theme.text)
                 .padding(.bottom, 4)
-            Text(model.shown.astroFrom?.naam ?? model.station?.naam ?? "")
+            Text(bron?.naam ?? model.station?.naam ?? "")
                 .font(.hoofd(14))
                 .foregroundColor(Theme.dim)
                 .lineLimit(1)

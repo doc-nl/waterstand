@@ -23,6 +23,15 @@ final class Format {
         return String.format(Locale.ROOT, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
     }
 
+    /** "02:20" als t vandaag is, anders met de weekdag ervoor: "za 02:20" (hoog- en laagwater van morgen). */
+    static String tideClock(long t, long now) {
+        Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
+        a.setTimeInMillis(t * 1000L);
+        b.setTimeInMillis(now * 1000L);
+        boolean same = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
+        return same ? clock(t) : days()[a.get(Calendar.DAY_OF_WEEK) - 1] + " " + clock(t);
+    }
+
     /** Afstand met het decimaalteken van de taal: "1,5" (of "1.5") of "22". */
     static String km(double km) {
         return L.decimaal(km < 10 ? "%.1f" : "%.0f", km);

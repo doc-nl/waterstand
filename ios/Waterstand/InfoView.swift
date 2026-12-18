@@ -59,7 +59,7 @@ struct InfoView: View {
         InfoSection(L("Het hoofdscherm"), icon: "drop.fill") {
             Para(L("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding."))
             Para(L("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."))
-            Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."))
+            Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), met de dag ervoor als het niet vandaag is (\"za 02:20\"), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."))
             Para(L("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting."))
         }
         InfoSection(L("De lijnen in de grafiek"), icon: "chart.xyaxis.line") {
@@ -150,7 +150,7 @@ struct InfoView: View {
         }
         InfoSection(L("Springtij en doodtij"), icon: "moon.stars") {
             Para(L("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil."))
-            Para(L("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna. Zo staan ze op het maanscherm en in de getijkalender (S en D)."))
+            Para(L("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het grootste getijverschil (hoogwater min laagwater) vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna. Een agger, een dubbel laagwater of een dubbele hoogwatertop telt daarbij één keer. Zo staan ze op het maanscherm, onder het maantje en in de getijkalender (S en D)."))
         }
         InfoSection(L("Astronomisch, verwacht en gemeten"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.astro, dashed: true, name: L("Astronomisch getij"),

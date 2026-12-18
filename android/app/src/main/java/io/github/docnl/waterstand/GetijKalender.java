@@ -50,7 +50,7 @@ final class GetijKalender {
         /** Lokale middernacht. */
         final long start, end;
         final List<Extreme> extremes;
-        /** Gemiddeld hoogwater min gemiddeld laagwater, of NONE. */
+        /** Getijverschil (hoogwater min laagwater, zie dayRange), of NONE. */
         final int range;
         final boolean spring, neap;
         /** Maanfase die op deze dag valt (0 nieuw, 0,25 eerste kwartier, 0,5 vol, 0,75 laatste), of NaN. */
@@ -308,20 +308,11 @@ final class GetijKalender {
         }
         long total = 0;
         int known = 0;
+        double[] exact = new double[n];
         for (int i = 0; i < n; i++) {
-            long hs = 0, ls = 0;
-            int hn = 0, ln = 0;
-            for (Extreme e : perDay.get(i)) {
-                if (e.high) {
-                    hs += e.cm;
-                    hn++;
-                } else {
-                    ls += e.cm;
-                    ln++;
-                }
-            }
-            if (hn == 0 || ln == 0) continue;
-            ranges[i] = (int) Math.round((double) hs / hn - (double) ls / ln);
+            exact[i] = dayRangeExact(extremes, dayStarts[i], dayStarts[i + 1]);
+            if (Double.isNaN(exact[i])) continue;
+            ranges[i] = (int) Math.round(exact[i]);
             total += ranges[i];
             known++;
         }
@@ -330,7 +321,7 @@ final class GetijKalender {
         double[] quarters = new double[n];
         for (int i = 0; i < n; i++) quarters[i] = quarter(dayStarts[i], dayStarts[i + 1]);
         boolean[] springs = new boolean[n], neaps = new boolean[n];
-        springNeap(perDay, quarters, springs, neaps);
+        springNeap(exact, quarters, springs, neaps);
         List<Day> days = new ArrayList<>();
         for (int i = MARGIN_DAYS; i < n - MARGIN_DAYS; i++) {
             days.add(new Day(dayStarts[i], dayStarts[i + 1], perDay.get(i), ranges[i],
@@ -339,32 +330,57 @@ final class GetijKalender {
         return new Month(year, month, days, mean);
     }
 
-    /** Nieuwe maan, eerste kwartier, volle maan of laatste kwartier tussen from en to, of NaN. */
+    /** Halve getijperiode (6 u 10 min) voor en na elk uur waarover het getijverschil wordt bepaald. */
+    static final long HALF_TIDE = 22200;
+
     /**
-     * Springtij: de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna.
-     * Doodtij: de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna.
-     * Bij gelijke waarden telt de eerste dag.
+     * Getijverschil van een dag: voor elk heel uur het hoogste min het laagste getijextreem binnen een
+     * halve getijperiode ervoor en erna, gemiddeld over de dag (minstens 20 uren). Zo telt een agger,
+     * een dubbel laagwater of een dubbele hoogwaterkop maar één keer, en weegt een dag met twee hoge
+     * hoogwaters (dagelijkse ongelijkheid) niet zwaarder dan een dag met één. NaN als het niet kan.
      */
-    static void springNeap(List<List<Extreme>> perDay, double[] quarters, boolean[] springs, boolean[] neaps) {
-        int n = perDay.size();
-        int[] maxHW = new int[n], minHW = new int[n];
-        for (int i = 0; i < n; i++) {
-            maxHW[i] = NONE;
-            minHW[i] = NONE;
-            for (Extreme e : perDay.get(i)) {
-                if (!e.high) continue;
-                if (maxHW[i] == NONE || e.cm > maxHW[i]) maxHW[i] = e.cm;
-                if (minHW[i] == NONE || e.cm < minHW[i]) minHW[i] = e.cm;
+    static double dayRangeExact(List<Extreme> extremes, long start, long end) {
+        long sum = 0;
+        int count = 0;
+        for (long t = start + 1800; t < end; t += 3600) {
+            int hi = NONE, lo = NONE;
+            for (Extreme e : extremes) {
+                if (e.t < t - HALF_TIDE) continue;
+                if (e.t > t + HALF_TIDE) break;
+                if (e.high) {
+                    if (hi == NONE || e.cm > hi) hi = e.cm;
+                } else if (lo == NONE || e.cm < lo) {
+                    lo = e.cm;
+                }
             }
+            if (hi == NONE || lo == NONE) continue;
+            sum += hi - lo;
+            count++;
         }
+        return count >= 20 ? (double) sum / count : Double.NaN;
+    }
+
+    /** dayRangeExact afgerond op hele cm, of NONE. */
+    static int dayRange(List<Extreme> extremes, long start, long end) {
+        double r = dayRangeExact(extremes, start, end);
+        return Double.isNaN(r) ? NONE : (int) Math.round(r);
+    }
+
+    /**
+     * Springtij: de dag met het grootste getijverschil vanaf nieuwe of volle maan en de vier dagen erna;
+     * bij gelijke waarden de laatste dag. Doodtij: de dag met het kleinste getijverschil vanaf eerste of
+     * laatste kwartier en de vier dagen erna; bij gelijke waarden de eerste dag. ranges is het
+     * onafgeronde getijverschil per dag (NaN = onbekend).
+     */
+    static void springNeap(double[] ranges, double[] quarters, boolean[] springs, boolean[] neaps) {
+        int n = ranges.length;
         for (int p = 0; p < n; p++) {
             if (Double.isNaN(quarters[p])) continue;
             boolean spring = quarters[p] == 0 || quarters[p] == 0.5;
-            int[] v = spring ? maxHW : minHW;
             int best = -1;
             for (int i = p; i <= Math.min(p + 4, n - 1); i++) {
-                if (v[i] == NONE) continue;
-                if (best < 0 || (spring ? v[i] > v[best] : v[i] < v[best])) best = i;
+                if (Double.isNaN(ranges[i])) continue;
+                if (best < 0 || (spring ? ranges[i] >= ranges[best] : ranges[i] < ranges[best])) best = i;
             }
             if (best >= 0) {
                 if (spring) springs[best] = true;
@@ -373,6 +389,7 @@ final class GetijKalender {
         }
     }
 
+    /** Nieuwe maan, eerste kwartier, volle maan of laatste kwartier tussen from en to, of NaN. */
     static double quarter(long from, long to) {
         double p0 = WaterData.moonPhase(from), p1 = WaterData.moonPhase(to);
         if (p1 < p0) return 0;  // door nul: nieuwe maan

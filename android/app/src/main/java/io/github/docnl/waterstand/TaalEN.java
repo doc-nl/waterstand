@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1090);
+        HashMap<String, String> t = new HashMap<>(1102);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -48,7 +48,7 @@ final class TaalEN {
         t.put("Beste vertrek (komende 24 uur)", "Best departure (next 24 hours)");
         t.put("Bij daglicht: {0} → {1} ({2})", "In daylight: {0} → {1} ({2})");
         t.put("Bij een agger toont de app bij LW het eerstvolgende laagwater, en zet het andere laagwater van die agger eronder: \"agger · 2e laagwater\" met tijd en stand, of \"1e laagwater was\" als het eerste al voorbij is.", "With an agger the app shows the next low water at LW, and puts the other low water of that agger below it: \"agger · 2nd low water\" with time and level, or \"1st low water was\" if the first one has already passed.");
-        t.put("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna. Zo staan ze op het maanscherm en in de getijkalender (S en D).", "In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The app works it out per station from the Rijkswaterstaat astronomical tide: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from first or last quarter and the four days after. That is how they appear on the moon screen and in the tide calendar (S and N).");
+        t.put("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het grootste getijverschil (hoogwater min laagwater) vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna. Een agger, een dubbel laagwater of een dubbele hoogwatertop telt daarbij één keer. Zo staan ze op het maanscherm, onder het maantje en in de getijkalender (S en D).", "In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The app works it out per station from the Rijkswaterstaat astronomical tide: spring tide is the day with the largest tidal range (high water minus low water) from new or full moon and the four days after, neap tide the day with the smallest tidal range from first or last quarter and the four days after. A double low water (agger) or a double high-water peak counts once. That is how they appear on the moon screen, under the moon and in the tide calendar (S and N).");
         t.put("Bij schuiven heeft het grote getal de kleur van de lijn: blauw voor gemeten, rood voor verwacht, grijs voor astro.", "When panning the big number takes the colour of the line: blue for measured, red for forecast, grey for astro.");
         t.put("Bij {0} blijft het {1}.", "At {0} it stays {1}.");
         t.put("Bij {0} ligt NAP {1} cm boven ALAT.", "At {0}, NAP is {1} cm above ALAT.");
@@ -151,6 +151,7 @@ final class TaalEN {
         t.put("Het ontstaat doordat de getijgolf in de ondiepe Noordzee vervormt. Naast het gewone getij van twee keer per dag ontstaan dan kleinere getijden van vier en zes keer per dag. Waar die op een bepaalde manier samenvallen, krijgt de getijkromme een extra deuk rond laagwater.", "It happens because the tidal wave is distorted in the shallow North Sea. Besides the normal twice-daily tide, smaller tides of four and six times a day arise. Where these combine in a particular way, the tide curve gets an extra dent around low water.");
         t.put("Het verschil tussen meting en astronomisch heet opzet (of afzet als het water lager staat).", "The difference between measurement and astronomical tide is called surge (or negative surge when the water is lower).");
         t.put("Hier is nauwelijks getij (gemiddeld {0} cm).", "There is hardly any tide here (average {0} cm).");
+        t.put("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\").", "High and low water: a long, flat top (as at Den Helder) now counts as high water, an agger only when the two low waters are within about 5 hours, and the day is shown when the high or low water is not today (\"Sat 02:20\").");
         t.put("Hoogste {0} om {1}.", "Highest {0} at {1}.");
         t.put("Hoogte boven water: {0} m", "Height above water: {0} m");
         t.put("Hoogte t.o.v. ALAT (zeekaart)", "Height above ALAT (chart datum)");
@@ -162,6 +163,7 @@ final class TaalEN {
         t.put("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).", "In the settings you switch Belgium and Germany on or off, and the stations that only have measurements (lakes, canals, locks).");
         t.put("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Met Lijst linksboven ga je terug naar de lijst; de app onthoudt wat je het laatst gebruikte. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.", "In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. List at the top left takes you back to the list; the app remembers which one you used last. If you pick a station yourself, it stays; choose \"automatic\" (or the location arrow on the map) to follow the nearest one again.");
         t.put("In de widgetkiezer zie je nu een voorbeeld van elke widget, en TalkBack leest bij een widget het meetpunt, de waterstand en het volgende hoog- en laagwater voor.", "The widget picker now shows a preview of each widget, and TalkBack reads out the station, the water level and the next high and low water for a widget.");
+        t.put("In het Engels staan Rijn en Maas op het hoofdscherm nu als Rhine en Meuse.", "In English, Rijn and Maas on the main screen now show as Rhine and Meuse.");
         t.put("In het donker", "In the dark");
         t.put("Informatie", "Information");
         t.put("Informatie: handleiding en uitleg over het getij", "Information: manual and how tides work");
@@ -194,6 +196,7 @@ final class TaalEN {
         t.put("Lange meetpuntnaam: tik erop en hij schuift een keer door, zodat je de rest ziet.", "Long station name: tap it and it scrolls once, so you can see the rest.");
         t.put("Later", "Later");
         t.put("Licht verhoogd", "Slightly raised");
+        t.put("Liggend met grote letters past alles beter: de linkerkolom kan scrollen zodat de knoppen bereikbaar blijven, en opzet staat zo nodig op een tweede regel.", "Landscape with large font sizes fits better: the left column can scroll so the buttons stay reachable, and surge goes on a second line if needed.");
         t.put("Lijst", "List");
         t.put("Lijst met Duitse meetpunten ophalen…", "Fetching the list of German stations…");
         t.put("Locatie onbekend: kies een meetpunt in de lijst", "Location unknown: choose a station from the list");
@@ -208,6 +211,7 @@ final class TaalEN {
         t.put("Meetpunt kiezen", "Choose station");
         t.put("Meetpunt kiezen onthoudt of je de lijst of de kaart gebruikte, zoals op de iPhone. Op de kaart staat linksboven een knop terug naar de lijst.", "Choosing a station remembers whether you used the list or the map, as on the iPhone. On the map, a button at the top left takes you back to the list.");
         t.put("Meetpunt kiezen op de kaart: tik in de meetpuntenlijst op Kaart, dan op een stip. Het gekozen meetpunt is groen.", "Choose a station on the map: in the station list tap Map, then a dot. The chosen station is green.");
+        t.put("Meetpunt kiezen: in de lijst staat nu een zoekveld.", "Choose station: the list now has a search field.");
         t.put("Meetpunt kiezen: lang drukken op de naam of tik op de regel eronder.", "Choose a station: long press on the name or tap the line below it.");
         t.put("Meetpunt onbekend. Kies een ander meetpunt.", "Unknown station. Choose another station.");
         t.put("Meetpunt: {0}", "Station: {0}");
@@ -241,7 +245,7 @@ final class TaalEN {
         t.put("Normale kleuren", "Normal colours");
         t.put("Nu", "Now");
         t.put("O", "E");
-        t.put("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.", "Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.");
+        t.put("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), met de dag ervoor als het niet vandaag is (\"za 02:20\"), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.", "Below the chart are the next high and low water (HW and LW), with the day in front if it is not today (\"Sat 02:20\"), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.");
         t.put("Onder hoog- en laagwater: de afvoer van Rijn en Maas", "Below high and low water: the discharge of the Rhine and Meuse");
         t.put("Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt", "Below high and low water: the temperature from the nearest station");
         t.put("Onder hoog- en laagwater: windkracht en -richting bij het meetpunt, met stoten (Open-Meteo)", "Below high and low water: wind force and direction at the station, with gusts (Open-Meteo)");
@@ -292,6 +296,7 @@ final class TaalEN {
         t.put("Sneller: de grafiek staat bij het openen en bij vegen naar een ander meetpunt meteen klaar uit het geheugen. De eerste keer komen meting, verwachting en astronomisch getij in één verzoek; daarna haalt de app alleen het nieuwe stuk op (ruim driekwart minder gegevens).", "Faster: when opening and when swiping to another station the chart is ready immediately from memory. The first time, measurement, forecast and astronomical tide arrive in one request; after that the app only fetches the new part (over three quarters less data).");
         t.put("Springtij", "Spring tide");
         t.put("Springtij en doodtij", "Spring tide and neap tide");
+        t.put("Springtij en doodtij volgen nu het getijverschil: springtij is de dag met het grootste verschil tussen hoog- en laagwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste verschil vanaf eerste of laatste kwartier. Een agger, dubbel laagwater of dubbele hoogwatertop (Den Helder) telt één keer. Getijkalender, maanscherm en hoofdscherm noemen dezelfde dag.", "Spring and neap tide now follow the tidal range: spring tide is the day with the largest difference between high and low water from new or full moon and the four days after, neap tide the day with the smallest difference from the first or last quarter. A double low water (agger) or double high-water peak (Den Helder) counts once. Tide calendar, moon screen and main screen name the same day.");
         t.put("Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.", "Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.");
         t.put("Standaard", "Default");
         t.put("Start op 12 uur terug en 12 uur vooruit; links en rechts onder de grafiek staat hoe ver hij reikt (\"−12 uur\", \"+1,5 dag\").", "Starts at 12 hours back and 12 hours ahead; below the chart on the left and right it shows how far it reaches (\"−12 h\", \"+1.5 days\").");
@@ -406,6 +411,7 @@ final class TaalEN {
         t.put("Zon en maan uitgebreid: burgerlijke en nautische schemering, en het getijverschil bij je meetpunt voor de komende vier weken als staafjes. Je ziet hoe groot het verschil tussen hoog- en laagwater vandaag is tegenover gemiddeld, en op welke dag het hier springtij en doodtij is (uit het astronomisch getij van Rijkswaterstaat).", "Sun and moon extended: civil and nautical twilight, and the tidal range at your station for the next four weeks as bars. You can see how big the difference between high and low water is today compared to the average, and on which day it is spring tide and neap tide here (from the Rijkswaterstaat astronomical tide).");
         t.put("Zon en maan, {0}", "Sun and moon, {0}");
         t.put("Zon en maan: rechtsboven een kruisje om terug te gaan. Ergens tikken of de terugknop werkt ook nog.", "Sun and moon: a cross at the top right to go back. Tapping anywhere or the back button still works too.");
+        t.put("Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook.", "Sun and moon: spring tide and neap tide at the top, and how many days to go, now come from the tide at your station, as in the tide calendar. Below the moon on the main screen too.");
         t.put("aanvraag mislukt", "request failed");
         t.put("afnemend {0}%", "waning {0}%");
         t.put("afraden", "not advised");

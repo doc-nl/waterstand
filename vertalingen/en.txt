@@ -726,8 +726,8 @@ Springtij en doodtij
 = Spring tide and neap tide
 Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil.
 = The sun also pulls on the water, but less than half as strongly as the moon. At new and full moon the sun and moon are in line and reinforce each other: spring tide, with higher high waters and lower low waters. At first and last quarter they work against each other: neap tide, with a small tidal range.
-Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna. Zo staan ze op het maanscherm en in de getijkalender (S en D).
-= In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The app works it out per station from the Rijkswaterstaat astronomical tide: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from first or last quarter and the four days after. That is how they appear on the moon screen and in the tide calendar (S and N).
+Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het grootste getijverschil (hoogwater min laagwater) vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna. Een agger, een dubbel laagwater of een dubbele hoogwatertop telt daarbij één keer. Zo staan ze op het maanscherm, onder het maantje en in de getijkalender (S en D).
+= In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The app works it out per station from the Rijkswaterstaat astronomical tide: spring tide is the day with the largest tidal range (high water minus low water) from new or full moon and the four days after, neap tide the day with the smallest tidal range from first or last quarter and the four days after. A double low water (agger) or a double high-water peak counts once. That is how they appear on the moon screen, under the moon and in the tide calendar (S and N).
 Astronomisch, verwacht en gemeten
 = Astronomical, forecast and measured
 Astronomisch getij
@@ -1326,8 +1326,8 @@ zwaarste stoten: {0} Bft om {1}
 = strongest gusts: {0} Bft at {1}
 Wind is nu niet beschikbaar.
 = Wind is not available right now.
-Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.
-= Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.
+Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), met de dag ervoor als het niet vandaag is ("za 02:20"), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.
+= Below the chart are the next high and low water (HW and LW), with the day in front if it is not today ("Sat 02:20"), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.
 De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting.
 = The wind is shown as direction and force in Beaufort, with an arrow showing where the wind blows to (as on a weather map). If the gusts are at least 2 Beaufort stronger, they are shown too. It is the weather model forecast for the location of the station (Open-Meteo), not a measurement.
 Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren.
@@ -1380,6 +1380,18 @@ Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te k
 
 Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.
 = Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.
+Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is ("za 02:20").
+= High and low water: a long, flat top (as at Den Helder) now counts as high water, an agger only when the two low waters are within about 5 hours, and the day is shown when the high or low water is not today ("Sat 02:20").
+Liggend met grotere tekst past alles beter: het grote getal wordt kleiner in plaats van afgekapt, de legenda gaat zo nodig over twee regels.
+= Landscape with larger text fits better: the big number gets smaller instead of being cut off, and the legend uses two lines if needed.
+Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook.
+= Sun and moon: spring tide and neap tide at the top, and how many days to go, now come from the tide at your station, as in the tide calendar. Below the moon on the main screen too.
+Liggend met grote letters past alles beter: de linkerkolom kan scrollen zodat de knoppen bereikbaar blijven, en opzet staat zo nodig op een tweede regel.
+= Landscape with large font sizes fits better: the left column can scroll so the buttons stay reachable, and surge goes on a second line if needed.
+Meetpunt kiezen: in de lijst staat nu een zoekveld.
+= Choose station: the list now has a search field.
+In het Engels staan Rijn en Maas op het hoofdscherm nu als Rhine en Meuse.
+= In English, Rijn and Maas on the main screen now show as Rhine and Meuse.
 Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen.
 = If you still see old data when opening the app, it now also shows the date, and how old the data is in minutes, hours or days.
 
@@ -1391,3 +1403,6 @@ Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet m
 
 Meetpunt kiezen onthoudt of je de lijst of de kaart gebruikte, zoals op de iPhone. Op de kaart staat linksboven een knop terug naar de lijst.
 = Choosing a station remembers whether you used the list or the map, as on the iPhone. On the map, a button at the top left takes you back to the list.
+
+Springtij en doodtij volgen nu het getijverschil: springtij is de dag met het grootste verschil tussen hoog- en laagwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste verschil vanaf eerste of laatste kwartier. Een agger, dubbel laagwater of dubbele hoogwatertop (Den Helder) telt één keer. Getijkalender, maanscherm en hoofdscherm noemen dezelfde dag.
+= Spring and neap tide now follow the tidal range: spring tide is the day with the largest difference between high and low water from new or full moon and the four days after, neap tide the day with the smallest difference from the first or last quarter. A double low water (agger) or double high-water peak (Den Helder) counts once. Tide calendar, moon screen and main screen name the same day.

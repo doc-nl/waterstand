@@ -225,9 +225,8 @@ public final class WaterData {
     }
 
     // Zie waterdata.cpp: extreem aan het begin van een plateau, geeft het middelste slot of -1.
-    private static int extremeAt(int[] v, int n, int i, int w, boolean high, int mid) {
+    private static int extremeAt(int[] v, int n, int i, int w, boolean high, int mid, int drop) {
         if (v[i] == NO_VALUE) return -1;
-        if (high ? v[i] <= mid : v[i] >= mid) return -1;
         if (i > 0 && v[i - 1] == v[i]) return -1;
         int k = plateauEnd(v, n, i);
         if (i < 1 || k >= n - 1) return -1;
@@ -237,7 +236,23 @@ public final class WaterData {
             if (j < 0 || j >= n || v[j] == NO_VALUE) continue;
             if (high ? v[j] > v[i] : v[j] < v[i]) return -1;
         }
+        // Aan de goede kant van het midden, of duidelijk hoger (lager) dan het water ervoor en erna.
+        // Dat laatste vangt een lage, vlakke top zoals bij Den Helder (+7 terwijl het midden hoger ligt).
+        if (high ? v[i] <= mid : v[i] >= mid) {
+            if (!prominent(v, n, i, k, high, drop)) return -1;
+        }
         return (i + k) / 2;
+    }
+
+    /** Zakt (stijgt) het water binnen 6 uur voor en na het plateau i..k minstens drop cm? */
+    private static boolean prominent(int[] v, int n, int i, int k, boolean high, int drop) {
+        final int span = 6 * SLOTS_PER_HOUR;
+        int left = Integer.MIN_VALUE, right = Integer.MIN_VALUE;
+        for (int j = Math.max(0, i - span); j < i; ++j)
+            if (v[j] != NO_VALUE) left = Math.max(left, high ? v[i] - v[j] : v[j] - v[i]);
+        for (int j = k + 1; j <= Math.min(n - 1, k + span); ++j)
+            if (v[j] != NO_VALUE) right = Math.max(right, high ? v[i] - v[j] : v[j] - v[i]);
+        return left >= drop && right >= drop;
     }
 
     /** Eerstvolgend hoog- en laagwater na `now`, uit de verwachting (of het astronomisch getij). */
@@ -258,11 +273,12 @@ public final class WaterData {
         }
         if (lo > hi || hi - lo < 10) return info;
         final int mid = (lo + hi) / 2;
+        final int drop = Math.max(20, (hi - lo) / 4);
         long nowSlot = (now - gridStart) / SLOT_SECONDS;
 
         List<Integer> highs = new ArrayList<>();
         for (int i = 0; i < GRID_SLOTS; ++i) {
-            int x = extremeAt(v, GRID_SLOTS, i, 2 * SLOTS_PER_HOUR, true, mid);
+            int x = extremeAt(v, GRID_SLOTS, i, 2 * SLOTS_PER_HOUR, true, mid, drop);
             if (x < 0) continue;
             if (!highs.isEmpty() && x - highs.get(highs.size() - 1) < 13 * SLOTS_PER_HOUR / 2) {
                 if (v[x] > v[highs.get(highs.size() - 1)]) highs.set(highs.size() - 1, x);
@@ -279,7 +295,7 @@ public final class WaterData {
 
         List<Integer> lows = new ArrayList<>();
         for (int i = 0; i < GRID_SLOTS; ++i) {
-            int x = extremeAt(v, GRID_SLOTS, i, 3, false, mid);
+            int x = extremeAt(v, GRID_SLOTS, i, 3, false, mid, drop);
             if (x < 0) continue;
             if (!lows.isEmpty() && x - lows.get(lows.size() - 1) < SLOTS_PER_HOUR) {
                 if (v[x] < v[lows.get(lows.size() - 1)]) lows.set(lows.size() - 1, x);
@@ -296,6 +312,8 @@ public final class WaterData {
             for (int m = 0; m < lows.size(); ++m) {
                 int lm = lows.get(m);
                 if (m == k || period(highs, lm) != pi) continue;
+                // Een agger: twee laagwaters binnen ongeveer 5 uur, niet twee gewone laagwaters.
+                if (Math.abs(lm - i) > 5 * SLOTS_PER_HOUR) continue;
                 int a = Math.min(lm, i), b = Math.max(lm, i);
                 int bump = Integer.MIN_VALUE;
                 for (int j = a; j <= b; ++j) if (v[j] != NO_VALUE && v[j] > bump) bump = v[j];
