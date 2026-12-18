@@ -192,6 +192,9 @@ func testSineTides() {
     check(abs(ti.hw.value - 100) <= 1 && abs(ti.lw.value + 100) <= 1, "sinus: +100 en -100")
     check(!ti.agger, "sinus: geen agger")
     check(abs((ti.hw.time - NOW) / 60 - 366) <= 10, "sinus: HW na ~6u06")
+    check(!d.shownTides(NOW).hw.valid, "zonder astronomisch geen HW/LW")
+    d.put(WaterData.astronomisch, NOW, 0)
+    check(d.shownTides(NOW).hw.valid, "met astronomisch wel HW")
 }
 
 // MARK: - Inlezen van Rijkswaterstaat

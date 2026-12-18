@@ -76,6 +76,9 @@ public final class LogicTest {
         check(!ti.agger, "sinus: geen agger");
         long hwH = (ti.hw.time - NOW) / 60;
         check(Math.abs(hwH - (3 * 60 + 186)) <= 10, "sinus: HW na ~6u06: " + hwH + " min");
+        check(!d.shownTides(NOW).hw.valid, "zonder astronomisch geen HW/LW");
+        d.put(WaterData.ASTRONOMISCH, NOW, 0);
+        check(d.shownTides(NOW).hw.valid, "met astronomisch wel HW");
     }
 
     static void parsing() throws Exception {

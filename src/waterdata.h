@@ -86,6 +86,9 @@ struct TideInfo {
   Tide lw2;
 };
 TideInfo nextTides(const Data &d, time_t now);
+// Hoog- en laagwater om te tonen: alleen bij een meetpunt met astronomisch getij.
+// Een rivier zonder getij (Venlo, Lobith) zou anders rimpels van een paar cm als HW/LW tonen.
+TideInfo shownTides(const Data &d, time_t now);
 
 // Maanfase: 0 = nieuwe maan, 0,25 = eerste kwartier, 0,5 = volle maan, 0,75 = laatste kwartier.
 double moonPhase(time_t t);

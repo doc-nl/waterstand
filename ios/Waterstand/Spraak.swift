@@ -158,7 +158,7 @@ enum Spraak {
     }
 
     static func getij(_ d: WaterData, _ st: Stations.Station, now: Int, hoog: Bool) -> String {
-        let info = d.nextTides(now)
+        let info = d.shownTides(now)
         if hoog {
             guard info.hw.valid else { return L("Bij {0} kan ik geen volgend hoogwater vinden.", st.naam) }
             return L("Het volgende hoogwater bij {0} is {1}, {2}.", st.naam, moment(info.hw.time, now: now),

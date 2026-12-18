@@ -75,6 +75,9 @@ static void testSineTides() {
   CHECK(!ti.agger);
   long hwMin = (long)(ti.hw.time - NOW) / 60;
   CHECK(labs(hwMin - 366) <= 10);
+  CHECK(!shownTides(d, NOW).hw.valid);  // zonder astronomisch geen HW/LW
+  d.put(ASTRONOMISCH, NOW, 0);
+  CHECK(shownTides(d, NOW).hw.valid);   // met astronomisch wel
 }
 
 static int store(const char *json, Data &d) {

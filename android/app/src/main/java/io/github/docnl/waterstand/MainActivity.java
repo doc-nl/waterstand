@@ -1454,7 +1454,7 @@ public class MainActivity extends Activity {
     /** Volgend hoog- en laagwater voluit. */
     private String getijZin() {
         if (!shown.valid) return "";
-        WaterData.TideInfo ti = shown.nextTides(shown.fetchedAt);
+        WaterData.TideInfo ti = shown.shownTides(shown.fetchedAt);
         StringBuilder sb = new StringBuilder();
         if (ti.hw.valid) sb.append(L.t("Hoogwater om {0}, {1} cm", dayClock(ti.hw.time), Format.signed(display(ti.hw.value))));
         if (ti.lw.valid) {
@@ -1614,7 +1614,7 @@ public class MainActivity extends Activity {
             tvAgger.setVisibility(View.GONE);
             return;
         }
-        WaterData.TideInfo ti = shown.nextTides(shown.fetchedAt);
+        WaterData.TideInfo ti = shown.shownTides(shown.fetchedAt);
         SpannableStringBuilder sb = new SpannableStringBuilder();
         if (ti.hw.valid) tide(sb, L.t("HW"), ti.hw);
         if (ti.hw.valid && ti.lw.valid) sb.append("   " + Format.DOT + "   ");

@@ -255,6 +255,14 @@ public final class WaterData {
         return left >= drop && right >= drop;
     }
 
+    /**
+     * Hoog- en laagwater om te tonen: alleen bij een meetpunt met astronomisch getij.
+     * Een rivier zonder getij (Venlo, Lobith) zou anders rimpels van een paar cm als HW/LW tonen.
+     */
+    public TideInfo shownTides(long now) {
+        return hasSeries(ASTRONOMISCH) ? nextTides(now) : new TideInfo();
+    }
+
     /** Eerstvolgend hoog- en laagwater na `now`, uit de verwachting (of het astronomisch getij). */
     public TideInfo nextTides(long now) {
         TideInfo info = new TideInfo();

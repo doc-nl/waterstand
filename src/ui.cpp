@@ -834,7 +834,7 @@ void renderTides() {
     renderSubLine();
     return;
   }
-  TideInfo ti = nextTides(shown, shown.fetchedAt);
+  TideInfo ti = shownTides(shown, shown.fetchedAt);
   char hw[48] = "", lw[48] = "", t[8], v[12];
   if (ti.hw.valid) {
     fmtClock(ti.hw.time, t, sizeof(t));
