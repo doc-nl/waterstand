@@ -3026,14 +3026,16 @@ public class MainActivity extends Activity {
         tName.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tName.setSingleLine(true);
         tName.setEllipsize(TextUtils.TruncateAt.END);
-        tName.setText(shown.astroFrom != null ? shown.astroFrom.naam : station != null ? station.naam : "");
+        // Zelfde meetpunt als de getijkalender, zodat beide dezelfde springtij- en doodtijdag noemen
+        final Stations.Station bron = kalenderStation();
+        tName.setText(bron != null ? bron.naam : station != null ? station.naam : "");
         tName.setPadding(0, 0, 0, px(12));
         tideBox.addView(centered(tName), new LinearLayout.LayoutParams(-1, -2));
         final TextView tState = text(14, Theme.DIM, Typeface.NORMAL);
         tState.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tideBox.addView(centered(tState), new LinearLayout.LayoutParams(-1, -2));
-        final String astroCode = shown.astroFrom != null ? shown.astroFrom.code
-                : station != null && station.has(Stations.A) && station.isNl() ? station.code : null;
+        final String astroCode = bron != null ? bron.code : null;
+        final boolean astroMsl = bron != null && bron.has(Stations.M);
         if (astroCode == null) {
             tState.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
         } else {
@@ -3050,7 +3052,7 @@ public class MainActivity extends Activity {
                     GetijMaand.Info info = null;
                     boolean failed = false;
                     try {
-                        info = GetijMaand.load(astroCode, t, tzz);
+                        info = GetijMaand.load(astroCode, astroMsl, t, tzz);
                     } catch (Exception e) {
                         failed = true;
                     }

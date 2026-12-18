@@ -29,64 +29,23 @@ enum GetijMaand {
     }
 
     static let slot = 600
-    /// Halve getijperiode (6 u 12 min): het venster rond elk uur bevat één hoog- en één laagwater.
-    static let halfWindowSlots = 37
 
-    /// Rekent het getijverschil per dag uit een reeks op een raster van 10 minuten vanaf `t0`
-    /// (ontbrekende waarden = WaterData.noValue). `dayStarts` heeft één element meer dan het
-    /// aantal dagen: het laatste is het eind van de laatste dag.
-    static func compute(code: String, t0: Int, values: [Int], dayStarts: [Int], today: Int) -> Info? {
+    /// Zet de dagen van de getijkalender (getijverschil, springtij en doodtij) op de dagen vanaf
+    /// `dayStarts[0]`; `dayStarts` heeft één element meer dan het aantal dagen. Zo noemen
+    /// maanscherm, hoofdscherm en kalender altijd dezelfde dag.
+    static func compute(code: String, dayStarts: [Int], today: Int, days: [GetijKalender.Day]) -> Info? {
         let n = dayStarts.count - 1
         guard n > 0, today >= 0, today < n else { return nil }
-        var ranges = [Int?](repeating: nil, count: n)
-        for d in 0..<n {
-            var sum = 0, count = 0
-            var t = dayStarts[d] + 1800
-            while t < dayStarts[d + 1] {
-                if let r = rangeAround(t, t0: t0, values: values) {
-                    sum += r
-                    count += 1
-                }
-                t += 3600
-            }
-            // Minstens 20 van de (meestal) 24 uren, anders is het daggemiddelde scheef
-            if count >= 20 { ranges[d] = Int((Double(sum) / Double(count)).rounded()) }
-        }
+        var byStart: [Int: GetijKalender.Day] = [:]
+        for d in days { byStart[d.start] = d }
+        let found = (0..<n).map { byStart[dayStarts[$0]] }
+        let ranges = found.map { $0?.range }
         let known = ranges.compactMap { $0 }
         guard known.count >= 7 else { return nil }
         let mean = Int((Double(known.reduce(0, +)) / Double(known.count)).rounded())
-
-        // Springtij: hoogste hoogwater vanaf nieuwe/volle maan en de vier dagen erna; doodtij: laagste
-        // hoogwater vanaf eerste/laatste kwartier en de vier dagen erna (zelfde regel als de getijkalender)
-        var perDay = [[GetijKalender.Extreme]](repeating: [], count: n)
-        for e in GetijKalender.detect(values, t0: t0) {
-            guard let d = (0..<n).first(where: { e.t >= dayStarts[$0] && e.t < dayStarts[$0 + 1] }) else { continue }
-            perDay[d].append(e)
-        }
-        let quarters = (0..<n).map { GetijKalender.quarter(dayStarts[$0], dayStarts[$0 + 1]) }
-        let (springs, neaps) = GetijKalender.springNeap(perDay: perDay, quarters: quarters)
-        return Info(code: code, dayStarts: Array(dayStarts.prefix(n)), ranges: ranges, today: today,
-                    mean: mean, spring: springs.filter { $0 >= today }.min(),
-                    neap: neaps.filter { $0 >= today }.min())
-    }
-
-    /// Hoogste min laagste waarde in een halve getijperiode voor en na `t`, of nil bij gaten.
-    static func rangeAround(_ t: Int, t0: Int, values: [Int]) -> Int? {
-        let c = (t - t0) / slot
-        let a = c - halfWindowSlots, b = c + halfWindowSlots
-        guard a >= 0, b < values.count else { return nil }
-        var lo = Int.max, hi = Int.min, missing = 0
-        for i in a...b {
-            let v = values[i]
-            if v == WaterData.noValue {
-                missing += 1
-                continue
-            }
-            lo = min(lo, v)
-            hi = max(hi, v)
-        }
-        guard missing <= 6, hi >= lo else { return nil }
-        return hi - lo
+        return Info(code: code, dayStarts: Array(dayStarts.prefix(n)), ranges: ranges, today: today, mean: mean,
+                    spring: (today..<n).first(where: { found[$0]?.spring == true }),
+                    neap: (today..<n).first(where: { found[$0]?.neap == true }))
     }
 
     /// Zet een antwoord van Rijkswaterstaat op het raster vanaf `t0`.
@@ -121,23 +80,25 @@ enum GetijMaand {
 
     @MainActor private static var cache: [String: Info] = [:]
 
-    /// Haalt het astronomisch getij van ruim een maand op (ongeveer 1,7 MB, één keer per dag per
-    /// meetpunt; daarna uit het geheugen) en rekent het getijverschil uit. nil als er geen is.
+    /// Haalt de maanden van de getijkalender op die de dagen raken (klein, en daarna op schijf) en
+    /// zet het getijverschil per dag op een rij. nil als er geen getij is.
     @MainActor
-    static func load(code: String, now: Int) async throws -> Info? {
-        let starts = dayStarts(now: now)
+    static func load(code: String, msl: Bool, now: Int, calendar cal: Calendar = .current) async throws -> Info? {
+        let starts = dayStarts(now: now, calendar: cal)
         let key = "\(code)|\(starts[daysBack])"
         if let c = cache[key] { return c }
-        let margin = (halfWindowSlots + 1) * slot
-        let t0 = (starts[0] - margin) / slot * slot
-        let t1 = starts[starts.count - 1] + margin
-        let req = Rws.request(Rws.requestBody(code, WaterData.astronomisch, t0, t1))
-        guard let data = try await Rws.post(req, label: "astronomisch") else { return nil }
-        let count = (t1 - t0) / slot + 1
-        let info: Info? = await Task.detached(priority: .userInitiated) {
-            guard let values = parse(data, t0: t0, count: count) else { return nil }
-            return compute(code: code, t0: t0, values: values, dayStarts: starts, today: daysBack)
-        }.value
+        var days: [GetijKalender.Day] = []
+        let first = Date(timeIntervalSince1970: TimeInterval(starts[0]))
+        var c = cal.dateComponents([.year, .month], from: first)
+        while let y = c.year, let m = c.month,
+              let monthStart = cal.date(from: DateComponents(year: y, month: m, day: 1)),
+              Int(monthStart.timeIntervalSince1970) < starts[starts.count - 1] {
+            if let mo = try await GetijKalender.month(code: code, msl: msl, year: y, month: m, calendar: cal) {
+                days += mo.days
+            }
+            c = m == 12 ? DateComponents(year: y + 1, month: 1) : DateComponents(year: y, month: m + 1)
+        }
+        let info = compute(code: code, dayStarts: starts, today: daysBack, days: days)
         if let info { cache[key] = info }
         return info
     }

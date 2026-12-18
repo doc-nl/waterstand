@@ -11,12 +11,10 @@ struct MoonScreen: View {
 
     enum GetijState { case loading, ready, none, failed }
 
-    /// Meetpunt waarvan het astronomisch getij komt: het eigen, of de buur die de app er al voor gebruikt.
-    private var astroCode: String? {
-        if let from = model.shown.astroFrom { return from.code }
-        guard let st = model.station, st.has(Stations.A), st.land == .nl else { return nil }  // maandoverzicht komt van RWS
-        return st.code
-    }
+    /// Meetpunt waarvan het getijverschil komt: hetzelfde als voor de getijkalender, zodat beide
+    /// dezelfde springtij- en doodtijdag noemen.
+    private var bron: Stations.Station? { model.kalenderStation }
+    private var astroCode: String? { bron?.code }
 
     var body: some View {
         let now = model.now
@@ -155,7 +153,7 @@ struct MoonScreen: View {
         }
         getijState = .loading
         do {
-            getij = try await GetijMaand.load(code: code, now: model.now)
+            getij = try await GetijMaand.load(code: code, msl: bron?.has(Stations.M) ?? false, now: model.now)
             getijState = getij == nil ? .none : .ready
         } catch {
             getijState = .failed
@@ -171,7 +169,7 @@ struct MoonScreen: View {
                 .font(.hoofd(20, weight: .bold))
                 .foregroundColor(Theme.text)
                 .padding(.bottom, 4)
-            Text(model.shown.astroFrom?.naam ?? model.station?.naam ?? "")
+            Text(bron?.naam ?? model.station?.naam ?? "")
                 .font(.hoofd(14))
                 .foregroundColor(Theme.dim)
                 .lineLimit(1)
