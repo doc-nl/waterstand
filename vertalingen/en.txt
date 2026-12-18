@@ -651,8 +651,8 @@ Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verd
 = Swipe left over the name or the big number for the next station (further away), right for the previous one.
 Tik op een lange naam om hem door te laten schuiven. Houd de naam ingedrukt, of tik op de regel eronder, om een meetpunt te kiezen.
 = Tap a long name to let it scroll. Press and hold the name, or tap the line below it, to choose a station.
-In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je naar de kaart: tik op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" om weer het dichtstbijzijnde te volgen.
-= In the list you can search and sort by name or distance. At the top right you switch to the map: tap a pin and then Choose. If you pick a station yourself, it stays; choose "automatic" to follow the nearest one again.
+In de lijst kun je zoeken en sorteren op naam of afstand. Rechtsboven schakel je tussen lijst en kaart; de app onthoudt wat je het laatst gebruikte. Op de kaart tik je op een speld en dan op Kies. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" (of het locatiepijltje rechtsonder op de kaart) om weer het dichtstbijzijnde te volgen.
+= In the list you can search and sort by name or distance. At the top right you switch between list and map; the app remembers which one you used last. On the map, tap a pin and then Choose. If you pick a station yourself, it stays; choose "automatic" (or the location arrow at the bottom right of the map) to follow the nearest one again.
 In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).
 = In the settings you switch Belgium and Germany on or off, and the stations that only have measurements (lakes, canals, locks).
 Knoppen onderaan
@@ -688,8 +688,8 @@ Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar.
 = Close a screen with the cross at the top right or with the back gesture.
 Getijkalender: hoog- en laagwater op elke dag die je kiest.
 = Tide calendar: high and low water on any day you choose.
-Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je hoog- en laagwater met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij.
-= The calendar button at the bottom, or the moon screen, opens the tide calendar for your station. For each day you see high and low water with time and height, a bar for the tidal range, the moon phases, and S for spring tide and N for neap tide.
+Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je laagwater links en hoogwater rechts, met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij (hoe die bepaald worden staat bij Over het getij).
+= The calendar button at the bottom, or the moon screen, opens the tide calendar for your station. For each day you see low water on the left and high water on the right, with time and height, a bar for the tidal range, the moon phases, and S for spring tide and N for neap tide (how these are determined is explained under About tides).
 Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.
 = Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.
 Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt.
@@ -726,8 +726,8 @@ Springtij en doodtij
 = Spring tide and neap tide
 Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil.
 = The sun also pulls on the water, but less than half as strongly as the moon. At new and full moon the sun and moon are in line and reinforce each other: spring tide, with higher high waters and lower low waters. At first and last quarter they work against each other: neap tide, with a small tidal range.
-Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. Op het maanscherm zie je de datum van springtij en doodtij voor jouw meetpunt, berekend uit het astronomisch getij van Rijkswaterstaat.
-= In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The moon screen shows the date of spring tide and neap tide for your station, calculated from the Rijkswaterstaat astronomical tide.
+Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier en de vier dagen erna. Zo staan ze op het maanscherm en in de getijkalender (S en D).
+= In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The app works it out per station from the Rijkswaterstaat astronomical tide: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from first or last quarter and the four days after. That is how they appear on the moon screen and in the tide calendar (S and N).
 Astronomisch, verwacht en gemeten
 = Astronomical, forecast and measured
 Astronomisch getij
@@ -930,8 +930,8 @@ Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met 
 = The big number is the latest measured water level in cm relative to NAP (the Dutch reference level, close to mean sea level), with an arrow showing whether the water is rising or falling. For Belgian stations it is cm TAW, for German ones the level on the gauge board (cm gauge), at sea cm MSL.
 Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken op de grafiek opent de instellingen.
 = Double-tap the chart or tap ↺ Now to go back to now. A long press on the chart opens the settings.
-In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.
-= In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. If you pick a station yourself, it stays; choose "automatic" (or the location arrow on the map) to follow the nearest one again.
+In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Met Lijst linksboven ga je terug naar de lijst; de app onthoudt wat je het laatst gebruikte. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.
+= In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. List at the top left takes you back to the list; the app remembers which one you used last. If you pick a station yourself, it stays; choose "automatic" (or the location arrow on the map) to follow the nearest one again.
 Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en hoeveel uur de grafiek terug en vooruit kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen.
 = Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget and how many hours the chart looks back and ahead; press and hold the widget to change that later. The chart moves along every 5 minutes. Tap the widget to open the app.
 Widgets: de grafiek schuift nu elke 5 minuten mee en na 15 minuten komen er nieuwe gegevens, zoals op de iPhone. Staat het scherm uit, dan gebeurt dat pas als je het weer aanzet, dus het kost geen extra batterij.
