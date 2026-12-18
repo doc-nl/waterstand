@@ -608,7 +608,7 @@ final class KalenderScreen extends FrameLayout {
         GetijKalender.Month mo = monthData(d.start);
         if (d.range != GetijKalender.NONE && mo != null && mo.tidal()) {
             TextView r = text(13, Theme.STN, false);
-            r.setText(L.t("getijverschil {0} cm (gemiddeld {1})", d.range, mo.mean));
+            r.setText(L.t("getijverschil {0} cm (gemiddeld {1} cm)", d.range, mo.mean));
             r.setPadding(0, px(2), 0, 0);
             card.addView(r);
         }
@@ -706,7 +706,7 @@ final class KalenderScreen extends FrameLayout {
             if (d.range != GetijKalender.NONE && mo != null && mo.tidal()) {
                 if (tg != null) pills.addView(new View(c), new LinearLayout.LayoutParams(px(8), 1));
                 // Past de tekst niet naast de andere, dan kleiner (zoals op iOS)
-                TextView r = pill(L.t("getijverschil {0} cm", d.range) + " " + Format.DOT + " " + L.t("gemiddeld {0}", mo.mean),
+                TextView r = pill(L.t("getijverschil {0} cm", d.range) + " " + Format.DOT + " " + L.t("gemiddeld {0} cm", mo.mean),
                         Theme.LEG, false);
                 autoSize(r, 9, 13);
                 r.setGravity(Gravity.CENTER_VERTICAL);

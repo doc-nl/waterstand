@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1086);
+        HashMap<String, String> t = new HashMap<>(1084);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -450,10 +450,9 @@ final class TaalEN {
         t.put("gemeten bij {0}", "measured at {0}");
         t.put("gemeten om {0}", "measured at {0}");
         t.put("gemeten {0}", "measured {0}");
-        t.put("gemiddeld {0}", "average {0}");
         t.put("gemiddeld {0} cm", "average {0} cm");
         t.put("getijverschil {0} cm", "tidal range {0} cm");
-        t.put("getijverschil {0} cm (gemiddeld {1})", "tidal range {0} cm (average {1})");
+        t.put("getijverschil {0} cm (gemiddeld {1} cm)", "tidal range {0} cm (average {1} cm)");
         t.put("goed", "good");
         t.put("het getij alleen door maan en zon, zonder weer.", "the tide from the moon and sun alone, without weather.");
         t.put("het meetpunt", "the station");

@@ -564,7 +564,7 @@ struct GetijKalenderView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                    Text(L("getijverschil {0} cm (gemiddeld {1})", r, mo.mean))
+                    Text(L("getijverschil {0} cm (gemiddeld {1} cm)", r, mo.mean))
                         .font(.hoofd(13))
                         .foregroundColor(Theme.stn)
                         .padding(.top, 2)
@@ -764,7 +764,7 @@ struct KalenderDagView: View {
                     .background(Capsule().fill(Theme.panel))
             }
             if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0}", mo.mean))
+                Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0} cm", mo.mean))
                     .font(.hoofd(13))
                     .foregroundColor(Theme.leg)
                     .lineLimit(1)

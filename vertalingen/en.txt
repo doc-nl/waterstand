@@ -1056,8 +1056,8 @@ Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen.
 = Could not fetch data from Rijkswaterstaat. Tap to try again.
 staafje = getijverschil
 = bar = tidal range
-getijverschil {0} cm (gemiddeld {1})
-= tidal range {0} cm (average {1})
+getijverschil {0} cm (gemiddeld {1} cm)
+= tidal range {0} cm (average {1} cm)
 Dag bekijken
 = View day
 Datum
@@ -1072,8 +1072,6 @@ Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind 
 = Astronomical tide from Rijkswaterstaat: only the influence of the sun and moon. Wind and river discharge can make the actual water level tens of centimetres higher or lower.
 Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij.
 = Rijkswaterstaat has no astronomical tide for this date (yet).
-gemiddeld {0}
-= average {0}
 astronomisch
 = astronomical
 donker = nacht
