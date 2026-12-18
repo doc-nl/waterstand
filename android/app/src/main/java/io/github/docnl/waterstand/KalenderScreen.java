@@ -613,12 +613,13 @@ final class KalenderScreen extends FrameLayout {
             r.setPadding(0, px(2), 0, 0);
             card.addView(r);
         }
-        // Laagwater altijd links, hoogwater rechts (anders verspringen ze per dag); op volgorde van tijd
+        // Alle laagwaters links, alle hoogwaters rechts, elke kolom op volgorde van tijd en allebei
+        // bovenaan beginnend (geen trapje met lege vakken)
+        List<GetijKalender.Extreme> lows = new ArrayList<>(), highs = new ArrayList<>();
+        for (GetijKalender.Extreme e : d.extremes) (e.high ? highs : lows).add(e);
         List<GetijKalender.Extreme[]> rows = new ArrayList<>();
-        for (GetijKalender.Extreme e : d.extremes) {
-            GetijKalender.Extreme[] last = rows.isEmpty() ? null : rows.get(rows.size() - 1);
-            if (e.high && last != null && last[0] != null && last[1] == null) last[1] = e;
-            else rows.add(e.high ? new GetijKalender.Extreme[] {null, e} : new GetijKalender.Extreme[] {e, null});
+        for (int i = 0; i < Math.max(lows.size(), highs.size()); i++) {
+            rows.add(new GetijKalender.Extreme[] {i < lows.size() ? lows.get(i) : null, i < highs.size() ? highs.get(i) : null});
         }
         // In kolommen, zodat LW, HW, tijden en hoogtes onder elkaar staan. Past dat niet (smal scherm,
         // grotere tekst), dan eerst zonder "cm" en anders één kolom op volgorde van tijd.

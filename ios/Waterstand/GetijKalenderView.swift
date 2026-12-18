@@ -218,18 +218,13 @@ final class KalenderModel: ObservableObject {
 
     // MARK: - Opmaak
 
-    /// Hoog- en laagwater als rijen van twee: laagwater links, hoogwater rechts, op volgorde van tijd.
-    /// Begint de dag met hoogwater, dan blijft links in de eerste rij leeg.
+    /// Hoog- en laagwater als rijen van twee: alle laagwaters links, alle hoogwaters rechts, elke
+    /// kolom op volgorde van tijd en allebei bovenaan beginnend (geen trapje met lege vakken).
     static func lwHwCells(_ extremes: [GetijKalender.Extreme]) -> [GetijKalender.Extreme?] {
-        var rows: [(GetijKalender.Extreme?, GetijKalender.Extreme?)] = []
-        for e in extremes {
-            if e.high, let last = rows.last, last.0 != nil, last.1 == nil {
-                rows[rows.count - 1].1 = e
-            } else {
-                rows.append(e.high ? (nil, e) : (e, nil))
-            }
+        let lows = extremes.filter { !$0.high }, highs = extremes.filter { $0.high }
+        return (0..<max(lows.count, highs.count)).flatMap { i -> [GetijKalender.Extreme?] in
+            [i < lows.count ? lows[i] : nil, i < highs.count ? highs[i] : nil]
         }
-        return rows.flatMap { [$0.0, $0.1] }
     }
 
     static func format(_ template: String, _ t: Int) -> String {
