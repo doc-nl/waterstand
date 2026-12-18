@@ -184,13 +184,14 @@ enum GetijKalender {
             if d >= n { break }
             if e.t >= dayStarts[d] { perDay[d].append(e) }
         }
-        for i in 0..<n { ranges[i] = dayRange(extremes, from: dayStarts[i], to: dayStarts[i + 1]) }
+        let exact = (0..<n).map { dayRangeExact(extremes, from: dayStarts[$0], to: dayStarts[$0 + 1]) }
+        for i in 0..<n { ranges[i] = exact[i].map { Int($0.rounded()) } }
         let known = ranges.compactMap { $0 }
         let total = Double(known.reduce(0, +))
         let mean = known.isEmpty ? 0 : Int((total / Double(known.count)).rounded())
         let tidal = mean >= 10
         let quarters = (0..<n).map { quarter(dayStarts[$0], dayStarts[$0 + 1]) }
-        let (springs, neaps) = springNeap(ranges: ranges, quarters: quarters)
+        let (springs, neaps) = springNeap(ranges: exact, quarters: quarters)
         var days: [Day] = []
         for i in marginDays..<(n - marginDays) {
             days.append(Day(start: dayStarts[i], end: dayStarts[i + 1], extremes: perDay[i], range: ranges[i],
@@ -208,7 +209,7 @@ enum GetijKalender {
     /// halve getijperiode ervoor en erna, gemiddeld over de dag (minstens 20 uren). Zo telt een agger,
     /// een dubbel laagwater of een dubbele hoogwaterkop maar één keer, en weegt een dag met twee hoge
     /// hoogwaters (dagelijkse ongelijkheid) niet zwaarder dan een dag met één. `extremes` op tijd gesorteerd.
-    static func dayRange(_ extremes: [Extreme], from start: Int, to end: Int) -> Int? {
+    static func dayRangeExact(_ extremes: [Extreme], from start: Int, to end: Int) -> Double? {
         var sum = 0, count = 0
         var t = start + 1800
         while t < end {
@@ -224,13 +225,19 @@ enum GetijKalender {
             }
             t += 3600
         }
-        return count >= 20 ? Int((Double(sum) / Double(count)).rounded()) : nil
+        return count >= 20 ? Double(sum) / Double(count) : nil
     }
 
-    /// Springtij: de dag met het grootste getijverschil vanaf nieuwe of volle maan en de vier dagen erna.
-    /// Doodtij: de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna.
-    /// `ranges` is het getijverschil per dag; bij gelijke waarden telt de eerste dag.
-    static func springNeap(ranges: [Int?], quarters: [Double?]) -> (Set<Int>, Set<Int>) {
+    /// `dayRangeExact` afgerond op hele cm.
+    static func dayRange(_ extremes: [Extreme], from start: Int, to end: Int) -> Int? {
+        dayRangeExact(extremes, from: start, to: end).map { Int($0.rounded()) }
+    }
+
+    /// Springtij: de dag met het grootste getijverschil vanaf nieuwe of volle maan en de vier dagen erna;
+    /// bij gelijke waarden de laatste dag. Doodtij: de dag met het kleinste getijverschil vanaf eerste of
+    /// laatste kwartier en de vier dagen erna; bij gelijke waarden de eerste dag. `ranges` is het
+    /// onafgeronde getijverschil per dag.
+    static func springNeap(ranges: [Double?], quarters: [Double?]) -> (Set<Int>, Set<Int>) {
         let n = ranges.count
         var springs = Set<Int>(), neaps = Set<Int>()
         for p in 0..<n {
@@ -239,7 +246,7 @@ enum GetijKalender {
             var best: Int?
             for i in p...min(p + 4, n - 1) {
                 guard let v = ranges[i] else { continue }
-                if let b = best, let bv = ranges[b], spring ? v <= bv : v >= bv { continue }
+                if let b = best, let bv = ranges[b], spring ? v < bv : v >= bv { continue }
                 best = i
             }
             if let b = best { if spring { springs.insert(b) } else { neaps.insert(b) } }
