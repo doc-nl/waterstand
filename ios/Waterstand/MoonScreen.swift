@@ -103,8 +103,12 @@ struct MoonScreen: View {
                 .padding(.top, 28)
                 .padding(.bottom, 8)
 
-                key(Theme.meas, L("springtij (1 tot 4 dagen na nieuwe en volle maan)")).padding(.top, 20)
-                key(Theme.astro, L("doodtij (1 tot 4 dagen na een kwartier)")).padding(.top, 6)
+                // Als blok gecentreerd, de streepjes onder elkaar
+                VStack(alignment: .leading, spacing: 6) {
+                    key(Theme.meas, L("springtij (meestal 1 tot 4 dagen na nieuwe en volle maan)"))
+                    key(Theme.astro, L("doodtij (meestal 1 tot 4 dagen na een kwartier)"))
+                }
+                .padding(.top, 20)
 
                 tideSection.padding(.top, 32)
 
@@ -126,6 +130,11 @@ struct MoonScreen: View {
             .padding(.top, 32)
             .padding(.bottom, 16)
             .frame(maxWidth: .infinity)
+        }
+        // De statusbalk krijgt een eigen achtergrond: anders schuift de inhoud bij scrollen door de klok en
+        // de statusicoontjes heen
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Color.clear.frame(height: 0).background(Theme.bg.ignoresSafeArea(edges: .top))
         }
         .background(Theme.bg.ignoresSafeArea())
         .contentShape(Rectangle())
@@ -275,6 +284,7 @@ struct MoonScreen: View {
         HStack(spacing: 6) {
             color.frame(width: 16, height: 4)
             Text(text).font(.hoofd(13)).foregroundColor(Theme.dim)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

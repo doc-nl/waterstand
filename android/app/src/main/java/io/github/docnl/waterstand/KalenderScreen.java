@@ -332,14 +332,14 @@ final class KalenderScreen extends FrameLayout {
         b.setSpan(new ForegroundColorSpan(Theme.TEXT), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         SpannableStringBuilder top = new SpannableStringBuilder(b);
         int s = top.length();
-        top.append(" " + Format.DOT + " " + L.t("astronomisch getij"));
+        top.append(" " + Format.DOT + "\u00A0" + L.t("astronomisch getij").replace(' ', '\u00A0'));
         top.setSpan(new ForegroundColorSpan(Theme.STN), s, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int a = top.length();
-        top.append("  ▾");
+        top.append("\u00A0\u00A0▾");
         top.setSpan(new ForegroundColorSpan(Theme.GEAR), a, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sub.setText(top);
         int d = b.length();
-        b.append("  ▾");
+        b.append("\u00A0\u00A0▾");
         b.setSpan(new ForegroundColorSpan(Theme.GEAR), d, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         dayName.setText(b);
         String cd = L.t("Meetpunt: {0}", naam) + ". " + L.t("Kies een ander meetpunt");
@@ -608,7 +608,7 @@ final class KalenderScreen extends FrameLayout {
         GetijKalender.Month mo = monthData(d.start);
         if (d.range != GetijKalender.NONE && mo != null && mo.tidal()) {
             TextView r = text(13, Theme.STN, false);
-            r.setText(L.t("getijverschil {0} cm (gemiddeld {1} cm)", d.range, mo.mean));
+            r.setText(L.t("getijverschil {0} cm (maandgemiddelde {1} cm)", d.range, mo.mean));
             r.setPadding(0, px(2), 0, 0);
             card.addView(r);
         }

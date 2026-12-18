@@ -500,8 +500,10 @@ struct ContentView: View {
     private func extrasParts(_ e: Extra.Info) -> [Text] {
         var parts: [Text] = []
         if model.tempOn, let t = e.temp {
-            parts.append(Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
-                         + Text(" " + Extra.celsius(t.value)))
+            // VoiceOver: "Watertemperatuur 7,2 °C" in plaats van de naam van het symbool
+            parts.append((Text(Image(systemName: "thermometer.medium")).foregroundColor(Theme.dim)
+                          + Text(" " + Extra.celsius(t.value)))
+                .accessibilityLabel(L("Watertemperatuur") + " " + Extra.celsius(t.value)))
         }
         if model.windOn, let w = e.wind {
             // Pijl waar de wind heen waait, zoals op een weerkaart; voorgelezen als hele zin
@@ -511,8 +513,11 @@ struct ContentView: View {
         }
         if model.flowOn {
             for f in e.flows {
-                parts.append(Text(L(f.river.label) + " ").foregroundColor(Theme.dim)
-                             + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+                // VoiceOver: "Rijn 2.027 m³/s, neemt af" in plaats van de pijl
+                let spoken = Extra.arrowSpoken(f.value, f.in24h)
+                parts.append((Text(L(f.river.label) + " ").foregroundColor(Theme.dim)
+                              + Text(Extra.flow(f.value)) + Text(" " + Extra.arrow(f.value, f.in24h)))
+                    .accessibilityLabel(L(f.river.label) + " " + Extra.flow(f.value) + (spoken.isEmpty ? "" : ", " + spoken)))
             }
         }
         return parts

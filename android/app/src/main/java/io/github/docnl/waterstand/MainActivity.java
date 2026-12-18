@@ -648,8 +648,11 @@ public class MainActivity extends Activity {
         boolean nl = station == null || station.isNl();
         java.util.List<SpannableStringBuilder> parts = new java.util.ArrayList<SpannableStringBuilder>();
         int firstFlow = -1;
+        // TalkBack: hele zinnen in plaats van pijlen ("Rijn 2.027 m³/s, neemt af")
+        java.util.List<String> spoken = new java.util.ArrayList<String>();
         if (extra != null) {
             if (tempOn() && extra.temp != null) {
+                spoken.add(L.t("Watertemperatuur") + " " + Extra.celsius(extra.temp.value));
                 SpannableStringBuilder p = new SpannableStringBuilder();
                 span(p, L.t("Water") + " ", Theme.DIM);
                 p.append(Extra.celsius(extra.temp.value));
@@ -661,6 +664,7 @@ public class MainActivity extends Activity {
                 span(p, L.t("Wind") + " ", Theme.DIM);
                 p.append(Wind.shortText(extra.wind.now));
                 parts.add(p);
+                spoken.add(Wind.spoken(extra.wind.now));
             }
             if (flowOn()) for (Extra.Flow f : extra.flows) {
                 if (firstFlow < 0) firstFlow = parts.size();
@@ -668,6 +672,8 @@ public class MainActivity extends Activity {
                 span(p, L.t(f.river.label) + " ", Theme.DIM);
                 p.append(Extra.flow(f.value)).append(" ").append(Extra.arrow(f.value, f.in24h));
                 parts.add(p);
+                String trend = Extra.arrowSpoken(f.value, f.in24h);
+                spoken.add(L.t(f.river.label) + " " + Extra.flow(f.value) + (trend.isEmpty() ? "" : ", " + trend));
             }
         }
         if (!parts.isEmpty()) {
@@ -699,6 +705,7 @@ public class MainActivity extends Activity {
                 sb.append(p);
             }
             tvExtra.setText(sb);
+            tvExtra.setContentDescription(android.text.TextUtils.join(". ", spoken));
             tvExtra.setVisibility(View.VISIBLE);
         } else if (windOn() || ((tempOn() || flowOn()) && nl)) {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
@@ -1823,7 +1830,7 @@ public class MainActivity extends Activity {
         }
         for (int i = 0; i < list.size(); ++i) {
             Stations.Station s = list.get(i);
-            String km = hasHome() ? "  " + Format.DOT + "  " + Format.km(Stations.distanceKm(homeLat, homeLon, s)) + " km" : "";
+            String km = hasHome() ? "  " + Format.DOT + "\u00A0\u00A0" + Format.km(Stations.distanceKm(homeLat, homeLon, s)) + "\u00A0km" : "";  // "· 17 km" niet over twee regels
             String waar = s.isNl() ? "" : "  " + Format.DOT + "  " + Stations.landNaam(s.land)
                     + (s.water != null ? ", " + s.water : "");
             items[i + 1] = s.naam + km + waar + (!s.full() ? "  " + Format.DOT + "  " + L.t("alleen meting")
@@ -2570,7 +2577,7 @@ public class MainActivity extends Activity {
             addSourceLink(box, L.t("Duits getij aan de kust: {0}, CC BY 4.0", Bsh.BRON), Bsh.INFO_URL);
         }
         if (landOn(Stations.BE)) addSourceLink(box, L.t("België: {0}", Hic.bron()), Hic.INFO_URL);
-        addSourceLink(box, L.t("Wind bij het meetpunt en in de vaarplanner: weerdata door Open-Meteo.com (CC BY 4.0)"), "https://open-meteo.com/");
+        addSourceLink(box, L.t("Wind bij het meetpunt en in de stromingplanner: weerdata door Open-Meteo.com (CC BY 4.0)"), "https://open-meteo.com/");
         final TextView alatSource = text(12, Theme.DIM, Typeface.NORMAL);
         alatSource.setText(link("NAP–ALAT: " + L.t(Alat.BRON)));
         alatSource.setPadding(0, 0, 0, px(8));
@@ -2792,7 +2799,9 @@ public class MainActivity extends Activity {
                     : L.t("astronomisch getij aan de Noordzeekust van het BSH");
             return L.t("PEGELONLINE: {0}; {1}. Stand op de peilschaal (cm pegel).", lijst, getij);
         }
-        return L.t("Rijkswaterstaat: {0} meetpunten, met verwachting en astronomisch getij", Stations.NL_STATIONS.length);
+        int full = 0;
+        for (Stations.Station s : Stations.NL_STATIONS) if (s.full()) full++;
+        return L.t("Rijkswaterstaat: {0} meetpunten met verwachting, getij of op zee", full);
     }
 
     /** Informatiepagina: handleiding en uitleg over het getij. */
@@ -2993,24 +3002,30 @@ public class MainActivity extends Activity {
         right.addView(centered(sd));
         pair.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
 
+        // Als blok gecentreerd, de streepjes onder elkaar
+        LinearLayout keys = new LinearLayout(this);
+        keys.setOrientation(LinearLayout.VERTICAL);
+        keys.setPadding(0, px(20), 0, 0);
         LinearLayout key = new LinearLayout(this);
-        key.setGravity(Gravity.CENTER);
-        key.setPadding(0, px(20), 0, 0);
+        key.setGravity(Gravity.CENTER_VERTICAL);
         key.addView(swatch(Theme.MEAS, false), new LinearLayout.LayoutParams(px(16), px(4)));
         TextView k1 = legendText(Theme.DIM);
-        k1.setText(L.t("springtij (1 tot 4 dagen na nieuwe en volle maan)"));
+        k1.setText(L.t("springtij (meestal 1 tot 4 dagen na nieuwe en volle maan)"));
         k1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         key.addView(k1);
-        col.addView(key, new LinearLayout.LayoutParams(-1, -2));
+        keys.addView(key, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout key2 = new LinearLayout(this);
-        key2.setGravity(Gravity.CENTER);
+        key2.setGravity(Gravity.CENTER_VERTICAL);
         key2.setPadding(0, px(6), 0, 0);
         key2.addView(swatch(Theme.ASTRO, false), new LinearLayout.LayoutParams(px(16), px(4)));
         TextView k2 = legendText(Theme.DIM);
-        k2.setText(L.t("doodtij (1 tot 4 dagen na een kwartier)"));
+        k2.setText(L.t("doodtij (meestal 1 tot 4 dagen na een kwartier)"));
         k2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         key2.addView(k2);
-        col.addView(key2, new LinearLayout.LayoutParams(-1, -2));
+        keys.addView(key2, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams kslp = new LinearLayout.LayoutParams(-2, -2);
+        kslp.gravity = Gravity.CENTER_HORIZONTAL;
+        col.addView(keys, kslp);
 
         // Getijverschil bij het meetpunt, een maand vooruit (alleen Nederland: komt van RWS)
         final LinearLayout tideBox = new LinearLayout(this);
