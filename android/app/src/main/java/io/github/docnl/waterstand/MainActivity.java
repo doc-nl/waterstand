@@ -1690,7 +1690,13 @@ public class MainActivity extends Activity {
 
     // ---- Meetpunt kiezen --------------------------------------------------------------------
 
+    /** Meetpunt kiezen: als lijst of op de kaart, zoals de vorige keer (pref pickerMap, net als iOS). */
     private void pickStation() {
+        if (prefs.getBoolean("pickerMap", false)) showMap();
+        else pickFromList();
+    }
+
+    private void pickFromList() {
         final List<Stations.Station> list = new ArrayList<>();
         for (Stations.Station s : Stations.ALL) {
             if (s.full() || showBare() || s == station) list.add(s);
@@ -1730,13 +1736,14 @@ public class MainActivity extends Activity {
                 @Override
                 public void onClick(DialogInterface d, int which) {
                     prefs.edit().putBoolean("sortByName", !byName).apply();
-                    pickStation();
+                    pickFromList();
                 }
             });
         }
         pb.setPositiveButton(L.t("Kaart"), new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface d, int which) {
+                prefs.edit().putBoolean("pickerMap", true).apply();
                 showMap();
             }
         });
@@ -1789,6 +1796,29 @@ public class MainActivity extends Activity {
                 dlg.dismiss();
             }
         }), lp);
+        // Linksboven: terug naar de lijst (wordt onthouden, net als de kaart)
+        TextView lijst = new TextView(this);
+        lijst.setText("\u2630  " + L.t("Lijst"));
+        lijst.setContentDescription(L.t("Lijst"));
+        lijst.setTextColor(0xFFFFFFFF);
+        lijst.setTextSize(15);
+        lijst.setGravity(Gravity.CENTER);
+        lijst.setPadding(px(14), 0, px(14), 0);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(px(20));
+        pill.setColor(0xDD061018);
+        lijst.setBackground(pill);
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(-2, px(Sluitknop.MAAT) - px(8), Gravity.TOP | Gravity.START);
+        tlp.setMargins(px(12), px(40), 0, 0);
+        root.addView(lijst, tlp);
+        lijst.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                prefs.edit().putBoolean("pickerMap", false).apply();
+                dlg.dismiss();
+                pickFromList();
+            }
+        });
         // Rechtsonder: terug naar automatisch, het meetpunt het dichtst bij je locatie
         final boolean autoNu = autoStation();
         View locate = new View(this) {
