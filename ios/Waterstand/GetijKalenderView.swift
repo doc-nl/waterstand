@@ -391,7 +391,11 @@ struct GetijKalenderView: View {
         if let r = day?.range { label += ", " + L("getijverschil {0} cm", r) }
         if day?.spring == true { label += ", " + L("springtij") }
         if day?.neap == true { label += ", " + L("doodtij") }
-        return Button { k.selected = start } label: {
+        return Button {
+            // Een veeg naar een andere maand die op een dag begint, kan daarna nog als tik op die
+            // dag aankomen: dan niet de dag uit de vorige maand kiezen
+            if k.monthOf(start) == (k.year, k.month) { k.selected = start }
+        } label: {
             VStack(spacing: 0) {
                 // Past het dagnummer niet naast maantje/S/D (smal scherm, grotere tekst), dan het
                 // teken eronder in plaats van "…" als dagnummer
