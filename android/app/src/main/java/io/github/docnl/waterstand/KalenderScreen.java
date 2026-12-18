@@ -575,8 +575,7 @@ final class KalenderScreen extends FrameLayout {
             span(sb, L.t("S"), Theme.WARN);
             sb.append(" ").append(L.t("springtij")).append("    ");
             span(sb, L.t("D"), Theme.DOWN);
-            sb.append(" ").append(L.t("doodtij")).append("    ");
-            sb.append(L.t("gemiddeld {0} cm", ((GetijKalender.Month) s).mean));
+            sb.append(" ").append(L.t("doodtij"));
             legendText.setText(sb);
             legendText.setVisibility(VISIBLE);
         } else {

@@ -464,17 +464,17 @@ struct GetijKalenderView: View {
             let bar = Text(L("staafje = getijverschil"))
             let spring = Text(L("S")).bold().foregroundColor(Theme.warn) + Text(" " + L("springtij"))
             let neap = Text(L("D")).bold().foregroundColor(Theme.down) + Text(" " + L("doodtij"))
-            let mean = Text(L("gemiddeld {0} cm", mo.mean))
-            // Eén regel als het past, anders twee (smal scherm, grotere tekst)
+            // Eén regel als het past, anders twee (smal scherm, grotere tekst). Het gemiddelde
+            // getijverschil staat al in de dagkaart eronder.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { bar; spring; neap; mean }
+                HStack(spacing: 14) { bar; spring; neap }
                     .lineLimit(1).fixedSize()
-                VStack(spacing: 3) {
-                    HStack(spacing: 14) { bar; mean }.lineLimit(1).fixedSize()
+                VStack(alignment: .leading, spacing: 3) {
+                    bar.lineLimit(1).fixedSize()
                     HStack(spacing: 14) { spring; neap }.lineLimit(1).fixedSize()
                 }
-                VStack(spacing: 3) {
-                    HStack(spacing: 14) { bar; mean }
+                VStack(alignment: .leading, spacing: 3) {
+                    bar
                     HStack(spacing: 14) { spring; neap }
                 }
                 .lineLimit(1)
