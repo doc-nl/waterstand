@@ -490,6 +490,63 @@ struct GetijKalenderView: View {
         }
     }
 
+    /// Laagwater altijd links, hoogwater rechts (anders verspringen ze per dag), in een raster zodat
+    /// LW, HW, tijden en hoogtes onder elkaar staan. Past dat niet (smal scherm, grotere tekst), dan
+    /// eerst zonder "cm" en anders één kolom op volgorde van tijd.
+    private func lwHw(_ extremes: [GetijKalender.Extreme]) -> some View {
+        let cells = KalenderModel.lwHwCells(extremes)
+        let rows = stride(from: 0, to: cells.count, by: 2).map { (cells[$0], cells[$0 + 1]) }
+        return ViewThatFits(in: .horizontal) {
+            lwHwGrid(rows, unit: true)
+            lwHwGrid(rows, unit: false)
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 6) {
+                ForEach(extremes, id: \.t) { e in
+                    GridRow { lwHwParts(e, unit: true) }
+                        .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .font(.hoofd(16))
+        .lineLimit(1)
+    }
+
+    private func lwHwGrid(_ rows: [(GetijKalender.Extreme?, GetijKalender.Extreme?)], unit: Bool) -> some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 6) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                GridRow {
+                    lwHwSlot(row.0, unit: unit)
+                    Color.clear.frame(width: 6, height: 1).gridCellUnsizedAxes(.vertical)
+                    lwHwSlot(row.1, unit: unit)
+                }
+            }
+        }
+        .fixedSize()
+    }
+
+    /// Drie cellen (soort, tijd, hoogte), of drie lege als er aan deze kant niets is.
+    @ViewBuilder
+    private func lwHwSlot(_ e: GetijKalender.Extreme?, unit: Bool) -> some View {
+        if let e {
+            lwHwParts(e, unit: unit)
+        } else {
+            ForEach(0..<3, id: \.self) { _ in
+                Color.clear.frame(width: 1, height: 1).gridCellUnsizedAxes([.horizontal, .vertical])
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func lwHwParts(_ e: GetijKalender.Extreme, unit: Bool) -> some View {
+        Text(e.high ? L("HW") : L("LW"))
+            .font(.hoofd(12, weight: .bold))
+            .foregroundColor(e.high ? Theme.meas : Theme.leg)
+            .accessibilityLabel(e.high ? L("hoogwater") : L("laagwater"))
+        Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
+        Text(Format.signed(e.cm) + (unit ? " cm" : "")).monospacedDigit().foregroundColor(Theme.stn)
+            .gridColumnAlignment(.trailing)
+    }
+
     @ViewBuilder
     private var card: some View {
         if let d = k.day(k.selected) {
@@ -517,26 +574,7 @@ struct GetijKalenderView: View {
                         .foregroundColor(Theme.stn)
                         .padding(.top, 2)
                 }
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)],
-                          alignment: .leading, spacing: 6) {
-                    // Laagwater altijd links, hoogwater rechts (anders verspringen ze per dag)
-                    ForEach(Array(KalenderModel.lwHwCells(d.extremes).enumerated()), id: \.offset) { _, cell in
-                        if let e = cell {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(e.high ? L("HW") : L("LW"))
-                                    .font(.hoofd(12, weight: .bold))
-                                    .foregroundColor(e.high ? Theme.meas : Theme.leg)
-                                    .frame(width: 26, alignment: .leading)
-                                Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
-                                Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
-                            }
-                            .font(.hoofd(16))
-                            .accessibilityElement(children: .combine)
-                        } else {
-                            Color.clear.frame(height: 1).accessibilityHidden(true)
-                        }
-                    }
-                }
+                lwHw(d.extremes)
                 .padding(.top, 10)
                 HStack {
                     Spacer()

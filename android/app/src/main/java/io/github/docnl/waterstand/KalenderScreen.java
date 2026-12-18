@@ -620,22 +620,40 @@ final class KalenderScreen extends FrameLayout {
             if (e.high && last != null && last[0] != null && last[1] == null) last[1] = e;
             else rows.add(e.high ? new GetijKalender.Extreme[] {null, e} : new GetijKalender.Extreme[] {e, null});
         }
+        // In kolommen, zodat LW, HW, tijden en hoogtes onder elkaar staan. Past dat niet (smal scherm,
+        // grotere tekst), dan eerst zonder "cm" en anders één kolom op volgorde van tijd.
+        int avail = getResources().getDisplayMetrics().widthPixels - px(64);
+        int gap = px(8), mid = px(16);
+        boolean unit = true;
+        int[] w = lwHwWidths(d.extremes, true);
+        if (2 * (w[0] + w[1] + w[2] + 2 * gap) + mid > avail) {
+            unit = false;
+            w = lwHwWidths(d.extremes, false);
+        }
+        if (2 * (w[0] + w[1] + w[2] + 2 * gap) + mid > avail) {
+            rows.clear();
+            for (GetijKalender.Extreme e : d.extremes) rows.add(new GetijKalender.Extreme[] {e});
+            unit = true;
+            w = lwHwWidths(d.extremes, true);
+        }
         for (int r = 0; r < rows.size(); r++) {
             LinearLayout row = new LinearLayout(getContext());
             row.setPadding(0, r == 0 ? px(10) : px(6), 0, 0);
             card.addView(row);
-            for (GetijKalender.Extreme e : rows.get(r)) {
+            GetijKalender.Extreme[] pair = rows.get(r);
+            for (int i = 0; i < pair.length; i++) {
+                if (i > 0) row.addView(new View(getContext()), new LinearLayout.LayoutParams(mid, 1));
+                GetijKalender.Extreme e = pair[i];
                 if (e == null) {
-                    row.addView(new View(getContext()), new LinearLayout.LayoutParams(0, 1, 1f));
+                    row.addView(new View(getContext()), new LinearLayout.LayoutParams(w[0] + w[1] + w[2] + 2 * gap, 1));
                     continue;
                 }
-                SpannableStringBuilder sb = new SpannableStringBuilder();
-                span(sb, e.high ? L.t("HW") : L.t("LW"), e.high ? Theme.MEAS : Theme.LEG);
-                sb.append("  ").append(Format.clock(e.t)).append("  ");
-                span(sb, Format.signed(e.cm) + " cm", Theme.STN);
-                TextView tv = text(16, Theme.TEXT, false);
-                tv.setText(sb);
-                row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView[] parts = lwHwParts(e, unit);
+                for (int k = 0; k < 3; k++) {
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w[k], -2);
+                    if (k < 2) lp.rightMargin = gap;
+                    row.addView(parts[k], lp);
+                }
             }
         }
         TextView open = text(15, Theme.MEAS, true);
@@ -873,6 +891,36 @@ final class KalenderScreen extends FrameLayout {
     }
 
     // ---- Hulpjes ------------------------------------------------------------------------------
+
+    /** Soort, tijd en hoogte van één hoog- of laagwater, elk een eigen tekst voor de kolommen. */
+    private TextView[] lwHwParts(GetijKalender.Extreme e, boolean unit) {
+        TextView kind = text(13, e.high ? Theme.MEAS : Theme.LEG, true);
+        kind.setText(e.high ? L.t("HW") : L.t("LW"));
+        kind.setContentDescription(e.high ? L.t("hoogwater") : L.t("laagwater"));
+        TextView time = text(16, Theme.TEXT, false);
+        time.setText(Format.clock(e.t));
+        TextView cm = text(16, Theme.STN, false);
+        cm.setText(Format.signed(e.cm) + (unit ? " cm" : ""));
+        cm.setGravity(Gravity.END);
+        for (TextView t : new TextView[] {kind, time, cm}) {
+            t.setMaxLines(1);
+            t.setFontFeatureSettings("tnum");
+        }
+        return new TextView[] {kind, time, cm};
+    }
+
+    /** Breedte van elke kolom (soort, tijd, hoogte): de breedste van de dag, plus een beetje speling. */
+    private int[] lwHwWidths(List<GetijKalender.Extreme> extremes, boolean unit) {
+        int[] w = new int[3];
+        for (GetijKalender.Extreme e : extremes) {
+            TextView[] parts = lwHwParts(e, unit);
+            for (int k = 0; k < 3; k++) {
+                int m = (int) Math.ceil(parts[k].getPaint().measureText(parts[k].getText().toString())) + px(2);
+                w[k] = Math.max(w[k], m);
+            }
+        }
+        return w;
+    }
 
     private int px(float d) {
         return Math.round(d * dp);
