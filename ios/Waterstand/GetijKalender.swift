@@ -61,9 +61,14 @@ enum GetijKalender {
         var ex = memory[key] ?? Store.load(key)
         if ex == nil {
             ex = try await fetchExtremes(code: code, msl: msl, from: from, to: to)
-            if let e = ex, !e.isEmpty { Store.save(e, key: key) }
+            // Alleen bewaren als de maand helemaal gedekt is: loopt het getij van Rijkswaterstaat
+            // nog niet tot het eind, dan later opnieuw ophalen
+            if let e = ex, let last = e.last, last.t >= starts[marginDays + n] { Store.save(e, key: key) }
         }
         guard let all = ex, !all.isEmpty else { return nil }
+        // Alleen getij in de dagen ervoor of erna (zoals januari als het getij tot eind december
+        // gaat): deze maand zelf heeft geen getij
+        guard all.contains(where: { $0.t >= starts[marginDays] && $0.t < starts[marginDays + n] }) else { return nil }
         memory[key] = all
         return build(year: year, month: month, extremes: all, dayStarts: starts, calendar: cal)
     }
