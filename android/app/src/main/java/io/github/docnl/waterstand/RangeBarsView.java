@@ -62,7 +62,9 @@ final class RangeBarsView extends android.view.View {
             if (k != 0 && cal.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) continue;
             if (k > 0 && k < 3) continue;  // niet over "nu" heen
             String s = k == 0 ? L.t("nu") : String.valueOf(cal.get(Calendar.DAY_OF_MONTH));
-            c.drawText(s, k * w + w / 2, h + labelH / 2 - (fm.ascent + fm.descent) / 2, label);
+            // "nu" begint bij het eerste staafje (gecentreerd valt het links van het scherm af)
+            label.setTextAlign(k == 0 ? Paint.Align.LEFT : Paint.Align.CENTER);
+            c.drawText(s, k == 0 ? w * 0.15f : k * w + w / 2, h + labelH / 2 - (fm.ascent + fm.descent) / 2, label);
         }
     }
 

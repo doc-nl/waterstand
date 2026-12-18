@@ -119,7 +119,7 @@ struct SettingsView: View {
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
-                    small(L("Rijkswaterstaat: {0} meetpunten, met verwachting en astronomisch getij", Stations.nl.count))
+                    small(L("Rijkswaterstaat: {0} meetpunten met verwachting, getij of op zee", Stations.nl.filter(\.full).count))
                     Toggle(isOn: Binding(get: { model.landOn(.de) }, set: { model.setLand(.de, $0) })) {
                         Text(L("Duitsland")).font(.app(16)).foregroundColor(Theme.stn)
                     }
@@ -189,7 +189,7 @@ struct SettingsView: View {
                              destination: AppModel.repoURL)
                             .foregroundColor(Theme.meas)
 
-                        Text(L("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de vaarplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl."))
+                        Text(L("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de stromingplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl."))
                             .padding(.top, 10)
                         Link(L("Over deze gegevens: rijkswaterstaatdata.nl"), destination: AppModel.rwsDataURL)
                             .foregroundColor(Theme.meas)
@@ -198,7 +198,7 @@ struct SettingsView: View {
                                 .foregroundColor(Theme.meas)
                                 .padding(.top, 6)
                         }
-                        Text(L("Wind bij het meetpunt en in de vaarplanner: weerdata door Open-Meteo.com (CC BY 4.0)"))
+                        Text(L("Wind bij het meetpunt en in de stromingplanner: weerdata door Open-Meteo.com (CC BY 4.0)"))
                             .padding(.top, 6)
                         Link("open-meteo.com", destination: AppModel.openMeteoURL)
                             .foregroundColor(Theme.meas)

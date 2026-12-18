@@ -251,20 +251,46 @@ struct GetijKalenderView: View {
         _k = StateObject(wrappedValue: KalenderModel(station: station, fallbackName: fallbackName, now: now))
     }
 
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    monthNav.padding(.top, 14)
-                    grid.padding(.top, 10)
-                    status
-                    legend.padding(.top, 10)
-                    card.padding(.top, 14)
+            Group {
+                if verticalSizeClass == .compact {
+                    // Liggend: maand links, dagkaart rechts, zodat je ze tegelijk ziet
+                    HStack(alignment: .top, spacing: 16) {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                                header
+                                monthNav.padding(.top, 14)
+                                grid.padding(.top, 10)
+                                status
+                                legend.padding(.top, 10)
+                            }
+                            .padding(.leading, 16)
+                            .padding(.top, 8)
+                            .padding(.bottom, 20)
+                        }
+                        ScrollView {
+                            card.padding(.top, 8).padding(.trailing, 16).padding(.bottom, 20)
+                        }
+                        .frame(width: 320)
+                    }
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            header
+                            monthNav.padding(.top, 14)
+                            grid.padding(.top, 10)
+                            status
+                            legend.padding(.top, 10)
+                            card.padding(.top, 14)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 20)
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 20)
             }
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -568,7 +594,7 @@ struct GetijKalenderView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                    Text(L("getijverschil {0} cm (gemiddeld {1} cm)", r, mo.mean))
+                    Text(L("getijverschil {0} cm (maandgemiddelde {1} cm)", r, mo.mean))
                         .font(.hoofd(13))
                         .foregroundColor(Theme.stn)
                         .padding(.top, 2)
@@ -861,16 +887,25 @@ struct KalenderDagChart: View {
 
     var body: some View {
         Canvas { ctx, size in
-            let left: CGFloat = 34, right: CGFloat = 6, top: CGFloat = 18, bottom: CGFloat = 22
-            let w = size.width - left - right, h = size.height - top - bottom
-            let span = CGFloat(max(1, day.end - day.start))
-            func x(_ t: Int) -> CGFloat { left + CGFloat(t - day.start) / span * w }
-
             var vals = day.extremes.map(\.cm)
             if let c = curve { vals += c.filter { $0 != WaterData.noValue } }
             guard let vmin = vals.min(), let vmax = vals.max() else { return }
             let pad = max(5, Double(vmax - vmin) * 0.12)
             let lo = Double(vmin) - pad, hi = Double(vmax) + pad
+            let range = hi - lo
+            let step = [5.0, 10, 20, 25, 50, 100, 200, 250, 500].first { range / $0 <= 4 } ?? 1000
+            // Linkermarge zo breed als het breedste aslabel ("+100", "−1130"), anders valt het eraf
+            var labelWidth: CGFloat = 0
+            var lv = (lo / step).rounded(.up) * step
+            while lv <= hi {
+                let t = ctx.resolve(Text(Format.signed(Int(lv))).font(.hoofd(11)))
+                labelWidth = max(labelWidth, t.measure(in: size).width)
+                lv += step
+            }
+            let left: CGFloat = max(34, ceil(labelWidth) + 10), right: CGFloat = 6, top: CGFloat = 18, bottom: CGFloat = 22
+            let w = size.width - left - right, h = size.height - top - bottom
+            let span = CGFloat(max(1, day.end - day.start))
+            func x(_ t: Int) -> CGFloat { left + CGFloat(t - day.start) / span * w }
             func y(_ v: Double) -> CGFloat { top + h - CGFloat((v - lo) / (hi - lo)) * h }
 
             // Nacht
@@ -879,8 +914,6 @@ struct KalenderDagChart: View {
             if sun.set != 0 { ctx.fill(Path(CGRect(x: x(sun.set), y: top, width: left + w - x(sun.set), height: h)), with: .color(night)) }
 
             // Hulplijnen op ronde waarden
-            let range = hi - lo
-            let step = [5.0, 10, 20, 25, 50, 100, 200, 250, 500].first { range / $0 <= 4 } ?? 1000
             var v = (lo / step).rounded(.up) * step
             while v <= hi {
                 let yy = y(v)

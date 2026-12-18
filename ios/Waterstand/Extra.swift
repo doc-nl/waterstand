@@ -226,6 +226,13 @@ enum Extra {
     }
 
     /// Pijl voor de verwachte verandering: stijgend, dalend of gelijk (binnen 5 %).
+    /// Hetzelfde als `arrow`, maar om voor te lezen: "neemt toe", "neemt af", "blijft gelijk" (of leeg).
+    static func arrowSpoken(_ now: Double, _ later: Double?) -> String {
+        guard let later, now > 0 else { return "" }
+        let r = (later - now) / now
+        return r > 0.05 ? L("neemt toe") : r < -0.05 ? L("neemt af") : L("blijft gelijk")
+    }
+
     static func arrow(_ now: Double, _ later: Double?) -> String {
         guard let later, now > 0 else { return "" }
         let r = (later - now) / now

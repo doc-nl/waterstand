@@ -363,6 +363,13 @@ public final class Extra {
     }
 
     /** Pijl voor de verwachte verandering: stijgend, dalend of gelijk (binnen 5 %). */
+    /** Hetzelfde als arrow, maar om voor te lezen: "neemt toe", "neemt af", "blijft gelijk" (of leeg). */
+    public static String arrowSpoken(double now, double later) {
+        if (Double.isNaN(later) || now <= 0) return "";
+        double r = (later - now) / now;
+        return r > 0.05 ? L.t("neemt toe") : r < -0.05 ? L.t("neemt af") : L.t("blijft gelijk");
+    }
+
     public static String arrow(double now, double later) {
         if (Double.isNaN(later) || now <= 0) return "";
         double r = (later - now) / now;
