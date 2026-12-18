@@ -59,7 +59,7 @@ struct InfoView: View {
         InfoSection(L("Het hoofdscherm"), icon: "drop.fill") {
             Para(L("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding."))
             Para(L("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."))
-            Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."))
+            Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), met de dag ervoor als het niet vandaag is (\"za 02:20\"), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."))
             Para(L("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting."))
         }
         InfoSection(L("De lijnen in de grafiek"), icon: "chart.xyaxis.line") {

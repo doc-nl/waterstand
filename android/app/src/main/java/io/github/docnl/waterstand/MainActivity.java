@@ -37,7 +37,9 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -663,7 +665,7 @@ public class MainActivity extends Activity {
             if (flowOn()) for (Extra.Flow f : extra.flows) {
                 if (firstFlow < 0) firstFlow = parts.size();
                 SpannableStringBuilder p = new SpannableStringBuilder();
-                span(p, f.river.label + " ", Theme.DIM);
+                span(p, L.t(f.river.label) + " ", Theme.DIM);
                 p.append(Extra.flow(f.value)).append(" ").append(Extra.arrow(f.value, f.in24h));
                 parts.add(p);
             }
@@ -891,6 +893,11 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Liggend met grote letters (Lettergrootte 1,3 of meer) is het krap in de linkerkolom
+        final boolean liggend = getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        final float fontScale = getResources().getConfiguration().fontScale;
+        final boolean krap = liggend && fontScale >= 1.15f;
         LinearLayout col = new SwipeColumn();
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -978,7 +985,8 @@ public class MainActivity extends Activity {
         unit.addView(tvTrend);
         // TalkBack leest getal, eenheid en trend als één zin bij het getal (zie renderA11y)
         unit.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        big.addView(unit, new LinearLayout.LayoutParams(px(84), -2));
+        // Liggend met grote letters breder, anders komt "cm/u" op een tweede regel
+        big.addView(unit, new LinearLayout.LayoutParams(px(liggend ? Math.round(84 * Math.max(1f, Math.min(fontScale, 1.5f))) : 84), -2));
         tvNum.setAccessibilityDelegate(stationActions);
         tvStation.setAccessibilityDelegate(stationActions);
 
@@ -990,16 +998,31 @@ public class MainActivity extends Activity {
         // Vaste hoogte, ook als er niets in staat (bijv. Antwerpen: geen astronomisch getij),
         // anders springt de grafiek op en neer bij het schuiven
         legend.setMinimumHeight(px(6 + 6 + 20));
+        // Krap (liggend, grote letters): opzet op een tweede regel, anders kwam "opzet −9" letter
+        // voor letter onder elkaar
+        LinearLayout legendRow = legend;
+        if (krap) {
+            legend.setOrientation(LinearLayout.VERTICAL);
+            legendRow = new LinearLayout(this);
+            legendRow.setOrientation(LinearLayout.HORIZONTAL);
+            legendRow.setGravity(Gravity.CENTER);
+            legend.addView(legendRow, new LinearLayout.LayoutParams(-2, -2));
+        }
         swFcst = swatch(Theme.FCST, false);
-        legend.addView(swFcst, new LinearLayout.LayoutParams(px(18), px(4)));
+        legendRow.addView(swFcst, new LinearLayout.LayoutParams(px(18), px(4)));
         tvFcst = legendText(Theme.LEG);
-        legend.addView(tvFcst);
+        legendRow.addView(tvFcst);
         swAstro = swatch(Theme.ASTRO, true);
-        legend.addView(swAstro, new LinearLayout.LayoutParams(px(18), px(4)));
+        legendRow.addView(swAstro, new LinearLayout.LayoutParams(px(18), px(4)));
         tvAstro = legendText(Theme.LEG);
-        legend.addView(tvAstro);
+        legendRow.addView(tvAstro);
         tvOpzet = legendText(Theme.STN);
-        legend.addView(tvOpzet);
+        if (krap) {
+            tvOpzet.setPadding(px(6), px(2), px(6), 0);
+            legend.addView(tvOpzet, new LinearLayout.LayoutParams(-2, -2));
+        } else {
+            legendRow.addView(tvOpzet);
+        }
         col.addView(legend, new LinearLayout.LayoutParams(-1, -2));
         tvNote = text(13, Theme.DIM, Typeface.NORMAL);
         tvNote.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -1043,7 +1066,7 @@ public class MainActivity extends Activity {
         tvExtra = text(15, Theme.LEG, Typeface.NORMAL);
         tvExtra.setGravity(Gravity.CENTER);
         tvExtra.setSingleLine(false);
-        tvExtra.setMaxLines(3);
+        tvExtra.setMaxLines(5);  // temperatuur, wind, Rijn en Maas elk op een regel als het moet
         tvExtra.setEllipsize(TextUtils.TruncateAt.END);
         tvExtra.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
@@ -1097,14 +1120,19 @@ public class MainActivity extends Activity {
         col.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
 
         // Liggend: gegevens links, grafiek rechts
-        if (getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+        if (liggend) {
             col.removeView(chart);
             root.removeView(col);
             col.setGravity(Gravity.CENTER);
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.addView(col, new LinearLayout.LayoutParams(0, -1, 4f));
-            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -1, 6f);
+            // De kolom kan scrollen: met grote letters vielen de knoppen onderaan anders van het scherm
+            ScrollView sv = new ScrollView(this);
+            sv.setFillViewport(true);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.addView(col, new FrameLayout.LayoutParams(-1, -2));
+            row.addView(sv, new LinearLayout.LayoutParams(0, -1, krap ? 5f : 4f));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -1, krap ? 5f : 6f);
             rp.setMargins(0, px(12), px(8), px(8));
             row.addView(chart, rp);
             root.addView(row, new FrameLayout.LayoutParams(-1, -1));
@@ -1214,12 +1242,22 @@ public class MainActivity extends Activity {
     /** Groot getal: 86sp zoals op het ronde scherm, kleiner op lage schermen (liggend). */
     private float numberSize() {
         android.content.res.Configuration c = getResources().getConfiguration();
-        float f = c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? 0.2f : 0.13f;
-        return Math.max(48, Math.min(86, c.screenHeightDp * f));
+        boolean liggend = c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        float size = Math.max(48, Math.min(86, c.screenHeightDp * (liggend ? 0.2f : 0.13f)));
+        if (liggend) {
+            // Niet breder dan wat in de linkerkolom naast maan en eenheid overblijft (ongeveer 2,6 keer
+            // de lettergrootte voor "+123"); de grootte is in sp en groeit dus mee met Lettergrootte.
+            float scale = Math.max(1f, c.fontScale);
+            float colDp = c.screenWidthDp * (scale >= 1.15f ? 0.5f : 0.4f);
+            float room = colDp - 24 - 76 - 84 * Math.min(scale, 1.5f) - 16;
+            size = Math.max(30, Math.min(size, room / (2.6f * c.fontScale)));
+        }
+        return size;
     }
 
     private TextView legendText(int color) {
         TextView t = text(15, color, Typeface.NORMAL);
+        t.setSingleLine(true);
         t.setPadding(px(6), 0, px(12), 0);
         return t;
     }
@@ -1583,7 +1621,7 @@ public class MainActivity extends Activity {
         if (ti.lw.valid) tide(sb, L.t("LW"), ti.lw);
         tvExt.setText(sb);
         if (ti.agger && ti.lw2.valid) {
-            String t = Format.clock(ti.lw2.time) + " " + Format.signed(display(ti.lw2.value));
+            String t = Format.tideClock(ti.lw2.time, nowMs() / 1000L) + " " + Format.signed(display(ti.lw2.value));
             tvAgger.setText(ti.lw2.time > ti.lw.time ? L.t("agger · 2e laagwater {0}", t)
                     : L.t("agger · 1e laagwater was {0}", t));
             tvAgger.setVisibility(View.VISIBLE);
@@ -1596,7 +1634,7 @@ public class MainActivity extends Activity {
         int start = sb.length();
         sb.append(what);
         sb.setSpan(new ForegroundColorSpan(Theme.DIM), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.append(" ").append(Format.clock(t.time)).append(" ").append(Format.signed(display(t.value)));
+        sb.append(" ").append(Format.tideClock(t.time, nowMs() / 1000L)).append(" ").append(Format.signed(display(t.value)));
     }
 
     private void renderMoon() {
@@ -1755,26 +1793,80 @@ public class MainActivity extends Activity {
                 showMap();
             }
         });
-        AlertDialog.Builder picker = pb
-                .setItems(items, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface d, int which) {
-                        if (which == 0) {
-                            prefs.edit().putString("station", "").apply();
-                            if (!hasLocationPermission()) {
-                                requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
-                                        Manifest.permission.ACCESS_FINE_LOCATION}, 1);
-                            } else {
-                                updateLocation();
-                            }
-                        } else {
-                            prefs.edit().putString("station", list.get(which - 1).code).apply();
-                        }
-                        chooseStation();
-                        render();
+        // Zoekveld boven de lijst: filtert op naam (en wat er verder in de regel staat), zonder hoofdletters of accenten
+        final Context dc = pb.getContext();
+        LinearLayout box = new LinearLayout(dc);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.EditText zoek = new android.widget.EditText(dc);
+        zoek.setHint(L.t("Zoeken"));
+        zoek.setSingleLine(true);
+        zoek.setTextColor(Theme.TEXT);
+        zoek.setHintTextColor(Theme.DIM);
+        zoek.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        LinearLayout.LayoutParams zlp = new LinearLayout.LayoutParams(-1, -2);
+        zlp.setMargins(px(20), px(4), px(20), 0);
+        box.addView(zoek, zlp);
+        final ListView lv = new ListView(dc);
+        lv.setDivider(null);
+        final List<Integer> zichtbaar = new ArrayList<>();
+        final List<String> regels = new ArrayList<>();
+        final ArrayAdapter<String> ad = new ArrayAdapter<>(dc, android.R.layout.simple_list_item_1, regels);
+        lv.setAdapter(ad);
+        box.addView(lv, new LinearLayout.LayoutParams(-1, -2));
+        final Runnable filter = new Runnable() {
+            @Override
+            public void run() {
+                String q = zoekVorm(zoek.getText().toString().trim());
+                zichtbaar.clear();
+                regels.clear();
+                for (int i = 0; i < items.length; ++i) {
+                    if (i > 0 && !q.isEmpty() && !zoekVorm(items[i]).contains(q)) continue;
+                    zichtbaar.add(i);
+                    regels.add(items[i]);
+                }
+                ad.notifyDataSetChanged();
+            }
+        };
+        filter.run();
+        zoek.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence c, int a, int b, int n) {}
+            @Override
+            public void onTextChanged(CharSequence c, int a, int b, int n) {}
+            @Override
+            public void afterTextChanged(android.text.Editable e) {
+                filter.run();
+            }
+        });
+        pb.setView(box);
+        final AlertDialog dlg = Sluitknop.dialoog(pb, this, byName ? L.t("Meetpunt (op naam)") : L.t("Meetpunt (op afstand)"));
+        lv.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(android.widget.AdapterView<?> parent, View v, int pos, long id) {
+                int which = zichtbaar.get(pos);
+                dlg.dismiss();
+                if (which == 0) {
+                    prefs.edit().putString("station", "").apply();
+                    if (!hasLocationPermission()) {
+                        requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
+                                Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+                    } else {
+                        updateLocation();
                     }
-                });
-        showStyled(Sluitknop.dialoog(picker, this, byName ? L.t("Meetpunt (op naam)") : L.t("Meetpunt (op afstand)")));
+                } else {
+                    prefs.edit().putString("station", list.get(which - 1).code).apply();
+                }
+                chooseStation();
+                render();
+            }
+        });
+        showStyled(dlg);
+    }
+
+    /** Kleine letters zonder accenten, om te zoeken ("Rüdesheim" vindt ook "rudesheim"). */
+    private static String zoekVorm(String s) {
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT);
     }
 
     /** Kaart met alle meetpunten van de landen die aan staan; tik op een stip om te kiezen. */
@@ -2832,7 +2924,7 @@ public class MainActivity extends Activity {
         final double perDay = 1.0 / WaterData.SYNODIC;
         double toSpring = Math.min(daysUntil(phase, perDay), daysUntil(phase, 0.5 + perDay));
         double toNeap = Math.min(daysUntil(phase, 0.25 + perDay), daysUntil(phase, 0.75 + perDay));
-        TextView st = text(17, sn > 0 ? Theme.MEAS : sn < 0 ? Theme.LEG : Theme.TEXT, Typeface.NORMAL);
+        final TextView st = text(17, sn > 0 ? Theme.MEAS : sn < 0 ? Theme.LEG : Theme.TEXT, Typeface.NORMAL);
         st.setText(sn > 0 ? L.t("Springtij") : sn < 0 ? L.t("Doodtij") : (toSpring < toNeap ? L.t("Naar springtij") : L.t("Naar doodtij")));
         st.setPadding(0, px(10), 0, px(2));
         right.addView(centered(st));
@@ -2914,7 +3006,7 @@ public class MainActivity extends Activity {
                                 tState.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
                             } else {
                                 tideBox.removeView(tState);
-                                showTideMonth(tideBox, g, sd);
+                                showTideMonth(tideBox, g, st, sd);
                             }
                         }
                     });
@@ -2981,12 +3073,21 @@ public class MainActivity extends Activity {
     }
 
     /** Staafjes per dag, vandaag tegenover gemiddeld, en de springtij- en doodtijdag van dit meetpunt. */
-    private void showTideMonth(LinearLayout box, GetijMaand.Info g, TextView springNeapDays) {
+    private void showTideMonth(LinearLayout box, GetijMaand.Info g, TextView heading, TextView springNeapDays) {
         if (!g.tidal()) {
             TextView t = text(14, Theme.DIM, Typeface.NORMAL);
             t.setText(L.t("Hier is nauwelijks getij (gemiddeld {0} cm).", g.mean));
             box.addView(centered(t), new LinearLayout.LayoutParams(-1, -2));
             return;
+        }
+        // Is het vandaag springtij of doodtij bij dit meetpunt, dan zegt de kop dat ook (niet "Naar doodtij"
+        // met "Doodtij vandaag" eronder).
+        if (g.spring == g.today) {
+            heading.setText(L.t("Springtij"));
+            heading.setTextColor(Theme.MEAS);
+        } else if (g.neap == g.today) {
+            heading.setText(L.t("Doodtij"));
+            heading.setTextColor(Theme.LEG);
         }
         // De eerstvolgende springtij- of doodtijdag van hier; die kan een paar dagen schuiven t.o.v. de maan
         int nextDay = -1;

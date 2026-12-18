@@ -8,6 +8,11 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"4.5", L.t("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\")."),
+                L.t("Liggend met grote letters past alles beter: de linkerkolom kan scrollen zodat de knoppen bereikbaar blijven, en opzet staat zo nodig op een tweede regel."),
+                L.t("Zon en maan: is het vandaag springtij of doodtij bij je meetpunt, dan staat dat er nu ook bovenaan."),
+                L.t("Meetpunt kiezen: in de lijst staat nu een zoekveld."),
+                L.t("In het Engels staan Rijn en Maas op het hoofdscherm nu als Rhine en Meuse.")},
         {"4.4", L.t("Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen."),
                 L.t("Getijkalender: LW, HW, tijden en hoogtes staan nu netjes onder elkaar, ook op een smaller scherm of met grotere tekst. Laagwater en hoogwater beginnen allebei bovenaan, zonder lege vakken ertussen. Past het niet naast elkaar, dan eerst zonder \"cm\" en anders onder elkaar op volgorde van tijd.")},
         {"4.3", L.t("Meetpunt kiezen onthoudt of je de lijst of de kaart gebruikte, zoals op de iPhone. Op de kaart staat linksboven een knop terug naar de lijst.")},

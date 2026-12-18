@@ -1326,8 +1326,8 @@ zwaarste stoten: {0} Bft om {1}
 = strongest gusts: {0} Bft at {1}
 Wind is nu niet beschikbaar.
 = Wind is not available right now.
-Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.
-= Below the chart are the next high and low water (HW and LW), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.
+Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), met de dag ervoor als het niet vandaag is ("za 02:20"), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas.
+= Below the chart are the next high and low water (HW and LW), with the day in front if it is not today ("Sat 02:20"), and with an agger also the second low water. Below that, if switched on, the water temperature, the wind at the station and the discharge of the Rhine and Meuse.
 De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting.
 = The wind is shown as direction and force in Beaufort, with an arrow showing where the wind blows to (as on a weather map). If the gusts are at least 2 Beaufort stronger, they are shown too. It is the weather model forecast for the location of the station (Open-Meteo), not a measurement.
 Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren.
@@ -1380,6 +1380,18 @@ Getijkalender: tik op de naam van het meetpunt om meteen een ander meetpunt te k
 
 Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.
 = Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.
+Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is ("za 02:20").
+= High and low water: a long, flat top (as at Den Helder) now counts as high water, an agger only when the two low waters are within about 5 hours, and the day is shown when the high or low water is not today ("Sat 02:20").
+Liggend met grotere tekst past alles beter: het grote getal wordt kleiner in plaats van afgekapt, de legenda gaat zo nodig over twee regels.
+= Landscape with larger text fits better: the big number gets smaller instead of being cut off, and the legend uses two lines if needed.
+Zon en maan: is het vandaag springtij of doodtij bij je meetpunt, dan staat dat er nu ook bovenaan.
+= Sun and moon: if it is spring tide or neap tide today at your station, the heading now says so too.
+Liggend met grote letters past alles beter: de linkerkolom kan scrollen zodat de knoppen bereikbaar blijven, en opzet staat zo nodig op een tweede regel.
+= Landscape with large font sizes fits better: the left column can scroll so the buttons stay reachable, and surge goes on a second line if needed.
+Meetpunt kiezen: in de lijst staat nu een zoekveld.
+= Choose station: the list now has a search field.
+In het Engels staan Rijn en Maas op het hoofdscherm nu als Rhine en Meuse.
+= In English, Rijn and Maas on the main screen now show as Rhine and Meuse.
 Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen.
 = If you still see old data when opening the app, it now also shows the date, and how old the data is in minutes, hours or days.
 

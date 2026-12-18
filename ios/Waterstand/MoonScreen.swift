@@ -29,6 +29,12 @@ struct MoonScreen: View {
         let toNeap = min(daysUntil(phase, 0.25 + perDay), daysUntil(phase, 0.75 + perDay))
         var days = Int((sn > 0 ? toNeap : sn < 0 ? toSpring : min(toSpring, toNeap)).rounded())
         var what = sn > 0 ? L("doodtij") : sn < 0 ? L("springtij") : (toSpring < toNeap ? L("springtij") : L("doodtij"))
+        // Kop: springtij of doodtij nu volgens de maan, of vandaag volgens het meetpunt (anders stond er
+        // "Naar doodtij" met "Doodtij vandaag" eronder).
+        var kop = sn
+        if let g = getij, g.tidal {
+            if g.spring == g.today { kop = 1 } else if g.neap == g.today { kop = -1 }
+        }
         // Met het getij van het meetpunt: de eerstvolgende dag van daar, die kan een paar dagen schuiven
         if let g = getij, g.tidal {
             var next: (day: Int, what: String)?
@@ -75,9 +81,9 @@ struct MoonScreen: View {
                         Text(L("nieuw")).font(.hoofd(13)).foregroundColor(Theme.dim)
                         TideClockView(phase: phase).frame(width: 140, height: 140)
                         Text(L("vol")).font(.hoofd(13)).foregroundColor(Theme.dim)
-                        Text(sn > 0 ? L("Springtij") : sn < 0 ? L("Doodtij") : (toSpring < toNeap ? L("Naar springtij") : L("Naar doodtij")))
+                        Text(kop > 0 ? L("Springtij") : kop < 0 ? L("Doodtij") : (toSpring < toNeap ? L("Naar springtij") : L("Naar doodtij")))
                             .font(.hoofd(17, weight: .medium))
-                            .foregroundColor(sn > 0 ? Theme.meas : sn < 0 ? Theme.leg : Theme.text)
+                            .foregroundColor(kop > 0 ? Theme.meas : kop < 0 ? Theme.leg : Theme.text)
                             .padding(.top, 10)
                             .padding(.bottom, 2)
                         Text(days <= 1 ? L("{0} over 1 dag", what) : L("{0} over {1} dagen", what, days))

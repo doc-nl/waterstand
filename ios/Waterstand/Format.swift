@@ -17,6 +17,13 @@ enum Format {
         return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
     }
 
+    /// "02:20" als `t` vandaag is, anders met de weekdag ervoor: "za 02:20" (hoog- en laagwater van morgen).
+    static func tideClock(_ t: Int, now: Int) -> String {
+        let cal = Calendar.current
+        let same = cal.isDate(Date(timeIntervalSince1970: TimeInterval(t)), inSameDayAs: Date(timeIntervalSince1970: TimeInterval(now)))
+        return same ? clock(t) : "\(weekday(t)) \(clock(t))"
+    }
+
     /// Afstand met het decimaalteken van de taal: "1,5" (of "1.5") of "22".
     static func km(_ km: Double) -> String {
         Taal.decimaal(km, km < 10 ? "%.1f" : "%.0f")

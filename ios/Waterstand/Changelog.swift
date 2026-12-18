@@ -8,6 +8,11 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "3.8", lines: [
+            L("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\")."),
+            L("Liggend met grotere tekst past alles beter: het grote getal wordt kleiner in plaats van afgekapt, de legenda gaat zo nodig over twee regels."),
+            L("Zon en maan: is het vandaag springtij of doodtij bij je meetpunt, dan staat dat er nu ook bovenaan."),
+        ]),
         Version(name: "3.7", lines: [
             L("Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen."),
             L("Getijkalender: LW, HW, tijden en hoogtes staan nu netjes onder elkaar, ook op een smaller scherm of met grotere tekst. Laagwater en hoogwater beginnen allebei bovenaan, zonder lege vakken ertussen. Past het niet naast elkaar, dan eerst zonder \"cm\" en anders onder elkaar op volgorde van tijd."),

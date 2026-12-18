@@ -212,10 +212,9 @@ final class WaterData {
     }
 
     // Zie waterdata.cpp: extreem aan het begin van een plateau, geeft het middelste slot of -1.
-    private static func extremeAt(_ v: [Int], _ n: Int, _ i: Int, _ w: Int, _ high: Bool, _ mid: Int) -> Int {
+    private static func extremeAt(_ v: [Int], _ n: Int, _ i: Int, _ w: Int, _ high: Bool, _ mid: Int, _ drop: Int) -> Int {
         let nv = WaterData.noValue
         if v[i] == nv { return -1 }
-        if high ? v[i] <= mid : v[i] >= mid { return -1 }
         if i > 0 && v[i - 1] == v[i] { return -1 }
         let k = plateauEnd(v, n, i)
         if i < 1 || k >= n - 1 { return -1 }
@@ -225,7 +224,23 @@ final class WaterData {
             if j < 0 || j >= n || v[j] == nv { continue }
             if high ? v[j] > v[i] : v[j] < v[i] { return -1 }
         }
+        // Aan de goede kant van het midden, of duidelijk hoger (lager) dan het water ervoor en erna.
+        // Dat laatste vangt een lage, vlakke top zoals bij Den Helder (+7 terwijl het midden hoger ligt).
+        if high ? v[i] <= mid : v[i] >= mid {
+            if !prominent(v, n, i, k, high, drop) { return -1 }
+        }
         return (i + k) / 2
+    }
+
+    /// Zakt (stijgt) het water binnen 6 uur voor en na het plateau i...k minstens `drop` cm?
+    private static func prominent(_ v: [Int], _ n: Int, _ i: Int, _ k: Int, _ high: Bool, _ drop: Int) -> Bool {
+        let span = 6 * WaterData.slotsPerHour, nv = WaterData.noValue
+        var left = Int.min, right = Int.min
+        for j in max(0, i - span)..<i where v[j] != nv { left = max(left, high ? v[i] - v[j] : v[j] - v[i]) }
+        if k + 1 <= min(n - 1, k + span) {
+            for j in (k + 1)...min(n - 1, k + span) where v[j] != nv { right = max(right, high ? v[i] - v[j] : v[j] - v[i]) }
+        }
+        return left >= drop && right >= drop
     }
 
     /// Eerstvolgend hoog- en laagwater na `now`, uit de verwachting (of het astronomisch getij).
@@ -246,11 +261,12 @@ final class WaterData {
         }
         if lo > hi || hi - lo < 10 { return info }
         let mid = (lo + hi) / 2
+        let drop = max(20, (hi - lo) / 4)
         let nowSlot = (now - gridStart) / WaterData.slotSeconds
 
         var highs: [Int] = []
         for i in 0..<n {
-            let x = WaterData.extremeAt(v, n, i, 2 * sph, true, mid)
+            let x = WaterData.extremeAt(v, n, i, 2 * sph, true, mid, drop)
             if x < 0 { continue }
             if let last = highs.last, x - last < 13 * sph / 2 {
                 if v[x] > v[last] { highs[highs.count - 1] = x }
@@ -262,7 +278,7 @@ final class WaterData {
 
         var lows: [Int] = []
         for i in 0..<n {
-            let x = WaterData.extremeAt(v, n, i, 3, false, mid)
+            let x = WaterData.extremeAt(v, n, i, 3, false, mid, drop)
             if x < 0 { continue }
             if let last = lows.last, x - last < sph {
                 if v[x] < v[last] { lows[lows.count - 1] = x }
@@ -279,6 +295,8 @@ final class WaterData {
             for m in 0..<lows.count {
                 let lm = lows[m]
                 if m == k || WaterData.period(highs, lm) != pi { continue }
+                // Een agger: twee laagwaters binnen ongeveer 5 uur, niet twee gewone laagwaters.
+                if abs(lm - i) > 5 * sph { continue }
                 let a = min(lm, i), b = max(lm, i)
                 var bump = Int.min
                 for j in a...b where v[j] != nv && v[j] > bump { bump = v[j] }

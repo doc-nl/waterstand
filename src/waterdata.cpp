@@ -208,9 +208,20 @@ int plateauEnd(const int16_t *v, int n, int i) {
 // af; die worden daarna samengevoegd. Een vlak stuk halverwege het dalen of
 // stijgen valt af, omdat de buur aan een kant gelijk loopt in dezelfde richting.
 // Geeft het middelste slot van het plateau, of -1.
-int extremeAt(const int16_t *v, int n, int i, int w, bool high, int mid) {
+// Zakt (stijgt) het water binnen 6 uur voor en na het plateau i..k minstens
+// `drop` cm? Zo telt een lage, vlakke top (Den Helder) toch als hoogwater.
+bool prominent(const int16_t *v, int n, int i, int k, bool high, int drop) {
+  const int span = 6 * SLOTS_PER_HOUR;
+  int left = INT16_MIN, right = INT16_MIN;
+  for (int j = i - span < 0 ? 0 : i - span; j < i; ++j)
+    if (v[j] != NO_VALUE) { int d = high ? v[i] - v[j] : v[j] - v[i]; if (d > left) left = d; }
+  for (int j = k + 1; j <= k + span && j < n; ++j)
+    if (v[j] != NO_VALUE) { int d = high ? v[i] - v[j] : v[j] - v[i]; if (d > right) right = d; }
+  return left >= drop && right >= drop;
+}
+
+int extremeAt(const int16_t *v, int n, int i, int w, bool high, int mid, int drop) {
   if (v[i] == NO_VALUE) return -1;
-  if (high ? v[i] <= mid : v[i] >= mid) return -1;
   if (i > 0 && v[i - 1] == v[i]) return -1;  // niet het begin van het plateau
   int k = plateauEnd(v, n, i);
   if (i < 1 || k >= n - 1) return -1;  // rand van de reeks: onbekend
@@ -220,6 +231,8 @@ int extremeAt(const int16_t *v, int n, int i, int w, bool high, int mid) {
     if (j < 0 || j >= n || v[j] == NO_VALUE) continue;
     if (high ? v[j] > v[i] : v[j] < v[i]) return -1;
   }
+  // Aan de goede kant van het midden, of duidelijk hoger (lager) dan ervoor en erna.
+  if ((high ? v[i] <= mid : v[i] >= mid) && !prominent(v, n, i, k, high, drop)) return -1;
   return (i + k) / 2;
 }
 
@@ -242,6 +255,7 @@ TideInfo nextTides(const Data &d, time_t now) {
   }
   if (lo > hi || hi - lo < 10) return info;  // geen bruikbaar getij
   const int mid = (lo + hi) / 2;
+  const int drop = (hi - lo) / 4 > 20 ? (hi - lo) / 4 : 20;
 
   long nowSlot = (long)((now - d.gridStart) / SLOT_SECONDS);
   auto timeOf = [&](int i) { return d.gridStart + (time_t)i * SLOT_SECONDS; };
@@ -251,7 +265,7 @@ TideInfo nextTides(const Data &d, time_t now) {
   int nHigh = 0;
   // Hoogwater: hoogste punt binnen 2 uur aan beide kanten.
   for (int i = 0; i < GRID_SLOTS && nHigh < 16; ++i) {
-    int x = extremeAt(v, GRID_SLOTS, i, 2 * SLOTS_PER_HOUR, true, mid);
+    int x = extremeAt(v, GRID_SLOTS, i, 2 * SLOTS_PER_HOUR, true, mid, drop);
     if (x < 0) continue;
     // Toppen binnen 6,5 uur van elkaar horen bij hetzelfde hoogwater (het getij
     // duurt ongeveer 12,4 uur); houd de hoogste.
@@ -275,7 +289,7 @@ TideInfo nextTides(const Data &d, time_t now) {
   // Laagwaterkandidaat: laagste punt binnen 30 minuten aan beide kanten, zodat
   // ook beide dalen van een agger gevonden worden.
   for (int i = 0; i < GRID_SLOTS && nLow < 32; ++i) {
-    int x = extremeAt(v, GRID_SLOTS, i, 3, false, mid);
+    int x = extremeAt(v, GRID_SLOTS, i, 3, false, mid, drop);
     if (x < 0) continue;
     // Minima binnen een uur van elkaar zijn hetzelfde laagwater; houd de laagste.
     if (nLow > 0 && x - lows[nLow - 1] < SLOTS_PER_HOUR) {
@@ -298,6 +312,8 @@ TideInfo nextTides(const Data &d, time_t now) {
     // Zoek een tweede laagwater in dezelfde periode (agger).
     for (int m = 0; m < nLow; ++m) {
       if (m == k || period(lows[m]) != period(i)) continue;
+      // Een agger: twee laagwaters binnen ongeveer 5 uur, niet twee gewone.
+      if (lows[m] - i > 5 * SLOTS_PER_HOUR || i - lows[m] > 5 * SLOTS_PER_HOUR) continue;
       int a = lows[m] < i ? lows[m] : i;
       int b = lows[m] < i ? i : lows[m];
       int bump = INT16_MIN;
