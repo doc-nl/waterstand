@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1084);
+        HashMap<String, String> t = new HashMap<>(1090);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -60,7 +60,9 @@ final class TaalEN {
         t.put("Burgerlijke schemering", "Civil twilight");
         t.put("D", "N");
         t.put("Dag bekijken", "View day");
+        t.put("Data van {0} · {1} dagen oud", "Data from {0} · {1} days old");
         t.put("Data van {0} · {1} min oud", "Data from {0} · {1} min old");
+        t.put("Data van {0} · {1} uur oud", "Data from {0} · {1} h old");
         t.put("De app haalt nu 48 uur terug en vooruit op; middernacht staat als dag in de grafiek.", "The app now fetches 48 hours back and ahead; midnight is shown as the day in the chart.");
         t.put("De automatische keuze slaat meetpunten zonder actuele meting over.", "The automatic choice skips stations without a recent measurement.");
         t.put("De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben.", "The best-known agger is the one at Hoek van Holland. You can still see it in the Nieuwe Waterweg and the Oude Maas, and to a lesser extent along the coast of Holland. Around Den Helder it is the high water that can have a double peak.");
@@ -397,6 +399,7 @@ final class TaalEN {
         t.put("ZW", "SW");
         t.put("Zet bij een alarm (RWS of Eigen) Melding bij grens aan en je krijgt een pushmelding zodra de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Met Van tevoren komt de melding tot 3 uur eerder. Elke keer dat het water een grens passeert krijg je één melding, voor het meetpunt dat de app het laatst toonde.", "With an alarm (RWS or Own), switch on Threshold notification and you get a push notification as soon as the Rijkswaterstaat measurement or forecast goes past a threshold, even when the app is closed. With In advance the notification comes up to 3 hours earlier. Each time the water passes a threshold you get one notification, for the station the app showed last.");
         t.put("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en hoeveel uur de grafiek terug en vooruit kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen.", "Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget and how many hours the chart looks back and ahead; press and hold the widget to change that later. The chart moves along every 5 minutes. Tap the widget to open the app.");
+        t.put("Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen.", "If you still see old data when opening the app, it now also shows the date, and how old the data is in minutes, hours or days.");
         t.put("Zoeken", "Search");
         t.put("Zon", "Sun");
         t.put("Zon en maan", "Sun and moon");

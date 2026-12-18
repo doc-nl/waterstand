@@ -1639,7 +1639,7 @@ public class MainActivity extends Activity {
             long ageMin = (now - shown.lastMeasurementTime) / 60;
             String base;
             if (ageMin > 25) {
-                base = L.t("Data van {0} · {1} min oud", t, ageMin);
+                base = Format.staleData(shown.lastMeasurementTime, ageMin);
                 color = Theme.WARN;
             } else if (warnActive) {
                 base = t;
