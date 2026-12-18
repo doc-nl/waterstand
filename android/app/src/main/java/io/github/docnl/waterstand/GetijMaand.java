@@ -183,6 +183,14 @@ public final class GetijMaand {
 
     private static final Map<String, Info> CACHE = new HashMap<>();
 
+    /** Wat load vandaag al voor dit meetpunt ophaalde, zonder iets op te halen (null als nog niet). */
+    public static Info cached(String code, long now, TimeZone tz) {
+        String key = code + "|" + dayStarts(now, tz)[DAYS_BACK];
+        synchronized (CACHE) {
+            return CACHE.get(key);
+        }
+    }
+
     /**
      * Haalt het astronomisch getij van ruim een maand op (ongeveer 1,7 MB, één keer per dag per
      * meetpunt; daarna uit het geheugen) en rekent het getijverschil uit. null als er geen is.

@@ -10,7 +10,7 @@ final class Changelog {
         return new String[][] {
         {"4.5", L.t("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\")."),
                 L.t("Liggend met grote letters past alles beter: de linkerkolom kan scrollen zodat de knoppen bereikbaar blijven, en opzet staat zo nodig op een tweede regel."),
-                L.t("Zon en maan: is het vandaag springtij of doodtij bij je meetpunt, dan staat dat er nu ook bovenaan."),
+                L.t("Zon en maan: springtij en doodtij bovenaan, en hoeveel dagen het nog duurt, komen nu uit het getij van je meetpunt, net als in de getijkalender. Onder het maantje op het hoofdscherm ook, zodra de app dat getij heeft."),
                 L.t("Meetpunt kiezen: in de lijst staat nu een zoekveld."),
                 L.t("In het Engels staan Rijn en Maas op het hoofdscherm nu als Rhine en Meuse.")},
         {"4.4", L.t("Zie je bij het openen nog oude gegevens, dan staat er nu ook de datum bij, en hoe oud ze zijn in minuten, uren of dagen."),

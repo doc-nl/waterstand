@@ -218,13 +218,25 @@ struct ContentView: View {
     /// met springtij of doodtij eronder. Alleen een percentage ("0%") zei bij nieuwe maan weinig.
     private var moonText: [String] {
         let p = WaterData.moonPhase(model.now)
-        let sn = WaterData.springNeap(model.now)
+        let sn = springNeapToday
         let name = Astro.phaseName(p)
         let pct = Int((WaterData.moonIllumination(p) * 100).rounded())
         var lines = [name == L("Nieuwe maan") || name == L("Volle maan") ? name.lowercased()
                      : (p < 0.5 ? L("wassend {0}%", pct) : L("afnemend {0}%", pct))]
         if sn != 0 { lines.append(sn > 0 ? L("springtij") : L("doodtij")) }
         return lines
+    }
+
+    /// Springtij (+1), doodtij (−1) of geen van beide (0) vandaag. Heeft de app het getij van het
+    /// meetpunt al (na het maanscherm), dan alleen op de springtij- of doodtijdag van het meetpunt, zoals
+    /// op het maanscherm en in de getijkalender; anders volgens de maan.
+    private var springNeapToday: Int {
+        let code: String? = model.shown.astroFrom?.code
+            ?? (model.station.flatMap { $0.has(Stations.A) && $0.land == .nl ? $0.code : nil })
+        if let code, let g = GetijMaand.cached(code: code, now: model.now), g.tidal {
+            return g.spring == g.today ? 1 : g.neap == g.today ? -1 : 0
+        }
+        return WaterData.springNeap(model.now)
     }
 
     private struct ValueInfo {

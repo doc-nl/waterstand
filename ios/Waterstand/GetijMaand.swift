@@ -121,6 +121,12 @@ enum GetijMaand {
 
     @MainActor private static var cache: [String: Info] = [:]
 
+    /// Wat `load` vandaag al voor dit meetpunt ophaalde, zonder iets op te halen (nil als nog niet).
+    @MainActor
+    static func cached(code: String, now: Int) -> Info? {
+        cache["\(code)|\(dayStarts(now: now)[daysBack])"]
+    }
+
     /// Haalt het astronomisch getij van ruim een maand op (ongeveer 1,7 MB, één keer per dag per
     /// meetpunt; daarna uit het geheugen) en rekent het getijverschil uit. nil als er geen is.
     @MainActor

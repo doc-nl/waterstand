@@ -1641,7 +1641,7 @@ public class MainActivity extends Activity {
         long now = nowMs() / 1000L;
         double phase = WaterData.moonPhase(now);
         moon.setPhase(phase);
-        int sn = WaterData.springNeap(now);
+        int sn = springNeapToday(now);
         // "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%"; alleen "0%" zei weinig
         String name = Astro.phaseName(phase);
         long pct = Math.round(WaterData.moonIllumination(phase) * 100);
@@ -1654,6 +1654,19 @@ public class MainActivity extends Activity {
         if (w > room) tvMoon.setTextSize(TypedValue.COMPLEX_UNIT_PX, tvMoon.getTextSize() * room / w);
         tvMoon.setText(first + (sn > 0 ? "\n" + L.t("springtij") : sn < 0 ? "\n" + L.t("doodtij") : ""));
         ((View) tvMoon.getParent()).setContentDescription(L.t("Zon en maan, {0}", name));
+    }
+
+    /**
+     * Springtij (+1), doodtij (-1) of geen van beide (0) vandaag. Heeft de app het getij van het
+     * meetpunt al (na het maanscherm), dan alleen op de springtij- of doodtijdag van het meetpunt, zoals
+     * op het maanscherm en in de getijkalender; anders volgens de maan.
+     */
+    private int springNeapToday(long now) {
+        String code = shown != null && shown.astroFrom != null ? shown.astroFrom.code
+                : station != null && station.has(Stations.A) && station.isNl() ? station.code : null;
+        GetijMaand.Info g = code != null ? GetijMaand.cached(code, now, TimeZone.getDefault()) : null;
+        if (g != null && g.tidal()) return g.spring == g.today ? 1 : g.neap == g.today ? -1 : 0;
+        return WaterData.springNeap(now);
     }
 
     private void setStatus(String text, Kind kind) {
@@ -2924,14 +2937,19 @@ public class MainActivity extends Activity {
         final double perDay = 1.0 / WaterData.SYNODIC;
         double toSpring = Math.min(daysUntil(phase, perDay), daysUntil(phase, 0.5 + perDay));
         double toNeap = Math.min(daysUntil(phase, 0.25 + perDay), daysUntil(phase, 0.75 + perDay));
-        final TextView st = text(17, sn > 0 ? Theme.MEAS : sn < 0 ? Theme.LEG : Theme.TEXT, Typeface.NORMAL);
-        st.setText(sn > 0 ? L.t("Springtij") : sn < 0 ? L.t("Doodtij") : (toSpring < toNeap ? L.t("Naar springtij") : L.t("Naar doodtij")));
-        st.setPadding(0, px(10), 0, px(2));
-        right.addView(centered(st));
+        // Volgens de maan; met het getij van het meetpunt komen kop en "over n dagen" daarna alleen
+        // daaruit (zie showTideMonth), zodat ze de getijkalender en de regels onderaan niet tegenspreken
+        final int moonColor = sn > 0 ? Theme.MEAS : sn < 0 ? Theme.LEG : Theme.TEXT;
+        final String moonKop = sn > 0 ? L.t("Springtij") : sn < 0 ? L.t("Doodtij") : (toSpring < toNeap ? L.t("Naar springtij") : L.t("Naar doodtij"));
         long days = Math.round(sn > 0 ? toNeap : sn < 0 ? toSpring : Math.min(toSpring, toNeap));
         String what = sn > 0 ? L.t("doodtij") : sn < 0 ? L.t("springtij") : (toSpring < toNeap ? L.t("springtij") : L.t("doodtij"));
+        final String moonSub = days <= 1 ? L.t("{0} over 1 dag", what) : L.t("{0} over {1} dagen", what, days);
+        final TextView st = text(17, moonColor, Typeface.NORMAL);
+        st.setText(moonKop);
+        st.setPadding(0, px(10), 0, px(2));
+        right.addView(centered(st));
         final TextView sd = text(14, Theme.DIM, Typeface.NORMAL);
-        sd.setText(days <= 1 ? L.t("{0} over 1 dag", what) : L.t("{0} over {1} dagen", what, days));
+        sd.setText(moonSub);
         right.addView(centered(sd));
         pair.addView(right, new LinearLayout.LayoutParams(0, -2, 1f));
 
@@ -2980,6 +2998,9 @@ public class MainActivity extends Activity {
             tState.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
         } else {
             tState.setText(L.t("astronomisch getij ophalen…"));
+            // Tijdens het ophalen nog niets, anders sprong "over 7 dagen" naar "over 10 dagen"
+            st.setText(" ");
+            sd.setText(" ");
             final View screenRef = col;
             final long t = now;
             final TimeZone tzz = tz;
@@ -2999,6 +3020,12 @@ public class MainActivity extends Activity {
                         @Override
                         public void run() {
                             if (moonScreen == null || screenRef.getParent() == null) return;  // al gesloten
+                            if (f || g == null || !g.tidal()) {
+                                // Geen (bruikbaar) getij van het meetpunt: dan toch volgens de maan
+                                st.setText(moonKop);
+                                st.setTextColor(moonColor);
+                                sd.setText(moonSub);
+                            }
                             if (f) {
                                 tState.setText(L.t("Ophalen bij Rijkswaterstaat lukte niet."));
                                 tState.setTextColor(Theme.ERR);
@@ -3103,6 +3130,13 @@ public class MainActivity extends Activity {
         if (nextDay > 0) {
             int days = nextDay - g.today;
             springNeapDays.setText(days <= 1 ? L.t("{0} over 1 dag", nextWhat) : L.t("{0} over {1} dagen", nextWhat, days));
+            if (g.spring != g.today && g.neap != g.today) {
+                heading.setText(nextDay == g.spring ? L.t("Naar springtij") : L.t("Naar doodtij"));
+                heading.setTextColor(Theme.TEXT);
+            }
+        } else {
+            springNeapDays.setText(" ");
+            if (g.spring != g.today && g.neap != g.today) heading.setText(" ");
         }
         RangeBarsView bars = new RangeBarsView(this, g);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, px(90));
