@@ -212,7 +212,7 @@ enum Rws {
         return c
     }
 
-    /// Een gedeelde sessie voor Rijkswaterstaat (ook voor Extra en de vaarplanner), zodat alle
+    /// Een gedeelde sessie voor Rijkswaterstaat (ook voor Extra), zodat alle
     /// verzoeken dezelfde open TLS-verbinding(en) gebruiken. Alleen tests vervangen hem.
     nonisolated(unsafe) static var session = URLSession(configuration: configuration())
 

@@ -100,7 +100,6 @@ struct InfoView: View {
         }
         InfoSection(L("Knoppen onderaan"), icon: "square.grid.2x2") {
             IconRow(icon: "arrow.clockwise", text: L("Verversen. De app ververst ook vanzelf als hij open staat."))
-            IconRow(icon: "sailboat.fill", text: L("Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug."))
             IconRow(icon: "calendar", text: L("Getijkalender: hoog- en laagwater op elke dag die je kiest."))
             IconRow(icon: "info.circle", text: L("Deze informatie."))
             IconRow(icon: "gearshape.fill", text: L("Instellingen."))
@@ -112,13 +111,6 @@ struct InfoView: View {
             Bullet(L("Tik op een dag voor de dagkaart met hoog- en laagwater en het getijverschil."))
             Bullet(L("Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag."))
             Para(L("De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."))
-        }
-        InfoSection(L("Stromingplanner (test)"), icon: "sailboat") {
-            Para(L("Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee."))
-            Bullet(L("Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen."))
-            Bullet(L("In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug."))
-            Bullet(L("De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af."))
-            Para(L("Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit."))
         }
         InfoSection(L("Instellingen"), icon: "gearshape") {
             Bullet(L("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."))

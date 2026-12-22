@@ -14,7 +14,7 @@ let package = Package(
             exclude: [
                 "Assets.xcassets", "WaterstandApp.swift", "AppModel.swift", "ContentView.swift",
                 "ChartView.swift", "ExtraView.swift", "MoonScreen.swift", "MoonViews.swift",
-                "SettingsView.swift", "StationPickerView.swift", "Theme.swift", "VaarplannerView.swift",
+                "SettingsView.swift", "StationPickerView.swift", "Theme.swift",
                 "Changelog.swift", "InfoView.swift", "StationMapView.swift", "InfoPlist.xcstrings",
                 "GetijKalenderView.swift", "AppModel+Alat.swift", "Sluitknop.swift", "Toegankelijkheid.swift", "Spraak.swift", "Meldingen.swift", "AppModel+Melding.swift",
                 "AppShortcuts.xcstrings", "Localizable.xcstrings", "PrivacyInfo.xcprivacy",

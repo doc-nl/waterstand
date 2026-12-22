@@ -101,7 +101,10 @@ public final class Wind {
 
     /** Windkracht in Beaufort uit m/s (KNMI-grenzen). */
     static int bft(double ms) {
-        return Vaarplanner.bft(ms);
+        double[] limits = {0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7};
+        int b = 0;
+        for (double l : limits) if (ms >= l) b++;
+        return b;
     }
 
     private static int sector(double deg) {
@@ -110,7 +113,8 @@ public final class Wind {
 
     /** Windrichting in acht streken: "ZW". */
     static String compass(double deg) {
-        return Vaarplanner.compass(deg);
+        String[] names = {"N", "NO", "O", "ZO", "Z", "ZW", "W", "NW"};
+        return L.t(names[sector(deg)]);
     }
 
     /** Richting voluit: "zuidwesten". */

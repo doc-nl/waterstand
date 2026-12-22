@@ -13,7 +13,7 @@ import UIKit
 enum Schaal {
     /// Hoofdscherm, maanscherm en getijkalender: vaste opbouw, dus maar beperkt groter.
     static let hoofdMax: CGFloat = 1.25
-    /// Lijsten en tekstschermen (instellingen, informatie, planner): mogen verder groeien.
+    /// Lijsten en tekstschermen (instellingen, informatie): mogen verder groeien.
     static let overigMax: CGFloat = 1.6
 
     /// Lettergrootte `size` (ontworpen voor de standaard Tekstgrootte) geschaald volgens de

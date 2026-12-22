@@ -1,4 +1,4 @@
-# Test de logica van de iOS-app (getij, alarm, meetpunten, vaarplanner) op een Mac.
+# Test de logica van de iOS-app (getij, alarm, meetpunten) op een Mac.
 # Alleen bij wijzigingen in ios/, want Mac-minuten tellen op GitHub tien keer zo zwaar.
 name: iOS
 

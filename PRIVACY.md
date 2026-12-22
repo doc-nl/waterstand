@@ -28,7 +28,6 @@ en welke periode hij nodig heeft, nooit je locatie:
 - Pegelonline (WSV) en BSH (Duitsland), Hydrologisch Informatiecentrum (België)
 - Kaart: OpenStreetMap op Android, Apple Kaarten op iOS (kaarttegels van het gebied dat je bekijkt, alleen als je de kaart opent)
 - Open-Meteo (wind bij het gekozen meetpunt, met de coördinaten van dat meetpunt; uit te zetten in de instellingen)
-- RWSOS van Rijkswaterstaat en Open-Meteo (stroming en wind bij de stromingplanner)
 
 Zoals bij elke internetverbinding zien die diensten het IP-adres van je toestel. Wat zij daarmee
 doen staat in hun eigen privacyverklaring.
@@ -80,7 +79,6 @@ period it needs, never your location:
 - Pegelonline (WSV) and BSH (Germany), Hydrological Information Centre (Belgium)
 - Map: OpenStreetMap on Android, Apple Maps on iOS (map tiles of the area you are looking at, only when you open the map)
 - Open-Meteo (wind at the chosen station, with that station's coordinates; can be switched off in the settings)
-- Rijkswaterstaat RWSOS and Open-Meteo (current and wind in the current planner)
 
 As with any internet connection, these services see your device's IP address. What they do with
 it is described in their own privacy policies.

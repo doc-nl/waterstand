@@ -18,8 +18,8 @@ De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
 | | Waar | Huidige versie | Hoe krijg je het |
 |---|---|---|---|
 | **ESP32-schermen** | hoofdmap (`src/`, `include/`, `platformio.ini`) | firmware op `main` | zelf flashen met VS Code en PlatformIO: [handleiding](docs/schermen.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.3 (build 34) | zelf bouwen met Xcode: [handleiding](ios/README.md). De [App Store-vermelding](ios/appstore/vermelding.md) is in voorbereiding. |
-| **Android** | [`android/`](android/) | 5.0 (versiecode 41) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.4 (build 35) | zelf bouwen met Xcode: [handleiding](ios/README.md). De [App Store-vermelding](ios/appstore/vermelding.md) is in voorbereiding. |
+| **Android** | [`android/`](android/) | 5.1 (versiecode 42) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
 
 ### Ondersteunde schermen
 
@@ -68,7 +68,6 @@ De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
 | Taal: Nederlands en Engels (Auto volgt het toestel) | – (Nederlands) | ✓ | ✓ |
 | Widgets op het beginscherm, elk met een eigen meetpunt en eigen uren | – | ✓ | ✓ |
 | Vragen aan Siri (waterstand, hoogwater, laagwater) | – | ✓ | – |
-| Stromingplanner (test): beste vertrektijd tussen Dordrecht en de Kil, met stroming, wind en de doorvaarthoogte bij de brug | – | ✓ | ✓ |
 | Toegankelijkheid: voorlezen (VoiceOver, TalkBack), bediening op naam, grotere tekst, lijnen ook zonder kleur te onderscheiden | – | ✓ | ✓ |
 | Scherm aan laten (als vaste klok aan de lader) | altijd aan | ✓ | ✓ |
 | "Wat is er nieuw" per versie | – | ✓ | ✓ |
@@ -106,7 +105,7 @@ De teksten van de apps staan in het Nederlands in de code, met `L("...")` (iOS) 
 |---|---|---|
 | Firmware | `test/host/run.sh` | tijd, raster, JSON van Rijkswaterstaat (ook kapotte antwoorden), HW/LW met agger (Hoek van Holland) en vlakke bodem (Dordrecht), grenzen en alarm, maan en zon, schermopbouw en touch op alle drie de schermen |
 | Android | `cd android && ./build.sh test` | dezelfde logica in Java |
-| iOS | `cd ios && ./test.sh` en `swift test` (Mac met Xcode) | dezelfde logica in Swift, ophalen met nagebootst netwerk, en de stromingplanner |
+| iOS | `cd ios && ./test.sh` en `swift test` (Mac met Xcode) | dezelfde logica in Swift en ophalen met nagebootst netwerk |
 | Samenhang | `python3 tools/controleer_samenhang.py` | firmware, Android en iOS hebben dezelfde meetpunten, grenzen en testgegevens, en alleen https-adressen |
 
 Op GitHub draaien deze tests vanzelf bij elke push (`.github/workflows/`): firmware-tests en compileren voor alle drie de schermen, Android-tests en -build, en de iOS-tests op een Mac (alleen als er iets in `ios/` verandert).
@@ -119,7 +118,6 @@ Op GitHub draaien deze tests vanzelf bij elke push (`.github/workflows/`): firmw
 | --- | --- | --- |
 | Meting, verwachting en astronomisch getij, watertemperatuur, afvoer, lijst met meetpunten | Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`) | schermen, iOS, Android |
 | Grenswaarden voor het alarm (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem) | [Waterinfo](https://waterinfo.rws.nl/) | schermen, iOS, Android |
-| Stroomverwachting op de Merwede, Oude Maas en Kil | [RWSOS](https://rwsos.rws.nl/viewer/map/rmm/stroming) | stromingplanner in de apps |
 
 Meer over deze gegevens:
 
@@ -136,7 +134,7 @@ Overige bronnen (in de apps, tenzij anders vermeld):
 | Duitse meetpunten en waterstanden | [PEGELONLINE](https://www.pegelonline.wsv.de/) van de Wasserstraßen- und Schifffahrtsverwaltung des Bundes (WSV) | [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0) |
 | Astronomisch getij en verwachting aan de Duitse kust | [BSH](https://www.bsh.de/) (Bundesamt für Seeschifffahrt und Hydrographie) | CC BY 4.0 |
 | Belgische getijpunten (cm TAW) | [Hydrologisch Informatiecentrum](https://www.waterinfo.vlaanderen.be/) van het Waterbouwkundig Laboratorium | volgens de voorwaarden van het HIC; geautomatiseerd gebruik zonder token is beperkt |
-| Wind bij het meetpunt en in de stromingplanner | [weerdata door Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Wind bij het meetpunt | [weerdata door Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
 | Plaatsnamen (alleen de schermen) | [GeoNames](https://www.geonames.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Kaart (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bijdragers | ODbL |
 | Kaart (iOS) | Apple Kaarten (MapKit) | voorwaarden van Apple |

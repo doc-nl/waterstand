@@ -271,7 +271,7 @@ public final class Rws {
      * Een POST naar Rijkswaterstaat; geeft het antwoord, of null bij HTTP 204 (geen gegevens).
      * De verbinding wordt niet met disconnect() gesloten: na het volledig lezen gaat hij terug in de
      * pool van HttpURLConnection, zodat het volgende verzoek geen nieuwe TLS-handdruk nodig heeft.
-     * Ook gebruikt voor temperatuur en afvoer (Extra) en de stromingplanner.
+     * Ook gebruikt voor temperatuur en afvoer (Extra).
      */
     static String post(String json, String name) throws IOException {
         byte[] body = json.getBytes(StandardCharsets.UTF_8);

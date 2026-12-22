@@ -57,8 +57,6 @@ import java.util.concurrent.Executors;
  * met grafiek, hoog- en laagwater, opzet en maan. Opmaak zoals op het ronde ESP32-scherm.
  */
 public class MainActivity extends Activity {
-    /** Stromingplanner (test) in de app (knop onderaan); false tot die er is. */
-    static final boolean PLANNER = true;
     /** Widgets op het beginscherm; false tot die er zijn. */
     static final boolean WIDGETS = true;
     /** Meetpuntcode in de intent van een widget met een vast meetpunt. */
@@ -226,7 +224,6 @@ public class MainActivity extends Activity {
                 @Override
                 public void onBackInvoked() {
                     if (kalenderScreen != null) kalenderScreen.back();
-                    else if (plannerScreen != null) closePlanner();
                     else closeMoon();
                 }
             };
@@ -242,10 +239,6 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (kalenderScreen != null) {
             kalenderScreen.back();
-            return;
-        }
-        if (plannerScreen != null) {
-            closePlanner();
             return;
         }
         if (moonScreen != null) {
@@ -1113,12 +1106,6 @@ public class MainActivity extends Activity {
                 if (!fetching) fetch();
             }
         }));
-        buttons.addView(iconButton(R.drawable.ic_boat, L.t("Stromingplanner (test)"), new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openPlanner();
-            }
-        }));
         buttons.addView(iconButton(R.drawable.ic_calendar, L.t("Getijkalender"), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1252,7 +1239,6 @@ public class MainActivity extends Activity {
     public void onConfigurationChanged(android.content.res.Configuration c) {
         super.onConfigurationChanged(c);
         moonScreen = null;
-        plannerScreen = null;
         kalenderScreen = null;
         setMoonBack(false);
         buildUi();
@@ -2581,7 +2567,7 @@ public class MainActivity extends Activity {
 
         // Bronvermelding: open data van Rijkswaterstaat, met link naar de uitleg van RWS
         TextView source = text(12, Theme.DIM, Typeface.NORMAL);
-        source.setText(L.t("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de stromingplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.") + "\n");
+        source.setText(L.t("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices en de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.") + "\n");
         source.append(link(L.t("Over deze gegevens: rijkswaterstaatdata.nl")));
         source.setPadding(0, px(12), 0, px(8));
         source.setOnClickListener(new View.OnClickListener() {
@@ -2599,7 +2585,7 @@ public class MainActivity extends Activity {
             addSourceLink(box, L.t("Duits getij aan de kust: {0}, CC BY 4.0", Bsh.BRON), Bsh.INFO_URL);
         }
         if (landOn(Stations.BE)) addSourceLink(box, L.t("België: {0}", Hic.bron()), Hic.INFO_URL);
-        addSourceLink(box, L.t("Wind bij het meetpunt en in de stromingplanner: weerdata door Open-Meteo.com (CC BY 4.0)"), "https://open-meteo.com/");
+        addSourceLink(box, L.t("Wind bij het meetpunt: weerdata door Open-Meteo.com (CC BY 4.0)"), "https://open-meteo.com/");
         final TextView alatSource = text(12, Theme.DIM, Typeface.NORMAL);
         alatSource.setText(link("NAP–ALAT: " + L.t(Alat.BRON)));
         alatSource.setPadding(0, 0, 0, px(8));
@@ -2837,7 +2823,7 @@ public class MainActivity extends Activity {
     /** Informatiepagina: handleiding en uitleg over het getij. */
     private void showInfo(int tab) {
         ScrollView sv = new ScrollView(this);
-        sv.addView(new InfoView(this, tab, PLANNER));
+        sv.addView(new InfoView(this, tab));
         showStyled(Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setView(sv), this, L.t("Informatie")));
     }
@@ -3281,29 +3267,6 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private View plannerScreen;
-
-    /** Stromingplanner (test), over het hele scherm; terug-gebaar of Sluiten gaat terug. */
-    private void openPlanner() {
-        if (plannerScreen != null) return;
-        Vaarplanner.cacheDir = getCacheDir();
-        plannerScreen = new PlannerScreen(this, new PlannerScreen.Host() {
-            @Override
-            public void close() {
-                closePlanner();
-            }
-
-            @Override
-            public void style(AlertDialog d) {
-                showStyled(d);
-            }
-        }, executor);
-        root.addView(plannerScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        applyNight(plannerScreen);
-        setMoonBack(true);
-    }
-
     private KalenderScreen kalenderScreen;
 
     /** Getijkalender van het meetpunt (of de buur waar het astronomisch getij vandaan komt). */
@@ -3341,14 +3304,7 @@ public class MainActivity extends Activity {
         if (kalenderScreen == null) return;
         root.removeView(kalenderScreen);
         kalenderScreen = null;
-        if (moonScreen == null && plannerScreen == null) setMoonBack(false);
-    }
-
-    private void closePlanner() {
-        if (plannerScreen == null) return;
-        root.removeView(plannerScreen);
-        plannerScreen = null;
-        if (moonScreen == null && kalenderScreen == null) setMoonBack(false);
+        if (moonScreen == null) setMoonBack(false);
     }
 
     private static TextView centered(TextView t) {
@@ -3360,7 +3316,7 @@ public class MainActivity extends Activity {
         if (moonScreen == null) return;
         root.removeView(moonScreen);
         moonScreen = null;
-        if (plannerScreen == null && kalenderScreen == null) setMoonBack(false);
+        if (kalenderScreen == null) setMoonBack(false);
     }
 
     private static double daysUntil(double phase, double target) {

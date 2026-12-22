@@ -1,6 +1,6 @@
 // Tests op de Mac (zonder simulator of Xcode-project) voor de logica van de iOS-app: dezelfde
 // gevallen als android/test/HostTest.java en LogicTest.java en test/host van de firmware, met echte
-// antwoorden van Rijkswaterstaat, plus de rekenregels van de vaarplanner.
+// antwoorden van Rijkswaterstaat.
 // Draaien: ios/test.sh
 import Foundation
 
@@ -262,166 +262,6 @@ func testAstro() {
     }
 }
 
-// MARK: - Vaarplanner
-
-/// Invoer met overal dezelfde stroom (m/s, + = eb) van `from` tot 60 uur later.
-func flatInput(_ current: Double, from: Int, level: Double = 0.97) -> Vaarplanner.Input {
-    var inp = Vaarplanner.Input()
-    var s = Vaarplanner.Series(), l = Vaarplanner.Series()
-    var t = from - 3600
-    while t <= from + 60 * 3600 {
-        s.t.append(t)
-        s.v.append(current)
-        l.t.append(t)
-        l.v.append(level)
-        t += 600
-    }
-    for code in Vaarplanner.stationCodes { inp.current[code] = s }
-    inp.level = l
-    inp.fetchedAt = from
-    return inp
-}
-
-func testVaarplannerHelpers() {
-    let s = Vaarplanner.Series(t: [0, 600, 1200], v: [0, 1, -1])
-    check(s.value(at: 300) == 0.5, "interpolatie midden")
-    check(s.value(at: 600) == 1, "interpolatie op punt")
-    check(s.value(at: 900) == 0, "interpolatie dalend")
-    check(s.value(at: -1) == nil && s.value(at: 1201) == nil, "buiten de reeks")
-    check(Vaarplanner.Series().value(at: 0) == nil, "lege reeks")
-    check(Vaarplanner.Series(t: [0, 1, 2], v: [0.5, 0.5, -0.5]).ebbSign(default: -1) == 1, "eb positief")
-    check(Vaarplanner.Series(t: [0, 1], v: [0.5, -0.5]).ebbSign(default: -1) == -1, "gelijk: standaard")
-
-    check(Vaarplanner.bft(0.2) == 0 && Vaarplanner.bft(0.3) == 1 && Vaarplanner.bft(5.5) == 4, "Beaufort")
-    check(Vaarplanner.bft(8.0) == 5 && Vaarplanner.bft(40) == 12, "Beaufort hoog")
-    check(Vaarplanner.compass(0) == "N" && Vaarplanner.compass(45) == "NO" && Vaarplanner.compass(350) == "N",
-          "kompas noord")
-    check(Vaarplanner.compass(200) == "Z" && Vaarplanner.compass(-90) == "W" && Vaarplanner.compass(720) == "N",
-          "kompas rond")
-    check(Vaarplanner.angleDiff(350, 10) == 20 && Vaarplanner.angleDiff(10, 350) == 20, "hoekverschil over noord")
-    check(Vaarplanner.angleDiff(0, 180) == 180 && Vaarplanner.angleDiff(90, 90) == 0, "hoekverschil")
-    check(abs(Vaarplanner.routeKm - 14) < 0.01, "route 14 km")
-
-    // Prins Hendrikbrug, plaatselijke tijd (TZ=Europe/Amsterdam)
-    check(Vaarplanner.bridgeOperates(iso("2026-12-02T08:00:00Z")), "brug 9:00 bediend")
-    check(!Vaarplanner.bridgeOperates(iso("2026-12-02T06:00:00Z")), "brug 7:00 niet")
-    check(!Vaarplanner.bridgeOperates(iso("2026-12-02T11:15:00Z")), "brug 12:15 middagpauze")
-    check(!Vaarplanner.bridgeOperates(iso("2026-12-02T21:00:00Z")), "brug 22:00 niet")
-}
-
-func testVaarplannerTrip() {
-    let start = iso("2026-06-15T10:00:00Z")  // zomer, middag: bij daglicht
-    let st = Vaarplanner.Settings()  // 10 km/u
-
-    // Stil water: 14 km bij 10 km/u = 84 minuten, beide kanten op
-    let still = flatInput(0, from: start)
-    let a = Vaarplanner.trip(still, st, .toKil, depart: start)
-    let b = Vaarplanner.trip(still, st, .toDordrecht, depart: start)
-    check(a != nil && abs(a!.minutes - 84) <= 1, "stil water naar de Kil: \(a?.minutes ?? -1) min")
-    check(b != nil && abs(b!.minutes - 84) <= 1, "stil water naar Dordrecht: \(b?.minutes ?? -1) min")
-    check(a?.legs.count == 3 && a?.legs.first?.segment.name == "Beneden-Merwede", "drie trajecten, vanaf Dordrecht")
-    check(b?.legs.first?.segment.name == "Dordtsche Kil", "terug begint op de Kil")
-    if let a { check(a.legs[0].start == a.depart && a.legs[2].end == a.arrive, "trajecten sluiten aan") }
-
-    // Eb van 0,5 m/s: mee naar de Kil, tegen naar Dordrecht
-    let ebb = flatInput(0.5, from: start)
-    let mee = Vaarplanner.trip(ebb, st, .toKil, depart: start)
-    let tegen = Vaarplanner.trip(ebb, st, .toDordrecht, depart: start)
-    let meeMin = 14000 / (10 / 3.6 + 0.5) / 60, tegenMin = 14000 / (10 / 3.6 - 0.5) / 60
-    check(mee != nil && abs(Double(mee!.minutes) - meeMin) <= 1.5, "stroom mee: \(mee?.minutes ?? -1) ≈ \(Int(meeMin))")
-    check(tegen != nil && abs(Double(tegen!.minutes) - tegenMin) <= 1.5,
-          "stroom tegen: \(tegen?.minutes ?? -1) ≈ \(Int(tegenMin))")
-    check(mee?.legs.allSatisfy { ($0.along ?? 0) > 0.49 } == true, "stroom langs de vaarrichting positief")
-
-    // Brug: waterstand 0,97 m NAP -> doorvaarthoogte 4,2 + (1,97 - 0,97) = 5,2 m
-    check(mee?.bridgeClearance.map { abs($0 - 5.2) < 0.01 } == true, "doorvaarthoogte 5,2 m")
-    check(mee?.bridgeTime == start, "naar de Kil: brug bij vertrek")
-    check(tegen?.bridgeTime == tegen?.arrive, "naar Dordrecht: brug bij aankomst")
-
-    // Te sterke stroom tegen: tocht kan nog, maar is rood met een waarschuwing
-    let sterk = flatInput(3.0, from: start)
-    let trips = Vaarplanner.trips(sterk, st, .toDordrecht, from: start)
-    check(!trips.isEmpty, "tochten bij sterke stroom")
-    if let first = trips.first {
-        check(first.legs.contains { $0.tooStrong }, "te sterke stroom gemarkeerd")
-        check(first.rating == .poor, "te sterke stroom = rood")
-        check(first.warnings.contains { $0.contains("sterker") }, "waarschuwing stroom")
-    }
-
-    // Zonder stroomgegevens of buiten de verwachting: geen tocht
-    var leeg = flatInput(0, from: start)
-    leeg.current["DORD"] = Vaarplanner.Series()
-    check(Vaarplanner.trip(leeg, st, .toKil, depart: start) == nil, "geen gegevens: geen tocht")
-    check(Vaarplanner.trip(still, st, .toKil, depart: start + 70 * 3600) == nil, "na de verwachting: geen tocht")
-
-    // Lage brug: boot hoger dan de doorvaarthoogte buiten de bedieningstijden = rood
-    var hoog = st
-    hoog.boatHeight = 6
-    let nacht = iso("2026-06-15T23:00:00Z")  // 01:00 plaatselijk
-    let nachtTrips = Vaarplanner.trips(flatInput(0, from: nacht), hoog, .toKil, from: nacht)
-    if let t0 = nachtTrips.first {
-        check(!t0.bridgeOpen && t0.rating == .poor, "brug dicht en te laag = rood")
-        check(t0.warnings.contains { $0.contains("Prins Hendrikbrug") }, "waarschuwing brug")
-        check(t0.dark, "01:00 is donker")
-    } else {
-        check(false, "tochten 's nachts")
-    }
-}
-
-func testVaarplannerBest() {
-    // Getijstroom als sinus (0,8 m/s, 12u25): de snelste tocht naar de Kil vaart met de eb mee.
-    let start = iso("2026-06-15T04:00:00Z")
-    var inp = flatInput(0, from: start)
-    var s = Vaarplanner.Series()
-    var t = start - 3600
-    while t <= start + 60 * 3600 {
-        s.t.append(t)
-        s.v.append(0.8 * sin(2 * Double.pi * Double(t - start) / 44700))
-        t += 600
-    }
-    for code in Vaarplanner.stationCodes { inp.current[code] = s }
-    let st = Vaarplanner.Settings()
-    let trips = Vaarplanner.trips(inp, st, .toKil, from: start)
-    check(trips.count > 200, "tochten over 48 uur: \(trips.count)")
-    check(zip(trips, trips.dropFirst()).allSatisfy { $1.depart - $0.depart == 600 }, "elke 10 minuten een vertrek")
-    let fastest = trips.map(\.minutes).min() ?? 0, slowest = trips.map(\.minutes).max() ?? 0
-    check(fastest < 84 && slowest > 84, "getij maakt verschil: \(fastest)-\(slowest) min")
-    check(trips.filter { $0.minutes == fastest }.allSatisfy { $0.rating == .good }, "snelste is groen")
-    check(trips.filter { $0.minutes - fastest > 45 }.allSatisfy { $0.rating == .poor }, "veel langer = rood")
-
-    guard let best = Vaarplanner.best(trips, from: start, to: start + 24 * 3600) else {
-        check(false, "beste tocht")
-        return
-    }
-    check(best.rating == .good, "beste tocht is groen")
-    check(best.minutes <= fastest + 2, "beste tocht hoort bij de snelste: \(best.minutes) vs \(fastest)")
-    // Stroom mee in het midden van de tocht
-    let mid = (best.depart + best.arrive) / 2
-    check((s.value(at: mid) ?? 0) > 0.5, "beste tocht vaart met de eb mee")
-    let run = Vaarplanner.plateau(trips, around: best)
-    check(run.contains { $0.depart == best.depart }, "plateau bevat de beste tocht")
-    check(run.first!.depart < best.depart || run.count == 1, "beste tocht in het midden van het plateau")
-    check(zip(run, run.dropFirst()).allSatisfy { $1.depart - $0.depart == 600 }, "plateau is aaneengesloten")
-
-    // Aankomen om: laatste vertrek dat op tijd aankomt
-    let target = start + 10 * 3600
-    if let late = Vaarplanner.latestDeparture(trips, arriveBy: target) {
-        check(late.arrive <= target, "op tijd")
-        if let next = trips.first(where: { $0.depart == late.depart + 600 }) {
-            check(next.arrive > target, "10 minuten later is te laat")
-        }
-    } else {
-        check(false, "laatste vertrek")
-    }
-    check(Vaarplanner.latestDeparture(trips, arriveBy: start) == nil, "te vroeg: geen tocht")
-
-    // Alleen daglicht
-    if let day = Vaarplanner.best(trips, from: start, to: start + 24 * 3600, daylightOnly: true) {
-        check(!day.dark, "daglicht-tocht is niet donker")
-    }
-    check(Vaarplanner.best([], from: start, to: start + 3600) == nil, "geen tochten: geen beste")
-}
-
 // MARK: - Draaien
 
 testTime()
@@ -433,9 +273,6 @@ testLevels()
 testSineTides()
 testParsing()
 testAstro()
-testVaarplannerHelpers()
-testVaarplannerTrip()
-testVaarplannerBest()
 
 print(failures == 0 ? "Alle \(checks) iOS-tests geslaagd" : "\(failures) van \(checks) iOS-test(s) mislukt")
 exit(failures == 0 ? 0 : 1)

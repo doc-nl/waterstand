@@ -35,7 +35,6 @@ De app gebruikt internet en vraagt (bij benadering) je locatie en, alleen als je
 - **Melding bij grens**: een pushmelding als de meting of de verwachting voorbij een grens gaat, op het moment zelf of tot 3 uur van tevoren, ook als de app dicht is. Zonder server: de app plant de meldingen zelf in en ververst af en toe op de achtergrond, dus vertrouw er niet blind op.
 - **Hoogte t.o.v. ALAT** (het vlak van de zeekaart) bij 77 meetpunten, ook in de getijkalender en de widgets. Vul de kaartdiepte in en je ziet de echte waterdiepte. Tot op ongeveer 30 cm nauwkeurig.
 - **Widgets** voor het beginscherm: het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt en een eigen aantal uren terug en vooruit; tik erop om de app op dat meetpunt te openen.
-- **Stromingplanner (test)** (bootje onderaan): wanneer je het best tussen Dordrecht en de Kil vaart, met de stroming mee. Kies vertrekken of aankomen om, je vaarsnelheid en de hoogte van je boot (voor de brug). Stroming van RWSOS, wind van Open-Meteo. Nog een testfunctie: controleer altijd zelf.
 - **Nachtmodus** (Uit / Aan / Auto): alles rood en gedimd; Auto volgt het donkere thema van je telefoon.
 - **Nederlands en Engels**; Auto volgt de taal van je telefoon.
 - **Toegankelijkheid**: TalkBack leest ook de grafiek voor, de tekst volgt de lettergrootte van je telefoon en de lijnen verschillen ook zonder kleur.
@@ -53,7 +52,7 @@ De app gebruikt internet en vraagt (bij benadering) je locatie en, alleen als je
 - **Tik op de statusregel, of druk lang op de naam**: meetpunt kiezen. **Automatisch** kiest steeds het dichtstbijzijnde.
 - **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door.
 - **Tik op de maan**: zon en maan. **Tik op de regel met temperatuur, wind en afvoer**: details.
-- **Knoppen onderaan**: verversen, stromingplanner, getijkalender, informatie en instellingen.
+- **Knoppen onderaan**: verversen, getijkalender, informatie en instellingen.
 
 ![Instellingen](docs/instellingen.png) ![Dordrecht, 12 uur terug en vooruit](docs/dordrecht.png)
 
@@ -74,7 +73,6 @@ De app gebruikt dezelfde aanpak als de firmware en de iOS-app, in Java, zonder b
 | `Cache.java` | Laatste gegevens per meetpunt |
 | `MainActivity.java`, `ChartView.java`, `MoonView.java`, `TideClockView.java`, `RangeBarsView.java`, `StationMapView.java`, `InfoView.java` | Schermen, met dezelfde kleuren en opbouw als de schermen en iOS |
 | `WaterWidget.java`, `WidgetRender.java`, `WidgetConfigActivity.java` | De widgets |
-| `Vaarplanner.java`, `PlannerScreen.java` | Stromingplanner (test) |
 | `GetijKalender.java`, `KalenderScreen.java` | Getijkalender: gegevens per maand en het scherm |
 | `Alat.java`, `AlatTabel.java` | Omrekening van NAP naar ALAT per meetpunt en de waterdiepte |
 | `Melding.java` | Melding bij grens: inplannen en verversen op de achtergrond |
@@ -117,7 +115,7 @@ Dit test de logica op de pc met dezelfde echte antwoorden van Rijkswaterstaat al
 
 ## Bron
 
-**Bron: Rijkswaterstaat.** Metingen, verwachtingen, astronomisch getij, watertemperatuur, afvoer en meetpunten komen uit de Waterwebservices van Rijkswaterstaat, de alarmgrenzen uit [Waterinfo](https://waterinfo.rws.nl/), de stroomverwachting voor de stromingplanner uit [RWSOS](https://rwsos.rws.nl/viewer/map/rmm/stroming). Rijkswaterstaat stelt deze gegevens beschikbaar als open data, zonder account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/) en [Open data bij Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data). Duitsland: PEGELONLINE van de WSV (DL-DE Zero 2.0) en het BSH (CC BY 4.0). België: Hydrologisch Informatiecentrum van het Waterbouwkundig Laboratorium. Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). ALAT: Dienst der Hydrografie. Kaart: © OpenStreetMap-bijdragers. Onderaan de instellingen staat dezelfde bronvermelding met links. Meer in [Bronnen](../README.md#bronnen).
+**Bron: Rijkswaterstaat.** Metingen, verwachtingen, astronomisch getij, watertemperatuur, afvoer en meetpunten komen uit de Waterwebservices van Rijkswaterstaat en de alarmgrenzen uit [Waterinfo](https://waterinfo.rws.nl/). Rijkswaterstaat stelt deze gegevens beschikbaar als open data, zonder account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/) en [Open data bij Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data). Duitsland: PEGELONLINE van de WSV (DL-DE Zero 2.0) en het BSH (CC BY 4.0). België: Hydrologisch Informatiecentrum van het Waterbouwkundig Laboratorium. Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). ALAT: Dienst der Hydrografie. Kaart: © OpenStreetMap-bijdragers. Onderaan de instellingen staat dezelfde bronvermelding met links. Meer in [Bronnen](../README.md#bronnen).
 
 Niet verbonden aan Rijkswaterstaat; kijk voor officiële informatie op Waterinfo. Licentie: [GPL-3.0](../LICENSE).
 

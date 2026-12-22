@@ -207,8 +207,6 @@ agger · 1e laagwater was {0}
 = agger · 1st low water was {0}
 Details over wind, watertemperatuur en afvoer
 = Details on wind, water temperature and river discharge
-Stromingplanner (test)
-= Current planner (test)
 Informatie en uitleg over het getij
 = Information and how tides work
 Terug naar nu
@@ -333,12 +331,12 @@ België: {0}
 = Belgium: {0}
 Waterbouwkundig Laboratorium, metingen en voorspellingen uit de databank van het Hydrologisch InformatieCentrum
 = Flanders Hydraulics (Waterbouwkundig Laboratorium), measurements and forecasts from the database of the Hydrological Information Centre (HIC)
-Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de stromingplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.
-= Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo and the flow forecast for the current planner from RWSOS. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.
+Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices en de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.
+= Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices and the alarm thresholds from Waterinfo. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.
 Over deze gegevens: rijkswaterstaatdata.nl
 = About this data: rijkswaterstaatdata.nl
-Wind bij het meetpunt en in de stromingplanner: weerdata door Open-Meteo.com (CC BY 4.0)
-= Wind at the station and in the current planner: weather data by Open-Meteo.com (CC BY 4.0)
+Wind bij het meetpunt: weerdata door Open-Meteo.com (CC BY 4.0)
+= Wind at the station: weather data by Open-Meteo.com (CC BY 4.0)
 Nieuw
 = New
 Lijst met Duitse meetpunten ophalen…
@@ -458,145 +456,8 @@ op
 onder
 = set
 
-# ---------- Stromingplanner ----------
-Stromingplanner
-= Current planner
-test
-= test
-Instellingen stromingplanner
-= Current planner settings
-Vertrekken
-= Depart
-Aankomen om
-= Arrive by
-Richting
-= Direction
-Naar de Kil
-= To the Kil
-Naar Dordrecht
-= To Dordrecht
-Prins Clausbrug (Wantij) → Kilmonding bij Bruggehof
-= Prins Clausbrug (Wantij) → mouth of the Kil at Bruggehof
-Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)
-= Mouth of the Kil at Bruggehof → Prins Clausbrug (Wantij)
-Vraag
-= Question
-Vaartijd per vertrektijd (knijp om te zoomen)
-= Travel time per departure time (pinch to zoom)
-Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).
-= Sources: [current forecast Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), water level Rijkswaterstaat, [weather data by Open-Meteo.com](https://open-meteo.com/).
-Goed (groen, doorgetrokken lijn): tot 20 minuten langer dan de snelste tocht in de komende 48 uur. Matig (oranje, gestreept): tot 45 minuten langer of wind tegen stroom. Afraden (rood, gestippeld): daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.
-= Good (green, solid line): up to 20 minutes longer than the fastest trip in the next 48 hours. Fair (orange, dashed): up to 45 minutes longer or wind against current. Not advised (red, dotted): above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.
-Verwachting ophalen…
-= Fetching forecast…
-Ophalen mislukt: {0}
-= Fetch failed: {0}
-Beste vertrek (komende 24 uur)
-= Best departure (next 24 hours)
-Uiterlijk vertrekken
-= Leave no later than
-{0} → aankomst {1}
-= {0} → arrival {1}
-vaartijd {0}
-= travel time {0}
-Even snel tussen {0} en {1}
-= Just as fast between {0} and {1}
-(vanaf zonsopkomst)
-= (from sunrise)
-Bij daglicht: {0} → {1} ({2})
-= In daylight: {0} → {1} ({2})
-Geen tocht gevonden die op tijd aankomt binnen de verwachting.
-= No trip found that arrives in time within the forecast.
-Geen verwachting beschikbaar.
-= No forecast available.
-goed
-= good
-matig
-= fair
-afraden
-= not advised
-nacht
-= night
-Vertrek {0}, aankomst {1} ({2})
-= Depart {0}, arrive {1} ({2})
-wind {0} Bft {1}
-= wind {0} Bft {1}
-, tegen stroom
-= , against the current
-Prins Hendrikbrug om {0}:
-= Prins Hendrikbrug at {0}:
-draait op afroep
-= opens on request
-draait niet
-= does not open
-, doorvaarthoogte dicht (indicatief) ca. {0} m
-= , clearance when closed (indicative) approx. {0} m
-Eenheid
-= Unit
-km/u
-= km/h
-knopen
-= knots
-Snelheid door het water: {0} {1}
-= Speed through the water: {0} {1}
-Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom.
-= A tow of lelievlet boats does about 10 km/h (5.4 kn, hull speed). The unit also applies to the current.
-Hoogte boven water: {0} m
-= Height above water: {0} m
-Referentiepeil brug: NAP {0} m
-= Bridge reference level: NAP {0} m
-Doorvaarthoogte dicht 4,2 m bij het referentiepeil (volgens Waterkaart NAP +1,97 m, nog te bevestigen). De planner rekent met de verwachte waterstand in Dordrecht. Bediening op afroep om xx:10 en xx:40, 08:00–12:00, 12:30–18:00 en 18:30–21:30.
-= Clearance when closed 4.2 m at the reference level (according to the Waterkaart NAP +1.97 m, still to be confirmed). The planner uses the forecast water level at Dordrecht. Opens on request at xx:10 and xx:40, 08:00–12:00, 12:30–18:00 and 18:30–21:30.
-Waarschuwing bij wind vanaf 4 Bft tegen de stroom in, of vanaf 5 Bft uit elke richting.
-= Warning for wind from 4 Bft against the current, or from 5 Bft from any direction.
-{0} u {1}
-= {0} h {1}
-{0}u
-= {0}h
 {0} u
 = {0} h
-stroom onbekend
-= current unknown
-geen stroom
-= no current
-mee
-= with
-tegen
-= against
-geen stroomverwachting
-= no current forecast
-Stroom {0}: RWS gaf geen antwoord, verwachting van {1} gebruikt.
-= Current {0}: RWS did not respond, used the forecast from {1}.
-Stroom {0}: RWS gaf geen antwoord, geschat met {1}.
-= Current {0}: RWS did not respond, estimated from {1}.
-stroom {0}: geen antwoord
-= current {0}: no response
-stroom {0}: antwoord te groot
-= current {0}: response too large
-stroom {0}: onleesbaar antwoord
-= current {0}: unreadable response
-stroom {0}: geen verwachting
-= current {0}: no forecast
-Wantij bij de Prins Clausbrug: stil water (kentering, geschat)
-= Wantij at the Prins Clausbrug: slack water (turn of the tide, estimated)
-Wantij bij de Prins Clausbrug: eb, het water loopt naar de Merwede (geschat)
-= Wantij at the Prins Clausbrug: ebb, the water flows towards the Merwede (estimated)
-Wantij bij de Prins Clausbrug: vloed, het water loopt het Wantij in (geschat)
-= Wantij at the Prins Clausbrug: flood, the water flows into the Wantij (estimated)
-Stroom tegen is sterker dan de boot vaart
-= Opposing current is stronger than the boat's speed
-Wind {0} Bft
-= Wind {0} Bft
-Wind tegen stroom op {0} ({1} Bft)
-= Wind against current on the {0} ({1} Bft)
-Prins Hendrikbrug draait dan niet en de doorvaarthoogte is {0} m
-= Prins Hendrikbrug does not open then and the clearance is {0} m
-Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)
-= Prins Hendrikbrug has to open (on request, at xx:10 and xx:40)
-In het donker
-= In the dark
-Deels in het donker
-= Partly in the dark
 
 # ---------- Widgets ----------
 De laatst gemeten waterstand met de trend.
@@ -659,8 +520,6 @@ Knoppen onderaan
 = Buttons at the bottom
 Verversen. De app ververst ook vanzelf als hij open staat.
 = Refresh. The app also refreshes by itself while it is open.
-Stromingplanner (test): de beste vertrektijd tussen Dordrecht en de Kil, met stroom, wind, donker en de Prins Hendrikbrug.
-= Current planner (test): the best departure time between Dordrecht and the Kil, taking into account current, wind, darkness and the Prins Hendrikbrug.
 Deze informatie.
 = This information.
 Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent.
@@ -700,16 +559,6 @@ Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Vee
 = View day shows that day's tide curve and sun and moon rise and set. Swipe or tap the arrows for the previous or next day.
 De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.
 = The calendar shows the astronomical tide from Rijkswaterstaat, currently up to the end of 2027: only the effect of sun and moon. Wind and river discharge can make the real water level tens of centimetres higher or lower.
-Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee.
-= With the boat at the bottom you work out when best to sail between the Prins Clausbrug (Wantij) in Dordrecht and the mouth of the Kil at Bruggehof, going with the current.
-Kies de richting (naar de Kil of naar Dordrecht) en of je wilt vertrekken of op een bepaalde tijd wilt aankomen.
-= Choose the direction (to the Kil or to Dordrecht) and whether you want to depart, or arrive by a certain time.
-In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug.
-= In the planner settings you set your speed through the water (km/h or knots) and the height of your boat above the water, for the Prins Hendrikbrug.
-De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af.
-= The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.
-Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed uit.
-= This is still a test feature: the result is an aid, always keep a good lookout yourself.
 Wat is er nieuw: per versie wat er veranderd is.
 = What's new: what changed in each version.
 
@@ -781,8 +630,8 @@ Schets van een getijkromme met twee laagwaters kort na elkaar
 = Sketch of a tide curve with two low waters shortly after each other
 
 # ---------- Wat is er nieuw (iOS) ----------
-Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, de stromingplanner, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL).
-= Information (i button) updated with everything added recently: the tide calendar, the current planner, the close cross, the tide clock on the moon screen and stations at sea (cm MSL).
+Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL).
+= Information (i button) updated with everything added recently: the tide calendar, the close cross, the tide clock on the moon screen and stations at sea (cm MSL).
 Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren.
 = The same close cross at the top right everywhere to close a screen, instead of buttons such as Done, Close or Cancel.
 Getijkalender: tik op een dag in de datumkiezer en hij is meteen gekozen.
@@ -793,8 +642,6 @@ Widgets volgen de taal van je telefoon.
 = Widgets follow your phone's language.
 Noordzee: 12 platforms en meetpalen op zee, zoals A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lichteiland, Ameland Westgat, Hollandse Kust Noord en Zuid en Borssele Windpark Alpha. Op zee meet Rijkswaterstaat t.o.v. gemiddeld zeeniveau (cm MSL) in plaats van NAP; de meeste hebben ook astronomisch getij, een verwachting is er niet.
 = North Sea: 12 platforms and measuring poles at sea, such as A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lighthouse, Ameland Westgat, Hollandse Kust Noord and Zuid and Borssele Windpark Alpha. At sea Rijkswaterstaat measures relative to mean sea level (cm MSL) instead of NAP; most also have astronomical tide, there is no forecast.
-De vaarplanner heet nu Stromingplanner (bootje onderaan). Het is nog een testfunctie: de uitkomst is een hulpmiddel, controleer altijd zelf.
-= The trip planner is now called Current planner (boat at the bottom). It is still a test feature: the result is an aid, always check for yourself.
 Ook nieuw: Epen Geul Cottessen (alleen meting, zet "Meetpunten met alleen een meting" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire.
 = Also new: Epen Geul Cottessen (measurement only, switch on "Stations with measurements only"), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven and Kralendijk on Bonaire.
 Nieuwe informatiepagina (i-knop onderaan) met een korte handleiding en uitleg over het getij.
@@ -825,8 +672,8 @@ Schuif je de lijn naar de toekomst, dan staat "Verwacht" niet meer dubbel onder 
 = When you move the line into the future, "Forecast" no longer appears twice below the big number.
 De grafiek springt niet meer op en neer bij het schuiven bij meetpunten zonder astronomisch getij, zoals Antwerpen.
 = The chart no longer jumps up and down when panning at stations without astronomical tide, such as Antwerp.
-Onderaan de instellingen een uitgebreidere bronvermelding met een link naar de uitleg van Rijkswaterstaat over deze open data. In de vaarplanner zijn de bronnen (RWSOS en Open-Meteo) nu links.
-= At the bottom of the settings a more detailed source attribution with a link to the Rijkswaterstaat explanation of this open data. In the trip planner the sources (RWSOS and Open-Meteo) are now links.
+Onderaan de instellingen een uitgebreidere bronvermelding met een link naar de uitleg van Rijkswaterstaat over deze open data.
+= At the bottom of the settings a more detailed source attribution with a link to the Rijkswaterstaat explanation of this open data.
 Bij rivierpunten loopt de verwachting van Rijkswaterstaat ongeveer 32 uur vooruit; het astronomisch getij altijd de volle 48 uur.
 = At river stations the Rijkswaterstaat forecast runs about 32 hours ahead; the astronomical tide always the full 48 hours.
 Widgets voor het beginscherm: klein met de waterstand, klein met een grafiekje, en breed met waterstand, grafiek en het volgende hoog- en laagwater.
@@ -861,10 +708,6 @@ De temperatuur komt van het dichtstbijzijnde meetpunt dat die meet (tot 40 km); 
 = The temperature comes from the nearest station that measures it (up to 40 km); for Dordrecht that is Kinderdijk. Tap the line for time, distance, forecast and highest discharge.
 Uit te zetten in de instellingen.
 = Can be switched off in the settings.
-Nieuw: Vaarplanner (bootje onderaan). Beste vertrektijd van de Prins Clausbrug (Wantij) naar de Kilmonding bij Bruggehof en terug, of hoe laat je moet vertrekken om op tijd aan te komen.
-= New: trip planner (boat at the bottom). Best departure time from the Prins Clausbrug (Wantij) to the mouth of the Kil at Bruggehof and back, or what time to leave to arrive on time.
-Rekent met de stroomverwachting van Rijkswaterstaat op de Merwede, de Oude Maas en de Kil, de windverwachting, het donker en de Prins Hendrikbrug (bedieningstijden en doorvaarthoogte bij de verwachte waterstand).
-= Uses the Rijkswaterstaat current forecast for the Merwede, the Oude Maas and the Kil, the wind forecast, darkness and the Prins Hendrikbrug (opening times and clearance at the forecast water level).
 Grafiek: sleep met één vinger de lijn zelf naar een tijdstip, ook tot aan de randen; het grote getal loopt mee.
 = Chart: drag the line itself to a moment with one finger, right up to the edges; the big number follows.
 Twee vingers: knijpen om te zoomen en samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug.
@@ -905,18 +748,6 @@ Informatie: handleiding en uitleg over het getij
 = Information: manual and how tides work
 Normale kleuren
 = Normal colours
-Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo.
-= Sources: current forecast Rijkswaterstaat (RWSOS), water level Rijkswaterstaat, wind Open-Meteo.
-Instellingen planner
-= Planner settings
-geen internetverbinding
-= no internet connection
-geen verbinding
-= no connection
-(tik om te wijzigen)
-= (tap to change)
-Verversen mislukt: {0}
-= Refresh failed: {0}
 © OpenStreetMap-bijdragers
 = © OpenStreetMap contributors
 Geen locatie. Open de app, of kies een meetpunt bij de widget.
@@ -953,8 +784,6 @@ De widgets volgen de taal van de app.
 = The widgets follow the language of the app.
 Widgets: zet de waterstand op je beginscherm. Er zijn drie soorten: alleen het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt (of automatisch het dichtstbij) en voor de grafieken een eigen aantal uren. Tik op een widget om de app op dat meetpunt te openen.
 = Widgets: put the water level on your home screen. There are three kinds: just the number with high and low water, a small chart and a wide chart. Each widget gets its own station (or automatically the nearest) and, for the charts, its own number of hours. Tap a widget to open the app at that station.
-Stromingplanner (test): met het bootje bovenin reken je uit wanneer je het best tussen Dordrecht en de Kil vaart, met de stroming mee. Kies vertrekken of aankomen om, je vaarsnelheid (km/u of knopen) en de hoogte van je boot boven water (voor de brug). Nog een testfunctie.
-= Current planner (test): with the boat at the top you work out the best time to sail between Dordrecht and the Kil, with the current. Choose depart or arrive by, your speed (km/h or knots) and the height of your boat above the water (for the bridge). Still a test feature.
 Zon en maan uitgebreid: burgerlijke en nautische schemering, en het getijverschil bij je meetpunt voor de komende vier weken als staafjes. Je ziet hoe groot het verschil tussen hoog- en laagwater vandaag is tegenover gemiddeld, en op welke dag het hier springtij en doodtij is (uit het astronomisch getij van Rijkswaterstaat).
 = Sun and moon extended: civil and nautical twilight, and the tidal range at your station for the next four weeks as bars. You can see how big the difference between high and low water is today compared to the average, and on which day it is spring tide and neap tide here (from the Rijkswaterstaat astronomical tide).
 Informatie: met de i-knop onderaan (of vanuit de instellingen) een handleiding van de app en uitleg over het getij: eb en vloed, springtij en doodtij, opzet door wind, luchtdruk en rivier, en wat een agger is.
@@ -1451,18 +1280,18 @@ Privacy: je laatst bekende plek blijft op je telefoon en gaat niet meer mee in d
 = Privacy: your last known place stays on your phone and is no longer included in the backup.
 Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.
 = Privacy: the app now only asks for your approximate location, and your last known place is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.
-De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij.
-= The lines in the graph and the widgets can now be told apart without colour: measured is a thick line, forecast a thin one and astronomical a dashed one. The current planner now also gives its rating (good, fair, not advised) in words.
+De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte.
+= The lines in the graph and the widgets can now be told apart without colour: measured is a thick line, forecast a thin one and astronomical a dashed one.
 Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is.
 = Grey text and guide lines are lighter, so they are easier to read. A selected button now also has an outline, and a widget shows a triangle when a warning level is reached.
 Staat Verminder beweging aan op je telefoon, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
 = With Reduce Motion switched on, nothing slides any more: a long name takes two lines and the graph jumps straight to the new scale.
-Stembediening en VoiceOver: elke knop is op naam te bedienen, ook ↺ Nu en de plus en min in de instellingen, en de grafiek van de stromingplanner is nu voor te lezen en te verzetten.
-= Voice Control and VoiceOver: every button works by name, including ↺ Now and the plus and minus in the settings, and the graph in the current planner can now be read out and adjusted.
+Stembediening en VoiceOver: elke knop is op naam te bedienen, ook ↺ Nu en de plus en min in de instellingen.
+= Voice Control and VoiceOver: every button works by name, including ↺ Now and the plus and minus in the settings.
 Staan animaties in Android uit, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
 = With animations switched off in Android, nothing slides any more: a long name takes two lines and the graph jumps straight to the new scale.
-TalkBack: de dagen van de getijkalender en de grafiek van de stromingplanner zijn nu voor te lezen en te kiezen, en de plus en min in de instellingen zeggen waar ze bij horen.
-= TalkBack: the days of the tide calendar and the graph in the current planner can now be read out and selected, and the plus and minus in the settings say what they belong to.
+TalkBack: de dagen van de getijkalender zijn nu voor te lezen en te kiezen, en de plus en min in de instellingen zeggen waar ze bij horen.
+= TalkBack: the days of the tide calendar can now be read out and selected, and the plus and minus in the settings say what they belong to.
 Met Stembediening werkt elke knop op naam, zoals "Tik op Getijkalender" of "Tik op Nu". Zeg "Toon namen" om alle namen te zien. Voor de grafiek zeg je "Toon acties voor Grafiek".
 = With Voice Control every button works by name, such as "Tap Tide calendar" or "Tap Now". Say "Show names" to see all names. For the graph, say "Show actions for Chart".
 De lijnen verschillen ook zonder kleur: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte.
@@ -1481,12 +1310,6 @@ minder
 = less
 meer
 = more
-Vaartijd per vertrektijd
-= Travel time by departure time
-Uur eerder
-= One hour earlier
-Uur later
-= One hour later
 Dagen van de maand
 = Days of the month
 Kaart met meetpunten. Met de knop Lijst kies je er een uit een lijst.
@@ -1497,3 +1320,7 @@ De getijkalender vermeldt overal of de hoogtes in cm NAP of cm ALAT zijn.
 = The tide calendar now says everywhere whether heights are in cm NAP or cm ALAT.
 hoogte in {0}
 = height in {0}
+
+# ---------- iOS 4.4 / Android 5.1 ----------
+Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat het driehoekje in de widget betekent, en een stukje over privacy met een link naar de privacyverklaring.
+= Information (i button) extended: what the app does when data gets older, what the triangle in the widget means, and a section on privacy with a link to the privacy policy.

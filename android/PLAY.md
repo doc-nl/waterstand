@@ -1,6 +1,6 @@
 # Waterstand in Google Play
 
-Bij versie 5.0, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
+Bij versie 5.1, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
 later. De teksten voor de vermelding staan hieronder in het Nederlands en het Engels.
 
 ## 1. De app bundle (.aab)
@@ -135,13 +135,13 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) en BSH (Duitsland), Hydrologisch 
 Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-**Releasenotities (max. 500):** voor testers die een oudere versie hebben. (429)
+**Releasenotities (max. 500):** voor testers die een oudere versie hebben. (407)
 
 ```
-Nieuw in 5.0:
+Nieuw in 5.1:
 • Tik in de grafiek op een tijdstip en de lijn springt erheen
 • Lijnen ook zonder kleur te onderscheiden en grijze tekst beter leesbaar
-• TalkBack leest de dagen van de getijkalender en de stromingplanner voor
+• TalkBack leest de dagen van de getijkalender voor
 • Getijkalender vermeldt overal cm NAP of cm ALAT
 • Widgets: uren terug en vooruit apart te kiezen
 • Hoog- en laagwater lopen ook zonder internet door
@@ -216,13 +216,13 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological I
 This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
-**Release notes (max. 500):** (423)
+**Release notes (max. 500):** (399)
 
 ```
-New in 5.0:
+New in 5.1:
 • Tap a moment in the chart and the line jumps there
 • Lines can be told apart without colour, and grey text is easier to read
-• TalkBack reads out the days of the tide calendar and the current planner
+• TalkBack reads out the days of the tide calendar
 • The tide calendar always shows cm NAP or cm ALAT
 • Widgets: choose hours back and ahead separately
 • High and low water keep up without internet
@@ -232,7 +232,7 @@ New in 5.0:
 ### Overig
 
 Categorie *Weer* (of *Kaarten en navigatie*), tags getij/varen, e-mailadres voor contact (verplicht, wordt openbaar
-getoond), website `https://github.com/doc-nl/waterstand`. De stromingplanner staat niet in de vermelding, omdat die nog een testfunctie is.
+getoond), website `https://github.com/doc-nl/waterstand`.
 
 ## 6. Afbeeldingen
 

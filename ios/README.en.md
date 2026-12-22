@@ -4,7 +4,7 @@
 
 The water level at the nearest Rijkswaterstaat gauging station, with a graph of the measured level, the forecast
 and the astronomical tide. The same features as the Android app (`android/`) and the same design as the ESP32
-displays, in Swift and SwiftUI. Version 4.3 (build 34), iOS 17 and later, for iPhone and iPad. What the app has
+displays, in Swift and SwiftUI. Version 4.4 (build 35), iOS 17 and later, for iPhone and iPad. What the app has
 beyond the displays is in the [feature table](../README.en.md#features-per-platform).
 
 ![The app with Hoek van Holland](../docs/iphone.png) ![Sun and moon](../docs/iphone_maan.png)
@@ -12,10 +12,10 @@ beyond the displays is in the [feature table](../README.en.md#features-per-platf
 *The screenshots are in Dutch; the app is also available in English.*
 
 Made by Marc Elvery, with Claude (Claude Opus 5.5 and 5.6, Anthropic). Free software under the GPL-3.0 licence.
-Source: Rijkswaterstaat (Waterwebservices, Waterinfo and, for the current planner, RWSOS), open data without an
+Source: Rijkswaterstaat (Waterwebservices and Waterinfo), open data without an
 account or key; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/) (Dutch). Germany: PEGELONLINE
-(DL-DE Zero 2.0) and BSH (CC BY 4.0); Belgium: HIC. LAT: Netherlands Hydrographic Service. Wind at the station and in
-the current planner: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). More in
+(DL-DE Zero 2.0) and BSH (CC BY 4.0); Belgium: HIC. LAT: Netherlands Hydrographic Service. Wind at the station:
+[weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). More in
 [Sources](../README.en.md#sources).
 
 The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); you build it yourself with Xcode (see below).
@@ -58,8 +58,6 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
 
 - Height above LAT (ALAT, the chart datum) at 77 stations, also in the tide calendar and the widgets. Enter the chart
   depth and you see the real water depth. Accurate to about 30 cm.
-- Current planner (test, boat at the bottom): when to leave between Dordrecht and the Kil, with the RWSOS current
-  forecast and wind from Open-Meteo. Still a test feature: always check for yourself.
 
 **Outside the app**
 
@@ -112,7 +110,7 @@ Capabilities*. The app then works for 7 days; after that, install it again from 
 
 ## Unit tests
 
-The logic (grid, fetching from Rijkswaterstaat, cache, temperature and discharge, stations, current planner) has unit
+The logic (grid, fetching from Rijkswaterstaat, cache, temperature and discharge, stations) has unit
 tests that run on the Mac, without a simulator and without internet (the network is simulated):
 
 ```sh
@@ -138,7 +136,7 @@ cd ios && ./test.sh
 ```
 
 It compiles the logic (everything without SwiftUI/UIKit) together with `Tests/main.swift` and tests it with the same real Rijkswaterstaat
-responses as the firmware and the Android app, plus the rules of the current planner. No simulator is needed. New logic files (without
+responses as the firmware and the Android app. No simulator is needed. New logic files (without
 SwiftUI/UIKit) are included automatically.
 
 ## Structure
@@ -168,7 +166,6 @@ SwiftUI/UIKit) are included automatically.
 | `Spraak.swift` | Questions to Siri (App Intents) |
 | `Taal.swift`, `Taal+EN.swift` | Language choice and the English texts (generated from `vertalingen/en.txt`) |
 | `Toegankelijkheid.swift`, `Sluitknop.swift`, `Plek.swift` | Text size and spoken output, the close button, the last known place (kept out of the backup) |
-| `Vaarplanner.swift`, `VaarplannerData.swift`, `VaarplannerView.swift` | Current planner (test): model, data (RWSOS, Rijkswaterstaat, Open-Meteo) and screen |
 | `ios/WaterstandWidget/` (separate folder) | The widgets (WidgetKit) |
 
 The station list comes from the Android app:
