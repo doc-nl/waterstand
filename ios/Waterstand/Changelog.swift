@@ -161,7 +161,7 @@ enum Changelog {
             L("Nachtmodus Uit, Aan of Auto: rood en gedimd; Auto volgt het donkere thema van je telefoon."),
         ]),
         Version(name: "1.0", lines: [
-            L("Eerste versie voor iPhone en iPad, met alles van de Android-app (versie 1.8)."),
+            L("Eerste versie voor iPhone en iPad."),
             L("Waterstand van het dichtstbijzijnde meetpunt met meting, verwachting en astronomisch getij, hoog- en laagwater met agger, opzet, maan, zon en alarmgrenzen."),
             L("Grafiek: knijp om te zoomen (1 tot 48 uur), sleep om terug of vooruit te kijken; het grote getal en de legenda volgen de cursor, in de kleur van de lijn (blauw gemeten, rood verwacht). Dubbeltik of \u{21BA} nu brengt je terug."),
             L("Lange meetpuntnaam: tik erop en hij schuift een keer door. Lang drukken op de naam: meetpunt kiezen."),

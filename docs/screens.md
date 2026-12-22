@@ -100,7 +100,7 @@ The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [
 - **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. A single tap does nothing.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
 - **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
-- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge), **Plaats** (your town) and **Wifi**. **Uitleg** (explanation) covers the colours, the controls, the agger and the sources. Tap the **cross** at the top to save.
+- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge), **Plaats** (your town) and **Wifi**. **Uitleg** (explanation) covers the lines, the controls, the settings, the agger, the warning levels, the heights and the sources. Tap the **cross** at the top to save.
 - **Choosing a station**: tap the station in the settings. You get a list sorted by distance to your location, 40 at a time; **Meer meetpunten** (more stations) shows the next page. Choose **Automatisch** (automatic) for the nearest one. The choice is remembered and takes precedence over `STATION_CODE`.
 - **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide (1 to 4 days after new and full moon), grey is neap tide. On the small display the moon is shown small next to the gear; tap it for everything.
 - **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details. Can be turned off in the settings.
@@ -133,7 +133,7 @@ Water temperature and discharge also come from Rijkswaterstaat, every 15 minutes
 
 ### High and low water, agger and moon
 
-High and low water are calculated from the Rijkswaterstaat forecast (or from the astronomical tide if there is no forecast). A high water is the highest point within two hours on either side. The firmware looks for low waters in each period between two high waters. If such a period has two clear minimums with a rise of at least 5 cm between them, it is an agger. A flat stretch while the water is falling (as at Dordrecht) does not count as a low water. Sun, moon and twilight are calculated from the date and the location; no internet is needed for that.
+High and low water are calculated from the Rijkswaterstaat forecast (or from the astronomical tide if there is no forecast). They are only shown at tidal stations. A high water is the highest point within two hours on either side, even if the peak is long and flat (Den Helder). The firmware looks for low waters in each period between two high waters. If such a period has two clear minimums, at most about 5 hours apart and with a rise of at least 5 cm between them, it is an agger. A ripple of a few centimetres just after low water does not count. A flat stretch while the water is falling (as at Dordrecht) does not count as a low water. Sun, moon and twilight are calculated from the date and the location; no internet is needed for that.
 
 ### Stations
 
@@ -165,13 +165,17 @@ src/extra.*           water temperature and discharge
 src/waterdata.*       time grid, high and low water, agger, warning levels, nearest station
 src/astro.*           sun and moon rise/set, twilight, moon phase
 src/ui.*              display with LVGL 8 (layouts for round, wide and small)
+src/ui_instellen.*    choosing Wi-Fi and town on the display
+src/netwerk.*         finding, connecting to and saving Wi-Fi networks
+src/plaatsen.*        searching towns by name
 src/fonts/            fonts (Montserrat), made with tools/genereer_fonts.sh
 include/config.h      settings with default values
 include/stations.h    generated list of stations
 include/grenzen.h     generated warning levels per station
 include/temperatuur.h generated list of temperature stations
+include/plaatsenlijst.h generated list of towns (GeoNames)
 include/rws_ca.h      root certificates for the HTTPS connection
-tools/                scripts for stations, warning levels, certificates and fonts
+tools/                scripts for stations, towns, warning levels, certificates and fonts
 test/                 PC tests and display simulation with real data
 ```
 
@@ -196,4 +200,6 @@ Create `src/board_<name>.cpp` with the functions from `src/board.h`, add the dis
 - On the 4.3B the backlight can only be on or off. Brightness and night mode are made there by darkening the colours; black then stays slightly lighter than on the round display.
 - The window on the displays stays at 1 to 24 hours back and ahead (up to 48 in the apps), because zooming is slower on an ESP32.
 - Only Dutch Rijkswaterstaat stations; no German or Belgian ones.
+- The list of towns only has Dutch towns from about 500 inhabitants. If your village is not in it, choose a town nearby or search for the name of a station.
+- The tide calendar, LAT, wind, notifications and widgets are only in the apps.
 - The text on the displays is in Dutch.

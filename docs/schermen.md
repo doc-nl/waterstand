@@ -96,7 +96,7 @@ De plaatsen (bijna 2.000, vanaf ongeveer 500 inwoners) staan in [`include/plaats
 - **Twee vingers**: knijp om traploos te zoomen (1 tot 48 uur in beeld) en beweeg samen opzij om te schuiven. **Dubbeltik**, of tik op de knop **Nu**, om terug te gaan naar nu. Een gewone tik doet niets.
 - **Veeg over de naam of het getal** voor het volgende (naar links) of vorige meetpunt op afstand.
 - **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door zodat je de rest ziet.
-- **Lang drukken op de grafiek** of tikken op het **tandwiel**: instellingen. Daar kies je het meetpunt, het aantal uren terug en vooruit (1 tot 24), de helderheid, de nachtmodus, het alarm, **Alle meetpunten**, **Water en afvoer**, je **plaats** en de **wifi**. Onder **Uitleg** staan de kleuren, de bediening, de agger en de bronnen. Tik op het **kruisje** bovenaan om op te slaan.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel**: instellingen. Daar kies je het meetpunt, het aantal uren terug en vooruit (1 tot 24), de helderheid, de nachtmodus, het alarm, **Alle meetpunten**, **Water en afvoer**, je **plaats** en de **wifi**. Onder **Uitleg** staan de lijnen, de bediening, de instellingen, de agger, de grenzen, de hoogtes en de bronnen. Tik op het **kruisje** bovenaan om op te slaan.
 - **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst gesorteerd op afstand tot je plaats, 40 per keer; met **Meer meetpunten** blader je verder. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
 - **Tik op de maan**: *Zon en maan* met zon op/onder, burgerlijke en nautische schemering, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij. Op het kleine scherm staat de maan klein naast het tandwiel; tik erop voor alles.
 - **Water en afvoer**: onder hoog- en laagwater staat bijvoorbeeld "6,2 °C · Rijn 1.110↑ · Maas 230": de watertemperatuur bij het meetpunt en de afvoer van de Rijn (Lobith) en de Maas (Megen) in m³/s, met een pijl als die de komende 24 uur meer dan 5% stijgt of daalt. Tik op de regel voor details. Uit te zetten in de instellingen.
@@ -129,7 +129,7 @@ Watertemperatuur en afvoer komen ook van Rijkswaterstaat, elke 15 minuten: de te
 
 ### Hoog- en laagwater, agger en maan
 
-Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of uit het astronomisch getij als er geen verwachting is). Een hoogwater is het hoogste punt binnen twee uur aan beide kanten. Laagwaters zoekt de firmware per periode tussen twee hoogwaters. Liggen er in zo'n periode twee duidelijke dieptepunten met een opleving van minstens 5 cm ertussen, dan is het een agger. Een vlak stuk tijdens het zakken (zoals bij Dordrecht) telt niet als laagwater. Zon, maan en schemering worden berekend uit de datum en de plek; daar is geen internet voor nodig.
+Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of uit het astronomisch getij als er geen verwachting is). Ze staan er alleen bij meetpunten met getij. Een hoogwater is het hoogste punt binnen twee uur aan beide kanten, ook als de top lang en vlak is (Den Helder). Laagwaters zoekt de firmware per periode tussen twee hoogwaters. Liggen er in zo'n periode twee duidelijke dieptepunten, hooguit ongeveer 5 uur uit elkaar en met een opleving van minstens 5 cm ertussen, dan is het een agger. Een rimpel van een paar centimeter vlak na laagwater telt niet mee. Een vlak stuk tijdens het zakken (zoals bij Dordrecht) telt niet als laagwater. Zon, maan en schemering worden berekend uit de datum en de plek; daar is geen internet voor nodig.
 
 ### Meetpunten
 
@@ -161,13 +161,17 @@ src/extra.*           watertemperatuur en afvoer
 src/waterdata.*       tijdraster, hoog- en laagwater, agger, grenzen, dichtstbijzijnde meetpunt
 src/astro.*           zon en maan op/onder, schemering, maanfase
 src/ui.*              scherm met LVGL 8 (opmaak voor rond, breed en klein)
+src/ui_instellen.*    wifi en plaats kiezen op het scherm
+src/netwerk.*         wifinetwerken zoeken, verbinden en bewaren
+src/plaatsen.*        plaatsen zoeken op naam
 src/fonts/            lettertypen (Montserrat), gemaakt met tools/genereer_fonts.sh
 include/config.h      instellingen met standaardwaarden
 include/stations.h    gegenereerde lijst met meetpunten
 include/grenzen.h     gegenereerde alarmgrenzen per meetpunt
 include/temperatuur.h gegenereerde lijst met temperatuurmeetpunten
+include/plaatsenlijst.h gegenereerde lijst met plaatsen (GeoNames)
 include/rws_ca.h      rootcertificaten voor de HTTPS-verbinding
-tools/                scripts voor meetpunten, grenzen, certificaten en lettertypen
+tools/                scripts voor meetpunten, plaatsen, grenzen, certificaten en lettertypen
 test/                 pc-tests en schermsimulatie met echte gegevens
 ```
 
@@ -192,6 +196,8 @@ Maak `src/board_<naam>.cpp` met de functies uit `src/board.h`, voeg in `board.h`
 - Op de 4.3B kan de achtergrondverlichting alleen aan of uit. Helderheid en de nachtstand worden daar gemaakt door de kleuren donkerder te maken; zwart blijft dan iets lichter dan op het ronde scherm.
 - Het venster blijft op de schermen 1 tot 24 uur terug en vooruit (in de apps tot 48), omdat zoomen op een ESP32 trager gaat.
 - Alleen Nederlandse meetpunten van Rijkswaterstaat; geen Duitse of Belgische.
+- De plaatsenlijst bevat alleen Nederlandse plaatsen vanaf ongeveer 500 inwoners. Staat je dorp er niet bij, kies dan een plaats in de buurt of zoek op de naam van een meetpunt.
+- Getijkalender, ALAT, wind, meldingen en widgets zitten alleen in de apps.
 
 ---
 

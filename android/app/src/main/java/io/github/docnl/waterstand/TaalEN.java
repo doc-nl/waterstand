@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1158);
+        HashMap<String, String> t = new HashMap<>(1168);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -55,7 +55,7 @@ final class TaalEN {
         t.put("Boven {0}", "Above {0}");
         t.put("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding.", "At the top is the station, by default the nearest Rijkswaterstaat station with a measurement. Below it the time of the latest measurement and, when a threshold is exceeded, the warning.");
         t.put("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting.", "Source: Rijkswaterstaat (Waterwebservices), measurements and forecast.");
-        t.put("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.", "Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.");
+        t.put("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de stromingplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.", "Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo and the flow forecast for the current planner from RWSOS. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.");
         t.put("Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo.", "Sources: current forecast Rijkswaterstaat (RWSOS), water level Rijkswaterstaat, wind Open-Meteo.");
         t.put("Burgerlijke schemering", "Civil twilight");
         t.put("D", "N");
@@ -64,6 +64,7 @@ final class TaalEN {
         t.put("Data van {0} · {1} dagen oud", "Data from {0} · {1} days old");
         t.put("Data van {0} · {1} min oud", "Data from {0} · {1} min old");
         t.put("Data van {0} · {1} uur oud", "Data from {0} · {1} h old");
+        t.put("De app bewaart de laatste gegevens per meetpunt, zodat de grafiek meteen staat, ook zonder internet. Is de laatste meting ouder dan 25 minuten, dan staat bovenaan in geel van wanneer hij is en hoe oud.", "The app keeps the latest data for each station, so the chart is there straight away, even without internet. If the latest measurement is more than 25 minutes old, the top line shows in yellow when it was made and how old it is.");
         t.put("De app haalt nu 48 uur terug en vooruit op; middernacht staat als dag in de grafiek.", "The app now fetches 48 hours back and ahead; midnight is shown as the day in the chart.");
         t.put("De automatische keuze slaat meetpunten zonder actuele meting over.", "The automatic choice skips stations without a recent measurement.");
         t.put("De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben.", "The best-known agger is the one at Hoek van Holland. You can still see it in the Nieuwe Waterweg and the Oude Maas, and to a lesser extent along the coast of Holland. Around Den Helder it is the high water that can have a double peak.");
@@ -95,6 +96,7 @@ final class TaalEN {
         t.put("Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0", "Germany: PEGELONLINE (WSV), licence DL-DE Zero 2.0");
         t.put("Eb en vloed", "Ebb and flood");
         t.put("Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen.", "An agger is a double low water (or double high water): the water falls, rises a little, and then falls once more. There are then two low waters shortly after each other, a few hours apart.");
+        t.put("Een driehoekje en een gekleurd getal betekenen dat een grens van Rijkswaterstaat gehaald is.", "A small triangle and a coloured number mean that a Rijkswaterstaat threshold has been reached.");
         t.put("Een getij duurt zo gemiddeld 12 uur en 25 minuten. Daardoor is het elke dag ongeveer 50 minuten later hoogwater dan de dag ervoor. Als het water stijgt heet dat vloed, als het zakt eb.", "One tide therefore lasts 12 hours and 25 minutes on average. That is why high water comes about 50 minutes later each day than the day before. When the water rises it is called flood, when it falls ebb.");
         t.put("Een pushmelding als de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Voor het meetpunt dat de app het laatst toonde.", "A push notification when the Rijkswaterstaat measurement or forecast goes past a threshold, even when the app is closed. For the station the app showed last.");
         t.put("Een sleep lelievletten vaart ongeveer 10 km/u (5,4 kn, rompsnelheid). De eenheid geldt ook voor de stroom.", "A tow of lelievlet boats does about 10 km/h (5.4 kn, hull speed). The unit also applies to the current.");
@@ -110,6 +112,7 @@ final class TaalEN {
         t.put("Even snel tussen {0} en {1}", "Just as fast between {0} and {1}");
         t.put("Extreem hoogwater", "Extreme high water");
         t.put("Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven de grafiek en de meldingen die klaarstonden staan. Eerst werd alles dan gewist.", "If Rijkswaterstaat (or another source) briefly returns an empty answer, the chart and the scheduled notifications now stay. Before, everything was cleared.");
+        t.put("Geen account, geen reclame en geen tracking. Je locatie blijft op je telefoon en dient alleen om het dichtstbijzijnde meetpunt te kiezen. De diensten waar de app gegevens ophaalt, krijgen alleen te zien welk meetpunt of gebied je bekijkt en, zoals bij elke verbinding, je IP-adres.", "No account, no advertising and no tracking. Your location stays on your phone and is only used to choose the nearest station. The services the app fetches data from only see which station or area you are viewing and, as with any connection, your IP address.");
         t.put("Geen actuele meting", "No current measurement");
         t.put("Geen astronomisch getij bij een meetpunt? Dan komt het van een meetpunt binnen 15 km, of de lijn blijft weg.", "No astronomical tide at a station? Then it comes from a station within 15 km, or the line is left out.");
         t.put("Geen astronomisch getij voor dit meetpunt.", "No astronomical tide for this station.");
@@ -142,7 +145,7 @@ final class TaalEN {
         t.put("Grafiek van de waterstand", "Water level chart");
         t.put("Grafiek zoals op het grote ESP32-scherm en iOS: sleep met een vinger de cursorlijn (tot aan de randen), het grote getal loopt mee. Knijp of schuif met twee vingers. Dubbeltik of ↺ Nu brengt je terug; een gewone tik doet niets meer.", "Chart as on the large ESP32 screen and iOS: drag the cursor line with one finger (right up to the edges), the big number follows. Pinch or pan with two fingers. Double-tap or ↺ Now takes you back; a normal tap no longer does anything.");
         t.put("Grafiek: knijp met twee vingers om traploos te zoomen (1 tot 48 uur), sleep met een vinger om terug of vooruit te kijken.", "Chart: pinch with two fingers to zoom smoothly (1 to 48 hours), drag with one finger to look back or ahead.");
-        t.put("Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.", "Chart: drag the cursor line with one finger, pinch or pan with two fingers, double-tap to go back to now. Swipe over the name or the number for another station. Tap the moon for sun and moon.");
+        t.put("Grafiek: tik op een tijdstip of sleep de lijn er met één vinger naartoe, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan.", "Chart: tap a moment or drag the line there with one finger, the big number follows. Pinch with two fingers to zoom and move them sideways together to pan. Double-tap or ↺ Now takes you back. Swipe over the name or the number for the next or previous station. Tap the moon for sun and moon.");
         t.put("Grafiek: uren terug", "Chart: hours back");
         t.put("Grafiek: uren vooruit", "Chart: hours ahead");
         t.put("Grenzen van Rijkswaterstaat: {0}", "Rijkswaterstaat thresholds: {0}");
@@ -285,7 +288,9 @@ final class TaalEN {
         t.put("Prins Hendrikbrug draait dan niet en de doorvaarthoogte is {0} m", "Prins Hendrikbrug does not open then and the clearance is {0} m");
         t.put("Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)", "Prins Hendrikbrug has to open (on request, at xx:10 and xx:40)");
         t.put("Prins Hendrikbrug om {0}:", "Prins Hendrikbrug at {0}:");
+        t.put("Privacy", "Privacy");
         t.put("Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.", "Privacy: the app now only asks for your approximate location, and your last known place is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.");
+        t.put("Privacyverklaring", "Privacy policy");
         t.put("RWS", "RWS");
         t.put("Referentiepeil brug: NAP {0} m", "Bridge reference level: NAP {0} m");
         t.put("Rijkswaterstaat heeft geen grenzen voor dit meetpunt", "Rijkswaterstaat has no thresholds for this station");
