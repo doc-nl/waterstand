@@ -69,5 +69,5 @@ struct WaterEntry {
 
 /// Standaardvenster van een nieuwe widget (Bereik.los in Instellingen.swift).
 struct Venster {
-    func uren(breed: Bool) -> (terug: Int, vooruit: Int) { (6, 12) }
+    var uren: (terug: Int, vooruit: Int) { (6, 12) }
 }
