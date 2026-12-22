@@ -18,6 +18,8 @@
 // Welke opmaak wordt gekozen hangt alleen af van de afmetingen van het LVGL-scherm.
 
 #include "ui.h"
+#include "ui_delen.h"
+#include "ui_instellen.h"
 
 #include <lvgl.h>
 #include <math.h>
@@ -34,23 +36,106 @@ namespace ui {
 
 using namespace waterdata;
 
-namespace {
+void renderSetupPills();  // ook gebruikt door ui_instellen.cpp
 
-// ---- Kleuren (uit de mockup) ------------------------------------------------------
-lv_color_t c(uint32_t hex) { return lv_color_hex(hex); }
-const uint32_t BG = 0x061018, TEXT = 0xEAF2F6, STN = 0x9FB2C0, DIM = 0x6F8494, LEG = 0xC8D6DF;
-const uint32_t WARN = 0xF6C04F, ERR = 0xFF7A6B, UP = 0x5EE0A0, DOWN = 0x7CC8FF;
-const uint32_t MEAS = 0x38BDF8, FCST = 0xFF7A59, ASTRO = 0x8A9AA8;
-const uint32_t GRID = 0x162A38, ZERO = 0x3A5466, BTN = 0x13293A, BTN_PR = 0x1E4560, DONE = 0x0A6E9C,
-               GEAR = 0x8FA6B6;
+// ---- Gedeeld met ui_instellen.cpp (zie ui_delen.h) ------------------------------------
+namespace delen {
+
+int SCR_W = 480, SCR_H = 480;
+bool wide = false, small = false;
+const lv_font_t *fSmall = &font_m14;    // status, aslabels, agger, maan
+const lv_font_t *fLegend = &font_sb15;  // legenda, namen in de lijst
+const lv_font_t *fUnit = &font_sb16;    // cm NAP, trend, knoppen
+
+lv_obj_t *label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const char *text) {
+  lv_obj_t *l = lv_label_create(parent);
+  lv_obj_set_style_text_font(l, font, 0);
+  lv_obj_set_style_text_color(l, c(color), 0);
+  lv_label_set_text(l, text);
+  return l;
+}
+
+lv_obj_t *box(lv_obj_t *parent) {
+  lv_obj_t *o = lv_obj_create(parent);
+  lv_obj_remove_style_all(o);
+  lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  return o;
+}
+
+void styleRoundButton(lv_obj_t *b, int w, int h, uint32_t bg) {
+  lv_obj_set_size(b, w, h);
+  lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_bg_color(b, c(bg), 0);
+  lv_obj_set_style_bg_color(b, c(BTN_PR), LV_STATE_PRESSED);
+  lv_obj_set_style_bg_opa(b, LV_OPA_30, LV_STATE_DISABLED);
+  lv_obj_set_style_shadow_width(b, 0, 0);
+}
+
+lv_obj_t *overlay() {
+  lv_obj_t *o = lv_obj_create(lv_scr_act());
+  lv_obj_remove_style_all(o);
+  lv_obj_set_size(o, SCR_W, SCR_H);
+  lv_obj_set_style_bg_color(o, c(BG), 0);
+  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+  lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  return o;
+}
+
+// Rond knopje met een kruisje op het maanscherm
+// Het ene sluitkruisje (zoals in de apps): rond vlakje met een kruis. Zonder onClick niet zelf
+// klikbaar (maanscherm: een tik valt door en sluit het scherm). Met onClick een knop die blijft
+// staan als de pagina schuift.
+static void closeButton(lv_obj_t *parent, int x, int y, int size, lv_event_cb_t onClick) {
+  lv_obj_t *b = box(parent);
+  lv_obj_set_size(b, size, size);
+  lv_obj_set_pos(b, x, y);
+  lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+  // Dicht vlak in de kleur van 20% wit op de achtergrond, zodat schuivende tekst er niet door schijnt
+  lv_obj_set_style_bg_color(b, lv_color_mix(c(TEXT), c(BG), LV_OPA_20), 0);
+  lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+  if (onClick) {
+    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_FLOATING);  // schuift niet mee
+    lv_obj_set_ext_click_area(b, 10);
+    lv_obj_set_style_bg_color(b, c(BTN_PR), LV_STATE_PRESSED);
+    lv_obj_add_event_cb(b, onClick, LV_EVENT_CLICKED, nullptr);
+  } else {
+    lv_obj_clear_flag(b, LV_OBJ_FLAG_CLICKABLE);
+  }
+  static lv_point_t pts[2][2];
+  const lv_coord_t a = size * 3 / 10, e = size - a;
+  pts[0][0] = {a, a}; pts[0][1] = {e, e};
+  pts[1][0] = {e, a}; pts[1][1] = {a, e};
+  for (auto &p : pts) {
+    lv_obj_t *l = lv_line_create(b);
+    lv_line_set_points(l, p, 2);
+    lv_obj_set_style_line_width(l, size >= 36 ? 3 : 2, 0);
+    lv_obj_set_style_line_color(l, c(TEXT), 0);
+    lv_obj_set_style_line_rounded(l, true, 0);
+    lv_obj_clear_flag(l, LV_OBJ_FLAG_CLICKABLE);
+  }
+}
+
+// Kruisje op de vaste plek: rond scherm bovenaan in het midden (de hoeken vallen weg), brede en
+// kleine schermen rechtsboven. Op elk scherm dat je kunt sluiten dezelfde plek en maat.
+void placeClose(lv_obj_t *parent, lv_event_cb_t onClick) {
+  if (small) closeButton(parent, SCR_W - 38, 4, 32, onClick);
+  else if (wide) closeButton(parent, SCR_W - 60, 16, 40, onClick);
+  else closeButton(parent, (SCR_W - 36) / 2, 4, 36, onClick);
+}
+
+}  // namespace delen
+
+using namespace delen;
+
+namespace {
 
 // ---- Maten -------------------------------------------------------------------------
 // Grafiek; voor het brede scherm aangepast in setLayout().
 int CH_L = 82, CH_R = 408, CH_T = 214, CH_B = 370;
 int CH_W = CH_R - CH_L, CH_H = CH_B - CH_T;
-int SCR_W = 480, SCR_H = 480;
-bool wide = false;   // breed rechthoekig scherm
-bool small = false;  // klein liggend scherm (320x240)
 int hourDy = 7;      // afstand van de uurlabels onder de grafiek
 constexpr int MAX_HOUR_LABELS = 16;
 // Instellingen: twee kolommen op het brede scherm, een op het ronde. De maten in
@@ -60,9 +145,6 @@ int Y(int roundY, int wideY, int smallY = -1);
 
 // Lettertypes; op het brede scherm groter (de pixels zijn daar kleiner en het
 // scherm staat verder weg).
-const lv_font_t *fSmall = &font_m14;     // status, aslabels, agger, maan
-const lv_font_t *fLegend = &font_sb15;   // legenda, namen in de lijst
-const lv_font_t *fUnit = &font_sb16;     // cm NAP, trend, knoppen
 const lv_font_t *fStation = &font_sb18;  // naam meetpunt
 const lv_font_t *fExt = &font_sb16;      // hoog- en laagwater
 const lv_font_t *fBig = &font_xb86;      // waterstand
@@ -204,6 +286,7 @@ char selectedCode[48] = "";
 char currentCode[48] = "";  // getoonde meetpunt (ook bij automatisch)
 char stationNameBuf[64] = "";
 bool stationFixed = false;
+lv_obj_t *setupVal[2] = {nullptr, nullptr};  // Plaats en Wifi in de instellingen
 lv_obj_t *settings, *valBack, *valAhead, *btnMinus[2], *btnPlus[2], *slBright;
 
 // ---- Hulpfuncties ------------------------------------------------------------------
@@ -228,22 +311,6 @@ void fmtKm(double km, char *buf, size_t len) {
   snprintf(buf, len, km < 10 ? "%.1f" : "%.0f", km);
   for (char *p = buf; *p; ++p)
     if (*p == '.') *p = ',';
-}
-
-lv_obj_t *label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const char *text = "") {
-  lv_obj_t *l = lv_label_create(parent);
-  lv_obj_set_style_text_font(l, font, 0);
-  lv_obj_set_style_text_color(l, c(color), 0);
-  lv_label_set_text(l, text);
-  return l;
-}
-
-lv_obj_t *box(lv_obj_t *parent) {
-  lv_obj_t *o = lv_obj_create(parent);
-  lv_obj_remove_style_all(o);
-  lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
-  return o;
 }
 
 int valueAt(Series s, int slot) {
@@ -1015,49 +1082,6 @@ const MoonLayout MOON_BIG = {480, 34, 66, 88, 110, 132, 96, 184, 96, 54, 180, 29
 const MoonLayout MOON_SMALL = {0, -1, 2, 22, 42, -1, 46, 72, 64, 0, 160, 140, 160, 186, 80, 92,
                                232, 190, 208, 20, 196, 20, 216, 221};
 
-// Rond knopje met een kruisje op het maanscherm
-// Het ene sluitkruisje (zoals in de apps): rond vlakje met een kruis. Zonder onClick niet zelf
-// klikbaar (maanscherm: een tik valt door en sluit het scherm). Met onClick een knop die blijft
-// staan als de pagina schuift.
-void closeButton(lv_obj_t *parent, int x, int y, int size, lv_event_cb_t onClick = nullptr) {
-  lv_obj_t *b = box(parent);
-  lv_obj_set_size(b, size, size);
-  lv_obj_set_pos(b, x, y);
-  lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
-  // Dicht vlak in de kleur van 20% wit op de achtergrond, zodat schuivende tekst er niet door schijnt
-  lv_obj_set_style_bg_color(b, lv_color_mix(c(TEXT), c(BG), LV_OPA_20), 0);
-  lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-  if (onClick) {
-    lv_obj_add_flag(b, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(b, LV_OBJ_FLAG_FLOATING);  // schuift niet mee
-    lv_obj_set_ext_click_area(b, 10);
-    lv_obj_set_style_bg_color(b, c(BTN_PR), LV_STATE_PRESSED);
-    lv_obj_add_event_cb(b, onClick, LV_EVENT_CLICKED, nullptr);
-  } else {
-    lv_obj_clear_flag(b, LV_OBJ_FLAG_CLICKABLE);
-  }
-  static lv_point_t pts[2][2];
-  const lv_coord_t a = size * 3 / 10, e = size - a;
-  pts[0][0] = {a, a}; pts[0][1] = {e, e};
-  pts[1][0] = {e, a}; pts[1][1] = {a, e};
-  for (auto &p : pts) {
-    lv_obj_t *l = lv_line_create(b);
-    lv_line_set_points(l, p, 2);
-    lv_obj_set_style_line_width(l, size >= 36 ? 3 : 2, 0);
-    lv_obj_set_style_line_color(l, c(TEXT), 0);
-    lv_obj_set_style_line_rounded(l, true, 0);
-    lv_obj_clear_flag(l, LV_OBJ_FLAG_CLICKABLE);
-  }
-}
-
-// Kruisje op de vaste plek: rond scherm bovenaan in het midden (de hoeken vallen weg), brede en
-// kleine schermen rechtsboven. Op elk scherm dat je kunt sluiten dezelfde plek en maat.
-void placeClose(lv_obj_t *parent, lv_event_cb_t onClick = nullptr) {
-  if (small) closeButton(parent, SCR_W - 38, 4, 32, onClick);
-  else if (wide) closeButton(parent, SCR_W - 60, 16, 40, onClick);
-  else closeButton(parent, (SCR_W - 36) / 2, 4, 36, onClick);
-}
-
 void onOpenMoon(lv_event_t *) {
   if (moonScreen) return;
   time_t now = clockNow ? clockNow : time(nullptr);
@@ -1362,15 +1386,6 @@ void onNightSeg(lv_event_t *e) {
 void onBrightness(lv_event_t *e) {
   brightness = lv_slider_get_value(lv_event_get_target(e));
   if (cb.brightnessChanged) cb.brightnessChanged(brightness);
-}
-
-void styleRoundButton(lv_obj_t *b, int w, int h, uint32_t bg) {
-  lv_obj_set_size(b, w, h);
-  lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
-  lv_obj_set_style_bg_color(b, c(bg), 0);
-  lv_obj_set_style_bg_color(b, c(BTN_PR), LV_STATE_PRESSED);
-  lv_obj_set_style_bg_opa(b, LV_OPA_30, LV_STATE_DISABLED);
-  lv_obj_set_style_shadow_width(b, 0, 0);
 }
 
 void renderPill() {
@@ -1721,7 +1736,7 @@ void onOpenInfo(lv_event_t *) {
                 "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV "
                 "(DL-DE Zero 2.0) en het BSH (CC BY 4.0). Belgie: Waterbouwkundig Laboratorium, "
                 "hicws.vlaanderen.be. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
-                "github.com/doc-nl/waterstand");
+                "github.com/doc-nl/waterstand. Plaatsnamen: GeoNames (CC BY 4.0).");
   lv_obj_t *pad = box(infoScreen);  // ruimte onderaan, zodat de laatste tekst midden in beeld kan
   lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
   lv_obj_set_pos(pad, 0, y);
@@ -1791,6 +1806,9 @@ void onOpenExtra(lv_event_t *) {
   lv_obj_set_pos(pad, 0, y);
   placeClose(infoScreen, onCloseInfo);
 }
+
+void onOpenPlace(lv_event_t *) { openPlaceSetup(); }
+void onOpenWifi(lv_event_t *) { openWifiSetup(); }
 
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   // Rond scherm: de instellingen schuiven verticaal. Breed scherm: twee kolommen,
@@ -1918,6 +1936,24 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   if (extraOn) lv_obj_add_state(swExtra, LV_STATE_CHECKED);
   lv_obj_add_event_cb(swExtra, onExtraToggle, LV_EVENT_VALUE_CHANGED, nullptr);
 
+  // Plaats en wifi: naast elkaar, met de ingestelde waarde eronder
+  for (int i = 0; i < 2; ++i) {
+    const int w = small ? 143 : 165;
+    lv_obj_t *b = lv_btn_create(settings);
+    styleRoundButton(b, w, small ? 50 : 56, BTN);
+    lv_obj_set_style_radius(b, small ? 25 : 28, 0);
+    lv_obj_set_style_pad_all(b, 0, 0);
+    place(b, 1, 70 + i * 175, Y(712, 394, 592));
+    lv_obj_align(label(b, fUnit, TEXT, i == 0 ? "Plaats" : "Wifi"), LV_ALIGN_TOP_MID, 0, wide ? 3 : small ? 5 : 8);
+    setupVal[i] = label(b, fSmall, GEAR);
+    lv_label_set_long_mode(setupVal[i], LV_LABEL_LONG_DOT);
+    lv_obj_set_size(setupVal[i], w - 28, lv_font_get_line_height(fSmall));
+    lv_obj_set_style_text_align(setupVal[i], LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(setupVal[i], LV_ALIGN_TOP_MID, 0, wide ? 29 : small ? 26 : 30);
+    lv_obj_add_event_cb(b, i == 0 ? onOpenPlace : onOpenWifi, LV_EVENT_CLICKED, nullptr);
+  }
+  renderSetupPills();
+
   // Uitleg (kleuren, bediening, agger, bronnen)
   lv_obj_t *info = lv_btn_create(settings);
   styleRoundButton(info, wide ? 130 : small ? 150 : 180, wide ? 44 : small ? 42 : 48, BTN);
@@ -1937,17 +1973,17 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
     lv_obj_align(src, LV_ALIGN_BOTTOM_MID, 0, -4);
     lv_obj_clear_flag(settings, LV_OBJ_FLAG_SCROLLABLE);  // alles past
   } else if (small) {
-    lv_obj_set_pos(info, (SCR_W - 150) / 2, 596);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 596 + 42 + 12);
+    lv_obj_set_pos(info, (SCR_W - 150) / 2, 656);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 656 + 42 + 12);
     lv_obj_t *pad = box(settings);  // een beetje ruimte onder de bronvermelding
     lv_obj_set_size(pad, 1, 16);
-    lv_obj_set_pos(pad, 0, 596 + 42 + 12 + 36);
+    lv_obj_set_pos(pad, 0, 656 + 42 + 12 + 36);
   } else {
-    lv_obj_set_pos(info, 150, 716);
-    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 716 + 48 + 14);
+    lv_obj_set_pos(info, 150, 786);
+    lv_obj_align(src, LV_ALIGN_TOP_MID, 0, 786 + 48 + 14);
     lv_obj_t *pad = box(settings);  // ruimte onderaan zodat de bronvermelding midden in beeld kan
     lv_obj_set_size(pad, 1, 150);
-    lv_obj_set_pos(pad, 0, 780);
+    lv_obj_set_pos(pad, 0, 850);
   }
   placeClose(settings, onDone);  // als laatste, zodat het kruisje boven de schuivende inhoud ligt
 }
@@ -1966,6 +2002,12 @@ lv_obj_t *swatch(lv_obj_t *parent, uint32_t color, bool dashed) {
 }
 
 }  // namespace
+
+void renderSetupPills() {
+  if (!setupVal[0]) return;
+  lv_label_set_text(setupVal[0], placeName()[0] ? placeName() : "kiezen");
+  lv_label_set_text(setupVal[1], wifiName()[0] ? wifiName() : "kiezen");
+}
 
 void begin(const char *stationName, double distKm, bool fixedStation, int back, int ahead, int bright,
            const Callbacks &callbacks) {
@@ -2283,7 +2325,7 @@ void setStationCode(const char *code) {
 }
 
 void touch(int count, const int16_t *xs, const int16_t *ys) {
-  bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen && !infoScreen;
+  bool mainVisible = settings && lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN) && !picker && !moonScreen && !infoScreen && !setupVisible();
   if (count <= 0) {
     if (g.down && g.kind == Gesture::Swipe) {
       int dx = g.lastX - g.x0, dy = g.lastY - g.y0;

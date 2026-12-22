@@ -15,8 +15,11 @@
 #include "board.h"
 #include "extra.h"
 #include "grenzen.h"
+#include "netwerk.h"
+#include "plaatsen.h"
 #include "rws.h"
 #include "ui.h"
+#include "ui_instellen.h"
 #include "waterdata.h"
 
 namespace {
@@ -47,6 +50,16 @@ uint32_t stationGeneration = 0;  // telt op bij elke wissel, zodat oude resultat
 TaskHandle_t fetchHandle = nullptr;
 Preferences prefs;
 
+// Jouw plek: op het scherm gekozen (bewaard), anders LOCATION_LAT/LON uit secrets.h.
+// Zonder een van beide een voorlopige plek (Hoek van Holland) tot je er een kiest.
+#ifdef LOCATION_LAT
+constexpr bool PLACE_IN_CODE = true;
+double homeLat = LOCATION_LAT, homeLon = LOCATION_LON;
+#else
+constexpr bool PLACE_IN_CODE = false;
+double homeLat = 51.98, homeLon = 4.12;
+#endif
+
 struct StationChoice {
   const char *code;
   const char *name;
@@ -62,11 +75,11 @@ StationChoice resolveStation(const char *code) {
   if (const Station *st = waterdata::findStation(code)) {
     r.code = st->code;
     r.name = st->naam;
-    r.km = waterdata::distanceKm(LOCATION_LAT, LOCATION_LON, *st);
+    r.km = waterdata::distanceKm(homeLat, homeLon, *st);
   } else if (*code) {
     r.code = r.name = code;  // code staat niet in de lijst; toch proberen
   } else {
-    const Station *st = waterdata::nearestStation(LOCATION_LAT, LOCATION_LON, &r.km, allStations);
+    const Station *st = waterdata::nearestStation(homeLat, homeLon, &r.km, allStations);
     r.code = st->code;
     r.name = st->naam;
   }
@@ -104,8 +117,8 @@ void updateSun(time_t now) {
   localtime_r(&now, &tmv);
   if (tmv.tm_yday == sunYday) return;
   sunYday = tmv.tm_yday;
-  sunToday = astro::sun(now, LOCATION_LAT, LOCATION_LON);
-  astro::RiseSet tomorrow = astro::sun(now + 24 * 3600, LOCATION_LAT, LOCATION_LON);
+  sunToday = astro::sun(now, homeLat, homeLon);
+  astro::RiseSet tomorrow = astro::sun(now + 24 * 3600, homeLat, homeLon);
   char set[8] = "?", rise[8] = "?", buf[64];
   if (sunToday.set) strftime(set, sizeof(set), "%H:%M", localtime_r(&sunToday.set, &tmv));
   if (tomorrow.rise) strftime(rise, sizeof(rise), "%H:%M", localtime_r(&tomorrow.rise, &tmv));
@@ -234,6 +247,18 @@ void onStationChanged(const char *code) {
   if (fetchHandle) xTaskNotifyGive(fetchHandle);  // meteen ophalen
 }
 
+// Andere plaats gekozen: het dichtstbijzijnde meetpunt daarbij, en zon en maan van daar.
+void onPlaceChanged(const char *name, double lat, double lon) {
+  prefs.putString("plaats", name);
+  prefs.putDouble("lat", lat);
+  prefs.putDouble("lon", lon);
+  homeLat = lat;
+  homeLon = lon;
+  sunYday = -1;
+  ui::setHome(homeLat, homeLon, "");
+  onStationChanged("");
+}
+
 void onNightModeChanged(int mode) {
   nightMode = mode;
   prefs.putUChar("nachtmodus", mode);
@@ -278,8 +303,18 @@ void fetchTask(void *) {
   static waterdata::Data data;  // te groot voor de stack van de taak
   for (;;) {
     if (WiFi.status() != WL_CONNECTED) {
-      setStatus("Verbinden met wifi...");
-      while (WiFi.status() != WL_CONNECTED) vTaskDelay(pdMS_TO_TICKS(500));
+      // Na een halve minuut zeggen wat je kunt doen (verhuisd, ander wachtwoord)
+      int shownState = -1;
+      for (int n = 0; WiFi.status() != WL_CONNECTED; ++n) {
+        int state = !netwerk::configured() ? 0 : n < 60 ? 1 : 2;
+        if (state != shownState) {
+          shownState = state;
+          if (state == 1) setStatus("Verbinden met wifi...");
+          else setStatus(state == 0 ? "Kies je wifi bij de instellingen" : "Geen wifi, zie de instellingen",
+                         ui::Status::Error);
+        }
+        vTaskDelay(pdMS_TO_TICKS(500));
+      }
     }
     if (time(nullptr) < 1700000000) {
       setStatus("Tijd ophalen...");
@@ -361,6 +396,15 @@ void setup() {
   lvglBegin();
   setLight(brightness);
 
+  char placeName[64] = "";
+  if (prefs.isKey("plaats")) {
+    prefs.getString("plaats", placeName, sizeof(placeName));
+    homeLat = prefs.getDouble("lat", homeLat);
+    homeLon = prefs.getDouble("lon", homeLon);
+  } else if (PLACE_IN_CODE) {
+    strlcpy(placeName, plaatsen::nearestName(homeLat, homeLon), sizeof(placeName));
+  }
+
   // Meetpunt: keuze op het scherm (bewaard), anders STATION_CODE, anders het dichtstbijzijnde
   if (prefs.isKey("meetpunt")) prefs.getString("meetpunt", chosenCode, sizeof(chosenCode));
   else strlcpy(chosenCode, STATION_CODE, sizeof(chosenCode));
@@ -377,17 +421,22 @@ void setup() {
   callbacks.warnLevelChanged = onWarnLevelChanged;
   callbacks.extraChanged = onExtraChanged;
   ui::begin(st.name, st.km, st.fixed, back, ahead, brightness, callbacks);
-  ui::setHome(LOCATION_LAT, LOCATION_LON, chosenCode);
+  ui::setHome(homeLat, homeLon, chosenCode);
   ui::setNightMode(nightMode);
   ui::setAllStations(allStations);
   ui::setWarnLevel(warnMode);
   ui::setExtraOn(extraOn);
   sendRwsLevels(st.code);
-  ui::showStatus("Verbinden met wifi...");
-
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  ui::SetupCallbacks setupCallbacks;
+  setupCallbacks.scan = netwerk::scan;
+  setupCallbacks.connect = netwerk::connect;
+  setupCallbacks.closed = netwerk::cancel;
+  setupCallbacks.placeChanged = onPlaceChanged;
+  ui::setSetupCallbacks(setupCallbacks);
+  ui::setPlaceName(placeName);
+  ui::setWifiName(netwerk::begin(prefs));
+  if (!netwerk::configured()) ui::openWifiSetup();  // eerste start: eerst wifi, dan je plaats
+  else if (!placeName[0]) ui::openPlaceSetup();
   configTzTime(TZ_INFO, NTP_SERVER_1, NTP_SERVER_2);
 
   xTaskCreatePinnedToCore(fetchTask, "fetch", 16 * 1024, nullptr, 1, &fetchHandle, 0);
@@ -416,6 +465,7 @@ void loop() {
   }
   xSemaphoreGive(lock);
   if (haveExtra) ui::showExtra(localExtra);
+  netwerk::poll();
 
   if (haveStatus) ui::showStatus(status, kind);
   if (haveData) ui::showData(local);  // na de status, zodat de meettijd zichtbaar blijft

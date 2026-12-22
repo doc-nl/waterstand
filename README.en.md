@@ -49,7 +49,7 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | **Stations** | | | |
 | Netherlands: 323 Rijkswaterstaat stations, 13 of them at sea (cm MSL) | ✓ | ✓ | ✓ |
 | Stations with only a measurement behind a switch | ✓ | ✓ | ✓ |
-| Nearest station picked automatically | ✓ (fixed location in `secrets.h`) | ✓ (your phone's location) | ✓ (your phone's location) |
+| Nearest station picked automatically | ✓ (near the town you choose on the display) | ✓ (your phone's location) | ✓ (your phone's location) |
 | Pick a station from a list | ✓ (by distance) | ✓ (distance or name, with search) | ✓ (distance or name) |
 | Pick a station on a map | – | ✓ | ✓ |
 | Swipe to the next station | ✓ | ✓ | ✓ |
@@ -75,7 +75,7 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 
 ## Quick start
 
-- **ESP32 display**: open the folder in VS Code with PlatformIO, copy `include/secrets.example.h` to `include/secrets.h` with your Wi-Fi and location, pick the board and click Upload. Everything is in [docs/screens.md](docs/screens.md).
+- **ESP32 display**: open the folder in VS Code with PlatformIO, pick the board and click Upload. You then set the Wi-Fi and your town on the display itself. Everything is in [docs/screens.md](docs/screens.md).
 - **iPhone or iPad**: open `ios/Waterstand.xcodeproj` in Xcode (16 or later) and press Run. With a free Apple ID you can also install it on your own iPhone. See [ios/README.md](ios/README.md).
 - **Android**: open `android/` in Android Studio and click Run, or build without Android Studio using `android/build.sh`. See [android/README.md](android/README.md).
 
@@ -136,6 +136,7 @@ Other sources (apps only):
 | Astronomical tide and forecast on the German coast | [BSH](https://www.bsh.de/) (Bundesamt für Seeschifffahrt und Hydrographie) | CC BY 4.0 |
 | Belgian tide gauges (cm TAW) | [Hydrological Information Centre](https://www.waterinfo.vlaanderen.be/) of Flanders Hydraulics | under the HIC's terms; automated use without a token is limited |
 | Wind in the current planner | [weather data by Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Place names (displays only) | [GeoNames](https://www.geonames.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Map (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | Map (iOS) | Apple Maps (MapKit) | Apple's terms |
 

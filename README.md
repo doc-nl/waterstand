@@ -45,7 +45,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | **Meetpunten** | | | |
 | Nederland: 323 meetpunten van Rijkswaterstaat, waarvan 13 op zee (cm MSL) | ✓ | ✓ | ✓ |
 | Meetpunten met alleen een meting achter een schakelaar | ✓ | ✓ | ✓ |
-| Automatisch het dichtstbijzijnde meetpunt | ✓ (vaste plek in `secrets.h`) | ✓ (locatie van je telefoon) | ✓ (locatie van je telefoon) |
+| Automatisch het dichtstbijzijnde meetpunt | ✓ (bij de plaats die je op het scherm kiest) | ✓ (locatie van je telefoon) | ✓ (locatie van je telefoon) |
 | Meetpunt kiezen uit een lijst | ✓ (op afstand) | ✓ (afstand of naam, met zoeken) | ✓ (afstand of naam) |
 | Meetpunt kiezen op een kaart | – | ✓ | ✓ |
 | Vegen naar het volgende meetpunt | ✓ | ✓ | ✓ |
@@ -71,7 +71,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 
 ## Snel beginnen
 
-- **ESP32-scherm**: open de map in VS Code met PlatformIO, kopieer `include/secrets.example.h` naar `include/secrets.h` met je wifi en locatie, kies het board en klik op Upload. Alles staat in [docs/schermen.md](docs/schermen.md).
+- **ESP32-scherm**: open de map in VS Code met PlatformIO, kies het board en klik op Upload. Wifi en je plaats stel je daarna in op het scherm zelf. Alles staat in [docs/schermen.md](docs/schermen.md).
 - **iPhone of iPad**: open `ios/Waterstand.xcodeproj` in Xcode (16 of nieuwer) en druk op Run. Met een gratis Apple-ID kun je hem ook op je eigen iPhone zetten. Zie [ios/README.md](ios/README.md).
 - **Android**: open `android/` in Android Studio en klik op Run, of bouw zonder Android Studio met `android/build.sh`. Zie [android/README.md](android/README.md).
 
@@ -124,7 +124,7 @@ Meer over deze gegevens:
 
 Dit project is niet van Rijkswaterstaat en wordt niet door Rijkswaterstaat ondersteund. De waarden kunnen afwijken of ontbreken; kijk voor officiële informatie op [Waterinfo](https://waterinfo.rws.nl/).
 
-Overige bronnen (alleen in de apps):
+Overige bronnen (in de apps, tenzij anders vermeld):
 
 | Wat | Bron | Licentie |
 | --- | --- | --- |
@@ -132,6 +132,7 @@ Overige bronnen (alleen in de apps):
 | Astronomisch getij en verwachting aan de Duitse kust | [BSH](https://www.bsh.de/) (Bundesamt für Seeschifffahrt und Hydrographie) | CC BY 4.0 |
 | Belgische getijpunten (cm TAW) | [Hydrologisch Informatiecentrum](https://www.waterinfo.vlaanderen.be/) van het Waterbouwkundig Laboratorium | volgens de voorwaarden van het HIC; geautomatiseerd gebruik zonder token is beperkt |
 | Wind bij het meetpunt en in de stromingplanner | [weerdata door Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Plaatsnamen (alleen de schermen) | [GeoNames](https://www.geonames.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Kaart (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bijdragers | ODbL |
 | Kaart (iOS) | Apple Kaarten (MapKit) | voorwaarden van Apple |
 

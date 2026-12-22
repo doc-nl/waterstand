@@ -58,20 +58,11 @@ Alle drie hebben 8 MB PSRAM en minstens 16 MB flash. Verder heb je alleen een US
 3. Download dit project: `git clone https://github.com/doc-nl/waterstand.git` (of via *Code → Download ZIP* op GitHub).
 4. Open de map in VS Code. PlatformIO downloadt de eerste keer zelf de compiler, het Arduino-framework (Arduino-ESP32 3.3 via [pioarduino](https://github.com/pioarduino/platform-espressif32)) en de bibliotheken (LVGL 8.3 en ArduinoJson 7). Dat kan een paar minuten duren.
 
-### 2. Configuratie
+### 2. Configuratie (niet nodig)
 
-Kopieer `include/secrets.example.h` naar `include/secrets.h` en vul in:
+Wifi en je plaats stel je na het flashen in op het scherm zelf; zie *Eerste start*. Je hoeft geen code aan te passen.
 
-```c
-#define WIFI_SSID     "jouw-netwerk"
-#define WIFI_PASSWORD "jouw-wachtwoord"
-#define LOCATION_LAT  52.0   // jouw breedtegraad
-#define LOCATION_LON  4.3    // jouw lengtegraad
-```
-
-Je coördinaten vind je bijvoorbeeld in Google Maps: klik met rechts op je huis en klik op de getallen bovenaan het menu. Het scherm heeft geen gps; deze plek gebruikt hij om het dichtstbijzijnde meetpunt te kiezen en voor zon, maan en de automatische nachtmodus.
-
-Wil je zelf een meetpunt kiezen? Zet dan ook `#define STATION_CODE "hoekvanholland"` in `secrets.h`. Alle codes staan in [`include/stations.h`](../include/stations.h).
+Wil je iets vast in de firmware zetten? Kopieer dan `include/secrets.example.h` naar `include/secrets.h` en haal de `//` weg voor de regels die je invult: wifi (`WIFI_SSID`, `WIFI_PASSWORD`), een exacte plek (`LOCATION_LAT`, `LOCATION_LON`) of een vast meetpunt (`STATION_CODE`, codes in [`include/stations.h`](../include/stations.h)). Een scherm met een al ingevulde `secrets.h` blijft na een update gewoon werken. Wat je op het scherm kiest gaat voor op `secrets.h`.
 
 Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan met uitleg in [`include/config.h`](../include/config.h). Je kunt ze overschrijven door ze in `secrets.h` te definiëren.
 
@@ -86,20 +77,33 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 5. Staat het beeld op het kleine scherm ondersteboven? Zet dan `#define SCHERM_DRAAIING 3` in `secrets.h` en flash opnieuw (standaard is 1).
 6. Via **Serial Monitor** (stekkertje in de blauwe balk, 115200 baud) zie je welk meetpunt gekozen is en of het ophalen lukt.
 
+### 4. Eerste start
+
+1. Het scherm zoekt wifinetwerken. Tik op het jouwe en typ het wachtwoord. De ronde en de brede versie kunnen alleen 2,4 GHz. Is je netwerk verborgen, kies dan **Ander netwerk**.
+2. Typ de eerste letters van je plaats en tik hem aan. Met **OK** zie je de hele lijst. Het scherm kiest het dichtstbijzijnde meetpunt en gebruikt de plaats ook voor zon, maan en de automatische nachtmodus.
+
+![Wachtwoord typen](wifi.png) ![Plaats kiezen](plaats.png)
+
+Beide worden op het scherm bewaard. Verhuisd of een andere router? In de instellingen staan de knoppen **Plaats** en **Wifi**. Een nieuw netwerk wordt pas bewaard als het verbinden gelukt is. Kies je een andere plaats, dan staat het meetpunt weer op automatisch.
+
+Het wifiwachtwoord staat onversleuteld in het geheugen van het board, net als wanneer je het in de firmware zet. Wis het board voordat je het weggeeft: `pio run -e waveshare-2_8c -t erase` (met de environment van je board).
+
+De plaatsen (bijna 2.000, vanaf ongeveer 500 inwoners) staan in [`include/plaatsenlijst.h`](../include/plaatsenlijst.h), gemaakt met `tools/genereer_plaatsen.py` uit [GeoNames](https://www.geonames.org) (CC BY 4.0). Zoeken gaat zonder internet. Je kunt ook op de naam van een meetpunt zoeken.
+
 ## Bediening
 
 - **Sleep met één vinger** over de grafiek: de cursorlijn loopt mee, en het grote getal en de legenda tonen de stand op dat tijdstip (in de kleur van de lijn).
 - **Twee vingers**: knijp om traploos te zoomen (1 tot 48 uur in beeld) en beweeg samen opzij om te schuiven. **Dubbeltik**, of tik op de knop **Nu**, om terug te gaan naar nu. Een gewone tik doet niets.
 - **Veeg over de naam of het getal** voor het volgende (naar links) of vorige meetpunt op afstand.
 - **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door zodat je de rest ziet.
-- **Lang drukken op de grafiek** of tikken op het **tandwiel**: instellingen. Daar kies je het meetpunt, het aantal uren terug en vooruit (1 tot 24), de helderheid, de nachtmodus, het alarm, **Alle meetpunten** en **Water en afvoer**. Onder **Uitleg** staan de kleuren, de bediening, de agger en de bronnen. Tik op het **kruisje** bovenaan om op te slaan.
-- **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst gesorteerd op afstand tot je locatie, 40 per keer; met **Meer meetpunten** blader je verder. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel**: instellingen. Daar kies je het meetpunt, het aantal uren terug en vooruit (1 tot 24), de helderheid, de nachtmodus, het alarm, **Alle meetpunten**, **Water en afvoer**, je **plaats** en de **wifi**. Onder **Uitleg** staan de kleuren, de bediening, de agger en de bronnen. Tik op het **kruisje** bovenaan om op te slaan.
+- **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst gesorteerd op afstand tot je plaats, 40 per keer; met **Meer meetpunten** blader je verder. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
 - **Tik op de maan**: *Zon en maan* met zon op/onder, burgerlijke en nautische schemering, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij. Op het kleine scherm staat de maan klein naast het tandwiel; tik erop voor alles.
 - **Water en afvoer**: onder hoog- en laagwater staat bijvoorbeeld "6,2 °C · Rijn 1.110↑ · Maas 230": de watertemperatuur bij het meetpunt en de afvoer van de Rijn (Lobith) en de Maas (Megen) in m³/s, met een pijl als die de komende 24 uur meer dan 5% stijgt of daalt. Tik op de regel voor details. Uit te zetten in de instellingen.
 - **Nachtmodus** (Uit, Aan of Auto): alles wordt rood en gedimd, zodat het scherm je ogen 's nachts niet verblindt. Auto doet dat van zonsondergang tot zonsopgang op je locatie. Een tik geeft 30 seconden de gewone kleuren. De nachthelderheid staat in `include/config.h`.
 - **Alarm** (Uit, RWS of Eigen): standaard **RWS**, de grenswaarden die Rijkswaterstaat op Waterinfo voor het meetpunt gebruikt (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem). Je kunt ook een eigen niveau in cm NAP kiezen. Haalt de meting of de verwachting zo'n grens, dan verschijnt een gekleurde stippellijn in de grafiek, kleurt het vlak tussen lijn en grens mee en staat in de statusregel wanneer, bijvoorbeeld "Verlaagde waterstand om zo 18:20". De grenzen staan in `include/grenzen.h` en worden gemaakt met `tools/genereer_grenzen.py`.
 - De gestippelde verticale lijn markeert **nu**. Links daarvan zie je wat er gemeten is, rechts (iets lichter) de verwachting.
-- Bij een probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
+- Zonder wifi staat er na een halve minuut "Geen wifi, zie de instellingen"; het scherm blijft het proberen. Bij een ander probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
 
 ![Het instellingenscherm](instellingen.png) ![Zon en maan](maan.png)
 

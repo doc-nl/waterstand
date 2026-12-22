@@ -1,16 +1,17 @@
-// Kopieer dit bestand naar include/secrets.h en vul je eigen gegevens in.
-// secrets.h staat in .gitignore en wordt dus nooit meegecommit.
+// Dit bestand is niet nodig: wifi en je plaats stel je in op het scherm zelf.
+// Wil je ze toch vast in de firmware zetten, of een van de andere instellingen wijzigen?
+// Kopieer dit bestand dan naar include/secrets.h en haal de // weg voor de regels die je
+// invult. secrets.h staat in .gitignore en wordt dus nooit meegecommit.
+// Wat je op het scherm kiest gaat voor op wat hier staat.
 #pragma once
 
 // Wifi (de ESP32-S3 kan alleen 2,4 GHz; de ESP32-C5 ook 5 GHz)
-#define WIFI_SSID     "jouw-netwerk"
-#define WIFI_PASSWORD "jouw-wachtwoord"
+// #define WIFI_SSID     "jouw-netwerk"
+// #define WIFI_PASSWORD "jouw-wachtwoord"
 
 // Jouw locatie in decimale graden (bijv. uit Google Maps: rechtsklik > coordinaten).
-// De firmware kiest het dichtstbijzijnde meetpunt met meting, verwachting en
-// astronomisch getij.
-#define LOCATION_LAT  52.0
-#define LOCATION_LON  4.3
+// #define LOCATION_LAT  52.0
+// #define LOCATION_LON  4.3
 
 // Optioneel: kies zelf een meetpunt in plaats van het dichtstbijzijnde.
 // Gebruik een code uit include/stations.h, bijvoorbeeld "hoekvanholland".
