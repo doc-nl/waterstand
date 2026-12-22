@@ -98,6 +98,8 @@ final class WidgetRender {
     }
 
     private static float s;  // pixels per dp
+    /** Hoogte van de regel met de eenheid. */
+    private static final float EENHEID = 14;
     private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     static Bitmap render(int kind, Entry e, int wDp, int hDp, float scale) {
@@ -142,14 +144,19 @@ final class WidgetRender {
         return y - fm.ascent + fm.descent;
     }
 
-    /** Groot getal, kleiner gemaakt tot het past. */
-    private static float bigNumber(Canvas c, String t, int color, float size, float x, float y, float maxW, Paint.Align a) {
-        font(size, color, "sans-serif-black", Typeface.NORMAL);
-        while (P.measureText(t) > maxW && size > 14) {
+    /** Groot getal, kleiner gemaakt tot het past, met een driehoekje ervoor als een grens gehaald is. */
+    private static float bigNumber(Canvas c, Info i, float size, float x, float y, float maxW, Paint.Align a) {
+        font(size, i.getalKleur, "sans-serif-black", Typeface.NORMAL);
+        float extra = i.grens != null ? DRIEHOEK + 4 : 0;
+        while (P.measureText(i.getal) > maxW - extra && size > 14) {
             size -= 2;
             P.setTextSize(size);
         }
-        return text(c, t, x, y, maxW, a);
+        if (i.grens == null) return text(c, i.getal, x, y, maxW, a);
+        float links = a == Paint.Align.CENTER ? x - (P.measureText(i.getal) + extra) / 2 : x;
+        driehoek(c, links, y - P.getFontMetrics().ascent, i.getalKleur);
+        P.setColor(i.getalKleur);
+        return text(c, i.getal, links + extra, y, maxW - extra, Paint.Align.LEFT);
     }
 
     private static void melding(Canvas c, Entry e, float x, float y, float w, float h) {
@@ -184,17 +191,13 @@ final class WidgetRender {
         return text(c, naam, x, y, w, Paint.Align.LEFT);
     }
 
-    /** "cm NAP", met een driehoekje ervoor als een grens gehaald is. */
+    /** "cm NAP": onder HW en LW, of onder het grote getal als het meetpunt geen hoog- en laagwater heeft. */
     private static float eenheid(Canvas c, Info i, float x, float y, float maxW, Paint.Align align) {
         font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
-        if (i.grens == null) return text(c, i.eenheid, x, y, maxW, align);
-        float tw = P.measureText(i.eenheid), breed = 11 + 4;
-        float links = align == Paint.Align.CENTER ? x - (tw + breed) / 2 : x;
-        Paint.FontMetrics fm = P.getFontMetrics();
-        driehoek(c, links, y - fm.ascent, i.getalKleur);
-        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
-        return text(c, i.eenheid, links + breed, y, maxW - breed, Paint.Align.LEFT);
+        return text(c, i.eenheid, x, y, maxW, align);
     }
+
+    private static final float DRIEHOEK = 11;
 
     /** Waarschuwingsdriehoek van 11 breed met de onderkant op de basislijn. */
     private static void driehoek(Canvas c, float x, float base, int kleur) {
@@ -221,15 +224,16 @@ final class WidgetRender {
             return;
         }
         int regels = (i.hw.valid ? 1 : 0) + (i.lw.valid ? 1 : 0);
-        float onder = h - regels * 17;
+        boolean getij = regels > 0;  // dan staat de eenheid onder HW en LW
+        float onder = getij ? h - regels * 17 - EENHEID : h;
         float mid = (y + onder) / 2;
-        float size = Math.min(54, (onder - y) * 0.62f);
+        float size = Math.min(54, (onder - y) * (getij ? 0.95f : 0.62f));
         font(size, i.getalKleur, "sans-serif-black", Typeface.NORMAL);
         Paint.FontMetrics fm = P.getFontMetrics();
         float numH = fm.descent - fm.ascent;
-        float top = mid - (numH + 14) / 2;
-        float yy = bigNumber(c, i.getal, i.getalKleur, size, w / 2, top, w, Paint.Align.CENTER);
-        eenheid(c, i, w / 2, yy - 4, w, Paint.Align.CENTER);
+        float top = mid - (getij ? numH : numH + EENHEID) / 2;
+        float yy = bigNumber(c, i, size, w / 2, top, w, Paint.Align.CENTER);
+        eenheid(c, i, w / 2, getij ? h - EENHEID : yy - 4, w, Paint.Align.CENTER);
         float ry = onder;
         float lineW = 0;
         font(12.5f, Theme.TEXT, "sans-serif-medium", Typeface.NORMAL);
@@ -268,14 +272,16 @@ final class WidgetRender {
             melding(c, e, lw + 12, 0, w - lw - 12, h);
             return;
         }
-        y = bigNumber(c, i.getal, i.getalKleur, 44, 0, y + 6, lw, Paint.Align.LEFT);
-        y = eenheid(c, i, 0, y - 4, lw, Paint.Align.LEFT);
+        int regels = (i.hw.valid ? 1 : 0) + (i.lw.valid ? 1 : 0);
+        boolean getij = regels > 0;  // dan staat de eenheid onder HW en LW
+        y = bigNumber(c, i, 44, 0, y + 6, lw, Paint.Align.LEFT) - 4;
+        float onder = eenheid(c, i, 0, getij ? h - EENHEID : y, lw, Paint.Align.LEFT);
+        if (!getij) y = onder;
         if (!i.trend.isEmpty()) {
             font(13, i.trendKleur, "sans-serif-medium", Typeface.NORMAL);
             text(c, i.trend, 0, y + 2, lw, Paint.Align.LEFT);
         }
-        int regels = (i.hw.valid ? 1 : 0) + (i.lw.valid ? 1 : 0);
-        float ry = h - regels * 17;
+        float ry = h - EENHEID - regels * 17;
         if (i.hw.valid) ry = getijRegel(c, L.t("HW"), i.hw, 0, ry);
         if (i.lw.valid) getijRegel(c, L.t("LW"), i.lw, 0, ry);
         grafiek(c, e.data, e.now, e.terug, e.vooruit, true, i, lw + 12, 0, w - lw - 12, h);

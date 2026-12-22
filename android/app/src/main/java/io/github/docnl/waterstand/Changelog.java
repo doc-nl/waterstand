@@ -8,6 +8,7 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"5.2", L.t("In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle hoogtes geldt. Het driehoekje bij een gehaalde grens staat voor het getal.")},
         {"5.1", L.t("Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat het driehoekje in de widget betekent, en een stukje over privacy met een link naar de privacyverklaring.")},
         {"5.0", L.t("Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds."),
                 L.t("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte."),

@@ -8,6 +8,9 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "4.5", lines: [
+            L("In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle hoogtes geldt. Het driehoekje bij een gehaalde grens staat voor het getal."),
+        ]),
         Version(name: "4.4", lines: [
             L("Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat het driehoekje in de widget betekent, en een stukje over privacy met een link naar de privacyverklaring."),
         ]),
