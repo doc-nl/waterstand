@@ -321,8 +321,8 @@ Handleiding en uitleg over het getij
 = Manual and how tides work
 Wat is er nieuw in {0}
 = What's new in {0}
-Gemaakt door {0}, met Claude (Claude Opus 5.5, Anthropic)
-= Made by {0}, with Claude (Claude Opus 5.5, Anthropic)
+Gemaakt door {0}, met Claude (Claude Opus 5.5 en 5.6, Anthropic)
+= Made by {0}, with Claude (Claude Opus 5.5 and 5.6, Anthropic)
 Vrije software onder de GPL-3.0-licentie
 = Free software under the GPL-3.0 licence
 Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0
@@ -1430,3 +1430,15 @@ blijft gelijk
 
 Widgets met een grafiek: je kiest nu apart hoeveel uur de grafiek terugkijkt (3, 6, 12 of 24) en vooruitkijkt (6, 12, 24 of 48). Een nieuwe widget begint op 6 uur terug en 12 uur vooruit; widgets die er al staan houden hun bereik.
 = Widgets with a chart: you now choose separately how many hours the chart looks back (3, 6, 12 or 24) and ahead (6, 12, 24 or 48). A new widget starts at 6 hours back and 12 hours ahead; widgets you already have keep their range.
+
+# ---------- iOS 4.2 / Android 4.9 ----------
+Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven de grafiek en de meldingen die klaarstonden staan. Eerst werd alles dan gewist.
+= If Rijkswaterstaat (or another source) briefly returns an empty answer, the chart and the scheduled notifications now stay. Before, everything was cleared.
+Hoog- en laagwater op het hoofdscherm lopen nu ook zonder internet door: is het voorbij, dan staat het volgende er. En een rimpeltje van een paar centimeter vlak na laagwater telt niet meer als het volgende laagwater (Botlek, Spijkenisse).
+= High and low water on the main screen now also move on without internet: once it has passed, the next one is shown. And a ripple of a few centimetres just after low water no longer counts as the next low water (Botlek, Spijkenisse).
+Staat de hoogte t.o.v. ALAT aan, dan staat je eigen alarmgrens in de statusregel nu ook in cm ALAT.
+= With height relative to ALAT switched on, your own alarm level in the status line is now in cm ALAT too.
+Privacy: je laatst bekende plek blijft op je telefoon en gaat niet meer mee in de reservekopie.
+= Privacy: your last known place stays on your phone and is no longer included in the backup.
+Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.
+= Privacy: the app now only asks for your approximate location, and your last known place is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.

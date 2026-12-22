@@ -83,10 +83,10 @@ enum Spraak {
         if let loc = await huidigeLocatie() {
             lat = loc.coordinate.latitude
             lon = loc.coordinate.longitude
-        } else if defaults.object(forKey: "lat") != nil {
+        } else if let plek = Plek.laad(defaults) {
             // Laatst bekende plek van de app
-            lat = defaults.double(forKey: "lat")
-            lon = defaults.double(forKey: "lon")
+            lat = plek.lat
+            lon = plek.lon
         }
         let auto = !lat.isNaN
         var station: Stations.Station?
@@ -103,10 +103,11 @@ enum Spraak {
         var station2 = st
         var data: WaterData?
         do {
-            if let prev = Cache.load(st.code, now: now), Rws.canUpdate(prev, now: now) {
+            let bekend = Cache.load(st.code, now: now)
+            if let prev = bekend, Rws.canUpdate(prev, now: now) {
                 data = try await Rws.update(st.code, prev: prev, now: now)
             } else {
-                let r = try await Rws.fetchWithFallback(st, auto: auto, lat: lat, lon: lon, now: now)
+                let r = try await Rws.fetchWithFallback(st, auto: auto, lat: lat, lon: lon, now: now, bekend: bekend)
                 station2 = r.station
                 data = r.data
             }

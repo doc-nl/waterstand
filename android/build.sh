@@ -19,8 +19,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_NAME="${VERSION_NAME:-4.8}"
-VERSION_CODE="${VERSION_CODE:-39}"
+VERSION_NAME="${VERSION_NAME:-4.9}"
+VERSION_CODE="${VERSION_CODE:-40}"
 MIN_SDK=26
 TARGET_SDK=36
 SRC=app/src/main
@@ -36,6 +36,7 @@ host_test() {
       curl -sfL --retry 4 --retry-delay 5 --retry-all-errors -o "$JSON_JAR" "https://repo1.maven.org/maven2/$pad" ||
       curl -sfL --retry 4 --retry-delay 5 --retry-all-errors -o "$JSON_JAR" "https://maven-central.storage-download.googleapis.com/maven2/$pad"
   fi
+  echo "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  $JSON_JAR" | shasum -a 256 -c - >/dev/null
   local J=$SRC/java/io/github/docnl/waterstand
   javac -nowarn -d "$OUT/test" -cp "$JSON_JAR" \
     $J/L.java $J/TaalEN.java $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java $J/Pegel.java $J/Hic.java $J/Bsh.java test/HostTest.java test/LogicTest.java

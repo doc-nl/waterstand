@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reservekopie t/m Android 11: alles behalve de laatst bekende plek (Plek.java). -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="plek.xml" />
+</full-backup-content>

@@ -86,9 +86,9 @@ final class AppModel: NSObject, ObservableObject {
         customLevel = defaults.object(forKey: "warnCustom") as? Int ?? (AppModel.isCustom(warnMode) ? warnMode : 200)
         nightMode = max(0, min(2, defaults.integer(forKey: "night")))
         systemDark = AppModel.readSystemDark()
-        if defaults.object(forKey: "lat") != nil {
-            homeLat = defaults.double(forKey: "lat")
-            homeLon = defaults.double(forKey: "lon")
+        if let plek = Plek.laad(defaults) {
+            homeLat = plek.lat
+            homeLon = plek.lon
         }
         viewFrom = -Double(hoursBack)
         viewTo = Double(hoursAhead)
@@ -306,8 +306,7 @@ final class AppModel: NSObject, ObservableObject {
     private func setHome(_ lat: Double, _ lon: Double) {
         homeLat = lat
         homeLon = lon
-        defaults.set(lat, forKey: "lat")
-        defaults.set(lon, forKey: "lon")
+        Plek.bewaar(lat: lat, lon: lon)
         chooseStation()
     }
 
@@ -333,7 +332,8 @@ final class AppModel: NSObject, ObservableObject {
         let auto = autoStation, lat = homeLat, lon = homeLon, generation = fetchGeneration
         if !shown.valid { setStatus(L("Gegevens ophalen…"), .info) }
         // Alleen het nieuwe stuk ophalen als de getoonde gegevens bij dit meetpunt horen en vers genoeg zijn
-        let prev: WaterData? = shownFor === requested && Rws.canUpdate(shown, now: AppModel.nowS()) ? shown : nil
+        let bekend: WaterData? = shownFor === requested && shown.valid ? shown : nil
+        let prev: WaterData? = Rws.canUpdate(shown, now: AppModel.nowS()) ? bekend : nil
         Task {
             do {
                 let n = AppModel.nowS()
@@ -341,7 +341,8 @@ final class AppModel: NSObject, ObservableObject {
                 if let prev {
                     r = Rws.Result(station: requested, data: try await Rws.update(requested.code, prev: prev, now: n))
                 } else {
-                    r = try await Rws.fetchWithFallback(requested, auto: auto, lat: lat, lon: lon, now: n)
+                    r = try await Rws.fetchWithFallback(requested, auto: auto, lat: lat, lon: lon, now: n,
+                                                        bekend: bekend)
                 }
                 fetching = false
                 guard generation == fetchGeneration else { return }  // intussen ander meetpunt gekozen
@@ -647,7 +648,7 @@ final class AppModel: NSObject, ObservableObject {
         let w = warning
         if w.active {
             let what = w.low ? L("Verlaagde waterstand")
-                : w.cls >= 0 ? Theme.classNames[w.cls] : L("Boven {0}", Format.signed(w.level))
+                : w.cls >= 0 ? Theme.classNames[w.cls] : L("Boven {0}", Format.signed(display(w.level)))
             let text = w.exceedance.active ? "\(t) \(Format.dot) \(what)"
                 : "\(t) \(Format.dot) " + L("{0} om {1}", what, dayClock(w.exceedance.time))
             return (text, w.color)

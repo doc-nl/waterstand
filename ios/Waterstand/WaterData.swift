@@ -68,6 +68,26 @@ final class WaterData {
         return d
     }
 
+    /// Vult reeksen die in dit antwoord helemaal ontbreken aan met wat al bekend was. Een leeg antwoord bij
+    /// een storing wist zo de grafiek en de ingeplande meldingen niet. Geeft terug of er iets is aangevuld.
+    @discardableResult
+    func vulAan(_ prev: WaterData?) -> Bool {
+        guard let prev, prev.valid else { return false }
+        let oud = WaterData.rebase(prev, now: fetchedAt)
+        var aangevuld = false
+        for s in 0..<WaterData.seriesCount where !hasSeries(s) && oud.hasSeries(s) {
+            values[s] = oud.values[s]
+            aangevuld = true
+            if s == WaterData.meting {
+                lastMeasurement = oud.lastMeasurement
+                lastMeasurementTime = oud.lastMeasurementTime
+            } else if s == WaterData.astronomisch {
+                astroFrom = oud.astroFrom
+            }
+        }
+        return aangevuld
+    }
+
     func timeOf(_ slot: Int) -> Int { gridStart + slot * WaterData.slotSeconds }
 
     /// Zet een waarde op het juiste slot; false als het tijdstip buiten het raster valt.
@@ -295,7 +315,7 @@ final class WaterData {
 
         for k in 0..<lows.count {
             let i = lows[k]
-            if i <= nowSlot { continue }
+            if i <= nowSlot || WaterData.ripple(v, lows, highs, k, nowSlot) { continue }
             info.lw = Tide(timeOf(i), v[i])
             let pi = WaterData.period(highs, i)
             for m in 0..<lows.count {
@@ -322,6 +342,18 @@ final class WaterData {
             break
         }
         return info
+    }
+
+    /// Is laagwater k maar een rimpel na het echte laagwater? Dan was er in dezelfde periode, hooguit 5 uur
+    /// eerder, al een minstens zo laag laagwater, met een bult van minder dan 5 cm ertussen (geen agger).
+    private static func ripple(_ v: [Int], _ lows: [Int], _ highs: [Int], _ k: Int, _ nowSlot: Int) -> Bool {
+        let i = lows[k]
+        for e in lows[..<k] {
+            if e > nowSlot || i - e > 5 * slotsPerHour || v[e] > v[i] || period(highs, e) != period(highs, i) { continue }
+            let bump = v[e...i].filter { $0 != noValue }.max() ?? v[i]
+            if bump - v[i] < 5 { return true }
+        }
+        return false
     }
 
     private static func period(_ highs: [Int], _ i: Int) -> Int {

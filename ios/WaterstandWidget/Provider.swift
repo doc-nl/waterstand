@@ -83,10 +83,11 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
         let now = Int(Date().timeIntervalSince1970)
         do {
             let r: Rws.Result
-            if let prev = Cache.load(st.code, now: now), Rws.canUpdate(prev, now: now) {
+            let bekend = Cache.load(st.code, now: now)
+            if let prev = bekend, Rws.canUpdate(prev, now: now) {
                 r = Rws.Result(station: st, data: try await Rws.update(st.code, prev: prev, now: now))
             } else {
-                r = try await Rws.fetchWithFallback(st, auto: auto, lat: lat, lon: lon, now: now)
+                r = try await Rws.fetchWithFallback(st, auto: auto, lat: lat, lon: lon, now: now, bekend: bekend)
             }
             WidgetCache.bewaar(r.data, code: r.station.code)
             return WaterEntry(date: Date(), station: r.station, auto: auto, data: r.data, melding: nil, venster: venster)

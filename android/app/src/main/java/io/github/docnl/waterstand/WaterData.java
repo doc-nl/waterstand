@@ -76,6 +76,28 @@ public final class WaterData {
         return d;
     }
 
+    /**
+     * Vult reeksen die in dit antwoord helemaal ontbreken aan met wat al bekend was. Een leeg antwoord
+     * bij een storing wist zo de grafiek en de ingeplande meldingen niet. Geeft terug of er iets is aangevuld.
+     */
+    boolean vulAan(WaterData prev) {
+        if (prev == null || !prev.valid) return false;
+        WaterData oud = rebase(prev, fetchedAt);
+        boolean aangevuld = false;
+        for (int s = 0; s < SERIES_COUNT; ++s) {
+            if (hasSeries(s) || !oud.hasSeries(s)) continue;
+            System.arraycopy(oud.values[s], 0, values[s], 0, GRID_SLOTS);
+            aangevuld = true;
+            if (s == METING) {
+                lastMeasurement = oud.lastMeasurement;
+                lastMeasurementTime = oud.lastMeasurementTime;
+            } else if (s == ASTRONOMISCH) {
+                astroFrom = oud.astroFrom;
+            }
+        }
+        return aangevuld;
+    }
+
     public long gridEnd() {
         return gridStart + (long) (GRID_SLOTS - 1) * SLOT_SECONDS;
     }
@@ -314,7 +336,7 @@ public final class WaterData {
 
         for (int k = 0; k < lows.size(); ++k) {
             int i = lows.get(k);
-            if (i <= nowSlot) continue;
+            if (i <= nowSlot || ripple(v, lows, highs, k, nowSlot)) continue;
             info.lw = new Tide(timeOf(i), v[i]);
             int pi = period(highs, i);
             for (int m = 0; m < lows.size(); ++m) {
@@ -341,6 +363,22 @@ public final class WaterData {
             break;
         }
         return info;
+    }
+
+    /**
+     * Is laagwater k maar een rimpel na het echte laagwater? Dan was er in dezelfde periode, hooguit 5 uur
+     * eerder, al een minstens zo laag laagwater, met een bult van minder dan 5 cm ertussen (geen agger).
+     */
+    private static boolean ripple(int[] v, List<Integer> lows, List<Integer> highs, int k, long nowSlot) {
+        int i = lows.get(k);
+        for (int m = 0; m < k; ++m) {
+            int e = lows.get(m);
+            if (e > nowSlot || i - e > 5 * SLOTS_PER_HOUR || v[e] > v[i] || period(highs, e) != period(highs, i)) continue;
+            int bump = v[i];
+            for (int j = e; j <= i; ++j) if (v[j] != NO_VALUE && v[j] > bump) bump = v[j];
+            if (bump - v[i] < 5) return true;
+        }
+        return false;
     }
 
     private static int period(List<Integer> highs, int i) {

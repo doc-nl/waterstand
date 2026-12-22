@@ -9,6 +9,10 @@ on:
     paths: ["ios/**", "test/fixtures/**", "android/test/fixtures/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
+# Alleen lezen: de workflow hoeft niets in de repo te wijzigen.
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: macos-latest

@@ -118,6 +118,8 @@ void astroFromNeighbour(const char *code, waterdata::Data &out) {
 
 // Na zoveel tijd wordt weer alles opgehaald in plaats van alleen het nieuwe stuk.
 constexpr time_t FULL_REFRESH = 3 * 3600;
+// Ontbrak er een reeks die we wel hadden (storing): na zoveel tijd weer alles ophalen.
+constexpr time_t RETRY_FULL = 15 * 60;
 // Bij verversen: de meting vanaf een uur voor de laatste meting (late of gecorrigeerde
 // waarden) en de verwachting vanaf drie uur terug (die wordt bijgesteld).
 constexpr time_t MEASUREMENT_OVERLAP = 3600, FORECAST_OVERLAP = 3 * 3600;
@@ -215,7 +217,26 @@ bool refresh(const char *stationCode, time_t now, waterdata::Data &data, String 
   bool canUpdate = data.valid && data.fullFetchAt > 0 && now >= data.fullFetchAt &&
                    now - data.fullFetchAt < FULL_REFRESH && strcmp(data.code, stationCode) == 0 &&
                    data.hasSeries(waterdata::METING);
-  if (!canUpdate) return fetchAll(stationCode, now, data, error);
+  if (!canUpdate) {
+    // Bewaar wat er al was: mislukt het ophalen of ontbreekt er een hele reeks in het
+    // antwoord, dan blijft de oude staan in plaats van een lege grafiek.
+    static waterdata::Data known;  // te groot voor de stack van de taak
+    bool same = data.valid && strcmp(data.code, stationCode) == 0;
+    if (same) known = data;
+    bool ok = fetchAll(stationCode, now, data, error);
+    if (!same) return ok;
+    if (!ok) {
+      data = known;
+      data.fullFetchAt = 0;
+      return false;
+    }
+    known.rebase(now);
+    if (data.fillFrom(known)) {
+      data.fullFetchAt = now - FULL_REFRESH + RETRY_FULL;
+      Serial.println("[rws] reeks ontbreekt in het antwoord: vorige gegevens gehouden");
+    }
+    return true;
+  }
 
   // Alleen het nieuwe stuk, in één verzoek voor alle reeksen. Het astronomisch getij
   // komt dan ook vanaf dat moment mee; dat is klein en scheelt een tweede verbinding.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reservekopie en overzetten vanaf Android 12: alles behalve de laatst bekende plek (Plek.java). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="plek.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="plek.xml" />
+    </device-transfer>
+</data-extraction-rules>

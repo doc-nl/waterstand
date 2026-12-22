@@ -834,7 +834,7 @@ void renderTides() {
     renderSubLine();
     return;
   }
-  TideInfo ti = shownTides(shown, shown.fetchedAt);
+  TideInfo ti = shownTides(shown, clockNow > shown.fetchedAt ? clockNow : shown.fetchedAt);
   char hw[48] = "", lw[48] = "", t[8], v[12];
   if (ti.hw.valid) {
     fmtClock(ti.hw.time, t, sizeof(t));
@@ -2386,6 +2386,11 @@ void tick(time_t now) {
     renderSubLine();
   }
   if (toastUntil && lv_tick_get() >= toastUntil) toastUntil = 0;
+  static time_t tidesAt = 0;  // hoog- en laagwater dat voorbij is, vervangen (ook zonder internet)
+  if (now / 60 != tidesAt / 60) {
+    tidesAt = now;
+    renderTides();
+  }
   renderStat();
   renderMoon(now);
 }

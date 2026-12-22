@@ -8,7 +8,7 @@ Android-app met de actuele waterstand van het dichtstbijzijnde meetpunt van Rijk
 
 *Schermafdrukken uit een eerdere versie, met echte gegevens van Rijkswaterstaat (Hoek van Holland, 2 december 2026).*
 
-Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5, Anthropic). Licentie: [GPL-3.0](../LICENSE).
+Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5 en 5.6, Anthropic). Licentie: [GPL-3.0](../LICENSE).
 
 ## Installeren
 
@@ -113,10 +113,10 @@ Niet verbonden aan Rijkswaterstaat; kijk voor officiële informatie op Waterinfo
 
 ## English
 
-Android app (3.1, Android 8.0+) showing the current water level at the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase and spring/neap tide, warning levels, water temperature and Rhine/Meuse discharge. Also German (PEGELONLINE, BSH) and Belgian (HIC) gauges, a map, home screen widgets with their own station, and a test version of a current planner for boating between Dordrecht and the Kil. Same features as the iOS app.
+Android app (4.9, Android 8.0+) showing the current water level at the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase and spring/neap tide, warning levels, water temperature and Rhine/Meuse discharge. Also German (PEGELONLINE, BSH) and Belgian (HIC) gauges, a map, home screen widgets with their own station, and a test version of a current planner for boating between Dordrecht and the Kil. Same features as the iOS app.
 
 **Install:** not yet public on Google Play (testing first). Build it yourself and install the `.apk` on your phone, allowing installs from that source.
 
 **Build:** open `android/` in Android Studio, or run `./build.sh` (no Gradle needed; see above). `./build.sh test` runs the logic tests on a PC with real Rijkswaterstaat responses.
 
-Data source: Rijkswaterstaat (open data; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/)). Made by Marc Elvery, with Claude (Claude Opus 5.5, Anthropic). Not affiliated with Rijkswaterstaat. License: GPL-3.0.
+Data source: Rijkswaterstaat (open data; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/)). Made by Marc Elvery, with Claude (Claude Opus 5.5 and 5.6, Anthropic). Not affiliated with Rijkswaterstaat. License: GPL-3.0.

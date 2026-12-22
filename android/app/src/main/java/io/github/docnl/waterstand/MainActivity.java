@@ -132,9 +132,10 @@ public class MainActivity extends Activity {
         warnMode = prefs.getInt("warn", WARN_RWS);
         customLevel = prefs.getInt("warnCustom", isCustom(warnMode) ? warnMode : 200);
         nightMode = Math.max(0, Math.min(2, prefs.getInt("night", 0)));
-        if (prefs.contains("lat")) {
-            homeLat = Double.longBitsToDouble(prefs.getLong("lat", 0));
-            homeLon = Double.longBitsToDouble(prefs.getLong("lon", 0));
+        double[] plek = Plek.laad(this);
+        if (plek != null) {
+            homeLat = plek[0];
+            homeLon = plek[1];
         }
         shown = new WaterData(nowMs() / 1000L);
         Pegel.file = new java.io.File(getFilesDir(), "pegel-meetpunten.json");
@@ -159,8 +160,7 @@ public class MainActivity extends Activity {
         loadGermanStations();
 
         if (!hasLocationPermission()) {
-            requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
-                    Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+            requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
         } else {
             updateLocation();
         }
@@ -262,6 +262,7 @@ public class MainActivity extends Activity {
             long wait = shown.valid && statusKind != Kind.ERROR ? REFRESH_MS : RETRY_MS;
             if (!fetching && station != null && now - lastFetch >= wait) fetch();
             renderStatus();
+            renderTides();
             renderMoon();
             if (resumed) handler.postDelayed(this, 30 * 1000L);
         }
@@ -389,8 +390,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean hasLocationPermission() {
-        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
     @Override
@@ -470,7 +470,7 @@ public class MainActivity extends Activity {
     private void setHome(double lat, double lon) {
         homeLat = lat;
         homeLon = lon;
-        prefs.edit().putLong("lat", Double.doubleToLongBits(lat)).putLong("lon", Double.doubleToLongBits(lon)).apply();
+        Plek.bewaar(this, lat, lon);
         chooseStation();
         renderStatus();
     }
@@ -487,7 +487,8 @@ public class MainActivity extends Activity {
         final int generation = fetchGeneration;
         if (!shown.valid) setStatus(L.t("Gegevens ophalen…"), Kind.INFO);
         // Alleen het nieuwe stuk ophalen als de getoonde gegevens bij dit meetpunt horen en vers genoeg zijn
-        final WaterData prev = shownFor == requested && Rws.canUpdate(shown, nowMs() / 1000L) ? shown : null;
+        final WaterData bekend = shownFor == requested && shown.valid ? shown : null;
+        final WaterData prev = Rws.canUpdate(shown, nowMs() / 1000L) ? bekend : null;
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -496,7 +497,7 @@ public class MainActivity extends Activity {
                 try {
                     long n = nowMs() / 1000L;
                     d = prev != null ? new Rws.Result(requested, Rws.update(requested, prev, n))
-                            : Rws.fetchWithFallback(requested, auto, lat, lon, n);
+                            : Rws.fetchWithFallback(requested, auto, lat, lon, n, bekend);
                     final Cache.Snapshot snap = new Cache.Snapshot(d.data, d.station.code);
                     Rws.POOL.execute(new Runnable() {
                         @Override
@@ -1461,7 +1462,7 @@ public class MainActivity extends Activity {
     /** Volgend hoog- en laagwater voluit. */
     private String getijZin() {
         if (!shown.valid) return "";
-        WaterData.TideInfo ti = shown.shownTides(shown.fetchedAt);
+        WaterData.TideInfo ti = shown.shownTides(Math.max(shown.fetchedAt, nowMs() / 1000L));
         StringBuilder sb = new StringBuilder();
         if (ti.hw.valid) sb.append(L.t("Hoogwater om {0}, {1} cm", dayClock(ti.hw.time), Format.signed(display(ti.hw.value))));
         if (ti.lw.valid) {
@@ -1621,7 +1622,7 @@ public class MainActivity extends Activity {
             tvAgger.setVisibility(View.GONE);
             return;
         }
-        WaterData.TideInfo ti = shown.shownTides(shown.fetchedAt);
+        WaterData.TideInfo ti = shown.shownTides(Math.max(shown.fetchedAt, nowMs() / 1000L));
         SpannableStringBuilder sb = new SpannableStringBuilder();
         if (ti.hw.valid) tide(sb, L.t("HW"), ti.hw);
         if (ti.hw.valid && ti.lw.valid) sb.append("   " + Format.DOT + "   ");
@@ -1908,8 +1909,7 @@ public class MainActivity extends Activity {
                 if (which == 0) {
                     prefs.edit().putString("station", "").apply();
                     if (!hasLocationPermission()) {
-                        requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
-                                Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+                        requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
                     } else {
                         updateLocation();
                     }
@@ -2020,8 +2020,7 @@ public class MainActivity extends Activity {
                 prefs.edit().putString("station", "").apply();
                 dlg.dismiss();
                 if (!hasLocationPermission()) {
-                    requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION,
-                            Manifest.permission.ACCESS_FINE_LOCATION}, 1);
+                    requestPermissions(new String[] {Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
                 } else {
                     updateLocation();
                 }
@@ -2542,7 +2541,7 @@ public class MainActivity extends Activity {
         box.addView(about);
 
         TextView credits = text(12, Theme.DIM, Typeface.NORMAL);
-        credits.setText("Waterstand " + versionName() + "\n" + L.t("Gemaakt door {0}, met Claude (Claude Opus 5.5, Anthropic)", MAKER) + "\n"
+        credits.setText("Waterstand " + versionName() + "\n" + L.t("Gemaakt door {0}, met Claude (Claude Opus 5.5 en 5.6, Anthropic)", MAKER) + "\n"
                 + L.t("Vrije software onder de GPL-3.0-licentie") + "\n"
                 + REPO_URL.replace("https://", ""));
         credits.setPadding(0, px(12), 0, 0);

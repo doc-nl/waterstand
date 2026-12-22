@@ -421,7 +421,7 @@ struct ContentView: View {
 
     private var tides: some View {
         let d = model.shown
-        let ti = d.valid ? d.shownTides(d.fetchedAt) : WaterData.TideInfo()
+        let ti = d.valid ? d.shownTides(max(d.fetchedAt, model.now)) : WaterData.TideInfo()
         var line = Text("")
         if ti.hw.valid { line = line + tide(L("HW"), ti.hw) }
         if ti.hw.valid && ti.lw.valid { line = line + Text("   \(Format.dot)   ") }

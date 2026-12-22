@@ -109,11 +109,20 @@ enum Rws {
     /// Wat al bekend was schuift mee naar het nieuwe raster.
     static func update(_ code: String, prev: WaterData, now: Int) async throws -> WaterData {
         // Duitse meetpunten: kleine antwoorden, gewoon alles opnieuw
-        if code.hasPrefix(Pegel.prefix) { return try await Pegel.fetchAll(code, now: now) }
-        if code.hasPrefix(Hic.prefix) { return try await Hic.fetchAll(code, now: now) }
+        if code.hasPrefix(Pegel.prefix) { return behoud(prev, in: try await Pegel.fetchAll(code, now: now), now: now) }
+        if code.hasPrefix(Hic.prefix) { return behoud(prev, in: try await Hic.fetchAll(code, now: now), now: now) }
         let d = WaterData.rebase(prev, now: now)
         try await fetchParts(updateParts(code, prev: prev, next: d, now: now), into: d)
         d.valid = true
+        return d
+    }
+
+    /// Na een antwoord waarin een reeks ontbrak die we wel hadden, wordt na zoveel tijd weer alles opgehaald.
+    static let retryFullSeconds = 15 * 60
+
+    /// Houdt reeksen die in een volledig antwoord helemaal ontbreken (storing bij de bron) uit `prev`.
+    static func behoud(_ prev: WaterData?, in d: WaterData, now: Int) -> WaterData {
+        if d.vulAan(prev) && d.fullFetchAt > 0 { d.fullFetchAt = now - fullRefreshSeconds + retryFullSeconds }
         return d
     }
 
@@ -128,11 +137,12 @@ enum Rws {
     /// Haalt de gegevens van een meetpunt op en vangt ontbrekende reeksen op. Bij automatische
     /// keuze zonder metingen wordt het volgende meetpunt in de buurt geprobeerd; ontbreekt alleen
     /// het astronomisch getij, dan komt dat van het dichtstbijzijnde meetpunt binnen 15 km.
+    /// `bekend`: wat we van dit meetpunt al hadden, voor reeksen die nu ontbreken (zie `behoud`).
     static func fetchWithFallback(_ station: Stations.Station, auto: Bool, lat: Double, lon: Double,
-                                  now: Int) async throws -> Result {
+                                  now: Int, bekend: WaterData? = nil) async throws -> Result {
         switch station.land {
-        case .de: return Result(station: station, data: try await Pegel.fetchAll(station.code, now: now))
-        case .be: return Result(station: station, data: try await Hic.fetchAll(station.code, now: now))
+        case .de: return Result(station: station, data: behoud(bekend, in: try await Pegel.fetchAll(station.code, now: now), now: now))
+        case .be: return Result(station: station, data: behoud(bekend, in: try await Hic.fetchAll(station.code, now: now), now: now))
         case .nl: break
         }
         var st = station
@@ -164,7 +174,7 @@ enum Rws {
                 }
             }
         }
-        return Result(station: st, data: d)
+        return Result(station: st, data: st === station ? behoud(bekend, in: d, now: now) : d)
     }
 
     static func requestBody(_ code: String, _ series: Int, _ from: Int, _ to: Int) -> Data {
