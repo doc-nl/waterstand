@@ -2248,7 +2248,7 @@ public class MainActivity extends Activity {
 
     /** Uitleg onder de schakelaar ALAT, met de waarde bij het huidige meetpunt. */
     private String alatText() {
-        String uitleg = L.t("ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg.", Alat.tabel().size());
+        String uitleg = L.t("ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} meetpunten aan getijwater: aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven.", Alat.tabel().size());
         if (station == null) return uitleg;
         int o = alatOffset();
         if (o == Alat.NONE) return uitleg + " " + L.t("Bij {0} blijft het {1}.", station.naam, station.eenheid());
@@ -2686,6 +2686,14 @@ public class MainActivity extends Activity {
                 tvUnit.setText(unitShown());
                 render();
                 refresh.run();
+                // Ook in de widgets
+                final android.content.Context app = getApplicationContext();
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        WaterWidget.refreshAll(app, false, null);
+                    }
+                }, "widget").start();
             }
         });
         bindSegment(nightSeg, new Step() {

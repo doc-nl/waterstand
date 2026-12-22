@@ -249,6 +249,7 @@ public abstract class WaterWidget extends AppWidgetProvider {
                 if (cached == null) e.melding = L.t("Ophalen…");
             }
         }
+        e.alat = Alat.offsetAlsAan(c, e.station);
         draw(c, mgr, id, kind, e, auto);
     }
 

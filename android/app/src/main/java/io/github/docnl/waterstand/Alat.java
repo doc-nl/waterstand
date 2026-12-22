@@ -23,13 +23,19 @@ final class Alat {
     }
 
     /**
-     * Hoeveel cm NAP boven ALAT ligt bij dit meetpunt, of NONE als ALAT daar niet zinvol is (rivieren,
-     * meren, buitenland, platforms op zee die t.o.v. MSL meten).
+     * Hoeveel cm NAP boven ALAT ligt bij dit meetpunt, of NONE als ALAT daar niet zinvol is (rivieren
+     * zonder ALAT, meren, achter een sluis, buitenland, platforms op zee die t.o.v. MSL meten).
      */
     static int offset(Stations.Station st) {
         if (st == null || !st.isNl() || st.has(Stations.M)) return NONE;
         Integer v = tabel().get(st.code);
         return v != null ? v : NONE;
+    }
+
+    /** Als offset(), maar NONE als "Hoogte t.o.v. ALAT" uit staat. Voor de kalender en de widgets. */
+    static int offsetAlsAan(android.content.Context c, Stations.Station st) {
+        return c.getSharedPreferences("waterstand", android.content.Context.MODE_PRIVATE).getBoolean("alat", false)
+                ? offset(st) : NONE;
     }
 
     static final int NONE = Integer.MIN_VALUE;

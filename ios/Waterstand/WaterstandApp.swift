@@ -14,6 +14,7 @@ struct WaterstandApp: App {
             ContentView()
                 .environmentObject(model)
                 .preferredColorScheme(.dark)
+                .onAppear { model.syncAlatWidgets() }
                 .onOpenURL { model.openWidgetURL($0) }
         }
         // Pushmelding bij een grens: op de achtergrond verversen en de meldingen opnieuw inplannen

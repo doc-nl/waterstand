@@ -20,11 +20,15 @@ final class WidgetRender {
         Stations.Station station;
         WaterData data;
         String melding;
+        /** NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders Alat.NONE. */
+        int alat = Alat.NONE;
     }
 
     /** Afgeleide teksten en kleuren. */
     private static final class Info {
         String naam = L.t("Waterstand"), getal = Format.MINUS, trend = "", eenheid = "cm NAP";
+        /** Opgeteld bij elke getoonde hoogte (NAP boven ALAT, of 0). */
+        int verschuif;
         int getalKleur = Theme.MEAS, trendKleur = Theme.STN;
         WaterData.Tide hw = new WaterData.Tide(), lw = new WaterData.Tide();
 
@@ -33,10 +37,14 @@ final class WidgetRender {
                 naam = e.station.naam;
                 eenheid = e.station.eenheid();
             }
+            if (e.alat != Alat.NONE) {
+                verschuif = e.alat;
+                eenheid = "cm ALAT";
+            }
             WaterData d = e.data;
             if (d == null || !d.valid || d.lastSlot() < 0) return;
             int v = d.lastMeasurement;
-            getal = Format.signed(v);
+            getal = Format.signed(v + verschuif);
             getalKleur = kleur(v, e.station != null ? e.station.code : null);
             int rate = d.ratePerHour();
             if (rate != WaterData.NO_VALUE) {
@@ -44,8 +52,8 @@ final class WidgetRender {
                 trendKleur = rate > 0 ? Theme.UP : rate < 0 ? Theme.DOWN : Theme.STN;
             }
             WaterData.TideInfo ti = d.shownTides(e.now);
-            hw = ti.hw;
-            lw = ti.lw;
+            if (ti.hw.valid) hw = new WaterData.Tide(ti.hw.time, ti.hw.value + verschuif);
+            if (ti.lw.valid) lw = new WaterData.Tide(ti.lw.time, ti.lw.value + verschuif);
         }
 
         /** Blauw zoals de meting; voorbij een grens van Rijkswaterstaat in de kleur van die grens. */
@@ -263,8 +271,12 @@ final class WidgetRender {
             c.restore();
             return;
         }
+        // Schaal in getoonde waarden (cm ALAT of NAP), zodat het ronde getallen zijn
+        lo += gt.verschuif;
+        hi += gt.verschuif;
         int stap = stap(hi - lo);
         final double yLo = Math.floor((double) lo / stap) * stap, yHi = Math.ceil((double) hi / stap) * stap;
+        final double yLoNap = yLo - gt.verschuif;  // voor de lijnen, die in cm NAP blijven
         final double span = Math.max(yHi - yLo, stap);
         int maxTekens = Math.max(Format.signed((int) yLo).length(), Format.signed((int) yHi).length());
         final float links = maxTekens * 5.6f + 5, rechts = width - 1;
@@ -290,16 +302,16 @@ final class WidgetRender {
         ln.setColor(Theme.ASTRO);
         ln.setStrokeWidth(1.4f);
         ln.setPathEffect(new DashPathEffect(new float[] {4, 4}, 0));
-        c.drawPath(lijn(d, WaterData.ASTRONOMISCH, slot0, slot1, van, tot, links, rechts, yLo, span, boven, onder), ln);
+        c.drawPath(lijn(d, WaterData.ASTRONOMISCH, slot0, slot1, van, tot, links, rechts, yLoNap, span, boven, onder), ln);
         ln.setPathEffect(null);
         ln.setColor(Theme.FCST);
         ln.setStrokeWidth(2);
         c.drawPath(lijn(d, WaterData.VERWACHTING, laatste >= 0 ? Math.max(slot0, laatste) : slot0, slot1, van, tot,
-                links, rechts, yLo, span, boven, onder), ln);
+                links, rechts, yLoNap, span, boven, onder), ln);
         if (laatste >= 0) {
             ln.setColor(Theme.MEAS);
             ln.setStrokeWidth(2.6f);
-            c.drawPath(lijn(d, WaterData.METING, slot0, Math.min(slot1, laatste), van, tot, links, rechts, yLo, span,
+            c.drawPath(lijn(d, WaterData.METING, slot0, Math.min(slot1, laatste), van, tot, links, rechts, yLoNap, span,
                     boven, onder), ln);
         }
         // Lijn bij nu
@@ -313,7 +325,7 @@ final class WidgetRender {
         Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (laatste >= 0 && d.lastMeasurementTime >= van) {
             float cx = x(d.lastMeasurementTime, van, tot, links, rechts);
-            float cy = y(d.lastMeasurement, yLo, span, boven, onder);
+            float cy = y(d.lastMeasurement, yLoNap, span, boven, onder);
             dot.setColor(Theme.BG);
             c.drawCircle(cx, cy, 5, dot);
             dot.setColor(Theme.MEAS);

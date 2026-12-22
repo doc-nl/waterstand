@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Genereer Waterstand/Alat.swift (en Android AlatTabel.java): per getijmeetpunt hoeveel NAP boven ALAT ligt.
+"""Genereer Waterstand/Alat.swift (en Android AlatTabel.java): per meetpunt hoeveel NAP boven ALAT ligt.
 
     python3 ios/tools/genereer_alat.py            # haalt de waarden op (internet nodig)
-    python3 ios/tools/genereer_alat.py --csv F    # gebruikt een eerder opgehaalde CSV
+    python3 ios/tools/genereer_alat.py --gml F    # leest het hele raster uit een gedownload GML-bestand
+    python3 ios/tools/genereer_alat.py --csv F    # gebruikt een eerder gemaakte CSV
 
 ALAT (Approximate Lowest Astronomical Tide, tot 2026 LAT) is het vlak waarop de dieptes in de
 zeekaarten van kust, Waddenzee en Zeeuwse wateren staan. Rijkswaterstaat levert geen
@@ -10,10 +11,15 @@ waterhoogte t.o.v. ALAT; de omrekening komt van de Dienst der Hydrografie (model
 publiek domein): een raster van punten met "NAP boven LAT" in meters, via
 https://inspire.bathy.online/geoserver/NAP_LAT/wfs (laag NAP_LAT:OF.MultiPointObservation).
 
-Per meetpunt uit Stations.swift nemen we het dichtstbijzijnde rasterpunt. Alleen
-getijstations (vlag 4) die t.o.v. NAP meten (geen vlag 16, MSL), met een rasterpunt binnen
-1 km en een verschil van minstens 50 cm. Op de rivieren (Dordrecht 6 cm, Moerdijk 0 cm) zegt
-ALAT niets en blijft NAP het juiste niveau.
+Per meetpunt uit Stations.swift nemen we het dichtstbijzijnde rasterpunt, binnen 1 km. Mee doen:
+- getijstations (vlag 4) met een verschil van minstens 50 cm;
+- EXTRA: meetpunten zonder astronomisch getij bij Rijkswaterstaat die wel aan getijwater liggen;
+- RIVIER: getijrivieren met minder dan 50 cm verschil (keuze van Marc, 22 dec 2026).
+
+Nooit: meetpunten die t.o.v. MSL meten (vlag 16) en meetpunten achter een sluis of dam. Bij die
+laatste hoort het rasterpunt bij het getijwater aan de andere kant (Delfzijl Oude Eemskanaal,
+IJmuiden noordersluis oost, Brouwersdam spuisluis binnen). Op Moerdijk, Hellevoetsluis, Willemstad,
+Werkendam en Keizersveer is het verschil 0 cm.
 """
 import csv
 import json
@@ -32,7 +38,21 @@ WFS = ("https://inspire.bathy.online/geoserver/NAP_LAT/wfs?service=WFS&version=2
        "&typeNames=NAP_LAT:OF.MultiPointObservation&outputFormat=application/json"
        "&bbox={},{},{},{},urn:ogc:def:crs:EPSG::4326")
 RIJ = re.compile(r's\("([^"]+)", "((?:[^"\\]|\\.)*)", ([-\d.]+), ([-\d.]+), (\d+)')
+GML_RIJ = re.compile(r"<\w+:Latitude>([-\d.]+)</\w+:Latitude>\s*<\w+:Longitude>([-\d.]+)</\w+:Longitude>"
+                     r"\s*<\w+:Height>([-\d.eE]+)</")
 MIN_CM, MAX_KM = 50, 1.0
+
+EXTRA = {
+    "borssele", "breskens.handelshaven", "brouwersdam.spui.buiten.schuif2", "brouwershavensche.gat.08",
+    "bruinisse.krammersluis.oosterschelde.2", "cadzand.1", "dantziggat.pietscheveplaat.zuid",
+    "denhelder.veersteiger", "holwerd.vaargeul", "ijmuiden.noordersluis.west", "maasvlakte.europahaven",
+    "rilland.bathsespuisluis.buiten", "rotterdam.ijzerwerkerkade", "termunterzijl.waddenzee",
+    "terneuzen.westsluis.buiten", "uithuizerwad",
+}
+RIVIER = {
+    "dordrecht.oudemaas.benedenmerwede", "heinenoord.goidschalxoord", "krimpenaandeijssel.hollandscheijssel",
+    "krimpenaandelek.lek", "schoonhoven",
+}
 
 
 def stations():
@@ -41,18 +61,34 @@ def stations():
         yield code, naam, float(lat), float(lon), int(flags)
 
 
-def nearest(lat, lon):
+def wfs_points(lat, lon):
     d = 0.04
     url = WFS.format(lat - d, lon - d * 1.6, lat + d, lon + d * 1.6)
     with urllib.request.urlopen(url, timeout=30) as r:
         feats = json.load(r)["features"]
+    return [(p["Latitude"], p["Longitude"], p["Height"]) for p in (f["properties"] for f in feats)]
+
+
+def gml_points(path):
+    text = Path(path).read_text(encoding="utf-8-sig")
+    points = [tuple(map(float, m.groups())) for m in GML_RIJ.finditer(text)]
+    if not points:
+        sys.exit(f"Geen rasterpunten gevonden in {path}")
+    return points
+
+
+def nearest(points, lat, lon):
+    """(cm, km) van het dichtstbijzijnde rasterpunt, of None zonder punten."""
     best = None
-    for f in feats:
-        p = f["properties"]
-        km = math.hypot((p["Latitude"] - lat) * 111.2, (p["Longitude"] - lon) * 111.2 * math.cos(math.radians(lat)))
+    for plat, plon, height in points:
+        km = math.hypot((plat - lat) * 111.2, (plon - lon) * 111.2 * math.cos(math.radians(lat)))
         if best is None or km < best[1]:
-            best = (round(p["Height"] * 100), km)
+            best = (round(height * 100), km)
     return best
+
+
+def meedoen(code, cm, km):
+    return km <= MAX_KM and (cm >= MIN_CM or code in RIVIER)
 
 
 def main():
@@ -62,10 +98,11 @@ def main():
             for r in csv.DictReader(f, delimiter=";"):
                 rows.append((r["code"], r["naam"], int(r["cm"]), float(r["km"])))
     else:
+        raster = gml_points(sys.argv[sys.argv.index("--gml") + 1]) if "--gml" in sys.argv else None
         for code, naam, lat, lon, flags in stations():
-            if not flags & 4 or flags & 16:
+            if flags & 16 or not (flags & 4 or code in EXTRA):
                 continue
-            b = nearest(lat, lon)
+            b = nearest(raster or wfs_points(lat, lon), lat, lon)
             if b:
                 rows.append((code, naam, b[0], round(b[1], 2)))
                 print(f"{code}: {b[0]} cm ({b[1]:.2f} km)")
@@ -73,20 +110,23 @@ def main():
             w = csv.writer(f, delimiter=";")
             w.writerow(["code", "naam", "cm", "km"])
             w.writerows(rows)
-    keep = sorted((r for r in rows if r[2] >= MIN_CM and r[3] <= MAX_KM), key=lambda r: r[0])
+    keep = sorted((r for r in rows if meedoen(r[0], r[2], r[3])), key=lambda r: r[0])
+    ontbreekt = (EXTRA | RIVIER) - {r[0] for r in keep}
+    if ontbreekt:
+        sys.exit(f"Geen bruikbare waarde voor: {', '.join(sorted(ontbreekt))}")
     regels = "\n".join(f'        "{c}": {cm},' for c, _, cm, _ in keep)
     UIT.write_text(
         "import Foundation\n\n"
-        "// NAP boven ALAT in cm voor " + str(len(keep)) + " getijmeetpunten aan zee, in de Waddenzee, de\n"
-        "// Zeeuwse wateren en de Nieuwe Waterweg. Bron: Dienst der Hydrografie, NLLAT2018 (publiek domein).\n"
+        "// NAP boven ALAT in cm voor " + str(len(keep)) + " meetpunten aan zee, in de Waddenzee, de Zeeuwse\n"
+        "// wateren, de Nieuwe Waterweg en op de getijrivieren. Bron: Dienst der Hydrografie, NLLAT2018 (publiek domein).\n"
         "// Automatisch gegenereerd door ios/tools/genereer_alat.py. Niet met de hand aanpassen.\n\n"
         "extension Alat {\n    static let napBovenAlat: [String: Int] = [\n" + regels + "\n    ]\n}\n",
         encoding="utf-8")
     java = "\n".join(f'        t.put("{c}", {cm});' for c, _, cm, _ in keep)
     UIT_ANDROID.write_text(
         "package io.github.docnl.waterstand;\n\nimport java.util.HashMap;\n\n"
-        "/**\n * NAP boven ALAT in cm voor " + str(len(keep)) + " getijmeetpunten aan zee, in de Waddenzee, de Zeeuwse\n"
-        " * wateren en de Nieuwe Waterweg. Bron: Dienst der Hydrografie, NLLAT2018 (publiek domein).\n"
+        "/**\n * NAP boven ALAT in cm voor " + str(len(keep)) + " meetpunten aan zee, in de Waddenzee, de Zeeuwse\n"
+        " * wateren, de Nieuwe Waterweg en op de getijrivieren. Bron: Dienst der Hydrografie, NLLAT2018 (publiek domein).\n"
         " * Automatisch gegenereerd door ios/tools/genereer_alat.py. Niet met de hand aanpassen.\n */\n"
         "final class AlatTabel {\n    private AlatTabel() {}\n\n"
         "    static HashMap<String, Integer> tabel() {\n        HashMap<String, Integer> t = new HashMap<>(" + str(len(keep) * 2) + ");\n"
