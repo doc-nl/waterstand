@@ -16,8 +16,8 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | | Waar | Huidige versie | Hoe krijg je het |
 |---|---|---|---|
 | **ESP32-schermen** | hoofdmap (`src/`, `include/`, `platformio.ini`) | firmware op `main` | zelf flashen met VS Code en PlatformIO: [handleiding](docs/schermen.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.2 (build 33) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
-| **Android** | [`android/`](android/) | 4.9 (versiecode 40) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.3 (build 34) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
+| **Android** | [`android/`](android/) | 5.0 (versiecode 41) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
 
 ### Ondersteunde schermen
 

@@ -555,6 +555,7 @@ final class KalenderScreen extends FrameLayout {
 
     private void refresh() {
         monthTitle.setText(format("LLLLyyyy", GetijKalender.dayStart(year, month, 0)) + "  ▾");
+        monthTitle.setContentDescription(format("LLLLyyyy", GetijKalender.dayStart(year, month, 0)) + ", " + L.t("Kies een datum"));
         grid.requestLayout();
         grid.invalidate();
         Object s = states.get(key(year, month));
@@ -1034,6 +1035,55 @@ final class KalenderScreen extends FrameLayout {
             cellH = 64 * dp;
             headH = 22 * dp;
             setClickable(true);
+            setFocusable(true);
+        }
+
+        /** De gekozen dag als zin, voor TalkBack: "14 december, getijverschil 85 cm, springtij". */
+        private String zin() {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("d MMMM", L.locale());
+            StringBuilder sb = new StringBuilder(f.format(new java.util.Date((selected + 12 * 3600) * 1000L)));
+            Object st = states.get(key(year, month));
+            GetijKalender.Day d = st instanceof GetijKalender.Month ? ((GetijKalender.Month) st).day(selected) : null;
+            if (d != null && d.range != GetijKalender.NONE) sb.append(", ").append(L.t("getijverschil {0} cm", d.range));
+            if (d != null && d.spring) sb.append(", ").append(L.t("springtij"));
+            if (d != null && d.neap) sb.append(", ").append(L.t("doodtij"));
+            return sb.toString();
+        }
+
+        /** De dag n verder of terug kiezen, binnen de getoonde maand. */
+        private boolean stap(int n) {
+            int aantal = GetijKalender.daysInMonth(year, month), i = -1;
+            for (int k = 0; k < aantal; k++) if (GetijKalender.dayStart(year, month, k) == selected) i = k;
+            int nieuw = i < 0 ? 0 : i + n;
+            if (nieuw < 0 || nieuw >= aantal) return false;
+            selected = GetijKalender.dayStart(year, month, nieuw);
+            refresh();
+            announceForAccessibility(zin());
+            return true;
+        }
+
+        /** TalkBack: het raster is één element met de gekozen dag; vegen omhoog of omlaag kiest een andere dag. */
+        @Override
+        public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setContentDescription(L.t("Dagen van de maand") + ". " + zin());
+            info.setScrollable(true);
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+        }
+
+        @Override
+        public boolean performAccessibilityAction(int action, android.os.Bundle args) {
+            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return stap(1);
+            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return stap(-1);
+            return super.performAccessibilityAction(action, args);
+        }
+
+        @Override
+        public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) return stap(-1);
+            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return stap(1);
+            return super.onKeyDown(keyCode, event);
         }
 
         private int leadingBlanks() {

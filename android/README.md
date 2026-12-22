@@ -113,7 +113,7 @@ Niet verbonden aan Rijkswaterstaat; kijk voor officiële informatie op Waterinfo
 
 ## English
 
-Android app (4.9, Android 8.0+) showing the current water level at the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase and spring/neap tide, warning levels, water temperature and Rhine/Meuse discharge. Also German (PEGELONLINE, BSH) and Belgian (HIC) gauges, a map, home screen widgets with their own station, and a test version of a current planner for boating between Dordrecht and the Kil. Same features as the iOS app.
+Android app (5.0, Android 8.0+) showing the current water level at the nearest Rijkswaterstaat (Dutch water authority) gauge, with a graph of measured level, forecast and astronomical tide, the next high and low water (including the double low water, *agger*), surge, moon phase and spring/neap tide, warning levels, water temperature and Rhine/Meuse discharge. Also German (PEGELONLINE, BSH) and Belgian (HIC) gauges, a map, home screen widgets with their own station, and a test version of a current planner for boating between Dordrecht and the Kil. Same features as the iOS app.
 
 **Install:** not yet public on Google Play (testing first). Build it yourself and install the `.apk` on your phone, allowing installs from that source.
 

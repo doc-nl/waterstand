@@ -8,7 +8,7 @@ import android.view.View;
 
 /**
  * Getijklok: wijzer op de maanfase, nieuwe maan boven en volle maan onder. Blauw is springtij
- * (1 tot 4 dagen na nieuwe en volle maan), grijs doodtij (1 tot 4 dagen na een kwartier).
+ * (1 tot 4 dagen na nieuwe en volle maan), grijs gestreept doodtij (1 tot 4 dagen na een kwartier).
  */
 public class TideClockView extends View {
     private double phase;
@@ -47,8 +47,10 @@ public class TideClockView extends View {
         oval.set(cx - ar, cy - ar, cx + ar, cy + ar);
         for (int k = 0; k < 4; ++k) {
             paint.setColor(k % 2 == 0 ? Theme.MEAS : Theme.ASTRO);
+            paint.setPathEffect(k % 2 == 0 ? null : new android.graphics.DashPathEffect(new float[] {4 * dp, 3 * dp}, 0));
             canvas.drawArc(oval, (float) (k * 90 + perDay - 90), (float) (3 * perDay), false, paint);
         }
+        paint.setPathEffect(null);
         paint.setStyle(Paint.Style.FILL);
         // Wijzer
         double a = Math.toRadians(phase * 360 - 90);

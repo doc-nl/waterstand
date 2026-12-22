@@ -31,6 +31,8 @@ final class WidgetRender {
         /** Opgeteld bij elke getoonde hoogte (NAP boven ALAT, of 0). */
         int verschuif;
         int getalKleur = Theme.MEAS, trendKleur = Theme.STN;
+        /** Naam van de gehaalde grens van Rijkswaterstaat, of null. */
+        String grens;
         WaterData.Tide hw = new WaterData.Tide(), lw = new WaterData.Tide();
 
         Info(Entry e) {
@@ -47,6 +49,7 @@ final class WidgetRender {
             int v = d.lastMeasurement;
             getal = Format.signed(v + verschuif);
             getalKleur = kleur(v, e.station != null ? e.station.code : null);
+            grens = grens(getalKleur);
             int rate = d.ratePerHour();
             if (rate != WaterData.NO_VALUE) {
                 trend = (rate > 0 ? "↑" : rate < 0 ? "↓" : "→") + " " + L.t("{0} cm/u", Math.abs(rate));
@@ -55,6 +58,13 @@ final class WidgetRender {
             WaterData.TideInfo ti = d.shownTides(e.now);
             if (ti.hw.valid) hw = new WaterData.Tide(ti.hw.time, ti.hw.value + verschuif);
             if (ti.lw.valid) lw = new WaterData.Tide(ti.lw.time, ti.lw.value + verschuif);
+        }
+
+        /** Naam van de gehaalde grens bij deze kleur, of null: de kleur alleen is niet genoeg. */
+        private static String grens(int kleur) {
+            if (kleur == Theme.LOW) return L.t("Verlaagde waterstand");
+            for (int i = 0; i < 4; ++i) if (kleur == Theme.CLASS_COLORS[i]) return Theme.classNames()[i];
+            return null;
         }
 
         /** Blauw zoals de meting; voorbij een grens van Rijkswaterstaat in de kleur van die grens. */
@@ -81,6 +91,7 @@ final class WidgetRender {
             sb.append(", ").append(rate > 0 ? L.t("stijgt {0} cm per uur", rate)
                     : rate < 0 ? L.t("daalt {0} cm per uur", -rate) : L.t("gelijk"));
         }
+        if (i.grens != null) sb.append(". ").append(i.grens);
         if (i.hw.valid) sb.append(". ").append(L.t("Hoogwater om {0}, {1} cm", Format.clock(i.hw.time), Format.signed(i.hw.value)));
         if (i.lw.valid) sb.append(". ").append(L.t("Laagwater om {0}, {1} cm", Format.clock(i.lw.time), Format.signed(i.lw.value)));
         return sb.toString();
@@ -173,6 +184,33 @@ final class WidgetRender {
         return text(c, naam, x, y, w, Paint.Align.LEFT);
     }
 
+    /** "cm NAP", met een driehoekje ervoor als een grens gehaald is. */
+    private static float eenheid(Canvas c, Info i, float x, float y, float maxW, Paint.Align align) {
+        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
+        if (i.grens == null) return text(c, i.eenheid, x, y, maxW, align);
+        float tw = P.measureText(i.eenheid), breed = 11 + 4;
+        float links = align == Paint.Align.CENTER ? x - (tw + breed) / 2 : x;
+        Paint.FontMetrics fm = P.getFontMetrics();
+        driehoek(c, links, y - fm.ascent, i.getalKleur);
+        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
+        return text(c, i.eenheid, links + breed, y, maxW - breed, Paint.Align.LEFT);
+    }
+
+    /** Waarschuwingsdriehoek van 11 breed met de onderkant op de basislijn. */
+    private static void driehoek(Canvas c, float x, float base, int kleur) {
+        Path p = new Path();
+        p.moveTo(x + 5.5f, base - 10);
+        p.lineTo(x + 11, base);
+        p.lineTo(x, base);
+        p.close();
+        P.setStyle(Paint.Style.FILL);
+        P.setColor(kleur);
+        c.drawPath(p, P);
+        P.setColor(Theme.BG);
+        c.drawRect(x + 4.8f, base - 7, x + 6.2f, base - 3.4f, P);
+        c.drawRect(x + 4.8f, base - 2.5f, x + 6.2f, base - 1.1f, P);
+    }
+
     // ---- Klein: waterstand -----------------------------------------------------------------
 
     private static void getal(Canvas c, Entry e, Info i, float w, float h) {
@@ -191,8 +229,7 @@ final class WidgetRender {
         float numH = fm.descent - fm.ascent;
         float top = mid - (numH + 14) / 2;
         float yy = bigNumber(c, i.getal, i.getalKleur, size, w / 2, top, w, Paint.Align.CENTER);
-        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
-        text(c, i.eenheid, w / 2, yy - 4, w, Paint.Align.CENTER);
+        eenheid(c, i, w / 2, yy - 4, w, Paint.Align.CENTER);
         float ry = onder;
         float lineW = 0;
         font(12.5f, Theme.TEXT, "sans-serif-medium", Typeface.NORMAL);
@@ -207,7 +244,13 @@ final class WidgetRender {
     private static void kleineGrafiek(Canvas c, Entry e, Info i, float w, float h) {
         font(15, i.getalKleur, "sans-serif-black", Typeface.NORMAL);
         float gw = e.data != null ? P.measureText(i.getal) : 0;
-        if (e.data != null) text(c, i.getal, w, -2, w, Paint.Align.RIGHT);
+        if (e.data != null) {
+            text(c, i.getal, w, -2, w, Paint.Align.RIGHT);
+            if (i.grens != null) {
+                driehoek(c, w - gw - 15, -2 - P.getFontMetrics().ascent - 1, i.getalKleur);
+                gw += 15;
+            }
+        }
         float y = naam(c, i.naam, 0, 0, w - gw - 6) + 4;
         if (e.data == null) {
             melding(c, e, 0, y, w, h - y);
@@ -226,8 +269,7 @@ final class WidgetRender {
             return;
         }
         y = bigNumber(c, i.getal, i.getalKleur, 44, 0, y + 6, lw, Paint.Align.LEFT);
-        font(12, Theme.DIM, "sans-serif", Typeface.NORMAL);
-        y = text(c, i.eenheid, 0, y - 4, lw, Paint.Align.LEFT);
+        y = eenheid(c, i, 0, y - 4, lw, Paint.Align.LEFT);
         if (!i.trend.isEmpty()) {
             font(13, i.trendKleur, "sans-serif-medium", Typeface.NORMAL);
             text(c, i.trend, 0, y + 2, lw, Paint.Align.LEFT);
@@ -307,8 +349,10 @@ final class WidgetRender {
         ln.setPathEffect(null);
         ln.setColor(Theme.FCST);
         ln.setStrokeWidth(2);
+        ln.setPathEffect(new DashPathEffect(new float[] {6, 4.5f}, 0));
         c.drawPath(lijn(d, WaterData.VERWACHTING, laatste >= 0 ? Math.max(slot0, laatste) : slot0, slot1, van, tot,
                 links, rechts, yLoNap, span, boven, onder), ln);
+        ln.setPathEffect(null);
         if (laatste >= 0) {
             ln.setColor(Theme.MEAS);
             ln.setStrokeWidth(2.6f);

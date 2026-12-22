@@ -190,6 +190,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        naamRegels();  // animaties kunnen intussen aan of uit gezet zijn
         handler.post(ticker);
         if (reopenSettings) {
             reopenSettings = false;
@@ -794,6 +795,7 @@ public class MainActivity extends Activity {
         TextView t = text(16, Theme.TEXT, Typeface.BOLD);
         t.setText(s);
         t.setPadding(0, px(16), 0, px(4));
+        Theme.kop(t);
         box.addView(t);
     }
 
@@ -826,9 +828,10 @@ public class MainActivity extends Activity {
 
     /**
      * Laat een afgekapte meetpuntnaam één keer doorschuiven; false als de naam al past.
-     * Met een eigen Handler-lus, zodat het ook werkt als animaties in Android uit staan.
+     * Staan animaties in Android uit, dan schuift er niets en staat een lange naam op twee regels.
      */
     boolean scrollNameOnce() {
+        if (Theme.minderBeweging()) return false;  // dan staat een lange naam op twee regels
         if (nameScroll != null) return true;
         final TextView t = tvStation;
         CharSequence txt = t.getText();
@@ -865,6 +868,15 @@ public class MainActivity extends Activity {
         };
         handler.post(nameScroll);
         return true;
+    }
+
+    /** Lange naam op één regel (die bij een tik doorschuift), of op twee regels als animaties uit staan. */
+    private void naamRegels() {
+        if (nameScroll != null) return;
+        boolean twee = Theme.minderBeweging();
+        tvStation.setSingleLine(!twee);
+        if (twee) tvStation.setMaxLines(2);
+        tvStation.setEllipsize(TextUtils.TruncateAt.END);
     }
 
     /** Tekst die eruitziet als een link (blauw, onderstreept). */
@@ -915,7 +927,7 @@ public class MainActivity extends Activity {
         // Meetpunt en status (tik: meetpunt kiezen)
         tvStation = text(20, Theme.STN, Typeface.NORMAL);
         tvStation.setGravity(Gravity.CENTER);
-        tvStation.setSingleLine(true);
+        naamRegels();
         tvStation.setEllipsize(TextUtils.TruncateAt.END);
         tvStation.setPadding(0, px(8), 0, px(4));
         col.addView(tvStation, new LinearLayout.LayoutParams(-1, -2));
@@ -1016,11 +1028,11 @@ public class MainActivity extends Activity {
             legendRow.setGravity(Gravity.CENTER);
             legend.addView(legendRow, new LinearLayout.LayoutParams(-2, -2));
         }
-        swFcst = swatch(Theme.FCST, false);
-        legendRow.addView(swFcst, new LinearLayout.LayoutParams(px(18), px(4)));
+        swFcst = swatch(Theme.FCST, Theme.STREPEN);
+        legendRow.addView(swFcst, new LinearLayout.LayoutParams(px(25), px(4)));
         tvFcst = legendText(Theme.LEG);
         legendRow.addView(tvFcst);
-        swAstro = swatch(Theme.ASTRO, true);
+        swAstro = swatch(Theme.ASTRO, Theme.STIPPELS);
         legendRow.addView(swAstro, new LinearLayout.LayoutParams(px(18), px(4)));
         tvAstro = legendText(Theme.LEG);
         legendRow.addView(tvAstro);
@@ -1270,19 +1282,24 @@ public class MainActivity extends Activity {
         return t;
     }
 
-    private View swatch(final int color, final boolean dashed) {
+    /** Streepje in de legenda, met hetzelfde patroon als de lijn in de grafiek. */
+    private View swatch(final int color, final int lijn) {
         return new View(this) {
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
             @Override
             protected void onDraw(Canvas c) {
                 p.setColor(color);
-                if (!dashed) {
-                    c.drawRect(0, 0, getWidth(), getHeight(), p);
+                float h = getHeight();
+                if (lijn == Theme.VOL) {
+                    c.drawRect(0, 0, getWidth(), h, p);
+                } else if (lijn == Theme.STREPEN) {
+                    float w = getWidth() * 0.44f;
+                    c.drawRoundRect(0, 0, w, h, h / 2, h / 2, p);
+                    c.drawRoundRect(getWidth() - w, 0, getWidth(), h, h / 2, h / 2, p);
                 } else {
-                    float w = getWidth() * 0.35f;
-                    c.drawRect(0, 0, w, getHeight(), p);
-                    c.drawRect(getWidth() - w, 0, getWidth(), getHeight(), p);
+                    float w = getWidth() * 0.22f, stap = (getWidth() - w) / 2;
+                    for (int i = 0; i < 3; ++i) c.drawRect(i * stap, 0, i * stap + w, h, p);
                 }
             }
         };
@@ -1661,7 +1678,7 @@ public class MainActivity extends Activity {
         float w = tvMoon.getPaint().measureText(first);
         if (w > room) tvMoon.setTextSize(TypedValue.COMPLEX_UNIT_PX, tvMoon.getTextSize() * room / w);
         tvMoon.setText(first + (sn > 0 ? "\n" + L.t("springtij") : sn < 0 ? "\n" + L.t("doodtij") : ""));
-        ((View) tvMoon.getParent()).setContentDescription(L.t("Zon en maan, {0}", name));
+        ((View) tvMoon.getParent()).setContentDescription(L.t("Zon en maan, {0}", tvMoon.getText().toString().replace("\n", ", ")));
     }
 
     /** Springtij/doodtij vandaag volgens de getijkalender: sleutel (meetpunt|datum) en waarde (null = maan). */
@@ -1718,9 +1735,12 @@ public class MainActivity extends Activity {
     }
 
     private void setStatus(String text, Kind kind) {
+        boolean nieuweFout = kind == Kind.ERROR && !text.isEmpty() && (statusKind != kind || !text.equals(statusText));
         statusText = text;
         statusKind = kind;
         renderStatus();
+        // Een fout ook laten uitspreken: hij verschijnt zonder dat de focus verandert
+        if (nieuweFout && tvStatus != null) tvStatus.announceForAccessibility(text);
     }
 
     private void renderStatus() {
@@ -1934,6 +1954,7 @@ public class MainActivity extends Activity {
         final android.app.Dialog dlg = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         FrameLayout root = new FrameLayout(this);
         final StationMapView map = new StationMapView(this);
+        map.setContentDescription(L.t("Kaart met meetpunten. Met de knop Lijst kies je er een uit een lijst."));
         final List<Stations.Station> list = new ArrayList<>();
         for (Stations.Station s : Stations.ALL) if (s.full() || showBare() || s == station) list.add(s);
         map.setStations(list.toArray(new Stations.Station[0]), station);
@@ -2310,6 +2331,8 @@ public class MainActivity extends Activity {
             t.setText(options[i]);
             t.setGravity(Gravity.CENTER);
             t.setPadding(px(14), px(8), px(14), px(8));
+            // TalkBack: "Alarm: RWS", anders zegt "Uit" niet waarvan
+            t.setContentDescription(name + ": " + options[i]);
             seg.addView(t, new LinearLayout.LayoutParams(-2, -2));
             out[i] = t;
         }
@@ -2320,9 +2343,11 @@ public class MainActivity extends Activity {
 
     private void selectSegment(TextView[] seg, int selected) {
         for (int i = 0; i < seg.length; ++i) {
+            seg[i].setSelected(i == selected);
             if (i == selected) {
                 GradientDrawable d = new GradientDrawable();
                 d.setColor(Theme.DONE);
+                Theme.rand(d, true, dp);
                 d.setCornerRadius(px(17));
                 seg[i].setBackground(d);
                 seg[i].setTextColor(Theme.TEXT);
@@ -2863,9 +2888,11 @@ public class MainActivity extends Activity {
         label.setText(name);
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
         Button minus = roundButton(Format.MINUS);
+        minus.setContentDescription(L.t("{0}: minder", name));
         TextView val = text(22, Theme.TEXT, Typeface.BOLD);
         val.setGravity(Gravity.CENTER);
         Button plus = roundButton("+");
+        plus.setContentDescription(L.t("{0}: meer", name));
         row.addView(minus);
         row.addView(val, new LinearLayout.LayoutParams(px(72), -2));
         row.addView(plus);
@@ -3015,7 +3042,7 @@ public class MainActivity extends Activity {
         keys.setPadding(0, px(20), 0, 0);
         LinearLayout key = new LinearLayout(this);
         key.setGravity(Gravity.CENTER_VERTICAL);
-        key.addView(swatch(Theme.MEAS, false), new LinearLayout.LayoutParams(px(16), px(4)));
+        key.addView(swatch(Theme.MEAS, Theme.VOL), new LinearLayout.LayoutParams(px(18), px(4)));
         TextView k1 = legendText(Theme.DIM);
         k1.setText(L.t("springtij (meestal 1 tot 4 dagen na nieuwe en volle maan)"));
         k1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -3024,7 +3051,7 @@ public class MainActivity extends Activity {
         LinearLayout key2 = new LinearLayout(this);
         key2.setGravity(Gravity.CENTER_VERTICAL);
         key2.setPadding(0, px(6), 0, 0);
-        key2.addView(swatch(Theme.ASTRO, false), new LinearLayout.LayoutParams(px(16), px(4)));
+        key2.addView(swatch(Theme.ASTRO, Theme.STIPPELS), new LinearLayout.LayoutParams(px(18), px(4)));
         TextView k2 = legendText(Theme.DIM);
         k2.setText(L.t("doodtij (meestal 1 tot 4 dagen na een kwartier)"));
         k2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -3042,6 +3069,7 @@ public class MainActivity extends Activity {
         col.addView(tideBox, new LinearLayout.LayoutParams(-1, -2));
         TextView tt = text(20, Theme.TEXT, Typeface.BOLD);
         tt.setText(L.t("Getijverschil"));
+        Theme.kop(tt);
         tt.setPadding(0, 0, 0, px(4));
         tideBox.addView(centered(tt));
         TextView tName = text(14, Theme.DIM, Typeface.NORMAL);

@@ -43,7 +43,7 @@ struct MoonView: View {
 }
 
 /// Getijklok: wijzer op de maanfase, nieuwe maan boven en volle maan onder. Blauw is springtij
-/// (1 tot 4 dagen na nieuwe en volle maan), grijs doodtij (1 tot 4 dagen na een kwartier).
+/// (1 tot 4 dagen na nieuwe en volle maan), grijs gestreept doodtij (1 tot 4 dagen na een kwartier).
 struct TideClockView: View {
     let phase: Double
 
@@ -70,7 +70,8 @@ struct TideClockView: View {
                 let from = Double(k) * 90 + perDay - 90
                 p.addArc(center: CGPoint(x: cx, y: cy), radius: ar, startAngle: .degrees(from),
                          endAngle: .degrees(from + 3 * perDay), clockwise: false)
-                ctx.stroke(p, with: .color(k % 2 == 0 ? Theme.meas : Theme.astro), lineWidth: 6)
+                ctx.stroke(p, with: .color(k % 2 == 0 ? Theme.meas : Theme.astro),
+                           style: StrokeStyle(lineWidth: 6, dash: k % 2 == 0 ? [] : [4, 3]))
             }
             // Wijzer
             var hand = Path()

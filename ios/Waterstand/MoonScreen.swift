@@ -61,6 +61,7 @@ struct MoonScreen: View {
                 Text(L("Zon en maan"))
                     .font(.hoofd(24, weight: .bold))
                     .foregroundColor(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.bottom, 16)
                 riseSet(L("Zon"), Astro.sun(now, lat, lon))
                 riseSet(L("Maan"), Astro.moon(now, lat, lon))
@@ -105,8 +106,8 @@ struct MoonScreen: View {
 
                 // Als blok gecentreerd, de streepjes onder elkaar
                 VStack(alignment: .leading, spacing: 6) {
-                    key(Theme.meas, L("springtij (meestal 1 tot 4 dagen na nieuwe en volle maan)"))
-                    key(Theme.astro, L("doodtij (meestal 1 tot 4 dagen na een kwartier)"))
+                    key(Theme.meas, .vol, L("springtij (meestal 1 tot 4 dagen na nieuwe en volle maan)"))
+                    key(Theme.astro, .stippels, L("doodtij (meestal 1 tot 4 dagen na een kwartier)"))
                 }
                 .padding(.top, 20)
 
@@ -177,6 +178,7 @@ struct MoonScreen: View {
             Text(L("Getijverschil"))
                 .font(.hoofd(20, weight: .bold))
                 .foregroundColor(Theme.text)
+                .accessibilityAddTraits(.isHeader)
                 .padding(.bottom, 4)
             Text(bron?.naam ?? model.station?.naam ?? "")
                 .font(.hoofd(14))
@@ -280,9 +282,9 @@ struct MoonScreen: View {
             .padding(.vertical, 4)
     }
 
-    private func key(_ color: Color, _ text: String) -> some View {
+    private func key(_ color: Color, _ lijn: Lijn, _ text: String) -> some View {
         HStack(spacing: 6) {
-            color.frame(width: 16, height: 4)
+            Swatch(color: color, lijn: lijn)
             Text(text).font(.hoofd(13)).foregroundColor(Theme.dim)
                 .fixedSize(horizontal: false, vertical: true)
         }

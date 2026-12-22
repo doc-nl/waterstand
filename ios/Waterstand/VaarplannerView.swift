@@ -146,6 +146,7 @@ struct VaarplannerView: View {
                         Text(L("Vaartijd per vertrektijd (knijp om te zoomen)"))
                             .font(.app(15, weight: .semibold))
                             .foregroundColor(Theme.leg)
+                            .accessibilityAddTraits(.isHeader)
                         PlannerChart(trips: vm.trips, selected: $vm.selected)
                             .frame(height: 190)
                         legend
@@ -154,13 +155,11 @@ struct VaarplannerView: View {
                     if let trip = vm.selectedTrip { tripDetail(trip) }
 
                     // Markdown-links; Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
-                    // Eén letterlijke string, anders leest SwiftUI de Markdown niet
-                    Text(LocalizedStringKey(L("Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).")))
+                    Text(metLinks: L("Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/)."))
                         .font(.app(12))
                         .foregroundColor(Theme.dim)
-                        .tint(Theme.meas)
                         .padding(.top, 8)
-                    Text(L("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit."))
+                    Text(L("Goed (groen, doorgetrokken lijn): tot 20 minuten langer dan de snelste tocht in de komende 48 uur. Matig (oranje, gestreept): tot 45 minuten langer of wind tegen stroom. Afraden (rood, gestippeld): daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit."))
                         .font(.app(12))
                         .foregroundColor(Theme.dim)
                         .padding(.top, 8)
@@ -212,7 +211,7 @@ struct VaarplannerView: View {
                 Text(L("{0} → aankomst {1}", PlannerFormat.dayClock(a.depart), PlannerFormat.clock(a.arrive)))
                     .font(.app(22, weight: .bold))
                     .foregroundColor(PlannerFormat.color(a.rating))
-                Text(L("vaartijd {0}", PlannerFormat.duration(a.minutes)))
+                Text(L("vaartijd {0}", PlannerFormat.duration(a.minutes)) + " " + Format.dot + " " + PlannerFormat.woord(a.rating))
                     .foregroundColor(Theme.leg)
                 if vm.mode == .vertrekken, let r = vm.window(a) {
                     Text(r)
@@ -229,7 +228,7 @@ struct VaarplannerView: View {
                         vm.selected = d.depart
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L("Bij daglicht: {0} → {1} ({2})", PlannerFormat.dayClock(d.depart), PlannerFormat.clock(d.arrive), PlannerFormat.duration(d.minutes)))
+                            Text(L("Bij daglicht: {0} → {1} ({2})", PlannerFormat.dayClock(d.depart), PlannerFormat.clock(d.arrive), PlannerFormat.duration(d.minutes)) + " " + Format.dot + " " + PlannerFormat.woord(d.rating))
                                 .font(.app(16, weight: .semibold))
                                 .foregroundColor(PlannerFormat.color(d.rating))
                             if let r = vm.window(d, daylightOnly: true) {
@@ -262,9 +261,17 @@ struct VaarplannerView: View {
 
     private var legend: some View {
         HStack(spacing: 14) {
-            legendItem(Theme.up, L("goed"))
-            legendItem(Theme.warn, L("matig"))
-            legendItem(Theme.err, L("afraden"))
+            ForEach([Vaarplanner.Rating.good, .fair, .poor], id: \.self) { r in
+                HStack(spacing: 5) {
+                    Path { p in
+                        p.move(to: CGPoint(x: 2, y: 4))
+                        p.addLine(to: CGPoint(x: 22, y: 4))
+                    }
+                    .stroke(PlannerFormat.color(r), style: PlannerFormat.lijn(r))
+                    .frame(width: 24, height: 8)
+                    Text(PlannerFormat.woord(r))
+                }
+            }
             legendItem(Color.white.opacity(0.12), L("nacht"))
         }
         .font(.app(13))
@@ -282,7 +289,7 @@ struct VaarplannerView: View {
 
     private func tripDetail(_ trip: Vaarplanner.Trip) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L("Vertrek {0}, aankomst {1} ({2})", PlannerFormat.dayClock(trip.depart), PlannerFormat.clock(trip.arrive), PlannerFormat.duration(trip.minutes)))
+            Text(L("Vertrek {0}, aankomst {1} ({2})", PlannerFormat.dayClock(trip.depart), PlannerFormat.clock(trip.arrive), PlannerFormat.duration(trip.minutes)) + " " + Format.dot + " " + PlannerFormat.woord(trip.rating))
                 .font(.app(15, weight: .semibold))
                 .foregroundColor(Theme.text)
             ForEach(Array(trip.legs.enumerated()), id: \.offset) { _, leg in
@@ -387,14 +394,31 @@ struct PlannerChart: View {
                         m += 10
                     }
                     // lijn
+                    // Stukken met dezelfde beoordeling als één lijn, anders komt het patroon niet uit
+                    var stuk = Path()
+                    var soort: Vaarplanner.Rating?
+                    func sluit() {
+                        if let r = soort {
+                            ctx.stroke(stuk, with: .color(PlannerFormat.color(r)), style: PlannerFormat.lijn(r))
+                        }
+                        stuk = Path()
+                        soort = nil
+                    }
                     for i in 1..<max(1, visible.count) {
                         let a = visible[i - 1], b = visible[i]
-                        if b.depart - a.depart > 600 { continue }
-                        var p = Path()
-                        p.move(to: CGPoint(x: x(a.depart), y: y(a.minutes)))
-                        p.addLine(to: CGPoint(x: x(b.depart), y: y(b.minutes)))
-                        ctx.stroke(p, with: .color(PlannerFormat.color(max(a.rating, b.rating))), lineWidth: 3)
+                        if b.depart - a.depart > 600 {
+                            sluit()
+                            continue
+                        }
+                        let r = max(a.rating, b.rating)
+                        if r != soort {
+                            sluit()
+                            soort = r
+                            stuk.move(to: CGPoint(x: x(a.depart), y: y(a.minutes)))
+                        }
+                        stuk.addLine(to: CGPoint(x: x(b.depart), y: y(b.minutes)))
                     }
+                    sluit()
                     // gekozen vertrek
                     if let s = selected, let tr = trips.first(where: { $0.depart == s }), s >= t0, s <= t1 {
                         var p = Path()
@@ -444,7 +468,39 @@ struct PlannerChart: View {
                 spanH = newSpanH
                 startOffset = max(0, min(fullSpan - Int(newSpanH * 3600), newStart - first))
             }.onEnded { _ in lastMagnification = 1 }))
+            // Voor VoiceOver en Stembediening: één element met de gekozen tocht, in stappen te verzetten
+            .accessibilityElement()
+            .accessibilityLabel(L("Vaartijd per vertrektijd"))
+            .accessibilityValue(gekozenZin)
+            .accessibilityInputLabels([L("Grafiek"), L("Vaartijd per vertrektijd")])
+            .accessibilityAdjustableAction { dir in
+                switch dir {
+                case .increment: stap(1)
+                case .decrement: stap(-1)
+                @unknown default: break
+                }
+            }
+            .accessibilityAction(named: L("Uur eerder")) { stap(-6) }
+            .accessibilityAction(named: L("Uur later")) { stap(6) }
         }
+    }
+
+    /// De gekozen tocht als zin.
+    private var gekozenZin: String {
+        guard let s = selected, let t = trips.first(where: { $0.depart == s }) else { return "" }
+        return L("Vertrek {0}, aankomst {1} ({2})", PlannerFormat.dayClock(t.depart), PlannerFormat.clock(t.arrive),
+                 PlannerFormat.duration(t.minutes)) + ", " + PlannerFormat.woord(t.rating)
+    }
+
+    /// Een aantal vertrektijden (van 10 minuten) verder of terug; het venster schuift mee.
+    private func stap(_ n: Int) {
+        guard let first = trips.first?.depart, let last = trips.last?.depart else { return }
+        let i = trips.firstIndex { $0.depart == selected } ?? 0
+        let t = trips[max(0, min(trips.count - 1, i + n))].depart
+        selected = t
+        let full = max(last - first, 600), span = min(full, Int(spanH * 3600))
+        let van = first + max(0, min(startOffset, full - span))
+        if t < van { startOffset = t - first } else if t > van + span { startOffset = t - span - first }
     }
 
     private func tickStep(_ span: Int) -> Int {
@@ -545,6 +601,24 @@ enum PlannerFormat {
         let v = abs(a) * (knots ? 3.6 / kmhPerKnot : 3.6)
         if v < 0.1 { return L("geen stroom") }
         return Taal.decimaal(v) + " " + (knots ? "kn" : L("km/u")) + " " + (a >= 0 ? L("mee") : L("tegen"))
+    }
+
+    /// De beoordeling als woord, zodat hij niet alleen uit de kleur blijkt.
+    static func woord(_ r: Vaarplanner.Rating) -> String {
+        switch r {
+        case .good: return L("goed")
+        case .fair: return L("matig")
+        case .poor: return L("afraden")
+        }
+    }
+
+    /// Lijnpatroon van de beoordeling: doorgetrokken, gestreept of gestippeld.
+    static func lijn(_ r: Vaarplanner.Rating) -> StrokeStyle {
+        switch r {
+        case .good: return StrokeStyle(lineWidth: 3)
+        case .fair: return StrokeStyle(lineWidth: 3, dash: [7, 3])
+        case .poor: return StrokeStyle(lineWidth: 3.5, lineCap: .round, dash: [0.1, 6])
+        }
     }
 
     static func color(_ r: Vaarplanner.Rating) -> Color {

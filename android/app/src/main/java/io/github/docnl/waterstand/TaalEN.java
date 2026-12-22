@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1126);
+        HashMap<String, String> t = new HashMap<>(1152);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -60,6 +60,7 @@ final class TaalEN {
         t.put("Burgerlijke schemering", "Civil twilight");
         t.put("D", "N");
         t.put("Dag bekijken", "View day");
+        t.put("Dagen van de maand", "Days of the month");
         t.put("Data van {0} · {1} dagen oud", "Data from {0} · {1} days old");
         t.put("Data van {0} · {1} min oud", "Data from {0} · {1} min old");
         t.put("Data van {0} · {1} uur oud", "Data from {0} · {1} h old");
@@ -71,6 +72,8 @@ final class TaalEN {
         t.put("De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.", "The calendar shows the astronomical tide from Rijkswaterstaat, currently up to the end of 2027: only the effect of sun and moon. Wind and river discharge can make the real water level tens of centimetres higher or lower.");
         t.put("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen.", "The legend above the chart gives the values at the same moment as the big number. \"Surge\" is the difference between measured and astronomical: how much the weather and the river push the water up or down.");
         t.put("De lijnen in de grafiek", "The lines in the chart");
+        t.put("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij.", "The lines in the graph and the widgets can now be told apart without colour: measured is a solid line, forecast has long dashes and astronomical short ones. The current planner now also gives its rating (good, fair, not advised) in words.");
+        t.put("De lijnen verschillen ook zonder kleur: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes.", "The lines also differ without colour: measured is solid, forecast has long dashes and astronomical short ones.");
         t.put("De maan trekt aan het water van de oceanen. Aan de kant van de aarde die naar de maan gekeerd is ontstaat zo een bult water, en aan de andere kant ook een. De aarde draait daar onderdoor, dus komen er per dag (24 uur en 50 minuten) twee hoogwaters en twee laagwaters langs.", "The moon pulls on the water of the oceans. This creates a bulge of water on the side of the earth facing the moon, and another one on the opposite side. The earth turns underneath them, so each day (24 hours and 50 minutes) two high waters and two low waters pass by.");
         t.put("De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af.", "The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.");
         t.put("De tekst volgt de lettergrootte van je telefoon.", "Text follows your phone's font size.");
@@ -134,6 +137,7 @@ final class TaalEN {
         t.put("Getijkalender: valt springtij of doodtij op dezelfde dag als een maanfase, dan staan de S of D en het maantje er nu allebei.", "Tide calendar: when spring or neap tide falls on the same day as a moon phase, the S or N and the little moon are now both shown.");
         t.put("Getijverschil", "Tidal range");
         t.put("Getijverschil per dag, de komende vier weken", "Tidal range per day, the next four weeks");
+        t.put("Goed (groen, doorgetrokken lijn): tot 20 minuten langer dan de snelste tocht in de komende 48 uur. Matig (oranje, gestreept): tot 45 minuten langer of wind tegen stroom. Afraden (rood, gestippeld): daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.", "Good (green, solid line): up to 20 minutes longer than the fastest trip in the next 48 hours. Fair (orange, dashed): up to 45 minutes longer or wind against current. Not advised (red, dotted): above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.");
         t.put("Grafiek van de waterstand", "Water level chart");
         t.put("Grafiek zoals op het grote ESP32-scherm en iOS: sleep met een vinger de cursorlijn (tot aan de randen), het grote getal loopt mee. Knijp of schuif met twee vingers. Dubbeltik of ↺ Nu brengt je terug; een gewone tik doet niets meer.", "Chart as on the large ESP32 screen and iOS: drag the cursor line with one finger (right up to the edges), the big number follows. Pinch or pan with two fingers. Double-tap or ↺ Now takes you back; a normal tap no longer does anything.");
         t.put("Grafiek: knijp met twee vingers om traploos te zoomen (1 tot 48 uur), sleep met een vinger om terug of vooruit te kijken.", "Chart: pinch with two fingers to zoom smoothly (1 to 48 hours), drag with one finger to look back or ahead.");
@@ -141,6 +145,7 @@ final class TaalEN {
         t.put("Grafiek: uren terug", "Chart: hours back");
         t.put("Grafiek: uren vooruit", "Chart: hours ahead");
         t.put("Grenzen van Rijkswaterstaat: {0}", "Rijkswaterstaat thresholds: {0}");
+        t.put("Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is.", "Grey text and guide lines are lighter, so they are easier to read. A selected button now also has an outline, and a widget shows a triangle when a warning level is reached.");
         t.put("HIC (Waterbouwkundig Laboratorium): {0} getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", "HIC (Flanders Hydraulics): {0} tidal stations on the coast and along the Zeeschelde, Durme, Nete, Dijle and Zenne, with forecast and astronomical tide. Heights in cm TAW (Belgian datum, about 2.3 m below NAP).");
         t.put("HW", "HW");
         t.put("Handig als vaste waterstandsklok aan de lader", "Handy as a permanent water level clock on the charger");
@@ -176,9 +181,11 @@ final class TaalEN {
         t.put("Informatie: met de i-knop onderaan (of vanuit de instellingen) een handleiding van de app en uitleg over het getij: eb en vloed, springtij en doodtij, opzet door wind, luchtdruk en rivier, en wat een agger is.", "Information: with the i button at the bottom (or from the settings) a manual for the app and an explanation of tides: ebb and flood, spring tide and neap tide, surge from wind, air pressure and river, and what an agger is.");
         t.put("Instellingen", "Settings");
         t.put("Instellingen planner", "Planner settings");
+        t.put("Instellingen stromingplanner", "Current planner settings");
         t.put("Instellingen.", "Settings.");
         t.put("Inzoomen", "Zoom in");
         t.put("Kaart", "Map");
+        t.put("Kaart met meetpunten. Met de knop Lijst kies je er een uit een lijst.", "Map of stations. Use the List button to pick one from a list.");
         t.put("Kaart: met het locatiepijltje rechtsonder ga je terug naar automatisch, het meetpunt het dichtst bij je.", "Map: the location arrow at the bottom right takes you back to automatic, the station nearest to you.");
         t.put("Kaartdiepte", "Chart depth");
         t.put("Kalender", "Calendar");
@@ -188,7 +195,6 @@ final class TaalEN {
         t.put("Kies een datum", "Choose a date");
         t.put("Kilmonding bij Bruggehof → Prins Clausbrug (Wantij)", "Mouth of the Kil at Bruggehof → Prins Clausbrug (Wantij)");
         t.put("Klaar voor Google Play: geschikt voor Android 16, en de terugknop sluit het zon-en-maanscherm ook met het nieuwe terug-gebaar.", "Ready for Google Play: suitable for Android 16, and the back button also closes the sun and moon screen with the new back gesture.");
-        t.put("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.", "Colour: green up to 20 minutes longer than the fastest trip in the next 48 hours, orange up to 45 minutes or wind against current, red above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.");
         t.put("Knijp de grafiek helemaal uit tot 4 dagen: 48 uur terug tot 48 uur vooruit in één beeld.", "Pinch the chart all the way out to 4 days: 48 hours back to 48 hours ahead in one view.");
         t.put("Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.", "Pinch with two fingers to zoom in or out, up to 48 hours back and 48 hours ahead. Move two fingers sideways together to pan.");
         t.put("Knop \"Wat is er nieuw\" met deze lijst.", "\"What's new\" button with this list.");
@@ -231,6 +237,7 @@ final class TaalEN {
         t.put("Meldingen staan uit voor Waterstand in de instellingen van Android", "Notifications are off for Waterstand in the Android settings");
         t.put("Met Dag bekijken zie je de getijlijn van die dag en zon en maan op en onder. Veeg of tik op de pijltjes voor de vorige of volgende dag.", "View day shows that day's tide curve and sun and moon rise and set. Swipe or tap the arrows for the previous or next day.");
         t.put("Met de kalenderknop onderaan, of vanaf het maanscherm, open je de getijkalender van je meetpunt. Per dag zie je laagwater links en hoogwater rechts, met tijd en hoogte, een staafje voor het getijverschil, de maanfasen en S voor springtij en D voor doodtij (hoe die bepaald worden staat bij Over het getij).", "The calendar button at the bottom, or the moon screen, opens the tide calendar for your station. For each day you see low water on the left and high water on the right, with time and height, a bar for the tidal range, the moon phases, and S for spring tide and N for neap tide (how these are determined is explained under About tides).");
+        t.put("Met een toetsenbord verzet je de lijn in de grafiek met pijl links en rechts.", "With a keyboard, move the line in the graph with the left and right arrow keys.");
         t.put("Met het bootje onderaan reken je uit wanneer je het best vaart tussen de Prins Clausbrug (Wantij) in Dordrecht en de Kilmonding bij Bruggehof, met de stroming mee.", "With the boat at the bottom you work out when best to sail between the Prins Clausbrug (Wantij) in Dordrecht and the mouth of the Kil at Bruggehof, going with the current.");
         t.put("Meting", "Measurement");
         t.put("N", "N");
@@ -305,6 +312,8 @@ final class TaalEN {
         t.put("Springtij en doodtij", "Spring tide and neap tide");
         t.put("Springtij en doodtij volgen nu het getijverschil: springtij is de dag met het grootste verschil tussen hoog- en laagwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste verschil vanaf eerste of laatste kwartier. Een agger, dubbel laagwater of dubbele hoogwatertop (Den Helder) telt één keer. Getijkalender, maanscherm en hoofdscherm noemen dezelfde dag.", "Spring and neap tide now follow the tidal range: spring tide is the day with the largest difference between high and low water from new or full moon and the four days after, neap tide the day with the smallest difference from the first or last quarter. A double low water (agger) or double high-water peak (Den Helder) counts once. Tide calendar, moon screen and main screen name the same day.");
         t.put("Springtij en doodtij volgen nu het hoogwater: springtij is de dag met het hoogste hoogwater vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het laagste hoogwater vanaf eerste of laatste kwartier. Zo in de getijkalender en op het maanscherm.", "Spring and neap tide now follow high water: spring tide is the day with the highest high water from new or full moon and the four days after, neap tide the day with the lowest high water from the first or last quarter. Both in the tide calendar and on the moon screen.");
+        t.put("Staan animaties in Android uit, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.", "With animations switched off in Android, nothing slides any more: a long name takes two lines and the graph jumps straight to the new scale.");
+        t.put("Staan animaties in Android uit, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.", "With animations off in Android, nothing slides: a long name takes two lines and the graph jumps straight to the new scale.");
         t.put("Staat de hoogte t.o.v. ALAT aan, dan rekenen de getijkalender en de widgets nu ook in cm ALAT, bij meetpunten waar dat kan.", "If height above ALAT is on, the tide calendar and the widgets now also use cm ALAT, at stations where that is possible.");
         t.put("Start op 12 uur terug en 12 uur vooruit; links en rechts onder de grafiek staat hoe ver hij reikt (\"−12 uur\", \"+1,5 dag\").", "Starts at 12 hours back and 12 hours ahead; below the chart on the left and right it shows how far it reaches (\"−12 h\", \"+1.5 days\").");
         t.put("Statusregel: tijd van de meting met de melding erachter, met dag (\"21:00 · Verlaagde waterstand om zo 18:20\").", "Status line: time of the measurement followed by the warning, with the day (\"21:00 · Low water level at Sun 18:20\").");
@@ -318,6 +327,7 @@ final class TaalEN {
         t.put("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels.", "Language: Auto follows your phone's language; or choose Dutch or English yourself.");
         t.put("TalkBack leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom en schuif je.", "TalkBack now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the Actions menu to zoom and pan.");
         t.put("TalkBack leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom je in of uit, schuif je eerder of later, of ga je terug naar nu.", "TalkBack reads out the large number, high and low water and the chart. On the chart, swipe up or down to move through time; in the Actions menu you zoom in or out, move earlier or later, or go back to now.");
+        t.put("TalkBack: de dagen van de getijkalender en de grafiek van de stromingplanner zijn nu voor te lezen en te kiezen, en de plus en min in de instellingen zeggen waar ze bij horen.", "TalkBack: the days of the tide calendar and the graph in the current planner can now be read out and selected, and the plus and minus in the settings say what they belong to.");
         t.put("Temperatuur en afvoer", "Temperature and discharge");
         t.put("Terug naar nu", "Back to now");
         t.put("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.", "Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.");
@@ -336,6 +346,7 @@ final class TaalEN {
         t.put("Uren terug en vooruit in de instellingen nu tot 48 (per uur tot 12, daarna 18, 24, 36 en 48).", "Hours back and ahead in the settings now up to 48 (per hour up to 12, then 18, 24, 36 and 48).");
         t.put("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent.", "Hours back and ahead: how far the chart looks when you open it.");
         t.put("Uren vooruit", "Hours ahead");
+        t.put("Vaartijd per vertrektijd", "Travel time by departure time");
         t.put("Vaartijd per vertrektijd (knijp om te zoomen)", "Travel time per departure time (pinch to zoom)");
         t.put("Van tevoren", "In advance");
         t.put("Van {0} tot {1}", "From {0} to {1}");
@@ -570,6 +581,8 @@ final class TaalEN {
         t.put("{0} → aankomst {1}", "{0} → arrival {1}");
         t.put("{0}% verlicht", "{0}% illuminated");
         t.put("{0}, {1} km van {2}", "{0}, {1} km from {2}");
+        t.put("{0}: meer", "{0}: more");
+        t.put("{0}: minder", "{0}: less");
         t.put("{0}u", "{0}h");
         t.put("© OpenStreetMap-bijdragers", "© OpenStreetMap contributors");
         return t;

@@ -180,6 +180,7 @@ public class WidgetConfigActivity extends Activity {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(10 * getResources().getDisplayMetrics().density);
             bg.setColor(k == sel ? Theme.DONE : Theme.BTN);
+            Theme.rand(bg, k == sel, getResources().getDisplayMetrics().density);
             opts[k].setBackground(bg);
             opts[k].setTextColor(k == sel ? Theme.TEXT : Theme.STN);
             opts[k].setSelected(k == sel);

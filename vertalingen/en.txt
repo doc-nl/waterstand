@@ -485,8 +485,8 @@ Vaartijd per vertrektijd (knijp om te zoomen)
 = Travel time per departure time (pinch to zoom)
 Bronnen: [stroomverwachting Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), waterstand Rijkswaterstaat, [weerdata door Open-Meteo.com](https://open-meteo.com/).
 = Sources: [current forecast Rijkswaterstaat (RWSOS)](https://rwsos.rws.nl/viewer/map/rmm/stroming), water level Rijkswaterstaat, [weather data by Open-Meteo.com](https://open-meteo.com/).
-Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.
-= Colour: green up to 20 minutes longer than the fastest trip in the next 48 hours, orange up to 45 minutes or wind against current, red above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.
+Goed (groen, doorgetrokken lijn): tot 20 minuten langer dan de snelste tocht in de komende 48 uur. Matig (oranje, gestreept): tot 45 minuten langer of wind tegen stroom. Afraden (rood, gestippeld): daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit.
+= Good (green, solid line): up to 20 minutes longer than the fastest trip in the next 48 hours. Fair (orange, dashed): up to 45 minutes longer or wind against current. Not advised (red, dotted): above that, at 5 Bft or more, or with a closed bridge. Leg lengths are estimates. Only an aid: always keep a good lookout yourself.
 Verwachting ophalen…
 = Fetching forecast…
 Ophalen mislukt: {0}
@@ -1442,3 +1442,43 @@ Privacy: je laatst bekende plek blijft op je telefoon en gaat niet meer mee in d
 = Privacy: your last known place stays on your phone and is no longer included in the backup.
 Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.
 = Privacy: the app now only asks for your approximate location, and your last known place is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.
+De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij.
+= The lines in the graph and the widgets can now be told apart without colour: measured is a solid line, forecast has long dashes and astronomical short ones. The current planner now also gives its rating (good, fair, not advised) in words.
+Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is.
+= Grey text and guide lines are lighter, so they are easier to read. A selected button now also has an outline, and a widget shows a triangle when a warning level is reached.
+Staat Verminder beweging aan op je telefoon, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
+= With Reduce Motion switched on, nothing slides any more: a long name takes two lines and the graph jumps straight to the new scale.
+Stembediening en VoiceOver: elke knop is op naam te bedienen, ook ↺ Nu en de plus en min in de instellingen, en de grafiek van de stromingplanner is nu voor te lezen en te verzetten.
+= Voice Control and VoiceOver: every button works by name, including ↺ Now and the plus and minus in the settings, and the graph in the current planner can now be read out and adjusted.
+Staan animaties in Android uit, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
+= With animations switched off in Android, nothing slides any more: a long name takes two lines and the graph jumps straight to the new scale.
+TalkBack: de dagen van de getijkalender en de grafiek van de stromingplanner zijn nu voor te lezen en te kiezen, en de plus en min in de instellingen zeggen waar ze bij horen.
+= TalkBack: the days of the tide calendar and the graph in the current planner can now be read out and selected, and the plus and minus in the settings say what they belong to.
+Met Stembediening werkt elke knop op naam, zoals "Tik op Getijkalender" of "Tik op Nu". Zeg "Toon namen" om alle namen te zien. Voor de grafiek zeg je "Toon acties voor Grafiek".
+= With Voice Control every button works by name, such as "Tap Tide calendar" or "Tap Now". Say "Show names" to see all names. For the graph, say "Show actions for Chart".
+De lijnen verschillen ook zonder kleur: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes.
+= The lines also differ without colour: measured is solid, forecast has long dashes and astronomical short ones.
+Staat Verminder beweging aan, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
+= With Reduce Motion on, nothing slides: a long name takes two lines and the graph jumps straight to the new scale.
+Staan animaties in Android uit, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
+= With animations off in Android, nothing slides: a long name takes two lines and the graph jumps straight to the new scale.
+Met een toetsenbord verzet je de lijn in de grafiek met pijl links en rechts.
+= With a keyboard, move the line in the graph with the left and right arrow keys.
+{0}: minder
+= {0}: less
+{0}: meer
+= {0}: more
+minder
+= less
+meer
+= more
+Vaartijd per vertrektijd
+= Travel time by departure time
+Uur eerder
+= One hour earlier
+Uur later
+= One hour later
+Dagen van de maand
+= Days of the month
+Kaart met meetpunten. Met de knop Lijst kies je er een uit een lijst.
+= Map of stations. Use the List button to pick one from a list.

@@ -328,6 +328,7 @@ struct GetijKalenderView: View {
                 Text(L("Getijkalender"))
                     .font(.hoofd(26, weight: .bold))
                     .foregroundColor(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Sluitknop { dismiss() }
             }
@@ -354,6 +355,7 @@ struct GetijKalenderView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(L("Kies een datum"))
+            .accessibilityInputLabels([k.monthTitle, L("Kies een datum")])
             Spacer()
             navButton("chevron.right", L("Volgende maand")) { k.shiftMonth(1) }
         }
@@ -997,6 +999,7 @@ struct KalenderMeetpuntKnop: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L("Meetpunt: {0}", k.naam))
+        .accessibilityInputLabels([k.naam, L("Meetpunt kiezen")])
         .accessibilityHint(L("Kies een ander meetpunt"))
     }
 }
