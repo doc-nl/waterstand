@@ -991,11 +991,19 @@ struct KalenderMeetpuntKnop: View {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.hoofd(size - 1, weight: .semibold))
                     .foregroundColor(Theme.meas)
-                (Text(k.naam).foregroundColor(Theme.text)
-                    + Text(subtitle.map { " " + Format.dot + " " + $0 } ?? "").foregroundColor(Theme.stn))
-                    .font(.hoofd(size))
-                    .lineLimit(1)
+                // Op één regel als het past, anders de toevoeging eronder, zodat de eenheid leesbaar blijft
+                ViewThatFits(in: .horizontal) {
+                    (Text(k.naam).foregroundColor(Theme.text)
+                        + Text(subtitle.map { " " + Format.dot + " " + $0 } ?? "").foregroundColor(Theme.stn))
+                        .fixedSize()
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(k.naam).foregroundColor(Theme.text)
+                        if let subtitle { Text(subtitle).foregroundColor(Theme.stn) }
+                    }
                     .minimumScaleFactor(0.7)
+                }
+                .font(.hoofd(size))
+                .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.hoofd(size - 3, weight: .bold))
                     .foregroundColor(Theme.gear)
