@@ -65,6 +65,19 @@ enum Taal: String, CaseIterable, Identifiable {
         huidig = kies(defaults.string(forKey: prefKey))
     }
 
+    /// De instelling van de app zoals de widgets hem lezen: die draaien los van de app en kunnen de
+    /// gewone instellingen niet lezen. nil = nog niet doorgegeven, dan geldt de taal van het toestel.
+    static var inWidgets: String? {
+        get { UserDefaults(suiteName: Alat.groep)?.string(forKey: prefKey) }
+        set { UserDefaults(suiteName: Alat.groep)?.set(newValue, forKey: prefKey) }
+    }
+
+    /// Zet in een widget de taal die in de app gekozen is.
+    static func pasToeInWidget() { huidig = kies(inWidgets) }
+
+    /// Vertaling in een bepaalde taal, los van `huidig`.
+    func vertaal(_ nl: String) -> String { tabel?[nl] ?? nl }
+
     /// Getal met één decimaal en het decimaalteken van de taal: "1,5" of "1.5".
     static func decimaal(_ v: Double, _ format: String = "%.1f") -> String {
         let s = String(format: format, v)
@@ -75,7 +88,7 @@ enum Taal: String, CaseIterable, Identifiable {
 /// Vertaling van een Nederlandse tekst in de huidige taal. `{0}`, `{1}` … worden vervangen door
 /// de argumenten: `L("Data van {0}", tijd)`.
 func L(_ nl: String, _ args: Any...) -> String {
-    var s = Taal.huidig.tabel?[nl] ?? nl
+    var s = Taal.huidig.vertaal(nl)
     for (i, a) in args.enumerated() {
         s = s.replacingOccurrences(of: "{\(i)}", with: "\(a)")
     }

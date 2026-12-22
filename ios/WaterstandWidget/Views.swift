@@ -196,7 +196,7 @@ struct KleineGrafiekView: View {
                     .foregroundColor(i.getalKleur)
             }
             if let d = entry.data {
-                WidgetGrafiek(data: d, now: entry.now, uren: entry.venster.uren(breed: false), breed: false,
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.venster.uren, breed: false,
                               getijden: i)
             } else {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))
@@ -224,7 +224,7 @@ struct BreedView: View {
             }
             .frame(width: 112, alignment: .leading)
             if let d = entry.data {
-                WidgetGrafiek(data: d, now: entry.now, uren: entry.venster.uren(breed: true), breed: true,
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.venster.uren, breed: true,
                               getijden: i)
             } else {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))

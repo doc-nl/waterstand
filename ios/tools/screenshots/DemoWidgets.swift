@@ -67,7 +67,7 @@ struct WaterEntry {
     var now: Int { Int(date.timeIntervalSince1970) }
 }
 
-/// Standaardvenster van een nieuwe widget (Bereik.los in Instellingen.swift).
+/// Standaardvenster van een nieuwe widget (de defaults in Instellingen.swift).
 struct Venster {
-    func uren(breed: Bool) -> (terug: Int, vooruit: Int) { (6, 12) }
+    var uren: (terug: Int, vooruit: Int) { (6, 12) }
 }

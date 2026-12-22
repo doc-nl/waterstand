@@ -8,6 +8,11 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "4.6", lines: [
+            L("Widgets met een grafiek: de keuze Standaard bij Uren terug en Uren vooruit is weg. Een nieuwe widget begint op 6 uur terug en 12 uur vooruit. Stond een widget nog op Standaard, kijk dan even of de uren kloppen."),
+            L("De widgets volgen de taal van de app."),
+            L("De app gebruikt nu overal dezelfde woorden, zoals locatie in plaats van plek."),
+        ]),
         Version(name: "4.5", lines: [
             L("In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle hoogtes geldt. Het driehoekje bij een gehaalde grens staat voor het getal."),
         ]),

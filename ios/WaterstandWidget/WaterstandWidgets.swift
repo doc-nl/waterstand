@@ -6,8 +6,9 @@ import WidgetKit
 /// meetpunt (automatisch het dichtstbijzijnde, of vast gekozen).
 @main
 struct WaterstandWidgets: WidgetBundle {
-    /// Widgets volgen de taal van het toestel (ze kunnen de instelling van de app niet lezen).
-    init() { Taal.pasToe() }
+    /// Widgets volgen de taal van de app. De instelschermen (Instellingen.swift) komen van iOS zelf en
+    /// volgen de taal van het toestel.
+    init() { Taal.pasToeInWidget() }
 
     var body: some Widget {
         GetalWidget()

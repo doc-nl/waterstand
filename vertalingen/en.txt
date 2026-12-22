@@ -1332,3 +1332,9 @@ In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle h
 # ---------- Android 5.3 ----------
 Op smalle telefoons valt de tekst onder het maantje niet meer weg als het grote getal breed is, zoals +129 met "verwacht" ernaast. Het getal wordt dan iets kleiner.
 = On narrow phones the text below the moon is no longer cut off when the big number is wide, such as +129 with "forecast" next to it. The number then gets slightly smaller.
+
+# ---------- iOS 4.6 ----------
+Widgets met een grafiek: de keuze Standaard bij Uren terug en Uren vooruit is weg. Een nieuwe widget begint op 6 uur terug en 12 uur vooruit. Stond een widget nog op Standaard, kijk dan even of de uren kloppen.
+= Widgets with a chart: the Default option for Hours back and Hours ahead is gone. A new widget starts at 6 hours back and 12 hours ahead. If a widget was still set to Default, please check its hours.
+De app gebruikt nu overal dezelfde woorden, zoals locatie in plaats van plek.
+= The app now uses the same words everywhere, such as chart instead of graph.

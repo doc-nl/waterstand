@@ -4,8 +4,8 @@
 
 De waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van de
 meting, de verwachting en het astronomisch getij. Dezelfde functies als de Android-app
-(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.5
-(build 36), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
+(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.6
+(build 37), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
 staat in de [functietabel](../README.md#functies-per-platform).
 
 ![De app met Hoek van Holland](../docs/iphone.png) ![Zon en maan](../docs/iphone_maan.png)
@@ -76,7 +76,7 @@ De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); 
 
 **Weergave en uitleg**
 
-- Nederlands en Engels (Auto volgt de taal van je toestel).
+- Nederlands en Engels (Auto volgt de taal van je toestel); de widgets volgen de taal van de app.
 - Nachtmodus (Uit / Aan / Auto), scherm aan laten, staand en liggend.
 - Toegankelijkheid: VoiceOver leest ook de grafiek voor (met Audio Graphs), Stembediening werkt op naam,
   de tekst volgt de Tekstgrootte (op enkele schermen beperkt), Verminder beweging wordt gevolgd en
