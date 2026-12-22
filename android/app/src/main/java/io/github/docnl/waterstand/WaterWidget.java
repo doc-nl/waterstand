@@ -21,8 +21,8 @@ import android.widget.RemoteViews;
 /**
  * Widgets op het beginscherm: klein met de waterstand en hoog- en laagwater, klein met een
  * grafiekje, en breed met waterstand, grafiek en hoog- en laagwater. Elke widget heeft een eigen
- * meetpunt (automatisch het dichtstbijzijnde, of vast gekozen) en de grafiek een eigen bereik,
- * te kiezen bij het plaatsen. Zelfde opzet als de widgets van de iOS-app.
+ * meetpunt (automatisch het dichtstbijzijnde, of vast gekozen) en de grafiek een eigen aantal uren
+ * terug en vooruit, te kiezen bij het plaatsen. Zelfde opzet als de widgets van de iOS-app.
  *
  * Android ververst een widget zelf hooguit elke 30 minuten. Daarom zet de widget een wekker
  * (zonder het toestel te wekken): elke 5 minuten schuift de grafiek mee, en zijn de gegevens
@@ -107,19 +107,68 @@ public abstract class WaterWidget extends AppWidgetProvider {
         return prefs(c).getString("code_" + id, "");
     }
 
-    /** Uren terug en vooruit van de grafiek; 0 = standaard (klein 6, breed 12). */
-    static int uren(Context c, int id) {
-        return prefs(c).getInt("uren_" + id, 0);
+    /** Standaard voor nieuwe widgets: vooruit is meestal belangrijker dan terug. */
+    static final int TERUG = 6, VOORUIT = 12;
+
+    /** Hoeveel uur de grafiek terugkijkt. */
+    static int terug(Context c, int id) {
+        return prefs(c).getInt("terug_" + id, TERUG);
     }
 
-    static void save(Context c, int id, String code, int uren) {
-        prefs(c).edit().putString("code_" + id, code).putInt("uren_" + id, uren).apply();
+    /** Hoeveel uur de grafiek vooruitkijkt. */
+    static int vooruit(Context c, int id) {
+        return prefs(c).getInt("vooruit_" + id, VOORUIT);
+    }
+
+    static void save(Context c, int id, String code, int terug, int vooruit) {
+        prefs(c).edit().putString("code_" + id, code).putInt("terug_" + id, terug).putInt("vooruit_" + id, vooruit)
+                .apply();
+    }
+
+    /**
+     * Tot en met 4.7 had een widget één aantal uren voor terug en vooruit ("uren_", 0 of afwezig =
+     * klein 6, breed 12). Widgets die er bij de update al staan houden dat bereik. Eenmalig, meteen
+     * na de update ({@link Bijgewerkt}), dus vóór er een nieuwe widget bij kan komen.
+     */
+    private static synchronized void zetOver(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.getBoolean("los", false)) return;
+        SharedPreferences.Editor e = p.edit().putBoolean("los", true);
+        if (!nieuweInstallatie(c)) {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(c);
+            for (int k = 0; k < CLASSES.length; ++k) {
+                for (int id : mgr.getAppWidgetIds(new ComponentName(c, CLASSES[k]))) {
+                    int u = p.getInt("uren_" + id, 0);
+                    if (u <= 0) u = k == BREED ? 12 : 6;
+                    e.putInt("terug_" + id, u).putInt("vooruit_" + id, u).remove("uren_" + id);
+                }
+            }
+        }
+        e.commit();
+    }
+
+    /** Nog nooit bijgewerkt: dan zijn er geen widgets van een oudere versie. */
+    private static boolean nieuweInstallatie(Context c) {
+        try {
+            android.content.pm.PackageInfo i = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return i.firstInstallTime == i.lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException ex) {
+            return false;
+        }
+    }
+
+    /** Meteen na het bijwerken van de app: instellingen van bestaande widgets overzetten. */
+    public static final class Bijgewerkt extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) zetOver(context.getApplicationContext());
+        }
     }
 
     @Override
     public void onDeleted(Context c, int[] ids) {
         SharedPreferences.Editor e = prefs(c).edit();
-        for (int id : ids) e.remove("code_" + id).remove("uren_" + id);
+        for (int id : ids) e.remove("code_" + id).remove("terug_" + id).remove("vooruit_" + id);
         e.apply();
     }
 
@@ -128,6 +177,7 @@ public abstract class WaterWidget extends AppWidgetProvider {
     /** Meetpunten, landen en cache zoals in de app; ook als alleen de widget draait. */
     static void init(Context c) {
         Taal.pasToe(c);
+        zetOver(c);
         if (Pegel.file == null) Pegel.file = new java.io.File(c.getFilesDir(), "pegel-meetpunten.json");
         if (Cache.dir == null) Cache.dir = new java.io.File(c.getCacheDir(), "waterdata");
         SharedPreferences p = c.getSharedPreferences("waterstand", Context.MODE_PRIVATE);
@@ -222,7 +272,8 @@ public abstract class WaterWidget extends AppWidgetProvider {
         long now = System.currentTimeMillis() / 1000L;
         WidgetRender.Entry e = new WidgetRender.Entry();
         e.now = now;
-        e.uren = uren(c, id);
+        e.terug = terug(c, id);
+        e.vooruit = vooruit(c, id);
         e.station = st;
         if (st == null) {
             e.melding = auto ? L.t("Geen locatie. Open de app, of kies een meetpunt bij de widget.")

@@ -31,7 +31,7 @@ De app vraagt alleen internet en (bij benadering) je locatie, en stuurt je locat
 - **Maan** met verlicht percentage en springtij/doodtij. Tik erop voor zon en maan op/onder, schemering, een getijklok en het getijverschil voor de komende vier weken.
 - **Watertemperatuur en afvoer** van Rijn en Maas onder hoog- en laagwater.
 - **Alarm** (Uit / RWS / Eigen): standaard de grenswaarden van Rijkswaterstaat voor het meetpunt (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem). Haalt de meting of verwachting zo'n grens, dan kleurt het vlak en staat in de statusregel wanneer, bijvoorbeeld "21:00 · Verlaagde waterstand om zo 18:20".
-- **Widgets** voor het beginscherm: het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt en aantal uren; tik erop om de app op dat meetpunt te openen.
+- **Widgets** voor het beginscherm: het getal met hoog- en laagwater, een kleine grafiek en een brede grafiek. Elke widget krijgt een eigen meetpunt en een eigen aantal uren terug en vooruit; tik erop om de app op dat meetpunt te openen.
 - **Stromingplanner (test)** (bootje bovenin): wanneer je het best tussen Dordrecht en de Kil vaart, met de stroming mee. Kies vertrekken of aankomen om, je vaarsnelheid en de hoogte van je boot (voor de brug). Stroming van RWSOS, wind van Open-Meteo. Nog een testfunctie: controleer altijd zelf.
 - **Nachtmodus** (Uit / Aan / Auto): alles rood en gedimd; Auto volgt het donkere thema van je telefoon.
 - **Informatie** (i-knop): handleiding en uitleg over het getij.

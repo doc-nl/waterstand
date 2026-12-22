@@ -42,6 +42,9 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_grafiek" />
         </receiver>
         <receiver android:name=".WaterWidget$Tik" android:exported="false" />
+        <receiver android:name=".WaterWidget$Bijgewerkt" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
         <receiver android:name=".Melding$Toon" android:exported="false" />
         <service
             android:name=".Melding$Job"

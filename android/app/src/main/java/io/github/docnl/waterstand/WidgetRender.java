@@ -16,7 +16,8 @@ final class WidgetRender {
     /** Wat een widget laat zien op één moment. */
     static final class Entry {
         long now;
-        int uren;  // 0 = standaard
+        /** Uren die de grafiek terug en vooruit kijkt. */
+        int terug = WaterWidget.TERUG, vooruit = WaterWidget.VOORUIT;
         Stations.Station station;
         WaterData data;
         String melding;
@@ -212,7 +213,7 @@ final class WidgetRender {
             melding(c, e, 0, y, w, h - y);
             return;
         }
-        grafiek(c, e.data, e.now, e.uren > 0 ? e.uren : 6, false, i, 0, y, w, h - y);
+        grafiek(c, e.data, e.now, e.terug, e.vooruit, false, i, 0, y, w, h - y);
     }
 
     // ---- Breed ---------------------------------------------------------------------------------
@@ -235,7 +236,7 @@ final class WidgetRender {
         float ry = h - regels * 17;
         if (i.hw.valid) ry = getijRegel(c, L.t("HW"), i.hw, 0, ry);
         if (i.lw.valid) getijRegel(c, L.t("LW"), i.lw, 0, ry);
-        grafiek(c, e.data, e.now, e.uren > 0 ? e.uren : 12, true, i, lw + 12, 0, w - lw - 12, h);
+        grafiek(c, e.data, e.now, e.terug, e.vooruit, true, i, lw + 12, 0, w - lw - 12, h);
     }
 
     // ---- Grafiek ----------------------------------------------------------------------------------
@@ -246,11 +247,11 @@ final class WidgetRender {
         return 1000;
     }
 
-    private static void grafiek(Canvas c, WaterData d, long now, int uren, boolean breed, Info gt,
-                                float ox, float oy, float width, float height) {
+    private static void grafiek(Canvas c, WaterData d, long now, int terug, int vooruit, boolean breed,
+                                Info gt, float ox, float oy, float width, float height) {
         c.save();
         c.translate(ox, oy);
-        final long van = now - uren * 3600L, tot = now + uren * 3600L;
+        final long van = now - terug * 3600L, tot = now + vooruit * 3600L;
         int slot0 = (int) Math.max(0, (van - d.gridStart) / WaterData.SLOT_SECONDS);
         int slot1 = (int) Math.min(WaterData.GRID_SLOTS - 1, (tot - d.gridStart + WaterData.SLOT_SECONDS - 1) / WaterData.SLOT_SECONDS);
         if (slot1 <= slot0) {
@@ -352,11 +353,13 @@ final class WidgetRender {
         if (breed) {
             font(9, Theme.DIM, "sans-serif", Typeface.NORMAL);
             float ty = height - 1 - P.getFontMetrics().descent;
-            c.drawText(Format.MINUS + L.t("{0} u", uren), links, ty, P);
+            String nu = L.t("nu"), begin = Format.MINUS + L.t("{0} u", terug);
+            // Kijkt de grafiek vooral vooruit, dan staat "nu" dicht bij de linkerrand: dan alleen "nu"
+            if (links + P.measureText(begin) + 3 <= nx - P.measureText(nu) / 2) c.drawText(begin, links, ty, P);
             P.setTextAlign(Paint.Align.CENTER);
-            c.drawText(L.t("nu"), nx, ty, P);
+            c.drawText(nu, nx, ty, P);
             P.setTextAlign(Paint.Align.RIGHT);
-            c.drawText("+" + L.t("{0} u", uren), rechts, ty, P);
+            c.drawText("+" + L.t("{0} u", vooruit), rechts, ty, P);
             P.setTextAlign(Paint.Align.LEFT);
         }
         c.restore();

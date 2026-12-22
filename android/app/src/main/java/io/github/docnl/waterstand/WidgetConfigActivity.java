@@ -31,10 +31,10 @@ import java.util.Locale;
  * automatisch of vast, en bij de grafiekwidgets hoe ver de grafiek terug en vooruit kijkt.
  */
 public class WidgetConfigActivity extends Activity {
-    private static final int[] UREN = {0, 3, 6, 12, 24};
+    private static final int[] TERUG = {3, 6, 12, 24}, VOORUIT = {6, 12, 24, 48};
 
     private int id = AppWidgetManager.INVALID_APPWIDGET_ID;
-    private int uren;
+    private int terug, vooruit;
     private final List<Stations.Station> all = new ArrayList<>();
     private final List<Stations.Station> shown = new ArrayList<>();
     private ArrayAdapter<String> adapter;
@@ -50,7 +50,8 @@ public class WidgetConfigActivity extends Activity {
             return;
         }
         WaterWidget.init(this);
-        uren = WaterWidget.uren(this, id);
+        terug = WaterWidget.terug(this, id);
+        vooruit = WaterWidget.vooruit(this, id);
         int kind = WaterWidget.kindOf(this, id);
         float dp = getResources().getDisplayMetrics().density;
         getWindow().setStatusBarColor(Theme.BG);
@@ -71,33 +72,10 @@ public class WidgetConfigActivity extends Activity {
         col.addView(title);
 
         if (kind != WaterWidget.GETAL) {
-            TextView t = label(L.t("Grafiek: uren terug en vooruit"), dp);
-            col.addView(t);
-            LinearLayout seg = new LinearLayout(this);
-            final TextView[] opts = new TextView[UREN.length];
-            for (int k = 0; k < UREN.length; ++k) {
-                final int kk = k;
-                TextView o = new TextView(this);
-                o.setText(k == 0 ? L.t("Standaard") : L.t("{0} u", UREN[k]));
-                o.setGravity(Gravity.CENTER);
-                o.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                o.setPadding(0, (int) (8 * dp), 0, (int) (8 * dp));
-                o.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        uren = UREN[kk];
-                        select(opts, kk);
-                    }
-                });
-                opts[k] = o;
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-                lp.setMargins((int) (2 * dp), 0, (int) (2 * dp), 0);
-                seg.addView(o, lp);
-            }
-            int sel = 0;
-            for (int k = 0; k < UREN.length; ++k) if (UREN[k] == uren) sel = k;
-            select(opts, sel);
-            col.addView(seg, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(label(L.t("Grafiek: uren terug"), dp));
+            col.addView(keuze(TERUG, terug, true, dp), new LinearLayout.LayoutParams(-1, -2));
+            col.addView(label(L.t("Grafiek: uren vooruit"), dp));
+            col.addView(keuze(VOORUIT, vooruit, false, dp), new LinearLayout.LayoutParams(-1, -2));
         }
 
         col.addView(label(L.t("Meetpunt"), dp));
@@ -150,6 +128,44 @@ public class WidgetConfigActivity extends Activity {
         setContentView(col);
     }
 
+    /** Rij knoppen met uren. Een oudere widget kan een aantal hebben dat er niet bij staat: dat komt er dan bij. */
+    private LinearLayout keuze(int[] opties, int nu, final boolean isTerug, float dp) {
+        boolean bekend = false;
+        for (int u : opties) bekend |= u == nu;
+        final int[] uren = bekend ? opties : new int[opties.length + 1];
+        if (!bekend) {
+            System.arraycopy(opties, 0, uren, 0, opties.length);
+            uren[opties.length] = nu;
+            java.util.Arrays.sort(uren);
+        }
+        LinearLayout seg = new LinearLayout(this);
+        final TextView[] opts = new TextView[uren.length];
+        int sel = 0;
+        for (int k = 0; k < uren.length; ++k) {
+            final int kk = k;
+            if (uren[k] == nu) sel = k;
+            TextView o = new TextView(this);
+            o.setText(L.t("{0} u", uren[k]));
+            o.setGravity(Gravity.CENTER);
+            o.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            o.setPadding(0, (int) (8 * dp), 0, (int) (8 * dp));
+            o.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (isTerug) terug = uren[kk];
+                    else vooruit = uren[kk];
+                    select(opts, kk);
+                }
+            });
+            opts[k] = o;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins((int) (2 * dp), 0, (int) (2 * dp), 0);
+            seg.addView(o, lp);
+        }
+        select(opts, sel);
+        return seg;
+    }
+
     private TextView label(String s, float dp) {
         TextView t = new TextView(this);
         t.setText(s);
@@ -166,6 +182,7 @@ public class WidgetConfigActivity extends Activity {
             bg.setColor(k == sel ? Theme.DONE : Theme.BTN);
             opts[k].setBackground(bg);
             opts[k].setTextColor(k == sel ? Theme.TEXT : Theme.STN);
+            opts[k].setSelected(k == sel);
         }
     }
 
@@ -182,7 +199,7 @@ public class WidgetConfigActivity extends Activity {
     }
 
     private void done(String code) {
-        WaterWidget.save(this, id, code, uren);
+        WaterWidget.save(this, id, code, terug, vooruit);
         final int wid = id;
         final android.content.Context app = getApplicationContext();
         new Thread(new Runnable() {

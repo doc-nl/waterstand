@@ -675,8 +675,8 @@ Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels.
 = Language: Auto follows your phone's language; or choose Dutch or English yourself.
 Widgets
 = Widgets
-Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en hoe ver de grafiek kijkt (houd de widget ingedrukt en kies Wijzig widget).
-= Put the water level on your Home Screen: press and hold the Home Screen, tap + and search for Waterstand. For each widget you choose the station and how far the chart looks (press and hold the widget and choose Edit Widget).
+Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en, los van elkaar, hoeveel uur de grafiek terug (3 tot 24) en vooruit (6 tot 48) kijkt (houd de widget ingedrukt en kies Wijzig widget).
+= Put the water level on your Home Screen: press and hold the Home Screen, tap + and search for Waterstand. For each widget you choose the station and, separately, how many hours the chart looks back (3 to 24) and ahead (6 to 48) (press and hold the widget and choose Edit Widget).
 Gegevens
 = Data
 
@@ -918,10 +918,10 @@ Widget: grafiek
 = Widget: chart
 Widget: waterstand
 = Widget: water level
-Grafiek: uren terug en vooruit
-= Chart: hours back and ahead
-Standaard
-= Default
+Grafiek: uren terug
+= Chart: hours back
+Grafiek: uren vooruit
+= Chart: hours ahead
 Meetpunt
 = Station
 Zoeken
@@ -932,8 +932,8 @@ Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken 
 = Double-tap the chart or tap ↺ Now to go back to now. A long press on the chart opens the settings.
 In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Met Lijst linksboven ga je terug naar de lijst; de app onthoudt wat je het laatst gebruikte. Kies je zelf een meetpunt, dan blijft dat staan; kies "automatisch" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.
 = In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. List at the top left takes you back to the list; the app remembers which one you used last. If you pick a station yourself, it stays; choose "automatic" (or the location arrow on the map) to follow the nearest one again.
-Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en hoeveel uur de grafiek terug en vooruit kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen.
-= Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget and how many hours the chart looks back and ahead; press and hold the widget to change that later. The chart moves along every 5 minutes. Tap the widget to open the app.
+Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en, los van elkaar, hoeveel uur de grafiek terug (3 tot 24) en vooruit (6 tot 48) kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen.
+= Put the water level on your home screen: press and hold the home screen, choose Widgets and look for Waterstand. When placing it you choose the station for each widget and, separately, how many hours the chart looks back (3 to 24) and ahead (6 to 48); press and hold the widget to change that later. The chart moves along every 5 minutes. Tap the widget to open the app.
 Widgets: de grafiek schuift nu elke 5 minuten mee en na 15 minuten komen er nieuwe gegevens, zoals op de iPhone. Staat het scherm uit, dan gebeurt dat pas als je het weer aanzet, dus het kost geen extra batterij.
 = Widgets: the chart now moves along every 5 minutes and new data arrives after 15 minutes, as on the iPhone. When the screen is off this waits until you turn it back on, so it costs no extra battery.
 In de widgetkiezer zie je nu een voorbeeld van elke widget, en TalkBack leest bij een widget het meetpunt, de waterstand en het volgende hoog- en laagwater voor.
@@ -1427,3 +1427,6 @@ neemt af
 = decreasing
 blijft gelijk
 = steady
+
+Widgets met een grafiek: je kiest nu apart hoeveel uur de grafiek terugkijkt (3, 6, 12 of 24) en vooruitkijkt (6, 12, 24 of 48). Een nieuwe widget begint op 6 uur terug en 12 uur vooruit; widgets die er al staan houden hun bereik.
+= Widgets with a chart: you now choose separately how many hours the chart looks back (3, 6, 12 or 24) and ahead (6, 12, 24 or 48). A new widget starts at 6 hours back and 12 hours ahead; widgets you already have keep their range.
