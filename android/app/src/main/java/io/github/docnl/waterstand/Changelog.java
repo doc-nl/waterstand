@@ -8,6 +8,9 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"5.4", L.t("Bij HW en LW op het hoofdscherm staat nu waar ze vandaan komen: verwacht, of astronomisch als er geen verwachting is."),
+                L.t("Getijkalender: de naam van het meetpunt staat groot bovenaan, met eronder dat het om het astronomisch getij gaat, zonder wind en afvoer."),
+                L.t("De app gebruikt nu overal dezelfde woorden, zoals locatie in plaats van plek.")},
         {"5.3", L.t("Op smalle telefoons valt de tekst onder het maantje niet meer weg als het grote getal breed is, zoals +129 met \"verwacht\" ernaast. Het getal wordt dan iets kleiner.")},
         {"5.2", L.t("In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle hoogtes geldt. Het driehoekje bij een gehaalde grens staat voor het getal.")},
         {"5.1", L.t("Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat het driehoekje in de widget betekent, en een stukje over privacy met een link naar de privacyverklaring.")},

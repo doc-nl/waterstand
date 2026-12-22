@@ -104,6 +104,9 @@ extension AppModel {
         if ti.lw.valid {
             parts.append(L("Laagwater om {0}, {1} cm", dayClock(ti.lw.time), Format.signed(display(ti.lw.value))))
         }
+        if !parts.isEmpty {
+            parts.append(ti.verwacht ? L("Volgens de verwachting") : L("Volgens het astronomisch getij"))
+        }
         return parts.joined(separator: ". ")
     }
 

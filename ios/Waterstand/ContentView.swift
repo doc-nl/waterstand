@@ -431,13 +431,24 @@ struct ContentView: View {
         if ti.hw.valid { line = line + tide(L("HW"), ti.hw) }
         if ti.hw.valid && ti.lw.valid { line = line + Text("   \(Format.dot)   ") }
         if ti.lw.valid { line = line + tide(L("LW"), ti.lw) }
+        line = line.font(.hoofd(17, weight: .medium)).foregroundColor(Theme.leg)
+        // Waar HW en LW vandaan komen, in de kleur van die lijn in de grafiek
+        let bron = Text(ti.verwacht ? L("verwacht") : L("astronomisch"))
+            .font(.hoofd(14, weight: .medium))
+            .foregroundColor(ti.verwacht ? Theme.fcst : Theme.astro)
         return VStack(spacing: 2) {
-            line
-                .font(.hoofd(17, weight: .medium))
-                .foregroundColor(Theme.leg)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            if ti.hw.valid || ti.lw.valid {
+                // Op één regel als het past, anders het woord erboven
+                ViewThatFits(in: .horizontal) {
+                    (bron + Text("   ") + line).lineLimit(1).fixedSize()
+                    VStack(spacing: 0) {
+                        bron.lineLimit(1)
+                        line.lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(model.getijZin)
+            }
             if ti.agger && ti.lw2.valid {
                 let t = "\(Format.tideClock(ti.lw2.time, now: model.now)) \(Format.signed(model.display(ti.lw2.value)))"
                 Text(ti.lw2.time > ti.lw.time ? L("agger · 2e laagwater {0}", t)

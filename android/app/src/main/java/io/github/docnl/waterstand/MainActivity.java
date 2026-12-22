@@ -22,10 +22,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -1501,6 +1503,9 @@ public class MainActivity extends Activity {
             if (sb.length() > 0) sb.append(". ");
             sb.append(L.t("Laagwater om {0}, {1} cm", dayClock(ti.lw.time), Format.signed(display(ti.lw.value))));
         }
+        if (sb.length() > 0) {
+            sb.append(". ").append(ti.verwacht ? L.t("Volgens de verwachting") : L.t("Volgens het astronomisch getij"));
+        }
         return sb.toString();
     }
 
@@ -1659,6 +1664,19 @@ public class MainActivity extends Activity {
         if (ti.hw.valid) tide(sb, L.t("HW"), ti.hw);
         if (ti.hw.valid && ti.lw.valid) sb.append("   " + Format.DOT + "   ");
         if (ti.lw.valid) tide(sb, L.t("LW"), ti.lw);
+        if (sb.length() > 0) {
+            // Waar HW en LW vandaan komen, in de kleur van die lijn in de grafiek. Op één regel als het
+            // past, anders het woord erboven.
+            String bron = ti.verwacht ? L.t("verwacht") : L.t("astronomisch");
+            SpannableStringBuilder kop = new SpannableStringBuilder(bron);
+            kop.setSpan(new ForegroundColorSpan(ti.verwacht ? Theme.FCST : Theme.ASTRO), 0, kop.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            kop.setSpan(new RelativeSizeSpan(14f / 17f), 0, kop.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int avail = tvExt.getWidth() - tvExt.getPaddingLeft() - tvExt.getPaddingRight();
+            if (avail <= 0) avail = getResources().getDisplayMetrics().widthPixels - px(32);
+            boolean past = Layout.getDesiredWidth(kop, tvExt.getPaint()) + Layout.getDesiredWidth("   ", tvExt.getPaint())
+                    + Layout.getDesiredWidth(sb, tvExt.getPaint()) <= avail;
+            sb.insert(0, past ? "   " : "\n").insert(0, kop);
+        }
         tvExt.setText(sb);
         if (ti.agger && ti.lw2.valid) {
             String t = Format.tideClock(ti.lw2.time, nowMs() / 1000L) + " " + Format.signed(display(ti.lw2.value));

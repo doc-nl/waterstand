@@ -100,7 +100,7 @@ final class KalenderScreen extends FrameLayout {
     private final TextView monthTitle, status, legendText;
     private final MonthGrid grid;
     private final LinearLayout card;
-    private final TextView dayTitle, dayName, sub;
+    private final TextView dayTitle, dayName, sub, subInfo;
     private final LinearLayout dayBody;
 
     KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, String fallbackName, long now) {
@@ -144,9 +144,11 @@ final class KalenderScreen extends FrameLayout {
         }), new LinearLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT)));
         col.addView(head);
         // Naam van het meetpunt met pijltje: tik om een ander meetpunt te kiezen
-        sub = text(14, Theme.STN, false);
+        sub = text(21, Theme.TEXT, true);
         stationButton(sub);
         col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+        subInfo = text(14, Theme.STN, false);
+        col.addView(subInfo, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout nav = new LinearLayout(c);
         nav.setGravity(Gravity.CENTER_VERTICAL);
@@ -334,18 +336,12 @@ final class KalenderScreen extends FrameLayout {
         SpannableStringBuilder b = new SpannableStringBuilder();
         b.append(naam);
         b.setSpan(new ForegroundColorSpan(Theme.TEXT), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        SpannableStringBuilder top = new SpannableStringBuilder(b);
-        int s = top.length();
-        top.append(" " + Format.DOT + "\u00A0" + (L.t("astronomisch getij") + " (" + unit + ")").replace(' ', '\u00A0'));
-        top.setSpan(new ForegroundColorSpan(Theme.STN), s, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        int a = top.length();
-        top.append("\u00A0\u00A0▾");
-        top.setSpan(new ForegroundColorSpan(Theme.GEAR), a, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sub.setText(top);
         int d = b.length();
         b.append("\u00A0\u00A0▾");
         b.setSpan(new ForegroundColorSpan(Theme.GEAR), d, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sub.setText(b);
         dayName.setText(b);
+        subInfo.setText(L.t("Astronomisch getij, zonder wind en afvoer") + " (" + unit.replace(' ', '\u00A0') + ")");
         String cd = L.t("Meetpunt: {0}", naam) + ". " + L.t("Kies een ander meetpunt");
         sub.setContentDescription(cd);
         dayName.setContentDescription(cd);
