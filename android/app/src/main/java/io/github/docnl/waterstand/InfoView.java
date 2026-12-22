@@ -93,7 +93,7 @@ final class InfoView extends LinearLayout {
         para(L.t("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting."));
         section(L.t("De lijnen in de grafiek"));
         legend(Theme.MEAS, Theme.VOL, L.t("Gemeten"), L.t("wat het water werkelijk deed."));
-        legend(Theme.FCST, Theme.STREPEN, L.t("Verwacht"), L.t("de verwachting van Rijkswaterstaat, met wind, luchtdruk en rivierafvoer erin."));
+        legend(Theme.FCST, Theme.DUN, L.t("Verwacht"), L.t("de verwachting van Rijkswaterstaat, met wind, luchtdruk en rivierafvoer erin."));
         legend(Theme.ASTRO, Theme.STIPPELS, L.t("Astronomisch"), L.t("het getij alleen door maan en zon, zonder weer."));
         para(L.t("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen."));
         section(L.t("Bediening"));
@@ -108,7 +108,7 @@ final class InfoView extends LinearLayout {
         section(L.t("Toegankelijkheid"));
         bullet(L.t("TalkBack leest het grote getal, hoog- en laagwater en de grafiek voor. Op de grafiek veeg je omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom je in of uit, schuif je eerder of later, of ga je terug naar nu."));
         bullet(L.t("Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het menu Acties, in plaats van vegen."));
-        bullet(L.t("De lijnen verschillen ook zonder kleur: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes."));
+        bullet(L.t("De lijnen verschillen ook zonder kleur: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte."));
         bullet(L.t("Staan animaties in Android uit, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal."));
         bullet(L.t("Met een toetsenbord verzet je de lijn in de grafiek met pijl links en rechts."));
         bullet(L.t("De tekst volgt de lettergrootte van je telefoon."));
@@ -167,7 +167,7 @@ final class InfoView extends LinearLayout {
         para(L.t("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het grootste getijverschil (hoogwater min laagwater) vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna. Een agger, een dubbel laagwater of een dubbele hoogwatertop telt daarbij één keer. Zo staan ze op het maanscherm, onder het maantje en in de getijkalender (S en D)."));
         section(L.t("Astronomisch, verwacht en gemeten"));
         legend(Theme.ASTRO, Theme.STIPPELS, L.t("Astronomisch getij"), L.t("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier."));
-        legend(Theme.FCST, Theme.STREPEN, L.t("Verwachting"), L.t("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit."));
+        legend(Theme.FCST, Theme.DUN, L.t("Verwachting"), L.t("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit."));
         legend(Theme.MEAS, Theme.VOL, L.t("Meting"), L.t("wat het water werkelijk deed, elke tien minuten gemeten."));
         section(L.t("Wind, luchtdruk en rivier"));
         para(L.t("Het verschil tussen meting en astronomisch heet opzet (of afzet als het water lager staat)."));
@@ -229,7 +229,7 @@ final class InfoView extends LinearLayout {
     private void legend(int color, int lijn, String name, String s) {
         TextView t = text(15, Theme.STN);
         SpannableStringBuilder sb = new SpannableStringBuilder();
-        sb.append(lijn == Theme.STIPPELS ? "┄ " : lijn == Theme.STREPEN ? "╍ " : "━ ");
+        sb.append(lijn == Theme.STIPPELS ? "┄ " : lijn == Theme.DUN ? "─ " : "━ ");
         sb.append(name);
         sb.setSpan(new ForegroundColorSpan(color), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new StyleSpan(Typeface.BOLD), 2, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

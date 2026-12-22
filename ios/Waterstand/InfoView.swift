@@ -65,7 +65,7 @@ struct InfoView: View {
         InfoSection(L("De lijnen in de grafiek"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.meas, lijn: .vol, name: L("Gemeten"),
                       text: L("wat het water werkelijk deed."))
-            LegendRow(color: Theme.fcst, lijn: .strepen, name: L("Verwacht"),
+            LegendRow(color: Theme.fcst, lijn: .dun, name: L("Verwacht"),
                       text: L("de verwachting van Rijkswaterstaat, met wind, luchtdruk en rivierafvoer erin."))
             LegendRow(color: Theme.astro, lijn: .stippels, name: L("Astronomisch"),
                       text: L("het getij alleen door maan en zon, zonder weer."))
@@ -86,7 +86,7 @@ struct InfoView: View {
             Bullet(L("Met Grafiekdetails in de rotor hoor je de lijnen als toonhoogte (Audio Graphs)."))
             Bullet(L("Op de naam en het grote getal zijn Volgend meetpunt en Vorig meetpunt acties, in plaats van vegen."))
             Bullet(L("Met Stembediening werkt elke knop op naam, zoals \"Tik op Getijkalender\" of \"Tik op Nu\". Zeg \"Toon namen\" om alle namen te zien. Voor de grafiek zeg je \"Toon acties voor Grafiek\"."))
-            Bullet(L("De lijnen verschillen ook zonder kleur: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes."))
+            Bullet(L("De lijnen verschillen ook zonder kleur: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte."))
             Bullet(L("Staat Verminder beweging aan, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal."))
             Bullet(L("De tekst volgt de Tekstgrootte van je telefoon. Op het hoofdscherm, het maanscherm en de getijkalender groeit hij beperkt mee, zodat alles blijft passen."))
         }
@@ -158,7 +158,7 @@ struct InfoView: View {
         InfoSection(L("Astronomisch, verwacht en gemeten"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.astro, lijn: .stippels, name: L("Astronomisch getij"),
                       text: L("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier."))
-            LegendRow(color: Theme.fcst, lijn: .strepen, name: L("Verwachting"),
+            LegendRow(color: Theme.fcst, lijn: .dun, name: L("Verwachting"),
                       text: L("Rijkswaterstaat rekent met de weersverwachting en de afvoer van de rivieren uit wat het water echt gaat doen, ongeveer twee dagen vooruit."))
             LegendRow(color: Theme.meas, lijn: .vol, name: L("Meting"),
                       text: L("wat het water werkelijk deed, elke tien minuten gemeten."))

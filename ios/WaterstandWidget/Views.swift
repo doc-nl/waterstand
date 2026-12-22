@@ -239,7 +239,7 @@ struct BreedView: View {
 // MARK: - Grafiek
 
 /// Grafiekje van `uren.terug` voor tot `uren.vooruit` na `now`: astronomisch (grijs gestippeld),
-/// verwachting (oranje, lange strepen) vanaf de laatste meting en gemeten (blauw), zoals in de app. Links een
+/// verwachting (oranje, dun) vanaf de laatste meting en gemeten (blauw), zoals in de app. Links een
 /// schaal in cm NAP (of ALAT). Breed: tijdas onder en "HW"/"LW" bij de stipjes; klein: geen tijdas en de
 /// hoogte zelf bij de stipjes, zodat je ziet hoe hoog en hoe laag het wordt.
 struct WidgetGrafiek: View {
@@ -322,10 +322,10 @@ struct WidgetGrafiek: View {
                    style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [4, 4]))
         let vanaf = laatste >= 0 ? max(slot0, laatste) : slot0
         ctx.stroke(lijn(WaterData.verwachting, vanaf, slot1), with: .color(Theme.fcst),
-                   style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round, dash: Lijn.verwachtKlein))
+                   style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         if laatste >= 0 {
             ctx.stroke(lijn(WaterData.meting, slot0, min(slot1, laatste)), with: .color(Theme.meas),
-                       style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                       style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }
 
         // Lijn bij nu

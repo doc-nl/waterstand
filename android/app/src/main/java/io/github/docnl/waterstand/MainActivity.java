@@ -1028,7 +1028,7 @@ public class MainActivity extends Activity {
             legendRow.setGravity(Gravity.CENTER);
             legend.addView(legendRow, new LinearLayout.LayoutParams(-2, -2));
         }
-        swFcst = swatch(Theme.FCST, Theme.STREPEN);
+        swFcst = swatch(Theme.FCST, Theme.DUN);
         legendRow.addView(swFcst, new LinearLayout.LayoutParams(px(25), px(4)));
         tvFcst = legendText(Theme.LEG);
         legendRow.addView(tvFcst);
@@ -1293,10 +1293,8 @@ public class MainActivity extends Activity {
                 float h = getHeight();
                 if (lijn == Theme.VOL) {
                     c.drawRect(0, 0, getWidth(), h, p);
-                } else if (lijn == Theme.STREPEN) {
-                    float w = getWidth() * 0.44f;
-                    c.drawRoundRect(0, 0, w, h, h / 2, h / 2, p);
-                    c.drawRoundRect(getWidth() - w, 0, getWidth(), h, h / 2, h / 2, p);
+                } else if (lijn == Theme.DUN) {
+                    c.drawRect(0, h / 4, getWidth(), h * 3 / 4, p);
                 } else {
                     float w = getWidth() * 0.22f, stap = (getWidth() - w) / 2;
                     for (int i = 0; i < 3; ++i) c.drawRect(i * stap, 0, i * stap + w, h, p);

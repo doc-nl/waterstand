@@ -1,15 +1,10 @@
 import SwiftUI
 
-/// Hoe een lijn getekend wordt. Elke reeks heeft naast een eigen kleur ook een eigen patroon, zodat
-/// de lijnen zonder kleur te onderscheiden zijn (WCAG 1.4.1): gemeten doorgetrokken, verwacht in
-/// lange strepen, astronomisch in korte streepjes.
+/// Hoe een lijn getekend wordt. Elke reeks heeft naast een eigen kleur ook een eigen dikte of patroon,
+/// zodat de lijnen zonder kleur te onderscheiden zijn (WCAG 1.4.1): gemeten dik, verwacht dun,
+/// astronomisch gestreept.
 enum Lijn {
-    case vol, strepen, stippels
-
-    /// Streeppatroon van de verwachting. De ronde uiteinden maken elke streep een lijndikte langer.
-    static let verwacht: [CGFloat] = [10, 7]
-    /// Hetzelfde patroon voor de kleinere grafiek in de widgets.
-    static let verwachtKlein: [CGFloat] = [6, 4.5]
+    case vol, dun, stippels
 }
 
 /// Kleuren van het ontwerp van het ronde scherm (zie ui.cpp van de firmware en Theme.java van Android).

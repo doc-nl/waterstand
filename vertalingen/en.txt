@@ -1442,8 +1442,8 @@ Privacy: je laatst bekende plek blijft op je telefoon en gaat niet meer mee in d
 = Privacy: your last known place stays on your phone and is no longer included in the backup.
 Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.
 = Privacy: the app now only asks for your approximate location, and your last known place is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.
-De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij.
-= The lines in the graph and the widgets can now be told apart without colour: measured is a solid line, forecast has long dashes and astronomical short ones. The current planner now also gives its rating (good, fair, not advised) in words.
+De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij.
+= The lines in the graph and the widgets can now be told apart without colour: measured is a thick line, forecast a thin one and astronomical a dashed one. The current planner now also gives its rating (good, fair, not advised) in words.
 Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is.
 = Grey text and guide lines are lighter, so they are easier to read. A selected button now also has an outline, and a widget shows a triangle when a warning level is reached.
 Staat Verminder beweging aan op je telefoon, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
@@ -1456,8 +1456,8 @@ TalkBack: de dagen van de getijkalender en de grafiek van de stromingplanner zij
 = TalkBack: the days of the tide calendar and the graph in the current planner can now be read out and selected, and the plus and minus in the settings say what they belong to.
 Met Stembediening werkt elke knop op naam, zoals "Tik op Getijkalender" of "Tik op Nu". Zeg "Toon namen" om alle namen te zien. Voor de grafiek zeg je "Toon acties voor Grafiek".
 = With Voice Control every button works by name, such as "Tap Tide calendar" or "Tap Now". Say "Show names" to see all names. For the graph, say "Show actions for Chart".
-De lijnen verschillen ook zonder kleur: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes.
-= The lines also differ without colour: measured is solid, forecast has long dashes and astronomical short ones.
+De lijnen verschillen ook zonder kleur: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte.
+= The lines also differ without colour: measured is a thick line, forecast a thin one and astronomical a dashed one.
 Staat Verminder beweging aan, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
 = With Reduce Motion on, nothing slides: a long name takes two lines and the graph jumps straight to the new scale.
 Staan animaties in Android uit, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
@@ -1484,3 +1484,7 @@ Kaart met meetpunten. Met de knop Lijst kies je er een uit een lijst.
 = Map of stations. Use the List button to pick one from a list.
 Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds.
 = Tap a moment in the graph and the line jumps to it. Dragging is no longer needed, but still works.
+De getijkalender vermeldt overal of de hoogtes in cm NAP of cm ALAT zijn.
+= The tide calendar now says everywhere whether heights are in cm NAP or cm ALAT.
+hoogte in {0}
+= height in {0}

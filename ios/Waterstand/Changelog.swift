@@ -10,10 +10,11 @@ enum Changelog {
     static var versions: [Version] { [
         Version(name: "4.3", lines: [
             L("Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds."),
-            L("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij."),
+            L("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij."),
             L("Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is."),
             L("Staat Verminder beweging aan op je telefoon, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal."),
             L("Stembediening en VoiceOver: elke knop is op naam te bedienen, ook ↺ Nu en de plus en min in de instellingen, en de grafiek van de stromingplanner is nu voor te lezen en te verzetten."),
+            L("De getijkalender vermeldt overal of de hoogtes in cm NAP of cm ALAT zijn."),
         ]),
         Version(name: "4.2", lines: [
             L("Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven de grafiek en de meldingen die klaarstonden staan. Eerst werd alles dan gewist."),

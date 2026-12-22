@@ -336,7 +336,7 @@ final class KalenderScreen extends FrameLayout {
         b.setSpan(new ForegroundColorSpan(Theme.TEXT), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         SpannableStringBuilder top = new SpannableStringBuilder(b);
         int s = top.length();
-        top.append(" " + Format.DOT + "\u00A0" + (L.t("astronomisch getij") + (shift != 0 ? " (cm ALAT)" : "")).replace(' ', '\u00A0'));
+        top.append(" " + Format.DOT + "\u00A0" + (L.t("astronomisch getij") + " (" + unit + ")").replace(' ', '\u00A0'));
         top.setSpan(new ForegroundColorSpan(Theme.STN), s, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int a = top.length();
         top.append("\u00A0\u00A0▾");
@@ -661,6 +661,12 @@ final class KalenderScreen extends FrameLayout {
                 }
             }
         }
+        if (!d.extremes.isEmpty()) {
+            TextView maat = text(12, Theme.STN, false);
+            maat.setText(L.t("hoogte in {0}", this.unit));
+            maat.setPadding(0, px(6), 0, 0);
+            card.addView(maat);
+        }
         TextView open = text(15, Theme.MEAS, true);
         open.setText(L.t("Dag bekijken") + "  ›");
         open.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
@@ -726,7 +732,7 @@ final class KalenderScreen extends FrameLayout {
             for (GetijKalender.Extreme e : d.extremes) {
                 if (desc.length() > 0) desc.append("; ");
                 desc.append(e.high ? L.t("hoogwater") : L.t("laagwater")).append(" ").append(Format.clock(e.t))
-                        .append(", ").append(e.cm + shift).append(" cm");
+                        .append(", ").append(e.cm + shift).append(" ").append(unit);
             }
             chart.setContentDescription(desc);
             chartBox.addView(chart, new LinearLayout.LayoutParams(-1, px(190)));
@@ -755,7 +761,7 @@ final class KalenderScreen extends FrameLayout {
                     tm.setText(Format.clock(e.t));
                     r.addView(tm, new LinearLayout.LayoutParams(0, -2, 1f));
                     TextView h = text(17, Theme.STN, false);
-                    h.setText(Format.signed(e.cm + shift) + " cm");
+                    h.setText(Format.signed(e.cm + shift) + " " + unit);
                     r.addView(h);
                     list.addView(r, new LinearLayout.LayoutParams(-1, px(38)));
                     if (i < d.extremes.size() - 1) {

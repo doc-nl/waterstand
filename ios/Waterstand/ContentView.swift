@@ -403,7 +403,7 @@ struct ContentView: View {
     private func legendRow(_ f: String?, _ a: String?, _ o: String?) -> some View {
         HStack(spacing: 0) {
             if let f {
-                Swatch(color: Theme.fcst, lijn: .strepen)
+                Swatch(color: Theme.fcst, lijn: .dun)
                 legendText(f, Theme.leg)
             }
             if let a {
@@ -601,8 +601,8 @@ struct Swatch: View {
             switch lijn {
             case .vol:
                 color.frame(width: 18)
-            case .strepen:
-                ForEach(0..<2, id: \.self) { _ in Capsule().fill(color).frame(width: 11) }
+            case .dun:
+                color.frame(width: 22, height: 2)
             case .stippels:
                 ForEach(0..<3, id: \.self) { _ in color.frame(width: 4) }
             }

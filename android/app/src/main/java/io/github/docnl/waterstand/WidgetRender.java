@@ -348,14 +348,12 @@ final class WidgetRender {
         c.drawPath(lijn(d, WaterData.ASTRONOMISCH, slot0, slot1, van, tot, links, rechts, yLoNap, span, boven, onder), ln);
         ln.setPathEffect(null);
         ln.setColor(Theme.FCST);
-        ln.setStrokeWidth(2);
-        ln.setPathEffect(new DashPathEffect(new float[] {6, 4.5f}, 0));
+        ln.setStrokeWidth(1.5f);
         c.drawPath(lijn(d, WaterData.VERWACHTING, laatste >= 0 ? Math.max(slot0, laatste) : slot0, slot1, van, tot,
                 links, rechts, yLoNap, span, boven, onder), ln);
-        ln.setPathEffect(null);
         if (laatste >= 0) {
             ln.setColor(Theme.MEAS);
-            ln.setStrokeWidth(2.6f);
+            ln.setStrokeWidth(3);
             c.drawPath(lijn(d, WaterData.METING, slot0, Math.min(slot1, laatste), van, tot, links, rechts, yLoNap, span,
                     boven, onder), ln);
         }

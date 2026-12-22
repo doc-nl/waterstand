@@ -21,13 +21,8 @@ final class Theme {
     /** Verlaagde waterstand (onder de ondergrens). */
     static final int LOW = 0xFFC084FC;
 
-    /** Hoe een lijn getekend wordt: elke reeks heeft naast een kleur ook een eigen patroon. */
-    static final int VOL = 0, STREPEN = 1, STIPPELS = 2;
-
-    /** Streeppatroon van de verwachting; de ronde uiteinden maken elke streep een lijndikte langer. */
-    static android.graphics.PathEffect verwacht(float dp) {
-        return new android.graphics.DashPathEffect(new float[] {10 * dp, 7 * dp}, 0);
-    }
+    /** Hoe een lijn getekend wordt: elke reeks heeft naast een kleur ook een eigen dikte of patroon. */
+    static final int VOL = 0, DUN = 1, STIPPELS = 2;
 
     /** Rand om de gekozen knop van een rij: niet alleen een andere vulkleur. */
     static void rand(android.graphics.drawable.GradientDrawable d, boolean gekozen, float dp) {

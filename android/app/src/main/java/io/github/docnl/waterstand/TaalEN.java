@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1154);
+        HashMap<String, String> t = new HashMap<>(1158);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -68,12 +68,13 @@ final class TaalEN {
         t.put("De automatische keuze slaat meetpunten zonder actuele meting over.", "The automatic choice skips stations without a recent measurement.");
         t.put("De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben.", "The best-known agger is the one at Hoek van Holland. You can still see it in the Nieuwe Waterweg and the Oude Maas, and to a lesser extent along the coast of Holland. Around Den Helder it is the high water that can have a double peak.");
         t.put("De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT.", "The depth from the nautical chart at your spot (negative if it dries out). Below the chart you then see the real water depth: chart depth plus the water level above ALAT.");
+        t.put("De getijkalender vermeldt overal of de hoogtes in cm NAP of cm ALAT zijn.", "The tide calendar now says everywhere whether heights are in cm NAP or cm ALAT.");
         t.put("De grafiek springt niet meer op en neer als de tekst naast het grote getal langer wordt.", "The chart no longer jumps up and down when the text next to the big number gets longer.");
         t.put("De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.", "The calendar shows the astronomical tide from Rijkswaterstaat, currently up to the end of 2027: only the effect of sun and moon. Wind and river discharge can make the real water level tens of centimetres higher or lower.");
         t.put("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen.", "The legend above the chart gives the values at the same moment as the big number. \"Surge\" is the difference between measured and astronomical: how much the weather and the river push the water up or down.");
         t.put("De lijnen in de grafiek", "The lines in the chart");
-        t.put("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij.", "The lines in the graph and the widgets can now be told apart without colour: measured is a solid line, forecast has long dashes and astronomical short ones. The current planner now also gives its rating (good, fair, not advised) in words.");
-        t.put("De lijnen verschillen ook zonder kleur: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes.", "The lines also differ without colour: measured is solid, forecast has long dashes and astronomical short ones.");
+        t.put("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij.", "The lines in the graph and the widgets can now be told apart without colour: measured is a thick line, forecast a thin one and astronomical a dashed one. The current planner now also gives its rating (good, fair, not advised) in words.");
+        t.put("De lijnen verschillen ook zonder kleur: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte.", "The lines also differ without colour: measured is a thick line, forecast a thin one and astronomical a dashed one.");
         t.put("De maan trekt aan het water van de oceanen. Aan de kant van de aarde die naar de maan gekeerd is ontstaat zo een bult water, en aan de andere kant ook een. De aarde draait daar onderdoor, dus komen er per dag (24 uur en 50 minuten) twee hoogwaters en twee laagwaters langs.", "The moon pulls on the water of the oceans. This creates a bulge of water on the side of the earth facing the moon, and another one on the opposite side. The earth turns underneath them, so each day (24 hours and 50 minutes) two high waters and two low waters pass by.");
         t.put("De planner rekent met de stroomverwachting van Rijkswaterstaat, de wind, het donker en de bedieningstijden en doorvaarthoogte van de brug. Groen is goed, oranje matig, rood raadt hij af.", "The planner uses the Rijkswaterstaat current forecast, the wind, darkness, and the bridge's opening times and clearance. Green is good, orange is fair, red is not advised.");
         t.put("De tekst volgt de lettergrootte van je telefoon.", "Text follows your phone's font size.");
@@ -488,6 +489,7 @@ final class TaalEN {
         t.put("het getij alleen door maan en zon, zonder weer.", "the tide from the moon and sun alone, without weather.");
         t.put("het meetpunt", "the station");
         t.put("hoogste verwachting: {0} {1}", "highest forecast: {0} {1}");
+        t.put("hoogte in {0}", "height in {0}");
         t.put("hoogwater", "high water");
         t.put("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier.", "can be calculated years ahead from the orbits of the moon and sun. This is how the water would behave without wind or air pressure and with a river discharge that is normal for the time of year.");
         t.put("km/u", "km/h");

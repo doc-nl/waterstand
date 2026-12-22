@@ -23,7 +23,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood, lange strepen)
+ * Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood, dun)
  * en astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
  *
  * Bediening (zoals de 4.3B en iOS): één vinger = de cursorlijn verslepen (tot aan de randen),
@@ -585,17 +585,16 @@ public class ChartView extends View {
             line.setPathEffect(null);
             line.setStrokeCap(Paint.Cap.ROUND);
 
-            // Verwachting in lange strepen: verleden dunner en doorschijnend, toekomst vol
+            // Verwachting dun, half zo breed als de meting: zo verschillen ze ook zonder kleur.
+            // Verleden nog dunner en doorschijnend, toekomst vol
             final int nowI = Math.max(0, Math.min(count - 1, nowIndex));
-            line.setPathEffect(Theme.verwacht(dp));
             line.setColor((Theme.FCST & 0x00FFFFFF) | 0x99000000);
-            line.setStrokeWidth(2 * dp);
+            line.setStrokeWidth(1.5f * dp);
             if (nowIndex > 0) drawSeries(canvas, WaterData.VERWACHTING, first, 0, nowI, rangeLo, rangeHi, top, h);
             line.setColor(Theme.FCST);
-            line.setStrokeWidth(3 * dp);
+            line.setStrokeWidth(2 * dp);
             if (nowIndex < count - 1)
                 drawSeries(canvas, WaterData.VERWACHTING, first, nowI, count - 1, rangeLo, rangeHi, top, h);
-            line.setPathEffect(null);
 
             // Meting met vervaagd vlak
             fill.setShader(new LinearGradient(0, top, 0, bottom, (Theme.MEAS & 0x00FFFFFF) | 0x5A000000,
@@ -620,10 +619,8 @@ public class ChartView extends View {
                     canvas.drawPath(band(WaterData.VERWACHTING, first, Math.max(0, nowIndex), count - 1, ly,
                             rangeLo, rangeHi, top, h), fill);
                     line.setColor(Theme.FCST);
-                    line.setStrokeWidth(3 * dp);
-                    line.setPathEffect(Theme.verwacht(dp));
+                    line.setStrokeWidth(2 * dp);
                     drawSeries(canvas, WaterData.VERWACHTING, first, Math.max(0, nowIndex), count - 1, rangeLo, rangeHi, top, h);
-                    line.setPathEffect(null);
                 }
                 line.setColor(Theme.MEAS);
                 line.setStrokeWidth(4 * dp);

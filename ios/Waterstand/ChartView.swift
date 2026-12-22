@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood, lange strepen)
+/// Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood, dun)
 /// en astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
 ///
 /// Bediening (zoals de 4.3B): één vinger = de cursorlijn verslepen (tot aan de randen), het
@@ -411,10 +411,9 @@ struct ChartCanvas: View, Animatable {
         }
 
         let roundStyle = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
-        func stroke(_ c: inout GraphicsContext, _ p: Path, _ color: Color, _ width: CGFloat, dash: [CGFloat] = []) {
+        func stroke(_ c: inout GraphicsContext, _ p: Path, _ color: Color, _ width: CGFloat) {
             var st = roundStyle
             st.lineWidth = width
-            st.dash = dash
             c.stroke(p, with: .color(color), style: st)
         }
 
@@ -439,10 +438,11 @@ struct ChartCanvas: View, Animatable {
             plot.stroke(series(WaterData.astronomisch, 0, count - 1), with: .color(Theme.astro),
                         style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
 
-            // Verwachting in lange strepen: verleden dunner en doorschijnend, toekomst vol
+            // Verwachting dun, half zo breed als de meting: zo verschillen ze ook zonder kleur.
+            // Verleden nog dunner en doorschijnend, toekomst vol
             let nowI = max(0, min(count - 1, nowIndex))
-            if nowIndex > 0 { stroke(&plot, series(WaterData.verwachting, 0, nowI), Theme.fcst.opacity(0.6), 2, dash: Lijn.verwacht) }
-            if nowIndex < count - 1 { stroke(&plot, series(WaterData.verwachting, nowI, count - 1), Theme.fcst, 3, dash: Lijn.verwacht) }
+            if nowIndex > 0 { stroke(&plot, series(WaterData.verwachting, 0, nowI), Theme.fcst.opacity(0.6), 1.5) }
+            if nowIndex < count - 1 { stroke(&plot, series(WaterData.verwachting, nowI, count - 1), Theme.fcst, 2) }
 
             // Meting met vervaagd vlak
             var area = Path()
@@ -510,7 +510,7 @@ struct ChartCanvas: View, Animatable {
                 beyond.fill(band(WaterData.meting, 0, count - 1), with: fill)
                 if nowIndex < count - 1 {
                     beyond.fill(band(WaterData.verwachting, max(0, nowIndex), count - 1), with: fill)
-                    stroke(&beyond, series(WaterData.verwachting, max(0, nowIndex), count - 1), Theme.fcst, 3, dash: Lijn.verwacht)
+                    stroke(&beyond, series(WaterData.verwachting, max(0, nowIndex), count - 1), Theme.fcst, 2)
                 }
                 stroke(&beyond, meting, Theme.meas, 4)
             }
