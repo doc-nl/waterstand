@@ -23,8 +23,8 @@ final class Alat {
     }
 
     /**
-     * Hoeveel cm NAP boven ALAT ligt bij dit meetpunt, of NONE als ALAT daar niet zinvol is (rivieren,
-     * meren, buitenland, platforms op zee die t.o.v. MSL meten).
+     * Hoeveel cm NAP boven ALAT ligt bij dit meetpunt, of NONE als ALAT daar niet zinvol is (rivieren
+     * zonder ALAT, meren, achter een sluis, buitenland, platforms op zee die t.o.v. MSL meten).
      */
     static int offset(Stations.Station st) {
         if (st == null || !st.isNl() || st.has(Stations.M)) return NONE;

@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1114);
+        HashMap<String, String> t = new HashMap<>(1116);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -17,7 +17,7 @@ final class TaalEN {
         t.put(", tegen stroom", ", against the current");
         t.put("1 dag", "1 day");
         t.put("307 meetpunten: alle plekken waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet, ook op meren en kanalen.", "307 stations: every place where Rijkswaterstaat measures the water height relative to NAP, including on lakes and canals.");
-        t.put("ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg.", "ALAT (formerly LAT) is the lowest astronomical tide: the depths on nautical charts refer to it. Only at {0} tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg.");
+        t.put("ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} meetpunten aan getijwater: aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven.", "ALAT (formerly LAT) is the lowest astronomical tide: the depths on nautical charts refer to it. Only at {0} stations on tidal water: on the coast, in the Wadden Sea, Zeeland, the Nieuwe Waterweg and on the rivers up to Dordrecht and Schoonhoven.");
         t.put("Aan", "On");
         t.put("Aankomen om", "Arrive by");
         t.put("Afnemende maan", "Waning gibbous");
@@ -158,7 +158,8 @@ final class TaalEN {
         t.put("Hoogte boven water: {0} m", "Height above water: {0} m");
         t.put("Hoogte t.o.v. ALAT (zeekaart)", "Height above ALAT (chart datum)");
         t.put("Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg staan het grote getal, de grafiek, hoog- en laagwater en de grenzen in cm boven ALAT, het vlak van de dieptes in de zeekaart. Op rivieren blijft het cm NAP.", "Height above ALAT (chart datum): switch it on in the settings and at 56 tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg the big number, the chart, high and low water and the thresholds are shown in cm above ALAT, the datum of the depths on nautical charts. On rivers it stays cm NAP.");
-        t.put("Hoogte t.o.v. ALAT: bij getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.", "Height above ALAT: at tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg, the water level above ALAT, the chart datum, instead of NAP. Enter the chart depth at your spot and you see the real water depth below the chart. The conversion (from the Netherlands Hydrographic Service) is accurate to about 30 cm: always keep a margin.");
+        t.put("Hoogte t.o.v. ALAT kan nu bij 77 meetpunten in plaats van 56. Nieuw zijn onder meer Breskens, Cadzand, Borssele, Holwerd, Termunterzijl en IJmuiden noordersluis west, en op de rivieren Dordrecht, Heinenoord, Krimpen aan de Lek, Krimpen aan den IJssel en Schoonhoven. Bij Spijkenisse is de waarde 1 cm bijgesteld.", "Height above ALAT now works at 77 stations instead of 56. New ones include Breskens, Cadzand, Borssele, Holwerd, Termunterzijl and IJmuiden noordersluis west, and on the rivers Dordrecht, Heinenoord, Krimpen aan de Lek, Krimpen aan den IJssel and Schoonhoven. At Spijkenisse the value was adjusted by 1 cm.");
+        t.put("Hoogte t.o.v. ALAT: bij meetpunten aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.", "Height above ALAT: at stations on the coast, in the Wadden Sea, Zeeland, the Nieuwe Waterweg and on the rivers up to Dordrecht and Schoonhoven, the water level above ALAT, the chart datum, instead of NAP. Enter the chart depth at your spot and you see the real water depth below the chart. The conversion (from the Netherlands Hydrographic Service) is accurate to about 30 cm: always keep a margin.");
         t.put("Hoogwater", "High water");
         t.put("Hoogwater om {0}, {1} cm", "High water at {0}, {1} cm");
         t.put("In de instellingen van de planner stel je je snelheid door het water in (km/u of knopen) en de hoogte van je boot boven water, voor de Prins Hendrikbrug.", "In the planner settings you set your speed through the water (km/h or knots) and the height of your boat above the water, for the Prins Hendrikbrug.");

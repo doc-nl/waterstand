@@ -9,7 +9,7 @@ enum Alat {
     static let infoURL = URL(string: "https://www.nsgi.nl/-/referentievlak-waterdiepte-lat-heet-nu-alat")!
 
     /// Hoeveel cm NAP boven ALAT ligt bij dit meetpunt, of nil als ALAT daar niet zinvol is
-    /// (rivieren, meren, buitenland, platforms op zee die t.o.v. MSL meten).
+    /// (rivieren zonder ALAT, meren, achter een sluis, buitenland, platforms op zee die t.o.v. MSL meten).
     static func offset(_ st: Stations.Station?) -> Int? {
         guard let st, st.land == .nl, !st.has(Stations.M) else { return nil }
         return napBovenAlat[st.code]

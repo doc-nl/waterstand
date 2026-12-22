@@ -232,7 +232,7 @@ struct SettingsView: View {
 
     /// Uitleg onder de schakelaar ALAT, met de waarde bij het huidige meetpunt.
     private var alatText: String {
-        let uitleg = L("ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg.", Alat.napBovenAlat.count)
+        let uitleg = L("ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} meetpunten aan getijwater: aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven.", Alat.napBovenAlat.count)
         guard let st = model.station else { return uitleg }
         guard let o = model.alatOffset else { return uitleg + " " + L("Bij {0} blijft het {1}.", st.naam, st.eenheid) }
         return uitleg + " " + L("Bij {0} ligt NAP {1} cm boven ALAT.", st.naam, o)
