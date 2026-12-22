@@ -3,6 +3,7 @@
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <esp_heap_caps.h>
 
 #include "beacondb_ca.h"
 
@@ -18,6 +19,8 @@ Result locate(const String &networks, double &lat, double &lon) {
   http.useHTTP10(true);
   http.setUserAgent("waterstand-esp32/1.0");  // beaconDB vraagt om een herkenbare naam
   if (!http.begin(client, "https://api.beacondb.net/v1/geolocate")) return Result::Failed;
+  Serial.printf("[plek] voor verbinden: intern vrij %u, grootste blok %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
   http.addHeader("Content-Type", "application/json");
   // Geen schatting op internetadres of zendmast: die zit er soms tientallen kilometers naast
   String body = "{\"considerIp\":false,\"fallbacks\":{\"ipf\":false,\"lacf\":false},\"wifiAccessPoints\":" + networks + "}";
