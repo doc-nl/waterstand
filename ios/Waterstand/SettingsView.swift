@@ -80,7 +80,7 @@ struct SettingsView: View {
                     if model.alatOn && model.alatOffset != nil {
                         StepperRow(name: L("Kaartdiepte"), value: model.chartDepth == 0 ? L("uit")
                                    : AppModel.meters(model.chartDepth)) { model.stepChartDepth($0) }
-                        small(L("De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT."))
+                        small(L("De diepte uit de zeekaart op jouw locatie (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT."))
                     }
 
                     Toggle(isOn: Binding(get: { model.tempOn }, set: { model.tempOn = $0 })) {

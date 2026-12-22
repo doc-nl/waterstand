@@ -852,8 +852,8 @@ Meetpunten met alleen een meting (152 stuks op meren, kanalen en bij sluizen) st
 = Stations with measurements only (152 of them on lakes, canals and at locks) are behind a switch in the settings, off by default.
 Meetpuntenlijst sorteren op naam of op afstand.
 = Sort the station list by name or by distance.
-307 meetpunten: alle plekken waar Rijkswaterstaat de waterhoogte t.o.v. NAP meet, ook op meren en kanalen.
-= 307 stations: every place where Rijkswaterstaat measures the water height relative to NAP, including on lakes and canals.
+307 meetpunten: alle plekken waar Rijkswaterstaat de waterstand t.o.v. NAP meet, ook op meren en kanalen.
+= 307 stations: every place where Rijkswaterstaat measures the water level relative to NAP, including on lakes and canals.
 Plusteken bij een positieve waterstand.
 = Plus sign for a positive water level.
 Geen astronomisch getij bij een meetpunt? Dan komt het van een meetpunt binnen 15 km, of de lijn blijft weg.
@@ -934,8 +934,8 @@ Kaartdiepte
 = Chart depth
 uit
 = off
-De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT.
-= The depth from the nautical chart at your spot (negative if it dries out). Below the chart you then see the real water depth: chart depth plus the water level above ALAT.
+De diepte uit de zeekaart op jouw locatie (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT.
+= The depth from the nautical chart at your location (negative if it dries out). Below the chart you then see the real water depth: chart depth plus the water level above ALAT.
 ALAT (vroeger LAT) is het laagste astronomische getij: daarop staan de dieptes in de zeekaarten. Alleen bij {0} meetpunten aan getijwater: aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven.
 = ALAT (formerly LAT) is the lowest astronomical tide: the depths on nautical charts refer to it. Only at {0} stations on tidal water: on the coast, in the Wadden Sea, Zeeland, the Nieuwe Waterweg and on the rivers up to Dordrecht and Schoonhoven.
 Bij {0} blijft het {1}.
@@ -954,12 +954,12 @@ Eigen grens in {0}, als lijn in de grafiek
 = Own threshold in {0}, as a line in the chart
 Dienst der Hydrografie (NLLAT2018), publiek domein
 = Netherlands Hydrographic Service (NLLAT2018), public domain
-Hoogte t.o.v. ALAT: bij meetpunten aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. Het geldt ook in de getijkalender en de widgets. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
-= Height above ALAT: at stations on the coast, in the Wadden Sea, Zeeland, the Nieuwe Waterweg and on the rivers up to Dordrecht and Schoonhoven, the water level above ALAT, the chart datum, instead of NAP. Enter the chart depth at your spot and you see the real water depth below the chart. It also applies to the tide calendar and the widgets. The conversion (from the Netherlands Hydrographic Service) is accurate to about 30 cm: always keep a margin.
+Hoogte t.o.v. ALAT: bij meetpunten aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je locatie in, dan zie je onder de grafiek de echte waterdiepte. Het geldt ook in de getijkalender en de widgets. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
+= Height above ALAT: at stations on the coast, in the Wadden Sea, Zeeland, the Nieuwe Waterweg and on the rivers up to Dordrecht and Schoonhoven, the water level above ALAT, the chart datum, instead of NAP. Enter the chart depth at your location and you see the real water depth below the chart. It also applies to the tide calendar and the widgets. The conversion (from the Netherlands Hydrographic Service) is accurate to about 30 cm: always keep a margin.
 Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg staan het grote getal, de grafiek, hoog- en laagwater en de grenzen in cm boven ALAT, het vlak van de dieptes in de zeekaart. Op rivieren blijft het cm NAP.
 = Height above ALAT (chart datum): switch it on in the settings and at 56 tide stations on the coast, in the Wadden Sea, Zeeland and the Nieuwe Waterweg the big number, the chart, high and low water and the thresholds are shown in cm above ALAT, the datum of the depths on nautical charts. On rivers it stays cm NAP.
-Vul je de kaartdiepte van je plek in, dan staat onder de grafiek de echte waterdiepte (of "droog"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
-= Enter the chart depth at your spot and the real water depth (or "dry") appears below the chart. NAP–ALAT comes from the Netherlands Hydrographic Service and is accurate to about 30 cm: always keep a margin.
+Vul je de kaartdiepte van je locatie in, dan staat onder de grafiek de echte waterdiepte (of "droog"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge.
+= Enter the chart depth at your location and the real water depth (or "dry") appears below the chart. NAP–ALAT comes from the Netherlands Hydrographic Service and is accurate to about 30 cm: always keep a margin.
 Rivierafvoer
 = River discharge
 Onder hoog- en laagwater: de temperatuur van het dichtstbijzijnde meetpunt
@@ -1033,7 +1033,7 @@ De tekst volgt de Tekstgrootte van je telefoon. Op het hoofdscherm, het maansche
 
 # ---------- Wat is er nieuw (iOS 3.1) ----------
 VoiceOver leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; met de acties zoom en schuif je.
-= VoiceOver now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the actions to zoom and pan.
+= VoiceOver now reads the chart: the water level with trend, the next high and low water, a threshold that is reached and which stretch of time you see. Swipe up or down to move through time; use the actions to zoom and pan.
 Audio Graphs: kies in de VoiceOver-rotor Grafiekdetails om de lijnen als toonhoogte te beluisteren.
 = Audio Graphs: choose Chart Details in the VoiceOver rotor to listen to the lines as pitch.
 Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 6 cm per uur"), en hoog- en laagwater voluit. Volgend en vorig meetpunt zijn VoiceOver-acties op de naam en het getal.
@@ -1049,7 +1049,7 @@ Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het me
 De tekst volgt de lettergrootte van je telefoon.
 = Text follows your phone's font size.
 TalkBack leest de grafiek nu voor: de waterstand met trend, het volgende hoog- en laagwater, een gehaalde grens en welk stuk tijd je ziet. Veeg omhoog of omlaag om door de tijd te gaan; in het menu Acties zoom en schuif je.
-= TalkBack now reads the chart: the water level with trend, the next high and low water, a level that is reached and which stretch of time you see. Swipe up or down to move through time; use the Actions menu to zoom and pan.
+= TalkBack now reads the chart: the water level with trend, the next high and low water, a threshold that is reached and which stretch of time you see. Swipe up or down to move through time; use the Actions menu to zoom and pan.
 Het grote getal wordt als één zin voorgelezen ("Waterstand +85 cm NAP, stijgt 6 cm per uur"), en hoog- en laagwater voluit. Volgend en vorig meetpunt staan in het menu Acties op de naam en het getal.
 = The large number is read as one sentence ("Water level +85 cm NAP, rising 6 cm per hour"), and high and low water in full. Next and previous station are in the Actions menu on the name and the number.
 
@@ -1275,33 +1275,33 @@ Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven d
 Hoog- en laagwater op het hoofdscherm lopen nu ook zonder internet door: is het voorbij, dan staat het volgende er. En een rimpeltje van een paar centimeter vlak na laagwater telt niet meer als het volgende laagwater (Botlek, Spijkenisse).
 = High and low water on the main screen now also move on without internet: once it has passed, the next one is shown. And a ripple of a few centimetres just after low water no longer counts as the next low water (Botlek, Spijkenisse).
 Staat de hoogte t.o.v. ALAT aan, dan staat je eigen alarmgrens in de statusregel nu ook in cm ALAT.
-= With height relative to ALAT switched on, your own alarm level in the status line is now in cm ALAT too.
-Privacy: je laatst bekende plek blijft op je telefoon en gaat niet meer mee in de reservekopie.
-= Privacy: your last known place stays on your phone and is no longer included in the backup.
-Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.
-= Privacy: the app now only asks for your approximate location, and your last known place is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.
+= With height relative to ALAT switched on, your own alarm threshold in the status line is now in cm ALAT too.
+Privacy: je laatst bekende locatie blijft op je telefoon en gaat niet meer mee in de reservekopie.
+= Privacy: your last known location stays on your phone and is no longer included in the backup.
+Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende locatie gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.
+= Privacy: the app now only asks for your approximate location, and your last known location is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.
 De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte.
-= The lines in the graph and the widgets can now be told apart without colour: measured is a thick line, forecast a thin one and astronomical a dashed one.
+= The lines in the chart and the widgets can now be told apart without colour: measured is a thick line, forecast a thin one and astronomical a dashed one.
 Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is.
-= Grey text and guide lines are lighter, so they are easier to read. A selected button now also has an outline, and a widget shows a triangle when a warning level is reached.
+= Grey text and guide lines are lighter, so they are easier to read. A selected button now also has an outline, and a widget shows a triangle when a threshold is reached.
 Staat Verminder beweging aan op je telefoon, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
-= With Reduce Motion switched on, nothing slides any more: a long name takes two lines and the graph jumps straight to the new scale.
+= With Reduce Motion switched on, nothing slides any more: a long name takes two lines and the chart jumps straight to the new scale.
 Stembediening en VoiceOver: elke knop is op naam te bedienen, ook ↺ Nu en de plus en min in de instellingen.
 = Voice Control and VoiceOver: every button works by name, including ↺ Now and the plus and minus in the settings.
 Staan animaties in Android uit, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
-= With animations switched off in Android, nothing slides any more: a long name takes two lines and the graph jumps straight to the new scale.
+= With animations switched off in Android, nothing slides any more: a long name takes two lines and the chart jumps straight to the new scale.
 TalkBack: de dagen van de getijkalender zijn nu voor te lezen en te kiezen, en de plus en min in de instellingen zeggen waar ze bij horen.
 = TalkBack: the days of the tide calendar can now be read out and selected, and the plus and minus in the settings say what they belong to.
 Met Stembediening werkt elke knop op naam, zoals "Tik op Getijkalender" of "Tik op Nu". Zeg "Toon namen" om alle namen te zien. Voor de grafiek zeg je "Toon acties voor Grafiek".
-= With Voice Control every button works by name, such as "Tap Tide calendar" or "Tap Now". Say "Show names" to see all names. For the graph, say "Show actions for Chart".
+= With Voice Control every button works by name, such as "Tap Tide calendar" or "Tap Now". Say "Show names" to see all names. For the chart, say "Show actions for Chart".
 De lijnen verschillen ook zonder kleur: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte.
 = The lines also differ without colour: measured is a thick line, forecast a thin one and astronomical a dashed one.
 Staat Verminder beweging aan, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
-= With Reduce Motion on, nothing slides: a long name takes two lines and the graph jumps straight to the new scale.
+= With Reduce Motion on, nothing slides: a long name takes two lines and the chart jumps straight to the new scale.
 Staan animaties in Android uit, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal.
-= With animations off in Android, nothing slides: a long name takes two lines and the graph jumps straight to the new scale.
+= With animations off in Android, nothing slides: a long name takes two lines and the chart jumps straight to the new scale.
 Met een toetsenbord verzet je de lijn in de grafiek met pijl links en rechts.
-= With a keyboard, move the line in the graph with the left and right arrow keys.
+= With a keyboard, move the line in the chart with the left and right arrow keys.
 {0}: minder
 = {0}: less
 {0}: meer
@@ -1315,7 +1315,7 @@ Dagen van de maand
 Kaart met meetpunten. Met de knop Lijst kies je er een uit een lijst.
 = Map of stations. Use the List button to pick one from a list.
 Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds.
-= Tap a moment in the graph and the line jumps to it. Dragging is no longer needed, but still works.
+= Tap a moment in the chart and the line jumps to it. Dragging is no longer needed, but still works.
 De getijkalender vermeldt overal of de hoogtes in cm NAP of cm ALAT zijn.
 = The tide calendar now says everywhere whether heights are in cm NAP or cm ALAT.
 hoogte in {0}

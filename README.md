@@ -48,13 +48,13 @@ De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
 | **Meetpunten** | | | |
 | Nederland: 323 meetpunten van Rijkswaterstaat, waarvan 13 op zee (cm MSL) | ✓ | ✓ | ✓ |
 | Meetpunten met alleen een meting achter een schakelaar | ✓ | ✓ | ✓ |
-| Automatisch het dichtstbijzijnde meetpunt | ✓ (bij de plaats die je op het scherm kiest) | ✓ (locatie van je telefoon) | ✓ (locatie van je telefoon) |
+| Automatisch het dichtstbijzijnde meetpunt | ✓ (bij de plaats die je op het scherm kiest) | ✓ (locatie van je toestel) | ✓ (locatie van je toestel) |
 | Meetpunt kiezen uit een lijst | ✓ (op afstand) | ✓ (afstand of naam, met zoeken) | ✓ (afstand of naam, met zoeken) |
 | Meetpunt kiezen op een kaart | – | ✓ | ✓ |
 | Vegen naar het volgende meetpunt | ✓ | ✓ | ✓ |
 | Duitsland (PEGELONLINE en BSH) en België (HIC) | – (bewust) | ✓ | ✓ |
 | **Extra** | | | |
-| Alarm: grenzen van Rijkswaterstaat of een eigen niveau | ✓ | ✓ | ✓ |
+| Alarm: grenzen van Rijkswaterstaat of een eigen grens | ✓ | ✓ | ✓ |
 | Pushmelding bij een grens, op het moment zelf of tot 3 uur van tevoren | – | ✓ | ✓ |
 | Nachtmodus (rood en gedimd) | ✓ (Auto = zonsondergang tot zonsopgang) | ✓ (Auto = donker thema) | ✓ (Auto = donker thema) |
 | Zon en maan: op/onder, schemering, maanfase, getijklok | ✓ | ✓ | ✓ |
@@ -140,7 +140,7 @@ Overige bronnen (in de apps, tenzij anders vermeld):
 | Kaart (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bijdragers | ODbL |
 | Kaart (iOS) | Apple Kaarten (MapKit) | voorwaarden van Apple |
 
-De apps tonen deze vermeldingen met links onderaan de instellingen en waar de gegevens gebruikt worden. Zon en maan worden zelf berekend uit de datum en de plek. De omrekening van NAP naar ALAT komt van de Dienst der Hydrografie. Lettertype op de schermen: Montserrat (SIL Open Font License).
+De apps tonen deze vermeldingen met links onderaan de instellingen en waar de gegevens gebruikt worden. Zon en maan worden zelf berekend uit de datum en de locatie. De omrekening van NAP naar ALAT komt van de Dienst der Hydrografie. Lettertype op de schermen: Montserrat (SIL Open Font License).
 
 ## Privacy
 

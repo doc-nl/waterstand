@@ -2,7 +2,7 @@
 
 *[Back to the overview](../README.en.md) · [Nederlands](README.md)*
 
-The water level at the nearest Rijkswaterstaat gauging station, with a graph of the measured level, the forecast
+The water level at the nearest Rijkswaterstaat station, with a chart of the measured level, the forecast
 and the astronomical tide. The same features as the Android app (`android/`) and the same design as the ESP32
 displays, in Swift and SwiftUI. Version 4.5 (build 36), iOS 17 and later, for iPhone and iPad. What the app has
 beyond the displays is in the [feature table](../README.en.md#features-per-platform).
@@ -29,14 +29,14 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
   "Stations with measurements only" switch. At sea (12 platforms and measuring posts in the North Sea, and Kralendijk on Bonaire)
   in cm MSL.
 - Big number with trend (cm per hour), legend with forecast, astronomical tide and surge.
-- Graph: tap a moment or drag the cursor line with one finger; the big number and the legend then follow the cursor, in
+- Chart: tap a moment or drag the cursor line with one finger; the big number and the legend then follow the cursor, in
   the colour of the line. Pinch and pan with two fingers (up to 48 hours back and ahead, 4 days on screen when fully
   zoomed out). Double-tap or the "↺ Now" button takes you back. Long press = settings.
 - High and low water with agger (the double low water; only at tidal stations), moon with spring/neap tide.
 - Below high and low water: the water temperature, the wind at the station (Beaufort, direction, gusts) and the discharge of the
   Rhine and Meuse; each can be switched on or off. Tap for details.
 - Swipe over the name or number = next station. Long name: tap it and it scrolls once.
-- The latest data for each station is kept, so the graph is there straight away when you open the app or swipe, even without
+- The latest data for each station is kept, so the chart is there straight away when you open the app or swipe, even without
   internet. Old data gets a yellow line with its date and age.
 
 **Calendar, sun and moon**
@@ -48,9 +48,9 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
 
 **Alarm and notifications**
 
-- Alarm (Off / RWS / Own): the Rijkswaterstaat warning levels or your own level. Beyond a level the area between
-  line and level is coloured, and the status line says when.
-- Threshold notification: a push notification when the measurement or the forecast passes a level, at the moment itself or up to
+- Alarm (Off / RWS / Own): the Rijkswaterstaat thresholds or your own. Beyond a threshold the area between
+  line and threshold is coloured, and the status line says when.
+- Threshold notification: a push notification when the measurement or the forecast passes a threshold, at the moment itself or up to
   3 hours in advance, even when the app is closed. There is no server: the app schedules the notifications itself and refreshes in the
   background now and then. So don't rely on it blindly.
 
@@ -61,7 +61,7 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
 
 **Outside the app**
 
-- Home Screen widgets: small with the water level, small with a little graph, and wide with a graph and high and low
+- Home Screen widgets: small with the water level, small with a little chart, and wide with a chart and high and low
   water. Each widget has its own station and its own number of hours back and ahead.
 - Siri: "What is the water level in Waterstand", "When is high tide in Waterstand" and the same for low tide. Or make your own
   phrase in the Shortcuts app.
@@ -71,15 +71,15 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
 - German stations (PEGELONLINE of the WSV): level on the gauge board (cm gauge); forecast at over 40 stations on the Rhine,
   Elbe, Oder and Danube. On the North Sea coast and along the Elbe, Weser and Ems, astronomical tide and forecast from the
   BSH. Nothing is fetched for a country that is switched off.
-- Belgian tide gauges (HIC, Flanders Hydraulics): 27 stations on the coast and the Zeeschelde with measurement, forecast
+- Belgian tide stations (HIC, Flanders Hydraulics): 27 stations on the coast and the Zeeschelde with measurement, forecast
   and astronomical tide in cm TAW. The HIC only allows limited automated use without a token; a public
   release needs one.
 
 **Display and explanation**
 
-- Dutch and English (Auto follows your phone's language).
+- Dutch and English (Auto follows your device's language).
 - Night mode (Off / On / Auto), keep screen on, portrait and landscape.
-- Accessibility: VoiceOver also reads out the graph (with Audio Graphs), Voice Control works by name, the text follows Text Size (limited
+- Accessibility: VoiceOver also reads out the chart (with Audio Graphs), Voice Control works by name, the text follows Text Size (limited
   on some screens), Reduce Motion is respected and the lines differ without colour too.
 - Information page (i button at the bottom) with a manual and an explanation of tides.
 - Settings with version, maker, licence, sources (with links) and "What's new".
@@ -143,16 +143,16 @@ SwiftUI/UIKit) are included automatically.
 
 | File | What |
 |---|---|
-| `WaterData.swift` | 10-minute grid, high and low water, agger, warning levels, moon (same logic as `WaterData.java` and the firmware) |
+| `WaterData.swift` | 10-minute grid, high and low water, agger, thresholds, moon (same logic as `WaterData.java` and the firmware) |
 | `Rws.swift` | Fetching from Rijkswaterstaat (three series at once; only the new part when refreshing), replacing missing series with a neighbour within 15 km |
 | `Pegel.swift` | German stations and water levels via PEGELONLINE (list at most once a week, series put on the 10-minute grid) |
-| `Hic.swift` | Belgian tide gauges via the HIC (measurement, forecast and astronomical tide in one request, cm TAW) |
+| `Hic.swift` | Belgian tide stations via the HIC (measurement, forecast and astronomical tide in one request, cm TAW) |
 | `Bsh.swift` | Astronomical tide and coastal forecast for German stations from the BSH (CC BY 4.0) |
 | `StationMapView.swift` | Map for choosing a station (MapKit, pins clustered when zoomed out) |
-| `Cache.swift` | Latest data per station on disk, so the graph is there straight away when starting and swiping |
+| `Cache.swift` | Latest data per station on disk, so the chart is there straight away when starting and swiping |
 | `Stations.swift` | The stations (generated, don't edit by hand) |
-| `AppModel.swift` | State, location, refreshing every 5 minutes, settings, graph window |
-| `ChartView.swift` | The graph and the gestures |
+| `AppModel.swift` | State, location, refreshing every 5 minutes, settings, chart window |
+| `ChartView.swift` | The chart and the gestures |
 | `ContentView.swift` | Main screen (portrait and landscape) |
 | `SettingsView.swift`, `StationPickerView.swift`, `MoonScreen.swift` | Settings, choosing a station, sun and moon (with twilight and tidal range) |
 | `Astro.swift`, `GetijMaand.swift` | Rise, set and twilight; tidal range per day and spring/neap tide from a month of astronomical tide |
@@ -165,7 +165,7 @@ SwiftUI/UIKit) are included automatically.
 | `Wind.swift` | Wind at the station (Open-Meteo) |
 | `Spraak.swift` | Questions to Siri (App Intents) |
 | `Taal.swift`, `Taal+EN.swift` | Language choice and the English texts (generated from `vertalingen/en.txt`) |
-| `Toegankelijkheid.swift`, `Sluitknop.swift`, `Plek.swift` | Text size and spoken output, the close button, the last known place (kept out of the backup) |
+| `Toegankelijkheid.swift`, `Sluitknop.swift`, `Plek.swift` | Text size and spoken output, the close button, the last known location (kept out of the backup) |
 | `ios/WaterstandWidget/` (separate folder) | The widgets (WidgetKit) |
 
 The station list comes from the Android app:

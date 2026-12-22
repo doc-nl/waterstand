@@ -2,7 +2,7 @@
 
 *[Back to the overview](../README.en.md) · [Nederlands](README.md)*
 
-Android app with the current water level at the nearest Rijkswaterstaat gauging station, with a graph of the measured level, the forecast and the astronomical tide. The same features as the iOS app (except Siri and Audio Graphs) and the same design as the ESP32 displays. Version 5.0 (version code 41), Android 8.0 and later. What the app has beyond the displays is in the [feature table](../README.en.md#features-per-platform).
+Android app with the current water level at the nearest Rijkswaterstaat station, with a chart of the measured level, the forecast and the astronomical tide. The same features as the iOS app (except Siri and Audio Graphs) and the same design as the ESP32 displays. Version 5.0 (version code 41), Android 8.0 and later. What the app has beyond the displays is in the [feature table](../README.en.md#features-per-platform).
 
 ![Hoek van Holland](docs/scherm.png) ![Sun and moon](docs/zon_en_maan.png)
 
@@ -24,31 +24,31 @@ The app uses the internet and asks for your (approximate) location and, only if 
 ## What it does
 
 - Picks the nearest station to your location, or a station you choose: from the list (by distance or name, with search) or on the map. By default the 170 stations with a forecast, an astronomical tide or at sea; with the **Stations with measurements only** switch all 323 (also on lakes, rivers and canals). At sea (12 platforms and measuring posts in the North Sea and Kralendijk on Bonaire) it is cm MSL.
-- **Germany and Belgium** (switches under Countries): German stations from PEGELONLINE (cm gauge), with tide and forecast from the BSH on the coast; Belgian tide gauges from the HIC (cm TAW).
+- **Germany and Belgium** (switches under Countries): German stations from PEGELONLINE (cm gauge), with tide and forecast from the BSH on the coast; Belgian tide stations from the HIC (cm TAW).
 - Big number with trend (cm per hour), the forecast and the astronomical tide now, and the **surge**.
-- Graph with the **measured level** (blue), **forecast** (coral red) and **astronomical tide** (grey, dotted). The future is to the right of the dotted line.
+- Chart with the **measured level** (blue), **forecast** (coral red) and **astronomical tide** (grey, dotted). The future is to the right of the dotted line.
 - Next **high water** and **low water** at tidal stations, with an **agger** (double low water) if there is one.
 - **Moon** with illuminated percentage and spring/neap tide. Tap it for sun and moon rise/set, twilight, a tide clock and the tidal range for the next four weeks.
 - **Tide calendar** (calendar button at the bottom): low and high water, tidal range, moon phases, and spring tide (S) and neap tide (N) for every day up to the end of 2027, with a day card and the tide curve of a day.
 - **Water temperature**, **wind** at the station (Beaufort, direction, gusts) and **discharge** of the Rhine and Meuse below high and low water; each can be switched on or off.
-- **Alarm** (Off / RWS / Own): by default the Rijkswaterstaat warning levels for the station (low, slightly raised, raised, high water, extreme). When the measurement or forecast reaches such a level, the area is coloured and the status line says when.
-- **Threshold notification**: a push notification when the measurement or the forecast passes a level, at the moment itself or up to 3 hours in advance, even when the app is closed. There is no server: the app schedules the notifications itself and refreshes in the background now and then, so don't rely on it blindly.
+- **Alarm** (Off / RWS / Own): by default the Rijkswaterstaat thresholds for the station (low, slightly raised, raised, high water, extreme). When the measurement or forecast reaches one of these, the area is coloured and the status line says when.
+- **Threshold notification**: a push notification when the measurement or the forecast passes a threshold, at the moment itself or up to 3 hours in advance, even when the app is closed. There is no server: the app schedules the notifications itself and refreshes in the background now and then, so don't rely on it blindly.
 - **Height above LAT** (ALAT, the chart datum) at 77 stations, also in the tide calendar and the widgets. Enter the chart depth and you see the real water depth. Accurate to about 30 cm.
-- **Home screen widgets**: the number with high and low water, a small graph and a wide graph. Each widget has its own station and its own number of hours back and ahead; tap it to open the app at that station.
+- **Home screen widgets**: the number with high and low water, a small chart and a wide chart. Each widget has its own station and its own number of hours back and ahead; tap it to open the app at that station.
 - **Night mode** (Off / On / Auto): everything red and dimmed; Auto follows your phone's dark theme.
 - **Dutch and English**; Auto follows your phone's language.
-- **Accessibility**: TalkBack also reads out the graph, the text follows your phone's font size and the lines differ without colour too.
+- **Accessibility**: TalkBack also reads out the chart, the text follows your phone's font size and the lines differ without colour too.
 - **Information** (i button): manual and explanation of tides.
 - If Rijkswaterstaat provides no astronomical tide for a tide station, it is taken from the nearest station within 15 km that does; this is shown below the legend.
-- Refreshes every 5 minutes while the app is open; the latest data is kept, so the graph is there straight away when you open the app. Data older than 25 minutes is reported in yellow.
-- In landscape the data is on the left and the graph on the right.
+- Refreshes every 5 minutes while the app is open; the latest data is kept, so the chart is there straight away when you open the app. Data older than 25 minutes is reported in yellow.
+- In landscape the data is on the left and the chart on the right.
 
 ## Controls
 
-- **Tap a moment** in the graph, or **drag with one finger**: the cursor line follows, and the big number and the legend belong to that time. Below the graph you see how far it reaches ("−12 h", "+1.5 days").
+- **Tap a moment** in the chart, or **drag with one finger**: the cursor line follows, and the big number and the legend belong to that time. Below the chart you see how far it reaches ("−12 h", "+1.5 days").
 - **Two fingers**: pinch to zoom smoothly and move sideways together to pan (up to 48 hours back and ahead, 4 days on screen when fully zoomed out). **Double-tap**, or tap "↺ Now", to go back to now.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
-- **Long-press the graph** or the **gear**: settings (window up to 48 hours back and ahead, alarm and notification, LAT and chart depth, temperature, discharge and wind, countries, night mode, language, keep screen on, version, sources and "What's new").
+- **Long-press the chart** or the **gear**: settings (window up to 48 hours back and ahead, alarm and notification, LAT and chart depth, temperature, discharge and wind, countries, night mode, language, keep screen on, version, sources and "What's new").
 - **Tap the status line, or long-press the name**: choose a station. **Automatic** always picks the nearest one.
 - **Tap the name**: if a long name doesn't fit, it scrolls once.
 - **Tap the moon**: sun and moon. **Tap the line with temperature, wind and discharge**: details.
@@ -67,9 +67,9 @@ The app uses the same approach as the firmware and the iOS app, in Java, without
 | `Rws.java` | Fetching from Rijkswaterstaat: the first time measurement, forecast and astronomical tide in one request, after that only the new part |
 | `Pegel.java`, `Bsh.java`, `Hic.java` | German (PEGELONLINE, BSH) and Belgian (HIC) stations |
 | `Extra.java` | Water temperature and discharge |
-| `WaterData.java` | 10-minute grid, high and low water, agger, moon phase, spring tide, warning levels (same logic as `src/waterdata.cpp`) |
+| `WaterData.java` | 10-minute grid, high and low water, agger, moon phase, spring tide, thresholds (same logic as `src/waterdata.cpp`) |
 | `Astro.java`, `GetijMaand.java` | Rise, set and twilight; tidal range per day |
-| `Stations.java`, `Grenzen.java` | Stations and warning levels (made with `tools/genereer_stations.py` and `tools/genereer_grenzen.py`) |
+| `Stations.java`, `Grenzen.java` | Stations and thresholds (made with `tools/genereer_stations.py` and `tools/genereer_grenzen.py`) |
 | `Cache.java` | Latest data per station |
 | `MainActivity.java`, `ChartView.java`, `MoonView.java`, `TideClockView.java`, `RangeBarsView.java`, `StationMapView.java`, `InfoView.java` | Screens, with the same colours and layout as the displays and iOS |
 | `WaterWidget.java`, `WidgetRender.java`, `WidgetConfigActivity.java` | The widgets |
@@ -78,7 +78,7 @@ The app uses the same approach as the firmware and the iOS app, in Java, without
 | `Melding.java` | Threshold notification: scheduling and refreshing in the background |
 | `Wind.java` | Wind at the station (Open-Meteo) |
 | `L.java`, `Taal.java`, `TaalEN.java` | Language choice and the English texts (`TaalEN.java` comes from `vertalingen/en.txt`) |
-| `Theme.java`, `Sluitknop.java`, `Plek.java` | Colours and line styles, the close button, the last known place (kept out of the backup) |
+| `Theme.java`, `Sluitknop.java`, `Plek.java` | Colours and line styles, the close button, the last known location (kept out of the backup) |
 | `Changelog.java` | "What's new": add to it for every version |
 
 Which data each Dutch station has is in [docs/meetpunten.md](docs/meetpunten.md) (in Dutch, as of 4 December 2026).
@@ -115,6 +115,6 @@ This tests the logic on the PC with the same real Rijkswaterstaat responses as t
 
 ## Source
 
-**Source: Rijkswaterstaat.** Measurements, forecasts, astronomical tide, water temperature, discharge and stations come from the Rijkswaterstaat Waterwebservices, and the warning levels from [Waterinfo](https://waterinfo.rws.nl/). Rijkswaterstaat provides this data as open data, without an account or key; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/) and [Open data at Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data) (both in Dutch). Germany: PEGELONLINE of the WSV (DL-DE Zero 2.0) and the BSH (CC BY 4.0). Belgium: Hydrological Information Centre of Flanders Hydraulics. Wind: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). LAT: Netherlands Hydrographic Service. Map: © OpenStreetMap contributors. The same sources with links are at the bottom of the settings. More in [Sources](../README.en.md#sources).
+**Source: Rijkswaterstaat.** Measurements, forecasts, astronomical tide, water temperature, discharge and stations come from the Rijkswaterstaat Waterwebservices, and the thresholds from [Waterinfo](https://waterinfo.rws.nl/). Rijkswaterstaat provides this data as open data, without an account or key; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/) and [Open data at Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data) (both in Dutch). Germany: PEGELONLINE of the WSV (DL-DE Zero 2.0) and the BSH (CC BY 4.0). Belgium: Hydrological Information Centre of Flanders Hydraulics. Wind: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). LAT: Netherlands Hydrographic Service. Map: © OpenStreetMap contributors. The same sources with links are at the bottom of the settings. More in [Sources](../README.en.md#sources).
 
 Not affiliated with Rijkswaterstaat; for official information see Waterinfo. Licence: [GPL-3.0](../LICENSE).

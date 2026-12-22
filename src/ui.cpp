@@ -1958,7 +1958,7 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
     lv_obj_center(label(warnSeg[i], fUnit, TEXT, SEG[i]));
     lv_obj_add_event_cb(warnSeg[i], onWarnSeg, LV_EVENT_CLICKED, (void *)(intptr_t)i);
   }
-  valWarn = stepRow(settings, 1, Y(534, 278, 434), "Niveau", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
+  valWarn = stepRow(settings, 1, Y(534, 278, 434), "Grens", &btnWarn[0], &btnWarn[1], onWarnStep, 0, 1);
   warnRow = lv_obj_get_parent(valWarn);
   lv_obj_set_style_text_font(valWarn, &font_b22, 0);
   for (int i = 0; i < 2; ++i)  // ingedrukt houden: snel verder

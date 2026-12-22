@@ -47,7 +47,7 @@ De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); 
 
 **Alarm en meldingen**
 
-- Alarm (Uit / RWS / Eigen): de grenzen van Rijkswaterstaat of een eigen niveau. Voorbij een
+- Alarm (Uit / RWS / Eigen): de grenzen van Rijkswaterstaat of een eigen grens. Voorbij een
   grens kleurt het vlak tussen lijn en grens, en de statusregel zegt wanneer.
 - Melding bij grens: een pushmelding als de meting of de verwachting voorbij een grens gaat, op het moment
   zelf of tot 3 uur van tevoren, ook als de app dicht is. Zonder server: de app plant de meldingen
@@ -76,7 +76,7 @@ De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); 
 
 **Weergave en uitleg**
 
-- Nederlands en Engels (Auto volgt de taal van je telefoon).
+- Nederlands en Engels (Auto volgt de taal van je toestel).
 - Nachtmodus (Uit / Aan / Auto), scherm aan laten, staand en liggend.
 - Toegankelijkheid: VoiceOver leest ook de grafiek voor (met Audio Graphs), Stembediening werkt op naam,
   de tekst volgt de Tekstgrootte (op enkele schermen beperkt), Verminder beweging wordt gevolgd en
@@ -165,7 +165,7 @@ Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` e
 | `Wind.swift` | Wind bij het meetpunt (Open-Meteo) |
 | `Spraak.swift` | Vragen aan Siri (App Intents) |
 | `Taal.swift`, `Taal+EN.swift` | Taalkeuze en de Engelse teksten (gegenereerd uit `vertalingen/en.txt`) |
-| `Toegankelijkheid.swift`, `Sluitknop.swift`, `Plek.swift` | Tekstgrootte en voorlezen, het sluitkruisje, de laatst bekende plek (buiten de reservekopie) |
+| `Toegankelijkheid.swift`, `Sluitknop.swift`, `Plek.swift` | Tekstgrootte en voorlezen, het sluitkruisje, de laatst bekende locatie (buiten de reservekopie) |
 | `ios/WaterstandWidget/` (aparte map) | De widgets (WidgetKit) |
 
 De meetpuntenlijst komt uit de Android-app:
