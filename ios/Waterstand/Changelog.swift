@@ -8,6 +8,9 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "4.1", lines: [
+            L("Widgets met een grafiek: je kiest nu apart hoeveel uur de grafiek terugkijkt (3, 6, 12 of 24) en vooruitkijkt (6, 12, 24 of 48). Een nieuwe widget begint op 6 uur terug en 12 uur vooruit; widgets die er al staan houden hun bereik."),
+        ]),
         Version(name: "4.0", lines: [
             L("Hoogte t.o.v. ALAT kan nu bij 77 meetpunten in plaats van 56. Nieuw zijn onder meer Breskens, Cadzand, Borssele, Holwerd, Termunterzijl en IJmuiden noordersluis west, en op de rivieren Dordrecht, Heinenoord, Krimpen aan de Lek, Krimpen aan den IJssel en Schoonhoven. Bij Spijkenisse is de waarde 1 cm bijgesteld."),
             L("Staat de hoogte t.o.v. ALAT aan, dan rekenen de getijkalender en de widgets nu ook in cm ALAT, bij meetpunten waar dat kan."),

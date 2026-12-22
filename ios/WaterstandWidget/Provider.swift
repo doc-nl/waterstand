@@ -10,7 +10,7 @@ struct WaterEntry: TimelineEntry {
     let auto: Bool
     let data: WaterData?
     let melding: String?
-    let bereik: Bereik
+    let venster: Venster
 
     var now: Int { Int(date.timeIntervalSince1970) }
 
@@ -21,7 +21,7 @@ struct WaterEntry: TimelineEntry {
     }
 
     /// Voorbeeld in de widgetgalerij: Dordrecht met een berekend getij, zonder netwerk.
-    static func voorbeeld(_ bereik: Bereik) -> WaterEntry {
+    static func voorbeeld(_ venster: Venster) -> WaterEntry {
         let now = Int(Date().timeIntervalSince1970)
         let d = WaterData(now: now)
         for i in 0..<WaterData.gridSlots {
@@ -34,7 +34,7 @@ struct WaterEntry: TimelineEntry {
         }
         d.valid = true
         return WaterEntry(date: Date(), station: Stations.find("dordrecht.oudemaas.benedenmerwede") ?? Stations.all.first,
-                          auto: false, data: d, melding: nil, bereik: bereik)
+                          auto: false, data: d, melding: nil, venster: venster)
     }
 }
 
@@ -42,10 +42,10 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
     /// Rijkswaterstaat meet elke 10 minuten; iOS bepaalt zelf hoe vaak een widget echt ververst.
     static var verversSeconden: TimeInterval { 15 * 60 }
 
-    func placeholder(in context: Context) -> WaterEntry { .voorbeeld(.standaard) }
+    func placeholder(in context: Context) -> WaterEntry { .voorbeeld(Venster()) }
 
     func snapshot(for configuration: Intent, in context: Context) async -> WaterEntry {
-        if context.isPreview { return .voorbeeld(configuration.bereikKeuze) }
+        if context.isPreview { return .voorbeeld(configuration.venster) }
         return await laad(configuration)
     }
 
@@ -54,7 +54,7 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
         // Tot de volgende verversing schuift de grafiek elke 5 minuten mee.
         let entries = (0..<24).map { i in
             WaterEntry(date: eerste.date.addingTimeInterval(TimeInterval(i * 300)), station: eerste.station,
-                       auto: eerste.auto, data: eerste.data, melding: eerste.melding, bereik: eerste.bereik)
+                       auto: eerste.auto, data: eerste.data, melding: eerste.melding, venster: eerste.venster)
         }
         let volgende = eerste.data == nil ? 5 * 60 : Self.verversSeconden
         return Timeline(entries: entries, policy: .after(eerste.date.addingTimeInterval(volgende)))
@@ -62,7 +62,7 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
 
     private func laad(_ config: Intent) async -> WaterEntry {
         let code = config.meetpuntCode
-        let bereik = config.bereikKeuze
+        let venster = config.venster
         let auto = code.isEmpty
         var lat = Double.nan, lon = Double.nan
         var station: Stations.Station?
@@ -78,7 +78,7 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
         guard let st = station else {
             let tekst = auto ? L("Geen locatie. Open de app, of kies een meetpunt bij Wijzig widget.")
                              : L("Meetpunt onbekend. Kies een ander meetpunt.")
-            return WaterEntry(date: Date(), station: nil, auto: auto, data: nil, melding: tekst, bereik: bereik)
+            return WaterEntry(date: Date(), station: nil, auto: auto, data: nil, melding: tekst, venster: venster)
         }
         let now = Int(Date().timeIntervalSince1970)
         do {
@@ -89,13 +89,13 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
                 r = try await Rws.fetchWithFallback(st, auto: auto, lat: lat, lon: lon, now: now)
             }
             WidgetCache.bewaar(r.data, code: r.station.code)
-            return WaterEntry(date: Date(), station: r.station, auto: auto, data: r.data, melding: nil, bereik: bereik)
+            return WaterEntry(date: Date(), station: r.station, auto: auto, data: r.data, melding: nil, venster: venster)
         } catch {
             // Geen verbinding: laat de laatst bekende gegevens zien als die er zijn
             if let oud = Cache.load(st.code, now: now) {
-                return WaterEntry(date: Date(), station: st, auto: auto, data: oud, melding: nil, bereik: bereik)
+                return WaterEntry(date: Date(), station: st, auto: auto, data: oud, melding: nil, venster: venster)
             }
-            return WaterEntry(date: Date(), station: st, auto: auto, data: nil, melding: L("Geen verbinding"), bereik: bereik)
+            return WaterEntry(date: Date(), station: st, auto: auto, data: nil, melding: L("Geen verbinding"), venster: venster)
         }
     }
 }

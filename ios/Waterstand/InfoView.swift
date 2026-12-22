@@ -133,7 +133,7 @@ struct InfoView: View {
             Para(L("Er is geen server: de app plant de meldingen zelf in op basis van de laatst opgehaalde verwachting, en ververst die af en toe op de achtergrond. Hoe vaak bepaalt je telefoon zelf; heb je de app lang niet geopend of in de batterijbesparing, dan kan een melding te laat komen of op een oudere verwachting zijn gebaseerd. Vertrouw er dus niet blind op."))
         }
         InfoSection(L("Widgets"), icon: "rectangle.3.group") {
-            Para(L("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en hoe ver de grafiek kijkt (houd de widget ingedrukt en kies Wijzig widget)."))
+            Para(L("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en, los van elkaar, hoeveel uur de grafiek terug (3 tot 24) en vooruit (6 tot 48) kijkt (houd de widget ingedrukt en kies Wijzig widget)."))
         }
         InfoSection(L("Gegevens"), icon: "antenna.radiowaves.left.and.right") {
             Para(L("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."))

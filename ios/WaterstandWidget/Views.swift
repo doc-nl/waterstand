@@ -139,7 +139,7 @@ struct KleineGrafiekView: View {
                     .foregroundColor(i.getalKleur)
             }
             if let d = entry.data {
-                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 6), breed: false,
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.venster.uren(breed: false), breed: false,
                               getijden: i)
             } else {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))
@@ -185,7 +185,7 @@ struct BreedView: View {
             }
             .frame(width: 112, alignment: .leading)
             if let d = entry.data {
-                WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 12), breed: true,
+                WidgetGrafiek(data: d, now: entry.now, uren: entry.venster.uren(breed: true), breed: true,
                               getijden: i)
             } else {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))
@@ -196,14 +196,14 @@ struct BreedView: View {
 
 // MARK: - Grafiek
 
-/// Grafiekje van `uren` terug tot `uren` vooruit rond `now`: astronomisch (grijs gestippeld),
+/// Grafiekje van `uren.terug` voor tot `uren.vooruit` na `now`: astronomisch (grijs gestippeld),
 /// verwachting (oranje) vanaf de laatste meting en gemeten (blauw), zoals in de app. Links een
 /// schaal in cm NAP (of ALAT). Breed: tijdas onder en "HW"/"LW" bij de stipjes; klein: geen tijdas en de
 /// hoogte zelf bij de stipjes, zodat je ziet hoe hoog en hoe laag het wordt.
 struct WidgetGrafiek: View {
     let data: WaterData
     let now: Int
-    let uren: Int
+    let uren: (terug: Int, vooruit: Int)
     let breed: Bool
     let getijden: WidgetInfo
 
@@ -215,7 +215,7 @@ struct WidgetGrafiek: View {
 
     private func teken(_ ctx: GraphicsContext, _ size: CGSize) {
         let d = data
-        let van = now - uren * 3600, tot = now + uren * 3600
+        let van = now - uren.terug * 3600, tot = now + uren.vooruit * 3600
         let slot0 = max(0, (van - d.gridStart) / WaterData.slotSeconds)
         let slot1 = min(WaterData.gridSlots - 1, (tot - d.gridStart + WaterData.slotSeconds - 1) / WaterData.slotSeconds)
         guard slot1 > slot0 else { return }
@@ -316,9 +316,14 @@ struct WidgetGrafiek: View {
         if breed {
             let tekst = { (s: String) in Text(s).font(.system(size: 9)).foregroundColor(Theme.dim) }
             let ty = size.height - 1
-            ctx.draw(tekst(Format.minus + L("{0} u", uren)), at: CGPoint(x: links, y: ty), anchor: .bottomLeading)
-            ctx.draw(tekst(L("nu")), at: CGPoint(x: x(now), y: ty), anchor: .bottom)
-            ctx.draw(tekst("+" + L("{0} u", uren)), at: CGPoint(x: rechts, y: ty), anchor: .bottomTrailing)
+            let nuTekst = ctx.resolve(tekst(L("nu")))
+            let begin = ctx.resolve(tekst(Format.minus + L("{0} u", uren.terug)))
+            // Kijkt de grafiek vooral vooruit, dan staat "nu" dicht bij de linkerrand: dan alleen "nu"
+            if links + begin.measure(in: size).width + 3 <= x(now) - nuTekst.measure(in: size).width / 2 {
+                ctx.draw(begin, at: CGPoint(x: links, y: ty), anchor: .bottomLeading)
+            }
+            ctx.draw(nuTekst, at: CGPoint(x: x(now), y: ty), anchor: .bottom)
+            ctx.draw(tekst("+" + L("{0} u", uren.vooruit)), at: CGPoint(x: rechts, y: ty), anchor: .bottomTrailing)
         }
     }
 

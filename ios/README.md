@@ -4,7 +4,7 @@
 
 De waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van de
 meting, de verwachting en het astronomisch getij. Dezelfde functies als de Android-app
-(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.0
+(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.1
 (build 31), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
 staat in de [functietabel](../README.md#functies-per-platform).
 
@@ -36,7 +36,7 @@ De app staat nog niet in de App Store; je bouwt hem zelf met Xcode (zie hieronde
   getijklok en het getijverschil voor de komende vier weken.
 - Watertemperatuur en afvoer van Rijn en Maas onder hoog- en laagwater (tik voor details).
 - Widgets voor het beginscherm: klein met de waterstand, klein met een grafiekje, en breed met
-  grafiek en hoog- en laagwater. Per widget een eigen meetpunt en venster.
+  grafiek en hoog- en laagwater. Per widget een eigen meetpunt en een eigen aantal uren terug en vooruit.
 - Stromingplanner (test, bootje onderaan): wanneer vertrekken tussen Dordrecht en de Kil, met
   de stroomverwachting van RWSOS en wind van Open-Meteo. Nog een testfunctie: controleer altijd zelf.
 - Duitse meetpunten (PEGELONLINE van de WSV): zet Duitsland aan bij Landen in de instellingen.

@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "nl",
   "strings": {
+    "12 uur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 hours"
+          }
+        }
+      }
+    },
     "12 uur terug en vooruit": {
       "extractionState": "manual",
       "localizations": {
@@ -8,6 +19,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "12 hours back and ahead"
+          }
+        }
+      }
+    },
+    "24 uur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 hours"
           }
         }
       }
@@ -23,6 +45,17 @@
         }
       }
     },
+    "3 uur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 hours"
+          }
+        }
+      }
+    },
     "3 uur terug en vooruit": {
       "extractionState": "manual",
       "localizations": {
@@ -30,6 +63,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 hours back and ahead"
+          }
+        }
+      }
+    },
+    "48 uur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "48 hours"
+          }
+        }
+      }
+    },
+    "6 uur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "6 hours"
           }
         }
       }
@@ -56,13 +111,13 @@
         }
       }
     },
-    "Kies het meetpunt en hoe ver de grafiek terug en vooruit kijkt.": {
+    "Kies het meetpunt en hoeveel uur de grafiek terug en vooruit kijkt. Standaard is 6 uur terug en 12 uur vooruit.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose the station and how far the chart looks back and ahead."
+            "value": "Choose the station and how many hours the chart looks back and ahead. The default is 6 hours back and 12 hours ahead."
           }
         }
       }
@@ -100,6 +155,17 @@
         }
       }
     },
+    "Standaard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
+          }
+        }
+      }
+    },
     "Standaard (klein 6 uur, breed 12 uur)": {
       "extractionState": "manual",
       "localizations": {
@@ -107,6 +173,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Default (small 6 hours, wide 12 hours)"
+          }
+        }
+      }
+    },
+    "Uren terug": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours back"
+          }
+        }
+      }
+    },
+    "Uren vooruit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hours ahead"
           }
         }
       }
