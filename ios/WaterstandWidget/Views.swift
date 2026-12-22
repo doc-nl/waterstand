@@ -175,6 +175,8 @@ struct GetijRegel: View {
             .font(.system(size: 12.5))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            // Bij weinig hoogte krimpt het grote getal, niet deze regel
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
