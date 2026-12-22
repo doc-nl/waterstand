@@ -17,6 +17,7 @@
 #include "grenzen.h"
 #include "netwerk.h"
 #include "plaatsen.h"
+#include "plek.h"
 #include "rws.h"
 #include "ui.h"
 #include "ui_instellen.h"
@@ -259,6 +260,44 @@ void onPlaceChanged(const char *name, double lat, double lon) {
   onStationChanged("");
 }
 
+// Plek bepalen: loop() zoekt de netwerken, de ophaaltaak vraagt het aan beaconDB en loop()
+// geeft de uitkomst aan het scherm. Alles onder lock.
+String nearbyNetworks;  // staat klaar voor de ophaaltaak
+bool locateDone = false;
+plek::Result locateResult;
+double locatedLat = 0, locatedLon = 0;
+
+void onNearbyNetworks(const String &networks) {
+  if (!networks.length()) {
+    ui::setLocateResult(nullptr, 0, 0, true);
+    return;
+  }
+  xSemaphoreTake(lock, portMAX_DELAY);
+  nearbyNetworks = networks;
+  locateDone = false;
+  xSemaphoreGive(lock);
+  if (fetchHandle) xTaskNotifyGive(fetchHandle);
+}
+
+void onLocate() { netwerk::scanNearby(onNearbyNetworks); }
+
+// In de ophaaltaak: een klaarstaande vraag afhandelen.
+void locateIfAsked() {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  String networks = nearbyNetworks;
+  nearbyNetworks = String();
+  xSemaphoreGive(lock);
+  if (!networks.length()) return;
+  double lat = 0, lon = 0;
+  plek::Result result = plek::locate(networks, lat, lon);
+  xSemaphoreTake(lock, portMAX_DELAY);
+  locateResult = result;
+  locatedLat = lat;
+  locatedLon = lon;
+  locateDone = true;
+  xSemaphoreGive(lock);
+}
+
 void onNightModeChanged(int mode) {
   nightMode = mode;
   prefs.putUChar("nachtmodus", mode);
@@ -320,6 +359,8 @@ void fetchTask(void *) {
       setStatus("Tijd ophalen...");
       while (time(nullptr) < 1700000000) vTaskDelay(pdMS_TO_TICKS(500));
     }
+
+    locateIfAsked();
 
     xSemaphoreTake(lock, portMAX_DELAY);
     const char *code = stationCode;
@@ -431,6 +472,7 @@ void setup() {
   setupCallbacks.scan = netwerk::scan;
   setupCallbacks.connect = netwerk::connect;
   setupCallbacks.closed = netwerk::cancel;
+  setupCallbacks.locate = onLocate;
   setupCallbacks.placeChanged = onPlaceChanged;
   ui::setSetupCallbacks(setupCallbacks);
   ui::setPlaceName(placeName);
@@ -466,6 +508,16 @@ void loop() {
   xSemaphoreGive(lock);
   if (haveExtra) ui::showExtra(localExtra);
   netwerk::poll();
+
+  xSemaphoreTake(lock, portMAX_DELAY);
+  bool located = locateDone;
+  plek::Result result = locateResult;
+  double lat = locatedLat, lon = locatedLon;
+  locateDone = false;
+  xSemaphoreGive(lock);
+  if (located)
+    ui::setLocateResult(result == plek::Result::Ok ? plaatsen::nearestName(lat, lon) : nullptr, lat, lon,
+                        result == plek::Result::NotFound);
 
   if (haveStatus) ui::showStatus(status, kind);
   if (haveData) ui::showData(local);  // na de status, zodat de meettijd zichtbaar blijft

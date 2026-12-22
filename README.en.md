@@ -138,6 +138,7 @@ Other sources (in the apps, unless stated otherwise):
 | Belgian tide stations (cm TAW) | [Hydrological Information Centre](https://www.waterinfo.vlaanderen.be/) of Flanders Hydraulics | under the HIC's terms; automated use without a token is limited |
 | Wind at the station | [weather data by Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
 | Place names (displays only) | [GeoNames](https://www.geonames.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Finding your location from nearby Wi-Fi (displays only, on request) | [beaconDB](https://beacondb.net/) | see [privacy](https://beacondb.net/privacy) |
 | Map (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | Map (iOS) | Apple Maps (MapKit) | Apple's terms |
 
@@ -145,7 +146,7 @@ The apps show these attributions with links at the bottom of the settings and wh
 
 ## Privacy
 
-No personal data is collected. Your location stays on your device and is only used to pick the nearest station. On the displays, your town and Wi-Fi details stay on the display itself. See [PRIVACY.md](PRIVACY.md#privacy-policy-english).
+No personal data is collected. Your location stays on your device and is only used to pick the nearest station. On the displays, your town and Wi-Fi details stay on the display itself. Only if you let a display find your location from Wi-Fi are the addresses of nearby networks sent to beaconDB. See [PRIVACY.md](PRIVACY.md#privacy-policy-english).
 
 ## Author and license
 

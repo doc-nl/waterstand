@@ -11,10 +11,21 @@
 
 // Gebruik malloc/free; grote blokken komen dan automatisch in PSRAM.
 #define LV_MEM_CUSTOM 1
+// Op het board in PSRAM: een open instellingenscherm kost anders zoveel intern geheugen
+// dat er te weinig overblijft voor een TLS-verbinding (die heeft tweemaal 16 kB nodig).
+#ifdef ESP_PLATFORM
+#define LV_MEM_CUSTOM_INCLUDE <esp_heap_caps.h>
+#define LV_MEM_CUSTOM_ALLOC(size) \
+  heap_caps_malloc_prefer(size, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+#define LV_MEM_CUSTOM_FREE heap_caps_free
+#define LV_MEM_CUSTOM_REALLOC(p, size) \
+  heap_caps_realloc_prefer(p, size, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+#else
 #define LV_MEM_CUSTOM_INCLUDE <stdlib.h>
 #define LV_MEM_CUSTOM_ALLOC malloc
 #define LV_MEM_CUSTOM_FREE free
 #define LV_MEM_CUSTOM_REALLOC realloc
+#endif
 
 #define LV_TICK_CUSTOM 1
 #define LV_TICK_CUSTOM_INCLUDE "Arduino.h"

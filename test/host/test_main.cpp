@@ -782,13 +782,13 @@ int main(int argc, char **argv) {
   CHECK(findButton(lv_obj_get_child(scr, -1), "Vorige meetpunten") != nullptr);
   savePpm("scherm_meetpunt_meer.ppm");
   // Op naam sorteren: de lijst begint met de A
-  lv_obj_t *sortBtn = findButton(lv_obj_get_child(scr, -1), "Op naam");
+  lv_obj_t *sortBtn = findButton(lv_obj_get_child(scr, -1), "A-Z");
   CHECK(sortBtn != nullptr);
   if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);
   render();
-  CHECK(findButton(lv_obj_get_child(scr, -1), "Op afstand") != nullptr);
+  CHECK(sortBtn && lv_obj_has_state(sortBtn, LV_STATE_CHECKED));
   savePpm("scherm_meetpunt_naam.ppm");
-  if (sortBtn) lv_event_send(sortBtn, LV_EVENT_CLICKED, nullptr);  // terug naar afstand
+  if (lv_obj_t *near = findButton(lv_obj_get_child(scr, -1), "Dichtbij")) lv_event_send(near, LV_EVENT_CLICKED, nullptr);
   lv_obj_t *terug = findClose(lv_obj_get_child(scr, -1));
   if (terug) lv_event_send(terug, LV_EVENT_CLICKED, nullptr);
   lv_obj_t *klaar2 = findClose(lv_obj_get_parent(pill2));
