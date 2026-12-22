@@ -1,4 +1,5 @@
 import SwiftUI  // niet in de logica-tests (test.sh): AppModel hoort bij de app
+import WidgetKit
 
 /// Hoogte t.o.v. ALAT in plaats van NAP (instelling), en de kaartdiepte voor de echte waterdiepte.
 /// De gegevens blijven intern in cm NAP; alleen wat op het scherm staat schuift op.
@@ -11,7 +12,16 @@ extension AppModel {
         set {
             objectWillChange.send()
             UserDefaults.standard.set(newValue, forKey: "alat")
+            syncAlatWidgets()
         }
+    }
+
+    /// Geeft de instelling door aan de widgets en tekent ze opnieuw als er iets veranderd is. Ook bij
+    /// het starten, voor wie ALAT al aan had voordat de widgets het konden lezen.
+    func syncAlatWidgets() {
+        guard Alat.aanInWidgets != alatOn else { return }
+        Alat.aanInWidgets = alatOn
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Kaartdiepte in cm onder ALAT, zoals in de zeekaart (negatief = droogvallend); 0 = niet ingevuld.

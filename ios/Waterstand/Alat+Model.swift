@@ -15,6 +15,15 @@ enum Alat {
         return napBovenAlat[st.code]
     }
 
+    /// Gedeeld met de widgets: die draaien los van de app en kunnen de gewone instellingen niet lezen.
+    static let groep = "group.io.github.docnl.waterstand"
+
+    /// Staat "Hoogte t.o.v. ALAT" aan? Voor de widgets; de app zelf gebruikt `AppModel.alatOn`.
+    static var aanInWidgets: Bool {
+        get { UserDefaults(suiteName: groep)?.bool(forKey: "alat") ?? false }
+        set { UserDefaults(suiteName: groep)?.set(newValue, forKey: "alat") }
+    }
+
     /// Echte waterdiepte in cm: kaartdiepte (cm onder ALAT) plus de stand boven ALAT.
     static func depth(chartDepth: Int, aboveAlat: Int) -> Int { chartDepth + aboveAlat }
 }

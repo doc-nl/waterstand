@@ -81,6 +81,8 @@ final class KalenderScreen extends FrameLayout {
     private String code;
     private boolean msl;
     private String naam, unit;
+    /** Opgeteld bij elke getoonde hoogte: NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders 0. */
+    private int shift;
     private double lat, lon;
     /** Telt op bij elk ander meetpunt, zodat late antwoorden van het vorige meetpunt vervallen. */
     private int gen;
@@ -296,7 +298,9 @@ final class KalenderScreen extends FrameLayout {
         naam = station != null ? station.naam : fallbackName;
         lat = station != null ? station.lat : 52.0;
         lon = station != null ? station.lon : 4.3;
-        unit = msl ? "cm MSL" : "cm NAP";
+        int alat = Alat.offsetAlsAan(getContext(), station);
+        shift = alat != Alat.NONE ? alat : 0;
+        unit = alat != Alat.NONE ? "cm ALAT" : msl ? "cm MSL" : "cm NAP";
     }
 
     /** Ander meetpunt: de gekozen datum blijft staan, maanden en daglijn worden opnieuw opgehaald. */
@@ -332,7 +336,7 @@ final class KalenderScreen extends FrameLayout {
         b.setSpan(new ForegroundColorSpan(Theme.TEXT), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         SpannableStringBuilder top = new SpannableStringBuilder(b);
         int s = top.length();
-        top.append(" " + Format.DOT + "\u00A0" + L.t("astronomisch getij").replace(' ', '\u00A0'));
+        top.append(" " + Format.DOT + "\u00A0" + (L.t("astronomisch getij") + (shift != 0 ? " (cm ALAT)" : "")).replace(' ', '\u00A0'));
         top.setSpan(new ForegroundColorSpan(Theme.STN), s, top.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int a = top.length();
         top.append("\u00A0\u00A0▾");
@@ -721,7 +725,7 @@ final class KalenderScreen extends FrameLayout {
             for (GetijKalender.Extreme e : d.extremes) {
                 if (desc.length() > 0) desc.append("; ");
                 desc.append(e.high ? L.t("hoogwater") : L.t("laagwater")).append(" ").append(Format.clock(e.t))
-                        .append(", ").append(e.cm).append(" cm");
+                        .append(", ").append(e.cm + shift).append(" cm");
             }
             chart.setContentDescription(desc);
             chartBox.addView(chart, new LinearLayout.LayoutParams(-1, px(190)));
@@ -750,7 +754,7 @@ final class KalenderScreen extends FrameLayout {
                     tm.setText(Format.clock(e.t));
                     r.addView(tm, new LinearLayout.LayoutParams(0, -2, 1f));
                     TextView h = text(17, Theme.STN, false);
-                    h.setText(Format.signed(e.cm) + " cm");
+                    h.setText(Format.signed(e.cm + shift) + " cm");
                     r.addView(h);
                     list.addView(r, new LinearLayout.LayoutParams(-1, px(38)));
                     if (i < d.extremes.size() - 1) {
@@ -900,7 +904,7 @@ final class KalenderScreen extends FrameLayout {
         TextView time = text(16, Theme.TEXT, false);
         time.setText(Format.clock(e.t));
         TextView cm = text(16, Theme.STN, false);
-        cm.setText(Format.signed(e.cm) + (unit ? " cm" : ""));
+        cm.setText(Format.signed(e.cm + shift) + (unit ? " cm" : ""));
         cm.setGravity(Gravity.END);
         for (TextView t : new TextView[] {kind, time, cm}) {
             t.setMaxLines(1);
@@ -1193,14 +1197,14 @@ final class KalenderScreen extends FrameLayout {
             float span = Math.max(1, day.end - day.start);
             int vmin = Integer.MAX_VALUE, vmax = Integer.MIN_VALUE;
             for (GetijKalender.Extreme e : day.extremes) {
-                vmin = Math.min(vmin, e.cm);
-                vmax = Math.max(vmax, e.cm);
+                vmin = Math.min(vmin, e.cm + shift);
+                vmax = Math.max(vmax, e.cm + shift);
             }
             if (curve != null) {
                 for (int v : curve) {
                     if (v == WaterData.NO_VALUE) continue;
-                    vmin = Math.min(vmin, v);
-                    vmax = Math.max(vmax, v);
+                    vmin = Math.min(vmin, v + shift);
+                    vmax = Math.max(vmax, v + shift);
                 }
             }
             if (vmin > vmax) return;
@@ -1247,7 +1251,7 @@ final class KalenderScreen extends FrameLayout {
                         pen = false;
                         continue;
                     }
-                    float px1 = x(day.start + (long) i * GetijKalender.SLOT, left, w, span), py = y(curve[i], lo, hi, top, h);
+                    float px1 = x(day.start + (long) i * GetijKalender.SLOT, left, w, span), py = y(curve[i] + shift, lo, hi, top, h);
                     if (pen) p.lineTo(px1, py);
                     else p.moveTo(px1, py);
                     pen = true;
@@ -1276,7 +1280,7 @@ final class KalenderScreen extends FrameLayout {
             paint.setTextAlign(Paint.Align.CENTER);
             for (GetijKalender.Extreme e : day.extremes) {
                 int c = e.high ? Theme.MEAS : Theme.LEG;
-                float ex = x(e.t, left, w, span), ey = y(e.cm, lo, hi, top, h);
+                float ex = x(e.t, left, w, span), ey = y(e.cm + shift, lo, hi, top, h);
                 paint.setColor(c);
                 canvas.drawCircle(ex, ey, 4 * dp, paint);
                 float ly = e.high ? Math.max(top - 6 * dp, ey - 11 * dp) : Math.min(top + h + 4 * dp, ey + 12 * dp);

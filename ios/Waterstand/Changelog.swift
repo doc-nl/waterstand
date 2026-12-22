@@ -10,6 +10,7 @@ enum Changelog {
     static var versions: [Version] { [
         Version(name: "4.0", lines: [
             L("Hoogte t.o.v. ALAT kan nu bij 77 meetpunten in plaats van 56. Nieuw zijn onder meer Breskens, Cadzand, Borssele, Holwerd, Termunterzijl en IJmuiden noordersluis west, en op de rivieren Dordrecht, Heinenoord, Krimpen aan de Lek, Krimpen aan den IJssel en Schoonhoven. Bij Spijkenisse is de waarde 1 cm bijgesteld."),
+            L("Staat de hoogte t.o.v. ALAT aan, dan rekenen de getijkalender en de widgets nu ook in cm ALAT, bij meetpunten waar dat kan."),
         ]),
         Version(name: "3.9", lines: [
             L("Hoog- en laagwater staan er alleen nog bij meetpunten met getij. Bij een rivier zonder getij (zoals Venlo of Lobith) verschenen anders rimpels van een paar centimeter als hoog- en laagwater."),

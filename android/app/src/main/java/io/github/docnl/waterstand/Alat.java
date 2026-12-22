@@ -32,6 +32,12 @@ final class Alat {
         return v != null ? v : NONE;
     }
 
+    /** Als offset(), maar NONE als "Hoogte t.o.v. ALAT" uit staat. Voor de kalender en de widgets. */
+    static int offsetAlsAan(android.content.Context c, Stations.Station st) {
+        return c.getSharedPreferences("waterstand", android.content.Context.MODE_PRIVATE).getBoolean("alat", false)
+                ? offset(st) : NONE;
+    }
+
     static final int NONE = Integer.MIN_VALUE;
 
     /** Echte waterdiepte in cm: kaartdiepte (cm onder ALAT) plus de stand boven ALAT. */

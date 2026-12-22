@@ -38,6 +38,8 @@ final class KalenderModel: ObservableObject {
     @Published private(set) var naam = ""
     private(set) var lat = 52.0, lon = 4.3
     private(set) var unit = "cm NAP"
+    /// Opgeteld bij elke getoonde hoogte: NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders 0.
+    private(set) var shift = 0
     let today: Int
 
     @Published var year: Int
@@ -72,7 +74,9 @@ final class KalenderModel: ObservableObject {
         naam = station?.naam ?? fallbackName
         lat = station?.lat ?? 52.0
         lon = station?.lon ?? 4.3
-        unit = msl ? "cm MSL" : "cm NAP"
+        let alat = UserDefaults.standard.bool(forKey: "alat") ? Alat.offset(station) : nil
+        shift = alat ?? 0
+        unit = alat != nil ? "cm ALAT" : msl ? "cm MSL" : "cm NAP"
         states = [:]
         curve = nil
         curveFor = 0
@@ -327,7 +331,7 @@ struct GetijKalenderView: View {
                 Spacer()
                 Sluitknop { dismiss() }
             }
-            KalenderMeetpuntKnop(k: k, subtitle: L("astronomisch getij"))
+            KalenderMeetpuntKnop(k: k, subtitle: L("astronomisch getij") + (k.shift != 0 ? " (cm ALAT)" : ""))
         }
     }
 
@@ -568,7 +572,7 @@ struct GetijKalenderView: View {
             .foregroundColor(e.high ? Theme.meas : Theme.leg)
             .accessibilityLabel(e.high ? L("hoogwater") : L("laagwater"))
         Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
-        Text(Format.signed(e.cm) + (unit ? " cm" : "")).monospacedDigit().foregroundColor(Theme.stn)
+        Text(Format.signed(e.cm + k.shift) + (unit ? " cm" : "")).monospacedDigit().foregroundColor(Theme.stn)
             .gridColumnAlignment(.trailing)
     }
 
@@ -807,7 +811,7 @@ struct KalenderDagView: View {
 
     private func chart(_ d: GetijKalender.Day, sun: Astro.RiseSet) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            KalenderDagChart(day: d, curve: k.curveFor == d.start ? k.curve : nil, sun: sun, now: AppModel.nowS())
+            KalenderDagChart(day: d, curve: k.curveFor == d.start ? k.curve : nil, shift: k.shift, sun: sun, now: AppModel.nowS())
                 .frame(height: 190)
             HStack(spacing: 14) {
                 Text(k.unit + ", " + L("astronomisch"))
@@ -821,7 +825,7 @@ struct KalenderDagView: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(d.extremes.map { "\($0.high ? L("hoogwater") : L("laagwater")) \(Format.clock($0.t)), \($0.cm) cm" }.joined(separator: "; "))
+        .accessibilityLabel(d.extremes.map { "\($0.high ? L("hoogwater") : L("laagwater")) \(Format.clock($0.t)), \($0.cm + k.shift) cm" }.joined(separator: "; "))
     }
 
     private func extremes(_ d: GetijKalender.Day) -> some View {
@@ -834,7 +838,7 @@ struct KalenderDagView: View {
                         .frame(width: 92, alignment: .leading)
                     Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
                     Spacer()
-                    Text(Format.signed(e.cm) + " cm").monospacedDigit().foregroundColor(Theme.stn)
+                    Text(Format.signed(e.cm + k.shift) + " cm").monospacedDigit().foregroundColor(Theme.stn)
                 }
                 .font(.hoofd(17))
                 .frame(height: 38)
@@ -882,6 +886,7 @@ struct KalenderDagView: View {
 struct KalenderDagChart: View {
     let day: GetijKalender.Day
     let curve: [Int]?
+    let shift: Int
     let sun: Astro.RiseSet
     let now: Int
 
@@ -889,6 +894,7 @@ struct KalenderDagChart: View {
         Canvas { ctx, size in
             var vals = day.extremes.map(\.cm)
             if let c = curve { vals += c.filter { $0 != WaterData.noValue } }
+            vals = vals.map { $0 + shift }
             guard let vmin = vals.min(), let vmax = vals.max() else { return }
             let pad = max(5, Double(vmax - vmin) * 0.12)
             let lo = Double(vmin) - pad, hi = Double(vmax) + pad
@@ -936,7 +942,7 @@ struct KalenderDagChart: View {
                 var pen = false
                 for (i, val) in c.enumerated() {
                     guard val != WaterData.noValue else { pen = false; continue }
-                    let pt = CGPoint(x: x(day.start + i * GetijKalender.slot), y: y(Double(val)))
+                    let pt = CGPoint(x: x(day.start + i * GetijKalender.slot), y: y(Double(val + shift)))
                     if pen { p.addLine(to: pt) } else { p.move(to: pt); pen = true }
                 }
                 ctx.stroke(p, with: .color(Theme.astro), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [5, 5]))
@@ -953,7 +959,7 @@ struct KalenderDagChart: View {
             // Hoog- en laagwater
             for e in day.extremes {
                 let c = e.high ? Theme.meas : Theme.leg
-                let pt = CGPoint(x: x(e.t), y: y(Double(e.cm)))
+                let pt = CGPoint(x: x(e.t), y: y(Double(e.cm + shift)))
                 ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 4, y: pt.y - 4, width: 8, height: 8)), with: .color(c))
                 let ly = e.high ? max(top - 6, pt.y - 11) : min(top + h + 4, pt.y + 12)
                 let lx = min(max(pt.x, left + 16), left + w - 16)

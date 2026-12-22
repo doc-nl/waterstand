@@ -2686,6 +2686,14 @@ public class MainActivity extends Activity {
                 tvUnit.setText(unitShown());
                 render();
                 refresh.run();
+                // Ook in de widgets
+                final android.content.Context app = getApplicationContext();
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        WaterWidget.refreshAll(app, false, null);
+                    }
+                }, "widget").start();
             }
         });
         bindSegment(nightSeg, new Step() {

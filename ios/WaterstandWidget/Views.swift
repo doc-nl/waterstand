@@ -5,6 +5,9 @@ import WidgetKit
 struct WidgetInfo {
     var naam = ""
     var getal = "–"
+    var eenheid = "cm NAP"
+    /// Opgeteld bij elke getoonde hoogte: NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders 0.
+    var verschuif = 0
     var getalKleur = Theme.meas
     var trend = ""
     var trendKleur = Theme.stn
@@ -15,9 +18,12 @@ struct WidgetInfo {
 
     init(_ e: WaterEntry) {
         naam = e.station?.naam ?? L("Waterstand")
+        let alat = Alat.aanInWidgets ? Alat.offset(e.station) : nil
+        verschuif = alat ?? 0
+        eenheid = alat != nil ? "cm ALAT" : e.station?.eenheid ?? "cm NAP"
         guard let d = e.data, d.valid, d.lastSlot >= 0 else { return }
         let v = d.lastMeasurement
-        getal = Format.signed(v)
+        getal = Format.signed(v + verschuif)
         getalKleur = WidgetInfo.kleur(v, code: e.station?.code)
         let rate = d.ratePerHour()
         if rate != WaterData.noValue {
@@ -31,6 +37,8 @@ struct WidgetInfo {
         let ti = d.shownTides(e.now)
         hw = ti.hw
         lw = ti.lw
+        hw.value += verschuif
+        lw.value += verschuif
     }
 
     /// Blauw zoals de meting; voorbij een grens van Rijkswaterstaat in de kleur van die grens.
@@ -86,7 +94,7 @@ struct GetalView: View {
                     .foregroundColor(i.getalKleur)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                Text("cm NAP")
+                Text(i.eenheid)
                     .font(.system(size: 12))
                     .foregroundColor(Theme.dim)
                 Spacer(minLength: 4)
@@ -132,7 +140,7 @@ struct KleineGrafiekView: View {
             }
             if let d = entry.data {
                 WidgetGrafiek(data: d, now: entry.now, uren: entry.bereik.uren(standaard: 6), breed: false,
-                              getijden: WidgetInfo(entry))
+                              getijden: i)
             } else {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))
             }
@@ -157,7 +165,7 @@ struct BreedView: View {
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                         .padding(.top, 8)
-                    Text("cm NAP")
+                    Text(i.eenheid)
                         .font(.system(size: 12))
                         .foregroundColor(Theme.dim)
                     if !i.trend.isEmpty {
@@ -190,7 +198,7 @@ struct BreedView: View {
 
 /// Grafiekje van `uren` terug tot `uren` vooruit rond `now`: astronomisch (grijs gestippeld),
 /// verwachting (oranje) vanaf de laatste meting en gemeten (blauw), zoals in de app. Links een
-/// schaal in cm NAP. Breed: tijdas onder en "HW"/"LW" bij de stipjes; klein: geen tijdas en de
+/// schaal in cm NAP (of ALAT). Breed: tijdas onder en "HW"/"LW" bij de stipjes; klein: geen tijdas en de
 /// hoogte zelf bij de stipjes, zodat je ziet hoe hoog en hoe laag het wordt.
 struct WidgetGrafiek: View {
     let data: WaterData
@@ -224,6 +232,10 @@ struct WidgetGrafiek: View {
             }
         }
         guard lo <= hi else { return }
+        // Vanaf hier in getoonde waarden (cm ALAT of NAP), zodat de schaal ronde getallen heeft
+        let verschuif = getijden.verschuif
+        lo += verschuif
+        hi += verschuif
         let stap = WidgetGrafiek.stap(hi - lo)
         let yLo = Double((Int(floor(Double(lo) / Double(stap)))) * stap)
         let yHi = Double((Int(ceil(Double(hi) / Double(stap)))) * stap)
@@ -258,7 +270,7 @@ struct WidgetGrafiek: View {
             for i in a...b {
                 let w = d.valueAt(s, i)
                 if w == WaterData.noValue { open = false; continue }
-                let pt = CGPoint(x: x(d.timeOf(i)), y: y(Double(w)))
+                let pt = CGPoint(x: x(d.timeOf(i)), y: y(Double(w + verschuif)))
                 if open { p.addLine(to: pt) } else { p.move(to: pt); open = true }
             }
             return p
@@ -282,7 +294,7 @@ struct WidgetGrafiek: View {
 
         // Punt bij de laatste meting
         if laatste >= 0 && d.lastMeasurementTime >= van {
-            let c = CGPoint(x: x(d.lastMeasurementTime), y: y(Double(d.lastMeasurement)))
+            let c = CGPoint(x: x(d.lastMeasurementTime), y: y(Double(d.lastMeasurement + verschuif)))
             let r: CGFloat = 3.5
             ctx.fill(Path(ellipseIn: CGRect(x: c.x - r - 1.5, y: c.y - r - 1.5, width: 2 * r + 3, height: 2 * r + 3)),
                      with: .color(Theme.bg))
