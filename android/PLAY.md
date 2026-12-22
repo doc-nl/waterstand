@@ -1,6 +1,6 @@
 # Waterstand in Google Play
 
-Bij versie 5.2, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
+Bij versie 5.3, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
 later. De teksten voor de vermelding staan hieronder in het Nederlands en het Engels.
 
 ## 1. De app bundle (.aab)
@@ -135,10 +135,10 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) en BSH (Duitsland), Hydrologisch 
 Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-**Releasenotities (max. 500):** voor testers die een oudere versie hebben. (430)
+**Releasenotities (max. 500):** voor testers die een oudere versie hebben. (489)
 
 ```
-Nieuw in 5.2:
+Nieuw in 5.3:
 • Tik in de grafiek op een tijdstip en de lijn springt erheen
 • Lijnen ook zonder kleur te onderscheiden en grijze tekst beter leesbaar
 • TalkBack leest de dagen van de getijkalender voor
@@ -146,6 +146,7 @@ Nieuw in 5.2:
 • Widgets: uren terug en vooruit apart te kiezen, cm NAP onder HW en LW
 • Hoog- en laagwater lopen ook zonder internet door
 • Privacy: de app vraagt alleen nog je globale locatie
+• Smalle telefoons: tekst onder de maan valt niet meer weg
 ```
 
 ### Engels
@@ -216,10 +217,10 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological I
 This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
-**Release notes (max. 500):** (423)
+**Release notes (max. 500):** (478)
 
 ```
-New in 5.2:
+New in 5.3:
 • Tap a moment in the chart and the line jumps there
 • Lines can be told apart without colour, and grey text is easier to read
 • TalkBack reads out the days of the tide calendar
@@ -227,6 +228,7 @@ New in 5.2:
 • Widgets: choose hours back and ahead separately, cm NAP below HW and LW
 • High and low water keep up without internet
 • Privacy: the app now only asks for your approximate location
+• Narrow phones: text below the moon no longer cut off
 ```
 
 ### Overig
@@ -237,10 +239,11 @@ getoond), website `https://github.com/doc-nl/waterstand`.
 ## 6. Afbeeldingen
 
 - App-icoon 512 × 512 PNG en feature graphic 1024 × 500: in de projectmap `googleplay/`.
-- Er staan 11 schermafdrukken van versie 3.4 in `googleplay/screenshots/` (Nederlands). Maak ze opnieuw voor de openbare
-  release: wind, ALAT en de nieuwe lijnstijlen staan er nog niet op. Voor de Engelse vermelding is een Engelse set nodig.
+- Schermafdrukken van versie 5.2 (22 december 2026), Nederlands en Engels, 1080 × 2160: in de projectmap
+  `googleplay/screenshots-5.2/`. Google Play neemt er hooguit acht per taal: 01 t/m 08, 09 en 10 zijn reserve. Opnieuw maken kan met
+  `tools/screenshots/maak.sh`, zonder emulator.
 - Telefoonscreenshots: minstens 2, PNG/JPEG, de lange zijde hooguit 2× de korte (dus moderne
-  telefoonschermen van 20:9 eerst bijsnijden of een rand toevoegen). Nodig voor gesloten test en
+  telefoonschermen van 20:9 eerst bijsnijden of een rand toevoegen; de set van 5.2 is precies 2:1). Nodig voor gesloten test en
   productie; voor een interne test kan het later.
 
 ## 7. Later: uploaden vanuit een script

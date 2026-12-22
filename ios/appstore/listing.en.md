@@ -112,3 +112,4 @@ First version in the App Store: the water level at the nearest station with meas
 | 7 | Sun and moon | Spring tide, moon and twilight |
 | 8 | Station on the map | Over 300 stations |
 | 9 | Night mode | Red light for in the dark |
+| 10 | Wind and water | Wind, water temperature and river discharge |

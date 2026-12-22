@@ -1328,3 +1328,7 @@ Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat he
 # ---------- iOS 4.5 / Android 5.2 ----------
 In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle hoogtes geldt. Het driehoekje bij een gehaalde grens staat voor het getal.
 = In the widgets, cm NAP (or cm ALAT) is now below HW and LW, because it applies to all the levels. The triangle for a reached threshold is in front of the number.
+
+# ---------- Android 5.3 ----------
+Op smalle telefoons valt de tekst onder het maantje niet meer weg als het grote getal breed is, zoals +129 met "verwacht" ernaast. Het getal wordt dan iets kleiner.
+= On narrow phones the text below the moon is no longer cut off when the big number is wide, such as +129 with "forecast" next to it. The number then gets slightly smaller.

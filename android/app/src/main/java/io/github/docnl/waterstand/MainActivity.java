@@ -985,7 +985,15 @@ public class MainActivity extends Activity {
         tvNum.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         tvNum.setLetterSpacing(-0.03f);
         tvNum.setPadding(px(4), 0, px(12), 0);
+        tvNum.setGravity(Gravity.CENTER_VERTICAL);
         big.addView(tvNum, new LinearLayout.LayoutParams(-2, -2));
+        big.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                // Breedte bekend of gewijzigd: past het getal?
+                if (r - l != or - ol) v.post(new Runnable() { public void run() { fitNumber(); } });
+            }
+        });
 
         LinearLayout unit = new LinearLayout(this);
         unit.setOrientation(LinearLayout.VERTICAL);
@@ -1261,6 +1269,28 @@ public class MainActivity extends Activity {
         return size;
     }
 
+    /**
+     * Maakt het grote getal kleiner als het naast maan en eenheid niet past ("+129" op een scherm van
+     * 360 dp), anders viel links een stuk van de maantekst weg. De regel houdt zijn hoogte, zodat de
+     * grafiek niet verspringt bij het schuiven.
+     */
+    private void fitNumber() {
+        if (tvNum == null) return;
+        tvNum.setTextSize(TypedValue.COMPLEX_UNIT_SP, numberSize());
+        android.text.TextPaint p = tvNum.getPaint();
+        Paint.FontMetricsInt fm = p.getFontMetricsInt();
+        tvNum.setMinHeight(fm.descent - fm.ascent);
+        LinearLayout row = (LinearLayout) tvNum.getParent();
+        int room = row.getWidth() - tvNum.getPaddingLeft() - tvNum.getPaddingRight();
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View v = row.getChildAt(i);
+            if (v != tvNum) room -= v.getLayoutParams().width;  // maan en eenheid: vaste breedte
+        }
+        if (room <= 0) return;  // nog niet opgemaakt
+        float w = p.measureText(tvNum.getText().toString());
+        if (w > room) tvNum.setTextSize(TypedValue.COMPLEX_UNIT_PX, p.getTextSize() * (room - 1) / w);
+    }
+
     private TextView legendText(int color) {
         TextView t = text(15, color, Typeface.NORMAL);
         t.setSingleLine(true);
@@ -1368,6 +1398,7 @@ public class MainActivity extends Activity {
                 tvTrend.setTextColor(rate > 0 ? Theme.UP : rate < 0 ? Theme.DOWN : Theme.STN);
             }
         }
+        fitNumber();
         legend.setVisibility(shown.valid ? View.VISIBLE : View.INVISIBLE);
         // Alle getallen in de legenda horen bij hetzelfde moment als het grote getal (de laatste meting)
         int at = cursor >= 0 ? cursor : last >= 0 ? last : WaterData.NOW_SLOT;
