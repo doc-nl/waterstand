@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1020);
+        HashMap<String, String> t = new HashMap<>(1022);
         t.put("({0}% meer)", "({0}% more)");
         t.put("({0}% minder)", "({0}% less)");
         t.put("1 dag", "1 day");
@@ -247,6 +247,7 @@ final class TaalEN {
         t.put("Op afstand", "By distance");
         t.put("Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het menu Acties, in plaats van vegen.", "On the name and the large number, Next station and Previous station are in the Actions menu, instead of swiping.");
         t.put("Op naam", "By name");
+        t.put("Op smalle telefoons valt de tekst onder het maantje niet meer weg als het grote getal breed is, zoals +129 met \"verwacht\" ernaast. Het getal wordt dan iets kleiner.", "On narrow phones the text below the moon is no longer cut off when the big number is wide, such as +129 with \"forecast\" next to it. The number then gets slightly smaller.");
         t.put("Ophalen bij Rijkswaterstaat lukte niet.", "Fetching from Rijkswaterstaat failed.");
         t.put("Ophalen bij Rijkswaterstaat lukte niet. Tik om opnieuw te proberen.", "Could not fetch data from Rijkswaterstaat. Tap to try again.");
         t.put("Ophalen mislukt ({0})", "Fetch failed ({0})");
