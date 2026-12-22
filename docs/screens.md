@@ -2,7 +2,7 @@
 
 *[Back to the overview](../README.en.md) · [Nederlands](schermen.md)*
 
-Firmware for three Waveshare touch displays (round, wide and small) that show the current water level of the nearest Rijkswaterstaat gauge, with a graph of the measured level, the forecast and the astronomical tide. The display is an always-on water level clock: plug it into a USB charger and it refreshes itself.
+Firmware for three Waveshare touch displays (round, wide and small) that show the current water level of the nearest Rijkswaterstaat station, with a chart of the measured level, the forecast and the astronomical tide. The display is an always-on water level clock: plug it into a USB charger and it refreshes itself.
 
 The text on the displays is in Dutch for now. The screenshots below are in Dutch too; this guide explains what everything means.
 
@@ -12,25 +12,25 @@ The text on the displays is in Dutch for now. The screenshots below are in Dutch
 
 ![The same on the wide 4.3 inch display](scherm_breed.png)
 
-*On the wide display (800×480) the graph runs across the full width.*
+*On the wide display (800×480) the chart runs across the full width.*
 
 ![The same on the small 2.8 inch display](scherm_klein.png)
 
-*On the small display (320×240, landscape) everything is more compact: HW and LW next to the number, the graph below it.*
+*On the small display (320×240, landscape) everything is more compact: HW and LW next to the number, the chart below it.*
 
 ## What it does
 
 - Picks the nearest Rijkswaterstaat station to the location you set, or a station you choose on the display.
 - Shows the latest measured water level in cm relative to NAP (the Dutch ordnance datum; at sea relative to mean sea level, cm MSL), with the time, the distance to the station and how fast the water is rising or falling (cm per hour, "cm/u" on the display).
 - Shows the forecast (*verwacht*) and the astronomical tide (*astro*), and the **surge** (*opzet*): how far the measurement is above (or below) the astronomical tide, for example because of wind.
-- Draws a graph with three lines:
+- Draws a chart with three lines:
   - **measured** (blue, thick): measured water level
-  - **forecast** (coral red): predicted water level
+  - **forecast** (coral red): expected water level
   - **astronomical** (grey, dotted): astronomical tide
 - Shows the next **high water** (HW) and **low water** (LW). With an **agger** (a double low water, as at Hoek van Holland) the other low water of the pair is shown below it.
 - Shows the **moon** with the illuminated percentage and **spring tide** (*springtij*) or **neap tide** (*doodtij*). Tap it for sun and moon rise/set, twilight and a tide clock.
-- **Alarm** with the Rijkswaterstaat warning levels (or your own level), **night mode**, and the **water temperature** and **discharge** of the Rhine and Meuse.
-- The graph starts at 12 hours back and 12 hours ahead (adjustable from 1 to 24 hours each). With two fingers you zoom from 1 to 48 hours on screen; data is available for 48 hours back and 48 hours ahead.
+- **Alarm** with the Rijkswaterstaat thresholds (or your own threshold), **night mode**, and the **water temperature** and **discharge** of the Rhine and Meuse.
+- The chart starts at 12 hours back and 12 hours ahead (adjustable from 1 to 24 hours each). With two fingers you zoom from 1 to 48 hours on screen; data is available for 48 hours back and 48 hours ahead.
 - Fetches new data every 5 minutes (Rijkswaterstaat measures every 10 minutes). If the data is older than 25 minutes, the status line turns yellow.
 
 What the displays do and don't have compared with the apps is in the [feature table](../README.en.md#features-per-platform).
@@ -96,7 +96,7 @@ The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [
 
 ## Controls
 
-- **Drag one finger** over the graph: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
+- **Drag one finger** over the chart: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
 - **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. A single tap does nothing.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
 - **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
@@ -105,7 +105,7 @@ The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [
 - **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide (1 to 4 days after new and full moon), grey is neap tide. On the small display the moon is shown small next to the gear; tap it for everything.
 - **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details. Can be turned off in the settings.
 - **Night mode** (*Uit*, *Aan* or *Auto*: off, on or auto): everything turns red and dimmed, so the display doesn't dazzle you at night. Auto does this from sunset to sunrise at your location. A tap gives the normal colours for 30 seconds. The night brightness is set in `include/config.h`.
-- **Alarm** (*Uit*, *RWS* or *Eigen*: off, Rijkswaterstaat or your own): **RWS** by default, the warning levels Rijkswaterstaat uses for the station on Waterinfo (low, slightly raised, raised, high water, extreme). You can also choose your own level in cm NAP. When the measurement or the forecast reaches such a level, a coloured dotted line appears in the graph, the area between the line and the level is shaded, and the status line says when, for example "Verlaagde waterstand om zo 18:20" (low water level at Sun 18:20). The levels are in `include/grenzen.h` and are generated with `tools/genereer_grenzen.py`.
+- **Alarm** (*Uit*, *RWS* or *Eigen*: off, Rijkswaterstaat or your own): **RWS** by default, the thresholds Rijkswaterstaat uses for the station on Waterinfo (low, slightly raised, raised, high water, extreme). You can also choose your own threshold in cm NAP. When the measurement or the forecast reaches one of these, a coloured dotted line appears in the chart, the area between the line and the threshold is shaded, and the status line says when, for example "Verlaagde waterstand om zo 18:20" (low water level at Sun 18:20). The thresholds are in `include/grenzen.h` and are generated with `tools/genereer_grenzen.py`.
 - The dotted vertical line marks **now**. To the left you see what was measured, to the right (slightly lighter) the forecast.
 - Without Wi-Fi, "Geen wifi, zie de instellingen" (no Wi-Fi, see the settings) appears after half a minute; the display keeps trying. For any other problem, a red message appears below the station name. The firmware tries again after a minute.
 
@@ -162,7 +162,7 @@ src/gt911.*           touch controller (round and wide)
 src/rws.*             requests to Rijkswaterstaat
 src/rws_parse.h       processing the JSON response
 src/extra.*           water temperature and discharge
-src/waterdata.*       time grid, high and low water, agger, warning levels, nearest station
+src/waterdata.*       time grid, high and low water, agger, thresholds, nearest station
 src/astro.*           sun and moon rise/set, twilight, moon phase
 src/ui.*              display with LVGL 8 (layouts for round, wide and small)
 src/ui_instellen.*    choosing Wi-Fi and town on the display
@@ -171,11 +171,11 @@ src/plaatsen.*        searching towns by name
 src/fonts/            fonts (Montserrat), made with tools/genereer_fonts.sh
 include/config.h      settings with default values
 include/stations.h    generated list of stations
-include/grenzen.h     generated warning levels per station
+include/grenzen.h     generated thresholds per station
 include/temperatuur.h generated list of temperature stations
 include/plaatsenlijst.h generated list of towns (GeoNames)
 include/rws_ca.h      root certificates for the HTTPS connection
-tools/                scripts for stations, towns, warning levels, certificates and fonts
+tools/                scripts for stations, towns, thresholds, certificates and fonts
 test/                 PC tests and display simulation with real data
 ```
 
@@ -196,7 +196,7 @@ Create `src/board_<name>.cpp` with the functions from `src/board.h`, add the dis
 ## Assumptions and limitations
 
 - The pins and the display initialisation come from the Waveshare wiki and Waveshare's demo code (2.8C), from the board configuration of [ESP32_Display_Panel](https://github.com/esp-arduino-libs/ESP32_Display_Panel) (4.3B) and from [Waveshare's Arduino examples](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) (C5).
-- On the small display the picture is rotated in software (the panel is portrait), and with more than 22 hours on screen the graph shows one point per 20 minutes instead of per 10.
+- On the small display the picture is rotated in software (the panel is portrait), and with more than 22 hours on screen the chart shows one point per 20 minutes instead of per 10.
 - On the 4.3B the backlight can only be on or off. Brightness and night mode are made there by darkening the colours; black then stays slightly lighter than on the round display.
 - The window on the displays stays at 1 to 24 hours back and ahead (up to 48 in the apps), because zooming is slower on an ESP32.
 - Only Dutch Rijkswaterstaat stations; no German or Belgian ones.

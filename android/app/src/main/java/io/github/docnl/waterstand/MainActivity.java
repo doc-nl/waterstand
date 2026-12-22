@@ -2472,7 +2472,7 @@ public class MainActivity extends Activity {
         final TextView depthVal = stepper(box, L.t("Kaartdiepte"));
         final View depthRow = (View) depthVal.getParent();
         final TextView depthInfo = text(13, Theme.DIM, Typeface.NORMAL);
-        depthInfo.setText(L.t("De diepte uit de zeekaart op jouw plek (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT."));
+        depthInfo.setText(L.t("De diepte uit de zeekaart op jouw locatie (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT."));
         depthInfo.setPadding(0, px(6), 0, 0);
         box.addView(depthInfo);
 

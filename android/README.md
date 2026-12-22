@@ -78,7 +78,7 @@ De app gebruikt dezelfde aanpak als de firmware en de iOS-app, in Java, zonder b
 | `Melding.java` | Melding bij grens: inplannen en verversen op de achtergrond |
 | `Wind.java` | Wind bij het meetpunt (Open-Meteo) |
 | `L.java`, `Taal.java`, `TaalEN.java` | Taalkeuze en de Engelse teksten (`TaalEN.java` komt uit `vertalingen/en.txt`) |
-| `Theme.java`, `Sluitknop.java`, `Plek.java` | Kleuren en lijnstijlen, het sluitkruisje, de laatst bekende plek (buiten de reservekopie) |
+| `Theme.java`, `Sluitknop.java`, `Plek.java` | Kleuren en lijnstijlen, het sluitkruisje, de laatst bekende locatie (buiten de reservekopie) |
 | `Changelog.java` | "Wat is er nieuw": bij elke versie aanvullen |
 
 Welke gegevens elk Nederlands meetpunt heeft, staat in [docs/meetpunten.md](docs/meetpunten.md) (stand 4 december 2026).

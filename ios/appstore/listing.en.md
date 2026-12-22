@@ -48,13 +48,13 @@ STATIONS
 • Swipe over the name for the next station nearby
 
 ALARM AND NOTIFICATIONS
-• Official Rijkswaterstaat thresholds or your own level
+• Official Rijkswaterstaat thresholds or your own threshold
 • Beyond the threshold the chart changes colour, so you see straight away when the water is too high or too low
 • Push notification when the water passes a threshold, up to 3 hours in advance if you like
 
 ON THE WATER
 • Water level above LAT (ALAT), the chart datum, at 77 stations
-• Enter the chart depth and see the real water depth at your spot
+• Enter the chart depth and see the real water depth at your location
 • Wind at the station in Beaufort, with direction and gusts
 • Night mode with red light, so your eyes stay used to the dark
 
@@ -106,9 +106,9 @@ First version in the App Store: the water level at the nearest station with meas
 | 1 | Main screen, 12 hours back and ahead | The water level near you |
 | 2 | Cursor on high water | Tap to see any moment |
 | 3 | Tide calendar | High and low water for any day |
-| 4 | Alarm with your own level | An alert when the water gets too high |
+| 4 | Alarm with your own threshold | An alert when the water gets too high |
 | 5 | Widgets on the Home Screen | Always in view |
-| 6 | LAT with water depth | The real depth at your spot |
+| 6 | LAT with water depth | The real depth at your location |
 | 7 | Sun and moon | Spring tide, moon and twilight |
 | 8 | Station on the map | Over 300 stations |
 | 9 | Night mode | Red light for in the dark |

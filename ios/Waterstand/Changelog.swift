@@ -26,7 +26,7 @@ enum Changelog {
             L("Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven de grafiek en de meldingen die klaarstonden staan. Eerst werd alles dan gewist."),
             L("Hoog- en laagwater op het hoofdscherm lopen nu ook zonder internet door: is het voorbij, dan staat het volgende er. En een rimpeltje van een paar centimeter vlak na laagwater telt niet meer als het volgende laagwater (Botlek, Spijkenisse)."),
             L("Staat de hoogte t.o.v. ALAT aan, dan staat je eigen alarmgrens in de statusregel nu ook in cm ALAT."),
-            L("Privacy: je laatst bekende plek blijft op je telefoon en gaat niet meer mee in de reservekopie."),
+            L("Privacy: je laatst bekende locatie blijft op je telefoon en gaat niet meer mee in de reservekopie."),
         ]),
         Version(name: "4.1", lines: [
             L("Widgets met een grafiek: je kiest nu apart hoeveel uur de grafiek terugkijkt (3, 6, 12 of 24) en vooruitkijkt (6, 12, 24 of 48). Een nieuwe widget begint op 6 uur terug en 12 uur vooruit; widgets die er al staan houden hun bereik."),
@@ -88,7 +88,7 @@ enum Changelog {
         ]),
         Version(name: "2.7", lines: [
             L("Hoogte t.o.v. ALAT (zeekaart): zet dit aan in de instellingen en bij 56 getijmeetpunten aan zee, in de Wadden, Zeeland en de Nieuwe Waterweg staan het grote getal, de grafiek, hoog- en laagwater en de grenzen in cm boven ALAT, het vlak van de dieptes in de zeekaart. Op rivieren blijft het cm NAP."),
-            L("Vul je de kaartdiepte van je plek in, dan staat onder de grafiek de echte waterdiepte (of \"droog\"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."),
+            L("Vul je de kaartdiepte van je locatie in, dan staat onder de grafiek de echte waterdiepte (of \"droog\"). NAP–ALAT komt van de Dienst der Hydrografie en is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."),
         ]),
         Version(name: "2.6", lines: [
             L("Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027."),

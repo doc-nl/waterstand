@@ -100,13 +100,13 @@ MEETPUNTEN
 • Veeg over de naam naar het volgende meetpunt in de buurt
 
 ALARM EN MELDINGEN
-• Grenzen van Rijkswaterstaat of een eigen niveau
+• Grenzen van Rijkswaterstaat of een eigen grens
 • Voorbij de grens kleurt de grafiek mee, zodat je direct ziet wanneer het water te hoog of te laag staat
 • Pushmelding als het water een grens passeert, als je wilt tot 3 uur van tevoren
 
 OP HET WATER
 • Waterstand boven ALAT, het vlak van de zeekaart, bij 77 meetpunten
-• Vul de kaartdiepte in en zie de echte waterdiepte op jouw plek
+• Vul de kaartdiepte in en zie de echte waterdiepte op jouw locatie
 • Wind bij het meetpunt in Beaufort, met richting en stoten
 • Nachtmodus met rood licht, zodat je ogen aan het donker gewend blijven
 
@@ -125,7 +125,7 @@ VOOR IEDEREEN
 • Handleiding en uitleg over eb, vloed, springtij en de agger in de app
 
 PRIVACY
-Geen account, geen reclame, geen tracking. Je locatie wordt alleen op je toestel gebruikt om het dichtstbijzijnde meetpunt te kiezen en wordt nergens naartoe gestuurd.
+Geen account, geen reclame, geen tracking. Je locatie wordt alleen op je telefoon gebruikt om het dichtstbijzijnde meetpunt te kiezen en wordt nergens naartoe gestuurd.
 
 VRIJE SOFTWARE
 Waterstand is gemaakt door Marc Elvery, met hulp van Claude (Anthropic). De broncode is open (GPL-3.0): github.com/doc-nl/waterstand
@@ -182,13 +182,13 @@ STATIONS
 • Swipe over the name for the next station nearby
 
 ALARM AND NOTIFICATIONS
-• Official Rijkswaterstaat thresholds or your own level
+• Official Rijkswaterstaat thresholds or your own threshold
 • Beyond the threshold the chart changes colour, so you see straight away when the water is too high or too low
 • Push notification when the water passes a threshold, up to 3 hours in advance if you like
 
 ON THE WATER
 • Water level above LAT (ALAT), the chart datum, at 77 stations
-• Enter the chart depth and see the real water depth at your spot
+• Enter the chart depth and see the real water depth at your location
 • Wind at the station in Beaufort, with direction and gusts
 • Night mode with red light, so your eyes stay used to the dark
 
@@ -207,7 +207,7 @@ FOR EVERYONE
 • Manual and explanation of ebb, flood, spring tide and the agger in the app
 
 PRIVACY
-No account, no ads, no tracking. Your location is only used on your device to pick the nearest station and is never sent anywhere.
+No account, no ads, no tracking. Your location is only used on your phone to pick the nearest station and is never sent anywhere.
 
 FREE SOFTWARE
 Waterstand is made by Marc Elvery, with help from Claude (Anthropic). The source code is open (GPL-3.0): github.com/doc-nl/waterstand

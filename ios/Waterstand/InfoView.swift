@@ -115,7 +115,7 @@ struct InfoView: View {
         InfoSection(L("Instellingen"), icon: "gearshape") {
             Bullet(L("Uren terug en vooruit: hoe ver de grafiek kijkt als je hem opent."))
             Bullet(L("Alarm: Uit, RWS (de grenzen van Rijkswaterstaat voor dit meetpunt: verlaagd, licht verhoogd, verhoogd, hoogwater en extreem) of Eigen (één grens die je zelf kiest). Voorbij een grens kleurt het vlak tussen lijn en grens."))
-            Bullet(L("Hoogte t.o.v. ALAT: bij meetpunten aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je plek in, dan zie je onder de grafiek de echte waterdiepte. Het geldt ook in de getijkalender en de widgets. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."))
+            Bullet(L("Hoogte t.o.v. ALAT: bij meetpunten aan zee, in de Wadden, Zeeland, de Nieuwe Waterweg en op de rivieren tot Dordrecht en Schoonhoven de waterstand boven ALAT, het vlak van de zeekaart, in plaats van NAP. Vul je de kaartdiepte van je locatie in, dan zie je onder de grafiek de echte waterdiepte. Het geldt ook in de getijkalender en de widgets. De omrekening (van de Dienst der Hydrografie) is tot op ongeveer 30 cm nauwkeurig: houd altijd marge."))
             Bullet(L("Melding bij grens: een pushmelding als het water een grens passeert, eventueel tot 3 uur van tevoren (zie hieronder)."))
             Bullet(L("Watertemperatuur, Rivierafvoer en Wind: elk apart aan of uit in de regel onder hoog- en laagwater."))
             Bullet(L("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."))

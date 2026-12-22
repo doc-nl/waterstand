@@ -2,7 +2,7 @@
 
 *[Nederlands](README.md) · English*
 
-**The current water level at the nearest Rijkswaterstaat gauge, with a graph of the measured level, the forecast and the astronomical tide. For iPhone and iPad, for Android, and as an always-on water level clock on an ESP32 touch display.**
+**The current water level at the nearest Rijkswaterstaat station, with a chart of the measured level, the forecast and the astronomical tide. For iPhone and iPad, for Android, and as an always-on water level clock on an ESP32 touch display.**
 
 Rijkswaterstaat is the Dutch government agency for roads and waterways; it publishes all Dutch water level data as open data.
 
@@ -11,7 +11,7 @@ Rijkswaterstaat is the Dutch government agency for roads and waterways; it publi
 | ![The round ESP32 display](docs/scherm.png) | ![The iPhone app](docs/iphone.png) | ![The Android app](android/docs/scherm.png) |
 | round, wide or small Waveshare touch display | iOS 17 and later, also iPad | Android 8.0 and later |
 
-All three show the same basics: the big number with how fast the water is rising or falling, the surge relative to the astronomical tide, the next high and low water (including the *agger*, the double low water), the moon with spring and neap tide, and an alarm with the Rijkswaterstaat warning levels. There is no account, no advertising and no tracking.
+All three show the same basics: the big number with how fast the water is rising or falling, the surge relative to the astronomical tide, the next high and low water (including the *agger*, the double low water), the moon with spring and neap tide, and an alarm with the Rijkswaterstaat thresholds. There is no account, no advertising and no tracking.
 
 The apps are available in Dutch and English. The displays currently show Dutch text; the screenshots are in Dutch.
 
@@ -33,31 +33,31 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 
 ## Features per platform
 
-✓ = yes, – = no. The iOS and Android apps have the same features, except for Siri and Audio Graphs (the graph as sound, iOS); the displays are meant as a fixed clock on the wall or the desk and have slightly fewer.
+✓ = yes, – = no. The iOS and Android apps have the same features, except for Siri and Audio Graphs (the chart as sound, iOS); the displays are meant as a fixed clock on the wall or the desk and have slightly fewer.
 
 | Feature | ESP32 displays | iOS | Android |
 |---|:---:|:---:|:---:|
-| **Water level and graph** | | | |
-| Measured level, forecast and astronomical tide in one graph | ✓ | ✓ | ✓ |
+| **Water level and chart** | | | |
+| Measured level, forecast and astronomical tide in one chart | ✓ | ✓ | ✓ |
 | Big number with trend (cm per hour) and surge | ✓ | ✓ | ✓ |
 | High and low water at tidal stations, with agger | ✓ | ✓ | ✓ |
 | Drag the cursor with one finger, pinch and pan with two, double-tap = now | ✓ | ✓ | ✓ |
-| Tap in the graph to put the cursor at that time | – | ✓ | ✓ |
+| Tap in the chart to put the cursor at that time | – | ✓ | ✓ |
 | Window at start (hours back and ahead) | 1 to 24 hours | 1 to 48 hours | 1 to 48 hours |
 | Zoom out to | 48 hours on screen | 96 hours (4 days) | 96 hours (4 days) |
 | Refreshes every 5 minutes | ✓ (always on) | ✓ (while the app is open) | ✓ (while the app is open) |
-| Last data kept, graph shows immediately on opening | – | ✓ | ✓ |
+| Last data kept, chart shows immediately on opening | – | ✓ | ✓ |
 | **Stations** | | | |
 | Netherlands: 323 Rijkswaterstaat stations, 13 of them at sea (cm MSL) | ✓ | ✓ | ✓ |
 | Stations with only a measurement behind a switch | ✓ | ✓ | ✓ |
-| Nearest station picked automatically | ✓ (near the town you choose on the display) | ✓ (your phone's location) | ✓ (your phone's location) |
+| Nearest station picked automatically | ✓ (near the town you choose on the display) | ✓ (your device's location) | ✓ (your device's location) |
 | Pick a station from a list | ✓ (by distance) | ✓ (distance or name, with search) | ✓ (distance or name, with search) |
 | Pick a station on a map | – | ✓ | ✓ |
 | Swipe to the next station | ✓ | ✓ | ✓ |
 | Germany (PEGELONLINE and BSH) and Belgium (HIC) | – (on purpose) | ✓ | ✓ |
 | **Extras** | | | |
-| Alarm: Rijkswaterstaat warning levels or your own level | ✓ | ✓ | ✓ |
-| Notification at a warning level, at the moment itself or up to 3 hours ahead | – | ✓ | ✓ |
+| Alarm: Rijkswaterstaat thresholds or your own threshold | ✓ | ✓ | ✓ |
+| Notification at a threshold, at the moment itself or up to 3 hours ahead | – | ✓ | ✓ |
 | Night mode (red and dimmed) | ✓ (Auto = sunset to sunrise) | ✓ (Auto = dark theme) | ✓ (Auto = dark theme) |
 | Sun and moon: rise/set, twilight, moon phase, tide clock | ✓ | ✓ | ✓ |
 | Tidal range for the next four weeks (bars) | – | ✓ | ✓ |
@@ -87,7 +87,7 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 src/, include/, platformio.ini   firmware for the ESP32 displays (PlatformIO, Arduino, LVGL 8)
 docs/                            guide and screenshots of the displays
 test/                            PC tests and display simulation, with real Rijkswaterstaat responses
-tools/                           scripts: stations, warning levels, certificates, fonts, consistency
+tools/                           scripts: stations, thresholds, certificates, fonts, consistency
 vertalingen/                     translations of the apps (en.txt), see tools/vertalingen.py
 ios/                             iOS app (SwiftUI) with widgets and tests
 android/                         Android app (Java, no libraries) with widgets and tests
@@ -95,7 +95,7 @@ android/                         Android app (Java, no libraries) with widgets a
 PRIVACY.md                       privacy policy for the apps and the displays
 ```
 
-The logic (10-minute grid, high and low water, agger, warning levels, moon) is the same on all three platforms, in C++, Swift and Java. The stations and warning levels are generated by scripts from the same files.
+The logic (10-minute grid, high and low water, agger, thresholds, moon) is the same on all three platforms, in C++, Swift and Java. The stations and thresholds are generated by scripts from the same files.
 
 ### Translations
 
@@ -105,21 +105,21 @@ All app texts are written in Dutch in the code and wrapped in `L("...")` (iOS) o
 
 | What | How | Covers, among others |
 |---|---|---|
-| Firmware | `test/host/run.sh` | time, grid, Rijkswaterstaat JSON (also broken responses), HW/LW with agger (Hoek van Holland) and flat bottom (Dordrecht), warning levels and alarm, moon and sun, layout and touch on all three displays |
+| Firmware | `test/host/run.sh` | time, grid, Rijkswaterstaat JSON (also broken responses), HW/LW with agger (Hoek van Holland) and flat bottom (Dordrecht), thresholds and alarm, moon and sun, layout and touch on all three displays |
 | Android | `cd android && ./build.sh test` | the same logic in Java |
 | iOS | `cd ios && ./test.sh` and `swift test` (Mac with Xcode) | the same logic in Swift, and fetching with a simulated network |
-| Consistency | `python3 tools/controleer_samenhang.py` | firmware, Android and iOS have the same stations, warning levels and test data, and only https addresses |
+| Consistency | `python3 tools/controleer_samenhang.py` | firmware, Android and iOS have the same stations, thresholds and test data, and only https addresses |
 
 On GitHub these tests run automatically on every push (`.github/workflows/`): firmware tests and builds for all three displays, Android tests and build, and the iOS tests on a Mac (only when something in `ios/` changes).
 
 ## Sources
 
-**Source: Rijkswaterstaat.** All Dutch water levels, forecasts, the astronomical tide, the stations, the water temperature, the discharge and the warning levels come from Rijkswaterstaat:
+**Source: Rijkswaterstaat.** All Dutch water levels, forecasts, the astronomical tide, the stations, the water temperature, the discharge and the thresholds come from Rijkswaterstaat:
 
 | What | Rijkswaterstaat service | Used in |
 | --- | --- | --- |
 | Measured level, forecast and astronomical tide, water temperature, discharge, list of stations | Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`) | displays, iOS, Android |
-| Warning levels for the alarm (low, slightly raised, raised, high water, extreme) | [Waterinfo](https://waterinfo.rws.nl/) | displays, iOS, Android |
+| Thresholds for the alarm (low, slightly raised, raised, high water, extreme) | [Waterinfo](https://waterinfo.rws.nl/) | displays, iOS, Android |
 
 More about this data (in Dutch):
 
@@ -135,7 +135,7 @@ Other sources (in the apps, unless stated otherwise):
 | --- | --- | --- |
 | German stations and water levels | [PEGELONLINE](https://www.pegelonline.wsv.de/) of the Wasserstraßen- und Schifffahrtsverwaltung des Bundes (WSV) | [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0) |
 | Astronomical tide and forecast on the German coast | [BSH](https://www.bsh.de/) (Bundesamt für Seeschifffahrt und Hydrographie) | CC BY 4.0 |
-| Belgian tide gauges (cm TAW) | [Hydrological Information Centre](https://www.waterinfo.vlaanderen.be/) of Flanders Hydraulics | under the HIC's terms; automated use without a token is limited |
+| Belgian tide stations (cm TAW) | [Hydrological Information Centre](https://www.waterinfo.vlaanderen.be/) of Flanders Hydraulics | under the HIC's terms; automated use without a token is limited |
 | Wind at the station | [weather data by Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
 | Place names (displays only) | [GeoNames](https://www.geonames.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Map (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |

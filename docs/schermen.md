@@ -23,11 +23,11 @@ Firmware voor drie touchschermen van Waveshare (rond, breed en klein) die de act
 - Toont de verwachting en het astronomisch getij, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
 - Tekent een grafiek met drie lijnen:
   - **meting** (blauw, dik): gemeten waterstand
-  - **verwachting** (koraalrood): voorspelde waterstand
+  - **verwachting** (koraalrood): verwachte waterstand
   - **astronomisch** (grijs, gestippeld): astronomisch getij
 - Toont het eerstvolgende **hoogwater** en **laagwater**. Bij een **agger** (dubbel laagwater, zoals bij Hoek van Holland) staat daaronder het andere laagwater van het paar.
 - Toont de **maan** met het verlichte percentage en **springtij** of **doodtij**. Tik erop voor zon en maan op/onder, schemering en een getijklok.
-- **Alarm** met de grenswaarden van Rijkswaterstaat (of een eigen niveau), **nachtmodus**, en de **watertemperatuur** en **afvoer** van Rijn en Maas.
+- **Alarm** met de grenswaarden van Rijkswaterstaat (of een eigen grens), **nachtmodus**, en de **watertemperatuur** en **afvoer** van Rijn en Maas.
 - De grafiek start op 12 uur terug en 12 uur vooruit (instelbaar van 1 tot 24 uur elk). Met twee vingers zoom je van 1 tot 48 uur in beeld; er is gegevens voor 48 uur terug en 48 uur vooruit.
 - Haalt elke 5 minuten nieuwe gegevens op (Rijkswaterstaat meet elke 10 minuten). Zijn de gegevens ouder dan 25 minuten, dan wordt de statusregel geel.
 
@@ -62,7 +62,7 @@ Alle drie hebben 8 MB PSRAM en minstens 16 MB flash. Verder heb je alleen een US
 
 Wifi en je plaats stel je na het flashen in op het scherm zelf; zie *Eerste start*. Je hoeft geen code aan te passen.
 
-Wil je iets vast in de firmware zetten? Kopieer dan `include/secrets.example.h` naar `include/secrets.h` en haal de `//` weg voor de regels die je invult: wifi (`WIFI_SSID`, `WIFI_PASSWORD`), een exacte plek (`LOCATION_LAT`, `LOCATION_LON`) of een vast meetpunt (`STATION_CODE`, codes in [`include/stations.h`](../include/stations.h)). Een scherm met een al ingevulde `secrets.h` blijft na een update gewoon werken. Wat je op het scherm kiest gaat voor op `secrets.h`.
+Wil je iets vast in de firmware zetten? Kopieer dan `include/secrets.example.h` naar `include/secrets.h` en haal de `//` weg voor de regels die je invult: wifi (`WIFI_SSID`, `WIFI_PASSWORD`), een exacte locatie (`LOCATION_LAT`, `LOCATION_LON`) of een vast meetpunt (`STATION_CODE`, codes in [`include/stations.h`](../include/stations.h)). Een scherm met een al ingevulde `secrets.h` blijft na een update gewoon werken. Wat je op het scherm kiest gaat voor op `secrets.h`.
 
 Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan met uitleg in [`include/config.h`](../include/config.h). Je kunt ze overschrijven door ze in `secrets.h` te definiëren.
 
@@ -101,7 +101,7 @@ De plaatsen (bijna 2.000, vanaf ongeveer 500 inwoners) staan in [`include/plaats
 - **Tik op de maan**: *Zon en maan* met zon op/onder, burgerlijke en nautische schemering, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij. Op het kleine scherm staat de maan klein naast het tandwiel; tik erop voor alles.
 - **Water en afvoer**: onder hoog- en laagwater staat bijvoorbeeld "6,2 °C · Rijn 1.110↑ · Maas 230": de watertemperatuur bij het meetpunt en de afvoer van de Rijn (Lobith) en de Maas (Megen) in m³/s, met een pijl als die de komende 24 uur meer dan 5% stijgt of daalt. Tik op de regel voor details. Uit te zetten in de instellingen.
 - **Nachtmodus** (Uit, Aan of Auto): alles wordt rood en gedimd, zodat het scherm je ogen 's nachts niet verblindt. Auto doet dat van zonsondergang tot zonsopgang op je locatie. Een tik geeft 30 seconden de gewone kleuren. De nachthelderheid staat in `include/config.h`.
-- **Alarm** (Uit, RWS of Eigen): standaard **RWS**, de grenswaarden die Rijkswaterstaat op Waterinfo voor het meetpunt gebruikt (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem). Je kunt ook een eigen niveau in cm NAP kiezen. Haalt de meting of de verwachting zo'n grens, dan verschijnt een gekleurde stippellijn in de grafiek, kleurt het vlak tussen lijn en grens mee en staat in de statusregel wanneer, bijvoorbeeld "Verlaagde waterstand om zo 18:20". De grenzen staan in `include/grenzen.h` en worden gemaakt met `tools/genereer_grenzen.py`.
+- **Alarm** (Uit, RWS of Eigen): standaard **RWS**, de grenswaarden die Rijkswaterstaat op Waterinfo voor het meetpunt gebruikt (verlaagd, licht verhoogd, verhoogd, hoogwater, extreem). Je kunt ook een eigen grens in cm NAP kiezen. Haalt de meting of de verwachting zo'n grens, dan verschijnt een gekleurde stippellijn in de grafiek, kleurt het vlak tussen lijn en grens mee en staat in de statusregel wanneer, bijvoorbeeld "Verlaagde waterstand om zo 18:20". De grenzen staan in `include/grenzen.h` en worden gemaakt met `tools/genereer_grenzen.py`.
 - De gestippelde verticale lijn markeert **nu**. Links daarvan zie je wat er gemeten is, rechts (iets lichter) de verwachting.
 - Zonder wifi staat er na een halve minuut "Geen wifi, zie de instellingen"; het scherm blijft het proberen. Bij een ander probleem verschijnt een rode melding onder de naam van het meetpunt. De firmware probeert het na een minuut opnieuw.
 
@@ -133,7 +133,7 @@ Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of ui
 
 ### Meetpunten
 
-De catalogus van Rijkswaterstaat is enkele megabytes groot, te veel voor de ESP32. Daarom staat een lijst van meetpunten in [`include/stations.h`](../include/stations.h): 323 meetpunten waar Rijkswaterstaat de waterhoogte meet, ook op meren, rivieren en kanalen. Daarvan liggen er 13 op zee (12 platforms en meetpalen op de Noordzee en Kralendijk op Bonaire); die meten t.o.v. gemiddeld zeeniveau (MSL). Per meetpunt staat erbij of het ook een verwachting en een astronomisch getij levert.
+De catalogus van Rijkswaterstaat is enkele megabytes groot, te veel voor de ESP32. Daarom staat een lijst van meetpunten in [`include/stations.h`](../include/stations.h): 323 meetpunten waar Rijkswaterstaat de waterstand meet, ook op meren, rivieren en kanalen. Daarvan liggen er 13 op zee (12 platforms en meetpalen op de Noordzee en Kralendijk op Bonaire); die meten t.o.v. gemiddeld zeeniveau (MSL). Per meetpunt staat erbij of het ook een verwachting en een astronomisch getij levert.
 
 - Standaard gebruikt de firmware de 170 meetpunten met een verwachting, een astronomisch getij of op zee, voor de automatische keuze en in de keuzelijst.
 - Zet je in de instellingen **Alle meetpunten** aan, dan staan ook de meetpunten met alleen een meting in de lijst (zoals Nijkerk, Nuldernauw), met "alleen meting" eronder. Je ziet dan de gemeten lijn, zonder hoog- en laagwater. **Automatisch** neemt zo'n meetpunt alleen als het minstens 5 km dichterbij ligt dan het dichtstbijzijnde meetpunt met verwachting.
@@ -193,7 +193,7 @@ Maak `src/board_<naam>.cpp` met de functies uit `src/board.h`, voeg in `board.h`
 
 - De pinnen en de initialisatie van het scherm komen uit de Waveshare wiki en de demo-code van Waveshare (2.8C), uit de boardconfiguratie van [ESP32_Display_Panel](https://github.com/esp-arduino-libs/ESP32_Display_Panel) (4.3B) en uit de [Arduino-voorbeelden van Waveshare](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-2.8) (C5).
 - Op het kleine scherm wordt het beeld in software gedraaid (het paneel is staand) en bij meer dan 22 uur in beeld toont de grafiek een punt per 20 minuten in plaats van per 10.
-- Op de 4.3B kan de achtergrondverlichting alleen aan of uit. Helderheid en de nachtstand worden daar gemaakt door de kleuren donkerder te maken; zwart blijft dan iets lichter dan op het ronde scherm.
+- Op de 4.3B kan de achtergrondverlichting alleen aan of uit. Helderheid en de nachtmodus worden daar gemaakt door de kleuren donkerder te maken; zwart blijft dan iets lichter dan op het ronde scherm.
 - Het venster blijft op de schermen 1 tot 24 uur terug en vooruit (in de apps tot 48), omdat zoomen op een ESP32 trager gaat.
 - Alleen Nederlandse meetpunten van Rijkswaterstaat; geen Duitse of Belgische.
 - De plaatsenlijst bevat alleen Nederlandse plaatsen vanaf ongeveer 500 inwoners. Staat je dorp er niet bij, kies dan een plaats in de buurt of zoek op de naam van een meetpunt.

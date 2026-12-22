@@ -54,13 +54,13 @@ MEETPUNTEN
 • Veeg over de naam naar het volgende meetpunt in de buurt
 
 ALARM EN MELDINGEN
-• Grenzen van Rijkswaterstaat of een eigen niveau
+• Grenzen van Rijkswaterstaat of een eigen grens
 • Voorbij de grens kleurt de grafiek mee, zodat je direct ziet wanneer het water te hoog of te laag staat
 • Pushmelding als het water een grens passeert, als je wilt tot 3 uur van tevoren
 
 OP HET WATER
 • Waterstand boven ALAT, het vlak van de zeekaart, bij 77 meetpunten
-• Vul de kaartdiepte in en zie de echte waterdiepte op jouw plek
+• Vul de kaartdiepte in en zie de echte waterdiepte op jouw locatie
 • Wind bij het meetpunt in Beaufort, met richting en stoten
 • Nachtmodus met rood licht, zodat je ogen aan het donker gewend blijven
 
@@ -142,9 +142,9 @@ springtij, met een dubbel laagwater):
 | 1 | Hoofdscherm, 12 uur terug en vooruit | De waterstand bij jou in de buurt |
 | 2 | Cursor op hoogwater | Tik en zie elk tijdstip |
 | 3 | Getijkalender | Hoog- en laagwater voor elke dag |
-| 4 | Alarm met eigen niveau | Een melding als het water te hoog komt |
+| 4 | Alarm met eigen grens | Een melding als het water te hoog komt |
 | 5 | Widgets op het beginscherm | Altijd in beeld |
-| 6 | ALAT met waterdiepte | De echte diepte op jouw plek |
+| 6 | ALAT met waterdiepte | De echte diepte op jouw locatie |
 | 7 | Zon en maan | Springtij, maan en schemering |
 | 8 | Meetpunt op de kaart | Ruim 300 meetpunten |
 | 9 | Nachtmodus | Rood licht voor in het donker |

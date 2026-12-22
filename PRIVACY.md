@@ -15,8 +15,8 @@ De ESP32-schermen gebruiken alleen de plaats die je zelf op het scherm kiest (of
 
 Als je toestemming geeft, gebruikt de app je locatie om het dichtstbijzijnde meetpunt te kiezen.
 Dat gebeurt alleen op je toestel. Je locatie wordt nergens naartoe gestuurd. De app onthoudt alleen de
-laatst bekende plek, op je toestel, zodat hij meteen het goede meetpunt toont. Die plek gaat niet mee in
-de reservekopie van je telefoon.
+laatst bekende locatie, op je toestel, zodat hij meteen het goede meetpunt toont. Die locatie gaat niet mee in
+de reservekopie van je toestel.
 Zonder toestemming werkt de app ook; je kiest dan zelf een meetpunt.
 
 ## Wat de app wel ophaalt
@@ -36,7 +36,7 @@ doen staat in hun eigen privacyverklaring.
 
 Je instellingen (gekozen meetpunt, alarmgrens, weergave) en een tijdelijke kopie van de
 opgehaalde gegevens worden op je toestel bewaard en gaan niet naar de maker. Verwijder je de app, dan zijn
-ze weg. Maakt je telefoon een reservekopie (iCloud of Google), dan gaan je instellingen daarin mee.
+ze weg. Maakt je toestel een reservekopie (iCloud of Google), dan gaan je instellingen daarin mee.
 
 ## Kinderen
 
@@ -64,10 +64,10 @@ and no usage analytics. The maker never sees anything about you.
 
 The ESP32 displays only use the town you choose on the display (or set in `secrets.h`). That town and your Wi-Fi details stay on the display; the Wi-Fi password is stored there unencrypted. They only fetch data from Rijkswaterstaat and the correct time from a time server.
 
-If you give permission, the app uses your location to pick the nearest gauging station.
+If you give permission, the app uses your location to pick the nearest station.
 This happens on your device only. Your location is never sent anywhere. The app only remembers the last
-known place, on your device, so it can show the right station straight away. That place is not included in
-your phone's backup.
+known location, on your device, so it can show the right station straight away. That location is not included in
+your device's backup.
 The app also works without permission; you then choose a station yourself.
 
 ## What the app does fetch
@@ -85,9 +85,9 @@ it is described in their own privacy policies.
 
 ## On your device
 
-Your settings (chosen station, alarm level, display, language) and a temporary copy of the
+Your settings (chosen station, alarm threshold, display, language) and a temporary copy of the
 fetched data are stored on your device and are not sent to the developer. If you delete the app, they are
-gone. If your phone makes a backup (iCloud or Google), your settings are included in it.
+gone. If your device makes a backup (iCloud or Google), your settings are included in it.
 
 ## Children
 
