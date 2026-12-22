@@ -5,7 +5,7 @@ import WidgetKit
 /// op ware grootte onder elkaar, met de gegevens van het demotijdstip. Alleen voor schermafdrukken.
 struct DemoWidgets: View {
     @State private var entries: [String: WaterEntry] = [:]
-    private static let codes = ["hoekvanholland", "vlissingen", "harlingen.waddenzee", "dordrecht.oudemaas.benedenmerwede"]
+    private static let codes = ["hoekvanholland", "vlissingen", "delfzijl", "dordrecht.oudemaas.benedenmerwede"]
     private let klein: CGFloat = 170, tussen: CGFloat = 20
 
     var body: some View {

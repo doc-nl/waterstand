@@ -1,0 +1,1 @@
+package androidx.tracing; public class Trace { public static void beginSection(String s){} public static void endSection(){} public static void forceEnableAppTracing(){} public static boolean isEnabled(){return false;} }
