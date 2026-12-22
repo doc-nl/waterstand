@@ -274,14 +274,18 @@ final class WidgetRender {
         }
         int regels = (i.hw.valid ? 1 : 0) + (i.lw.valid ? 1 : 0);
         boolean getij = regels > 0;  // dan staat de eenheid onder HW en LW
-        y = bigNumber(c, i, 44, 0, y + 6, lw, Paint.Align.LEFT) - 4;
+        float ry = h - EENHEID - regels * 17;
+        // Lage widget: kleiner getal en geen trend, anders loopt het door HW en LW heen
+        float ruimte = ry - y;
+        boolean krap = getij && ruimte < 70;
+        float size = krap ? Math.min(44, ruimte * 0.95f) : 44;
+        y = bigNumber(c, i, size, 0, krap ? y + (ruimte - size * 1.17f) / 2 : y + 6, lw, Paint.Align.LEFT) - 4;
         float onder = eenheid(c, i, 0, getij ? h - EENHEID : y, lw, Paint.Align.LEFT);
         if (!getij) y = onder;
-        if (!i.trend.isEmpty()) {
+        if (!krap && !i.trend.isEmpty()) {
             font(13, i.trendKleur, "sans-serif-medium", Typeface.NORMAL);
             text(c, i.trend, 0, y + 2, lw, Paint.Align.LEFT);
         }
-        float ry = h - EENHEID - regels * 17;
         if (i.hw.valid) ry = getijRegel(c, L.t("HW"), i.hw, 0, ry);
         if (i.lw.valid) getijRegel(c, L.t("LW"), i.lw, 0, ry);
         grafiek(c, e.data, e.now, e.terug, e.vooruit, true, i, lw + 12, 0, w - lw - 12, h);
