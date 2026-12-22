@@ -1,6 +1,7 @@
 import CoreLocation
 import SwiftUI
 import UIKit
+import WidgetKit
 
 /// Toestand van de app: meetpunt, locatie, gegevens, instellingen en het zichtbare venster
 /// van de grafiek. Zelfde logica als MainActivity.java van de Android-app.
@@ -163,10 +164,20 @@ final class AppModel: NSObject, ObservableObject {
         let pref = keuze > 0 && keuze <= Taal.allCases.count ? Taal.allCases[keuze - 1].rawValue : "auto"
         defaults.set(pref, forKey: Taal.prefKey)
         Taal.pasToe(defaults)
+        syncTaalWidgets()
         objectWillChange.send()
         // Meldingen die al klaarstonden opnieuw opbouwen in de nieuwe taal
         if station == nil { chooseStation() } else if statusKind == .info { statusText = "" }
         dataVersion += 1
+    }
+
+    /// Geeft de taal door aan de widgets en tekent ze opnieuw als er iets veranderd is. Ook bij het
+    /// starten, voor wie al een taal gekozen had voordat de widgets die konden lezen.
+    func syncTaalWidgets() {
+        let pref = defaults.string(forKey: Taal.prefKey) ?? "auto"
+        guard (Taal.inWidgets ?? "auto") != pref else { return }
+        Taal.inWidgets = pref
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: - Landen

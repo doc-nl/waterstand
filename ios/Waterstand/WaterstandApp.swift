@@ -16,6 +16,7 @@ struct WaterstandApp: App {
                 .preferredColorScheme(.dark)
                 .onAppear {
                     model.syncAlatWidgets()
+                    model.syncTaalWidgets()
                     Voorlezen.zetTaal()
                 }
                 .onChange(of: model.taalKeuze) { Voorlezen.zetTaal() }

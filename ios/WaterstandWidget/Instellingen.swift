@@ -11,7 +11,10 @@ struct MeetpuntEntity: AppEntity {
 
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(naam)") }
 
-    static var automatisch: MeetpuntEntity { MeetpuntEntity(id: "", naam: L("Automatisch (dichtstbij)")) }
+    /// In de taal van het toestel, net als de rest van het instelscherm van iOS.
+    static var automatisch: MeetpuntEntity {
+        MeetpuntEntity(id: "", naam: Taal.toestel.vertaal("Automatisch (dichtstbij)"))
+    }
 
     init(id: String, naam: String) {
         self.id = id

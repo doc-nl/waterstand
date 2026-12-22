@@ -42,14 +42,19 @@ struct WaterProvider<Intent: WaterIntent>: AppIntentTimelineProvider {
     /// Rijkswaterstaat meet elke 10 minuten; iOS bepaalt zelf hoe vaak een widget echt ververst.
     static var verversSeconden: TimeInterval { 15 * 60 }
 
-    func placeholder(in context: Context) -> WaterEntry { .voorbeeld(Venster()) }
+    func placeholder(in context: Context) -> WaterEntry {
+        Taal.pasToeInWidget()
+        return .voorbeeld(Venster())
+    }
 
     func snapshot(for configuration: Intent, in context: Context) async -> WaterEntry {
+        Taal.pasToeInWidget()
         if context.isPreview { return .voorbeeld(configuration.venster) }
         return await laad(configuration)
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<WaterEntry> {
+        Taal.pasToeInWidget()  // de taal kan gewisseld zijn terwijl de widget in het geheugen bleef
         let eerste = await laad(configuration)
         // Tot de volgende verversing schuift de grafiek elke 5 minuten mee.
         let entries = (0..<24).map { i in

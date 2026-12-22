@@ -76,7 +76,7 @@ De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); 
 
 **Weergave en uitleg**
 
-- Nederlands en Engels (Auto volgt de taal van je toestel).
+- Nederlands en Engels (Auto volgt de taal van je toestel); de widgets volgen de taal van de app.
 - Nachtmodus (Uit / Aan / Auto), scherm aan laten, staand en liggend.
 - Toegankelijkheid: VoiceOver leest ook de grafiek voor (met Audio Graphs), Stembediening werkt op naam,
   de tekst volgt de Tekstgrootte (op enkele schermen beperkt), Verminder beweging wordt gevolgd en

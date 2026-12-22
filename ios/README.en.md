@@ -77,7 +77,7 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
 
 **Display and explanation**
 
-- Dutch and English (Auto follows your device's language).
+- Dutch and English (Auto follows your device's language); the widgets follow the language of the app.
 - Night mode (Off / On / Auto), keep screen on, portrait and landscape.
 - Accessibility: VoiceOver also reads out the chart (with Audio Graphs), Voice Control works by name, the text follows Text Size (limited
   on some screens), Reduce Motion is respected and the lines differ without colour too.
