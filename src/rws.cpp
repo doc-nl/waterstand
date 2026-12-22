@@ -8,6 +8,8 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <esp_heap_caps.h>
+#include <mbedtls/ssl.h>
+#include <mbedtls/x509.h>
 
 namespace rws {
 
@@ -151,6 +153,8 @@ bool post(const String &body, const JsonDocument &filter, JsonDocument &doc, con
     error = "Kan geen verbinding maken";
     return false;
   }
+  Serial.printf("[rws] voor verbinden: intern vrij %u, grootste blok %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
   http.addHeader("Content-Type", "application/json");
   int status = http.POST(body);
   if (status == 204) {  // geen gegevens in deze periode (bijvoorbeeld geen verwachting)
@@ -165,7 +169,11 @@ bool post(const String &body, const JsonDocument &filter, JsonDocument &doc, con
     int tlsCode = client.lastError(tls, sizeof(tls));
     Serial.printf("[rws] %s: %s, TLS %d %s\n", name, HTTPClient::errorToString(status).c_str(),
                   tlsCode, tls);
-    error = String(name) + (tlsCode != 0 ? ": certificaat of TLS-fout" : ": geen verbinding");
+    const char *why = tlsCode == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED ? ": certificaat klopt niet"
+                      : tlsCode == MBEDTLS_ERR_SSL_ALLOC_FAILED      ? ": te weinig geheugen"
+                      : tlsCode != 0                                 ? ": geen beveiligde verbinding"
+                                                                     : ": geen verbinding";
+    error = String(name) + why;
     http.end();
     return false;
   }

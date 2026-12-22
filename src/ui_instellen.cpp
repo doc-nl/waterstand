@@ -12,7 +12,7 @@ namespace ui {
 
 using namespace delen;
 
-void renderSetupPills();  // ui.cpp: knoppen Plaats en Wifi in de instellingen
+void renderSetup();  // ui.cpp: toont de naam van het netwerk en de plaats
 
 namespace {
 
@@ -20,7 +20,7 @@ SetupCallbacks cb;
 char wifi[33] = "";
 char place[64] = "";
 
-enum class Step { None, Networks, Name, Password, Connecting, Place };
+enum class Step { None, Networks, Name, Password, Connecting, Place, AskLocate, Locating };
 Step step = Step::None;
 lv_obj_t *screen = nullptr;  // alleen in het geheugen zolang hij open is
 lv_obj_t *input = nullptr, *list = nullptr, *message = nullptr, *keys[4] = {};
@@ -170,7 +170,9 @@ void makeKeyboard() {
     lv_obj_set_style_bg_opa(m, LV_OPA_COVER, LV_PART_ITEMS);
     lv_obj_set_style_bg_color(m, c(BTN), LV_PART_ITEMS);
     lv_obj_set_style_bg_color(m, c(DONE), (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED);
-    lv_obj_set_style_bg_color(m, c(MEAS), (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(m, c(BTN_PR), (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
+    lv_obj_set_style_border_color(m, c(MEAS), (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
+    lv_obj_set_style_border_width(m, 2, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
     lv_obj_add_event_cb(m, onKey, LV_EVENT_VALUE_CHANGED, nullptr);
   }
   setLayer(LOWER);
@@ -300,27 +302,52 @@ void buildText() {
   makeKeyboard();
 }
 
-void buildConnecting() {
-  char buf[80];
+void centerText(const char *text) {
   lv_obj_t *l = label(screen, fUnit, TEXT);
   lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
   lv_obj_set_width(l, rowW());
   lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-  snprintf(buf, sizeof(buf), "Verbinden met\n%s...", ssid);
-  lv_label_set_text(l, buf);
+  lv_label_set_text(l, text);
   lv_obj_center(l);
+}
+
+void buildConnecting() {
+  char buf[80];
+  snprintf(buf, sizeof(buf), "Verbinden met\n%s...", ssid);
+  centerText(buf);
 }
 
 // ---- Plaats -----------------------------------------------------------------------------------
 void closeScreen();
 
+void setPlace(const char *name, double lat, double lon) {
+  strlcpy(place, name, sizeof(place));
+  closeScreen();
+  renderSetup();
+  if (cb.placeChanged) cb.placeChanged(place, lat, lon);
+}
+
 void choosePlace(int i) {
   if (i < 0 || i >= matchCount) return;
   plaatsen::Match m = matches[i];
-  strlcpy(place, m.name, sizeof(place));
-  closeScreen();
-  renderSetupPills();
-  if (cb.placeChanged) cb.placeChanged(m.name, m.lat, m.lon);
+  setPlace(m.name, m.lat, m.lon);
+}
+
+void onAskLocate(lv_event_t *) { show(Step::AskLocate); }
+
+void onLocate(lv_event_t *) {
+  failure = nullptr;
+  show(Step::Locating);
+  if (cb.locate) cb.locate();
+}
+
+// Eerst zeggen wat er verstuurd wordt en naar wie
+void buildAskLocate() {
+  title("Locatie bepalen");
+  makeList(wide ? 90 : small ? 44 : 96);
+  listText("Het scherm stuurt de wifinetwerken om je heen (adres en sterkte, geen namen) naar beacondb.net, "
+           "een vrije dienst. Die zoekt op waar dat is en bewaart de netwerken niet.");
+  listRow("Bepaal mijn locatie", nullptr, false, onLocate, 0);
 }
 
 void onPlace(lv_event_t *e) { choosePlace((int)(intptr_t)lv_event_get_user_data(e)); }
@@ -332,14 +359,17 @@ void onPlaceInput(lv_event_t *) {
   matchCount = plaatsen::search(q, matches, MAX_MATCHES);
   for (int i = 0; i < matchCount; ++i) listRow(matches[i].name, matches[i].right, false, onPlace, i);
   if (matchCount) return;
-  listText(*q ? "Niets gevonden. Probeer een grotere plaats in de buurt."
-              : small ? "Typ de eerste letters van je plaats"
-                      : "Typ de eerste letters. Het scherm kiest het dichtstbijzijnde meetpunt.");
+  if (!*q) {
+    if (failure) listText(failure);
+    listRow("Bepaal via wifi in de buurt", nullptr, false, onAskLocate, 0);
+  }
+  if (*q || (!small && !failure)) listText(*q ? (small ? "Niets gevonden" : "Niets gevonden. Probeer een grotere plaats in de buurt.")
+                                : "Of typ je meetpunt of plaats.");
 }
 
 void buildPlace() {
-  if (!small) title("Plaats kiezen");
-  makeInput(wide ? 62 : small ? 4 : 78, "Je plaats", "", 40);
+  if (!small) title("Meetpunt kiezen");
+  makeInput(wide ? 62 : small ? 4 : 78, small ? "Of typ je meetpunt" : "Je meetpunt", "", 40);
   makeList(wide ? 118 : small ? 40 : 124);
   makeKeyboard();
   setKeyboardVisible(true);
@@ -395,6 +425,11 @@ void onClose(lv_event_t *) {
     show(Step::Networks);
     return;
   }
+  if (was == Step::AskLocate || was == Step::Locating) {
+    failure = nullptr;
+    show(Step::Place);
+    return;
+  }
   closeScreen();
   if (was == Step::Networks && cb.closed) cb.closed();
 }
@@ -409,6 +444,8 @@ void show(Step next) {
     case Step::Password: buildText(); break;
     case Step::Connecting: buildConnecting(); break;
     case Step::Place: buildPlace(); break;
+    case Step::AskLocate: buildAskLocate(); break;
+    case Step::Locating: centerText("Je locatie bepalen..."); break;
     default: break;
   }
   placeClose(screen, onClose);
@@ -423,7 +460,10 @@ void openWifiSetup() {
   show(Step::Networks);
 }
 
-void openPlaceSetup() { show(Step::Place); }
+void openPlaceSetup() {
+  failure = nullptr;
+  show(Step::Place);
+}
 
 bool setupVisible() { return screen != nullptr; }
 
@@ -440,7 +480,7 @@ void setWifiResult(WifiResult result) {
   if (result == WifiResult::Connected) {
     setWifiName(ssid);
     if (place[0]) closeScreen();
-    else show(Step::Place);  // eerste keer: meteen door
+    else openPlaceSetup();  // eerste keer: meteen door
     return;
   }
   failure = result == WifiResult::WrongPassword ? "Het wachtwoord klopt niet. Kijk het na en probeer het opnieuw."
@@ -449,14 +489,25 @@ void setWifiResult(WifiResult result) {
   show(Step::Password);
 }
 
+void setLocateResult(const char *name, double lat, double lon, bool notFound) {
+  if (step != Step::Locating) return;  // intussen afgebroken
+  if (name) {
+    setPlace(name, lat, lon);
+    return;
+  }
+  failure = notFound ? "Niet gevonden. Typ je meetpunt."
+                     : "Geen antwoord. Typ je meetpunt.";
+  show(Step::Place);
+}
+
 void setWifiName(const char *name) {
   strlcpy(wifi, name, sizeof(wifi));
-  renderSetupPills();
+  renderSetup();
 }
 
 void setPlaceName(const char *name) {
   strlcpy(place, name, sizeof(place));
-  renderSetupPills();
+  renderSetup();
 }
 
 const char *wifiName() { return wifi; }

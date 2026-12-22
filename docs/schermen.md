@@ -19,7 +19,7 @@ Firmware voor drie touchschermen van Waveshare (rond, breed en klein) die de act
 ## Wat het doet
 
 - Kiest het dichtstbijzijnde Rijkswaterstaat-meetpunt bij de locatie die je instelt, of een meetpunt dat je op het scherm kiest.
-- Toont de laatst gemeten waterstand in cm t.o.v. NAP (op zee t.o.v. gemiddeld zeeniveau, cm MSL), met tijdstip, afstand tot het meetpunt en hoe snel het water stijgt of daalt (cm per uur).
+- Toont de laatst gemeten waterstand in cm t.o.v. NAP (op zee t.o.v. gemiddeld zeeniveau, cm MSL), met tijdstip, afstand van je plaats tot het meetpunt en hoe snel het water stijgt of daalt (cm per uur).
 - Toont de verwachting en het astronomisch getij, en de **opzet**: hoeveel de meting boven (of onder) het astronomisch getij ligt, bijvoorbeeld door wind.
 - Tekent een grafiek met drie lijnen:
   - **meting** (blauw, dik): gemeten waterstand
@@ -80,24 +80,26 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 ### 4. Eerste start
 
 1. Het scherm zoekt wifinetwerken. Tik op het jouwe en typ het wachtwoord. De ronde en de brede versie kunnen alleen 2,4 GHz. Is je netwerk verborgen, kies dan **Ander netwerk**.
-2. Typ de eerste letters van je plaats en tik hem aan. Met **OK** zie je de hele lijst. Het scherm kiest het dichtstbijzijnde meetpunt en gebruikt de plaats ook voor zon, maan en de automatische nachtmodus.
+2. Kies je plaats. Tik op **Bepaal via wifi in de buurt**, dan zoekt het scherm zelf op waar je bent (zie hieronder). Of typ de eerste letters van je meetpunt of plaats en tik de naam aan. Met **OK** zie je de hele lijst. Het scherm kiest het dichtstbijzijnde meetpunt en gebruikt de plaats ook voor zon, maan en de automatische nachtmodus.
 
 ![Wachtwoord typen](wifi.png) ![Plaats kiezen](plaats.png)
 
-Beide worden op het scherm bewaard. Verhuisd of een andere router? In de instellingen staan de knoppen **Plaats** en **Wifi**. Een nieuw netwerk wordt pas bewaard als het verbinden gelukt is. Kies je een andere plaats, dan staat het meetpunt weer op automatisch.
+Beide worden op het scherm bewaard. Verhuisd of een andere router? Je plaats wijzig je in de instellingen bij **Meetpunt**, met de knop **Bij** en je plaatsnaam linksboven. De knop **Wifi** staat ook in de instellingen. Een nieuw netwerk wordt pas bewaard als het verbinden gelukt is. Kies je een andere plaats, dan staat het meetpunt weer op automatisch.
 
 Het wifiwachtwoord staat onversleuteld in het geheugen van het board, net als wanneer je het in de firmware zet. Wis het board voordat je het weggeeft: `pio run -e waveshare-2_8c -t erase` (met de environment van je board).
 
 De plaatsen (bijna 2.000, vanaf ongeveer 500 inwoners) staan in [`include/plaatsenlijst.h`](../include/plaatsenlijst.h), gemaakt met `tools/genereer_plaatsen.py` uit [GeoNames](https://www.geonames.org) (CC BY 4.0). Zoeken gaat zonder internet. Je kunt ook op de naam van een meetpunt zoeken.
 
+**Bepaal via wifi in de buurt** gebruikt [beaconDB](https://beacondb.net), een vrije dienst die weet waar wifinetwerken staan. Alleen als je op de knop tikt, stuurt het scherm de adressen (MAC) en de sterkte van de netwerken om je heen naar beaconDB, zonder de namen. Verborgen netwerken en netwerken waarvan de naam op `_nomap` eindigt gaan niet mee. Er zijn minstens twee netwerken nodig. Kent beaconDB ze niet, typ dan je plaats. Zie [PRIVACY.md](../PRIVACY.md).
+
 ## Bediening
 
 - **Sleep met één vinger** over de grafiek: de cursorlijn loopt mee, en het grote getal en de legenda tonen de stand op dat tijdstip (in de kleur van de lijn).
-- **Twee vingers**: knijp om traploos te zoomen (1 tot 48 uur in beeld) en beweeg samen opzij om te schuiven. **Dubbeltik**, of tik op de knop **Nu**, om terug te gaan naar nu. Een gewone tik doet niets.
+- **Twee vingers**: knijp om traploos te zoomen (1 tot 48 uur in beeld) en beweeg samen opzij om te schuiven. **Dubbeltik**, of tik op de knop **Nu**, om terug te gaan naar nu. **Tik** op de grafiek om de lijn direct naar dat moment te zetten.
 - **Veeg over de naam of het getal** voor het volgende (naar links) of vorige meetpunt op afstand.
 - **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door zodat je de rest ziet.
-- **Lang drukken op de grafiek** of tikken op het **tandwiel**: instellingen. Daar kies je het meetpunt, het aantal uren terug en vooruit (1 tot 24), de helderheid, de nachtmodus, het alarm, **Alle meetpunten**, **Water en afvoer**, je **plaats** en de **wifi**. Onder **Uitleg** staan de lijnen, de bediening, de instellingen, de agger, de grenzen, de hoogtes en de bronnen. Tik op het **kruisje** bovenaan om op te slaan.
-- **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Je krijgt een lijst gesorteerd op afstand tot je plaats, 40 per keer; met **Meer meetpunten** blader je verder. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
+- **Lang drukken op de grafiek** of tikken op het **tandwiel**: instellingen. Daar kies je het meetpunt, het aantal uren terug en vooruit (1 tot 24), de helderheid, de nachtmodus, het alarm, **Alle meetpunten**, **Water en afvoer** en de **wifi**. Onder **Uitleg** staan de lijnen, de bediening, de instellingen, de agger, de grenzen, de hoogtes en de bronnen. Tik op het **kruisje** bovenaan om op te slaan.
+- **Meetpunt kiezen**: tik in de instellingen op het meetpunt. Linksboven staat de plaats waarvandaan de afstanden gelden; tik erop om een andere te kiezen. Met **Dichtbij** en **A-Z** sorteer je op afstand of op naam. Je ziet er 40 per keer; met **Meer meetpunten** blader je verder. Kies **Automatisch** voor het dichtstbijzijnde. De keuze wordt onthouden en gaat voor op `STATION_CODE`.
 - **Tik op de maan**: *Zon en maan* met zon op/onder, burgerlijke en nautische schemering, maan op/onder, de maanfase en een getijklok. De wijzer staat op de maanfase; blauw is springtij (1 tot 4 dagen na nieuwe en volle maan), grijs is doodtij. Op het kleine scherm staat de maan klein naast het tandwiel; tik erop voor alles.
 - **Water en afvoer**: onder hoog- en laagwater staat bijvoorbeeld "6,2 °C · Rijn 1.110↑ · Maas 230": de watertemperatuur bij het meetpunt en de afvoer van de Rijn (Lobith) en de Maas (Megen) in m³/s, met een pijl als die de komende 24 uur meer dan 5% stijgt of daalt. Tik op de regel voor details. Uit te zetten in de instellingen.
 - **Nachtmodus** (Uit, Aan of Auto): alles wordt rood en gedimd, zodat het scherm je ogen 's nachts niet verblindt. Auto doet dat van zonsondergang tot zonsopgang op je locatie. Een tik geeft 30 seconden de gewone kleuren. De nachthelderheid staat in `include/config.h`.
@@ -164,6 +166,7 @@ src/ui.*              scherm met LVGL 8 (opmaak voor rond, breed en klein)
 src/ui_instellen.*    wifi en plaats kiezen op het scherm
 src/netwerk.*         wifinetwerken zoeken, verbinden en bewaren
 src/plaatsen.*        plaatsen zoeken op naam
+src/plek.*            locatie bepalen via wifi in de buurt (beaconDB)
 src/fonts/            lettertypen (Montserrat), gemaakt met tools/genereer_fonts.sh
 include/config.h      instellingen met standaardwaarden
 include/stations.h    gegenereerde lijst met meetpunten
@@ -171,6 +174,7 @@ include/grenzen.h     gegenereerde alarmgrenzen per meetpunt
 include/temperatuur.h gegenereerde lijst met temperatuurmeetpunten
 include/plaatsenlijst.h gegenereerde lijst met plaatsen (GeoNames)
 include/rws_ca.h      rootcertificaten voor de HTTPS-verbinding
+include/beacondb_ca.h rootcertificaten voor beaconDB
 tools/                scripts voor meetpunten, plaatsen, grenzen, certificaten en lettertypen
 test/                 pc-tests en schermsimulatie met echte gegevens
 ```

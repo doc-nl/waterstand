@@ -18,6 +18,7 @@ char savedSsid[33] = "", savedPass[65] = "";
 char trySsid[33] = "", tryPass[65] = "";
 volatile bool haveNetwork = false;
 bool scanning = false, trying = false;
+void (*nearbyDone)(const String &) = nullptr;  // het zoeken is voor de plek, niet voor de lijst
 uint32_t tryStart = 0;
 int scanRetries = 0;
 uint32_t scanRetryAt = 0;
@@ -91,6 +92,30 @@ void deliver(int found) {
   ui::setWifiNetworks(nets, n);
 }
 
+// Netwerken voor beaconDB. Die vraagt er minstens twee, en geen verborgen netwerken of netwerken
+// waarvan de eigenaar met _nomap aangeeft niet mee te doen.
+String nearbyJson(int found) {
+  String json = "[";
+  int n = 0;
+  for (int i = 0; i < found && n < 20; ++i) {  // sterkste eerst
+    String name = WiFi.SSID(i);
+    if (!name.length() || name.endsWith("_nomap")) continue;
+    if (n++) json += ',';
+    json += "{\"macAddress\":\"" + WiFi.BSSIDstr(i) + "\",\"signalStrength\":" + String(WiFi.RSSI(i)) + "}";
+  }
+  WiFi.scanDelete();
+  Serial.printf("[plek] %d bruikbare netwerken\n", n);
+  return n >= 2 ? json + "]" : String();
+}
+
+void startScan() {
+  WiFi.scanDelete();
+  WiFi.scanNetworks(true);
+  scanRetries = 4;
+  scanRetryAt = millis();
+  scanning = true;
+}
+
 }  // namespace
 
 const char *begin(Preferences &prefs) {
@@ -118,11 +143,13 @@ void scan() {
     WiFi.setAutoReconnect(false);
     WiFi.disconnect();
   }
-  WiFi.scanDelete();
-  WiFi.scanNetworks(true);
-  scanRetries = 4;
-  scanRetryAt = millis();
-  scanning = true;
+  nearbyDone = nullptr;
+  startScan();
+}
+
+void scanNearby(void (*done)(const String &)) {
+  nearbyDone = done;
+  startScan();
 }
 
 void connect(const char *ssid, const char *password) {
@@ -160,7 +187,8 @@ void poll() {
       }
     } else if (n != WIFI_SCAN_RUNNING) {
       scanning = false;
-      if (n < 0) ui::setWifiNetworks(nullptr, -1);
+      if (nearbyDone) nearbyDone(n < 0 ? String() : nearbyJson(n));
+      else if (n < 0) ui::setWifiNetworks(nullptr, -1);
       else deliver(n);
     }
   }

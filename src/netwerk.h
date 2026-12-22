@@ -3,6 +3,7 @@
 // loop(); alleen configured() mag ook vanuit een andere taak.
 #pragma once
 
+#include <Arduino.h>
 #include <Preferences.h>
 
 namespace netwerk {
@@ -17,6 +18,9 @@ bool configured();
 // ui::setWifiResult, vanuit poll().
 void scan();
 void connect(const char *ssid, const char *password);
+// Zoekt de netwerken in de buurt om de plek te bepalen; `done` krijgt een JSON-lijst van adressen
+// en sterktes, of "" als er te weinig zijn. Zonder verborgen netwerken en namen op _nomap.
+void scanNearby(void (*done)(const String &networks));
 void cancel();  // gesloten zonder nieuw netwerk: terug naar het bewaarde
 void poll();    // elke loop()
 
