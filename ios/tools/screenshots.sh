@@ -11,6 +11,9 @@
 #   TALEN=en ALLEEN=05 tools/screenshots.sh  # alleen Engels, alleen scherm 05
 #   UIT=~/Desktop/shots tools/screenshots.sh
 #
+# Let op: een Waterstand die al op deze twee simulators staat, wordt met zijn gegevens verwijderd.
+# Daarna: python3 tools/screenshots/afwerken.py <map> (alfakanaal eruit, iPad-statusbalk; vraagt Pillow).
+#
 # Formaten: iPhone 6,9" = 1320 x 2868 (Pro Max), iPad 13" = 2064 x 2752 (iPad Pro 13").
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -33,7 +36,8 @@ mkdir -p "$WERK/ios"
 rsync -a --exclude build --exclude appstore "$IOS/" "$WERK/ios/"
 patch -s -p1 -d "$WERK/ios" < "$IOS/tools/screenshots/demo.patch"
 cp "$IOS"/tools/screenshots/Demo.swift "$IOS"/tools/screenshots/DemoWidgets.swift "$WERK/ios/Waterstand/"
-cp "$IOS/WaterstandWidget/Views.swift" "$WERK/ios/Waterstand/DemoWidgetViews.swift"
+# Melding bestaat ook in de app (Melding.swift); in de kopie van de widgetweergaven heet hij daarom anders
+perl -pe 's/\bMelding\b/WidgetMelding/g' "$IOS/WaterstandWidget/Views.swift" > "$WERK/ios/Waterstand/DemoWidgetViews.swift"
 
 echo "== Bouwen voor de simulator"
 xcodebuild -project "$WERK/ios/Waterstand.xcodeproj" -scheme Waterstand -configuration Debug \
@@ -74,8 +78,10 @@ reeks() {  # udid, voorvoegsel
   xcrun simctl boot "$U" 2>/dev/null || true
   xcrun simctl bootstatus "$U" -b >/dev/null
   xcrun simctl ui "$U" appearance dark
-  xcrun simctl status_bar "$U" override --time "$STATUSTIJD" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+  xcrun simctl status_bar "$U" override --dataNetwork wifi --wifiMode active --wifiBars 3 \
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+  # De tijd apart en als laatste: samen met andere opties toont de iPad de verkeerde weekdag
+  xcrun simctl status_bar "$U" override --time "$STATUSTIJD"
   xcrun simctl uninstall "$U" "$BUNDLE" 2>/dev/null || true   # geen cache van een eerdere keer
   xcrun simctl install "$U" "$APP"
   xcrun simctl privacy "$U" grant location "$BUNDLE"
