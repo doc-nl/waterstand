@@ -9,14 +9,16 @@
 | ![Het ronde ESP32-scherm](docs/scherm.png) | ![De iPhone-app](docs/iphone.png) | ![De Android-app](android/docs/scherm.png) |
 | rond, breed of klein touchscherm van Waveshare | iOS 17 en nieuwer, ook iPad | Android 8.0 en nieuwer |
 
-Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daalt, de opzet ten opzichte van het astronomisch getij, het eerstvolgende hoog- en laagwater (ook de agger, het dubbele laagwater), de maan met springtij en doodtij, en een alarm met de grenswaarden van Rijkswaterstaat. Er is geen account, geen reclame en geen tracking.
+Alle drie tonen in de basis hetzelfde: het grote getal met hoe snel het water stijgt of daalt, de opzet ten opzichte van het astronomisch getij, het eerstvolgende hoog- en laagwater (ook de agger, het dubbele laagwater), de maan met springtij en doodtij, en een alarm met de grenswaarden van Rijkswaterstaat. Er is geen account, geen reclame en geen tracking.
+
+De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
 
 ## Platforms
 
 | | Waar | Huidige versie | Hoe krijg je het |
 |---|---|---|---|
 | **ESP32-schermen** | hoofdmap (`src/`, `include/`, `platformio.ini`) | firmware op `main` | zelf flashen met VS Code en PlatformIO: [handleiding](docs/schermen.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.3 (build 34) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.3 (build 34) | zelf bouwen met Xcode: [handleiding](ios/README.md). De [App Store-vermelding](ios/appstore/vermelding.md) is in voorbereiding. |
 | **Android** | [`android/`](android/) | 5.0 (versiecode 41) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
 
 ### Ondersteunde schermen
@@ -29,15 +31,16 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 
 ## Functies per platform
 
-✓ = ja, – = nee. De apps voor iOS en Android hebben dezelfde functies, op Siri na; de schermen zijn bedoeld als vaste klok aan de muur of op het bureau en hebben er iets minder.
+✓ = ja, – = nee. De apps voor iOS en Android hebben dezelfde functies, op Siri en Audio Graphs (de grafiek als geluid, iOS) na; de schermen zijn bedoeld als vaste klok aan de muur of op het bureau en hebben er iets minder.
 
 | Functie | ESP32-schermen | iOS | Android |
 |---|:---:|:---:|:---:|
 | **Waterstand en grafiek** | | | |
 | Meting, verwachting en astronomisch getij in één grafiek | ✓ | ✓ | ✓ |
 | Groot getal met trend (cm per uur) en opzet | ✓ | ✓ | ✓ |
-| Hoog- en laagwater, met agger | ✓ | ✓ | ✓ |
-| Cursor met één vinger, knijpen en schuiven met twee, dubbeltik = nu | ✓ | ✓ | ✓ |
+| Hoog- en laagwater bij meetpunten met getij, met agger | ✓ | ✓ | ✓ |
+| Cursor slepen met één vinger, knijpen en schuiven met twee, dubbeltik = nu | ✓ | ✓ | ✓ |
+| Tik in de grafiek zet de cursor op dat tijdstip | – | ✓ | ✓ |
 | Venster bij het starten (uren terug en vooruit) | 1 tot 24 uur | 1 tot 48 uur | 1 tot 48 uur |
 | Uitzoomen tot | 48 uur in beeld | 96 uur (4 dagen) | 96 uur (4 dagen) |
 | Ververst elke 5 minuten | ✓ (altijd aan) | ✓ (als de app open is) | ✓ (als de app open is) |
@@ -46,7 +49,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | Nederland: 323 meetpunten van Rijkswaterstaat, waarvan 13 op zee (cm MSL) | ✓ | ✓ | ✓ |
 | Meetpunten met alleen een meting achter een schakelaar | ✓ | ✓ | ✓ |
 | Automatisch het dichtstbijzijnde meetpunt | ✓ (bij de plaats die je op het scherm kiest) | ✓ (locatie van je telefoon) | ✓ (locatie van je telefoon) |
-| Meetpunt kiezen uit een lijst | ✓ (op afstand) | ✓ (afstand of naam, met zoeken) | ✓ (afstand of naam) |
+| Meetpunt kiezen uit een lijst | ✓ (op afstand) | ✓ (afstand of naam, met zoeken) | ✓ (afstand of naam, met zoeken) |
 | Meetpunt kiezen op een kaart | – | ✓ | ✓ |
 | Vegen naar het volgende meetpunt | ✓ | ✓ | ✓ |
 | Duitsland (PEGELONLINE en BSH) en België (HIC) | – (bewust) | ✓ | ✓ |
@@ -60,11 +63,13 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | Wind bij het meetpunt (Beaufort, richting, stoten) | – | ✓ | ✓ |
 | Uitleg over het getij en de bediening | ✓ | ✓ | ✓ |
 | Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | – | ✓ | ✓ |
-| Hoogte t.o.v. ALAT (zeekaart) en echte waterdiepte uit de kaartdiepte | – | ✓ | ✓ |
+| Hoogte t.o.v. ALAT (zeekaart) bij 77 meetpunten, en echte waterdiepte uit de kaartdiepte | – | ✓ | ✓ |
+| Wifi en plaats instellen op het scherm zelf, zonder code aan te passen | ✓ | n.v.t. | n.v.t. |
 | Taal: Nederlands en Engels (Auto volgt het toestel) | – (Nederlands) | ✓ | ✓ |
 | Widgets op het beginscherm, elk met een eigen meetpunt en eigen uren | – | ✓ | ✓ |
 | Vragen aan Siri (waterstand, hoogwater, laagwater) | – | ✓ | – |
 | Stromingplanner (test): beste vertrektijd tussen Dordrecht en de Kil, met stroming, wind en de doorvaarthoogte bij de brug | – | ✓ | ✓ |
+| Toegankelijkheid: voorlezen (VoiceOver, TalkBack), bediening op naam, grotere tekst, lijnen ook zonder kleur te onderscheiden | – | ✓ | ✓ |
 | Scherm aan laten (als vaste klok aan de lader) | altijd aan | ✓ | ✓ |
 | "Wat is er nieuw" per versie | – | ✓ | ✓ |
 | Liggend en staand | vaste opmaak per scherm | ✓ | ✓ |
@@ -136,11 +141,11 @@ Overige bronnen (in de apps, tenzij anders vermeld):
 | Kaart (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bijdragers | ODbL |
 | Kaart (iOS) | Apple Kaarten (MapKit) | voorwaarden van Apple |
 
-De apps tonen deze vermeldingen met links onderaan de instellingen en waar de gegevens gebruikt worden. Zon en maan worden zelf berekend uit de datum en de plek. Lettertype op de schermen: Montserrat (SIL Open Font License).
+De apps tonen deze vermeldingen met links onderaan de instellingen en waar de gegevens gebruikt worden. Zon en maan worden zelf berekend uit de datum en de plek. De omrekening van NAP naar ALAT komt van de Dienst der Hydrografie. Lettertype op de schermen: Montserrat (SIL Open Font License).
 
 ## Privacy
 
-Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wordt alleen gebruikt om het dichtstbijzijnde meetpunt te kiezen. Zie [PRIVACY.md](PRIVACY.md).
+Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wordt alleen gebruikt om het dichtstbijzijnde meetpunt te kiezen. Op de schermen blijven je plaats en wifigegevens op het scherm zelf. Zie [PRIVACY.md](PRIVACY.md).
 
 ## Maker en licentie
 

@@ -1,16 +1,19 @@
 package io.github.docnl.waterstand;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
+import android.text.style.UnderlineSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -151,8 +154,13 @@ final class InfoView extends LinearLayout {
         para(L.t("Er is geen server: de app plant de meldingen zelf in op basis van de laatst opgehaalde verwachting, en ververst die af en toe op de achtergrond. Hoe vaak bepaalt je telefoon zelf; heb je de app lang niet geopend of in de batterijbesparing, dan kan een melding te laat komen of op een oudere verwachting zijn gebaseerd. Vertrouw er dus niet blind op."));
         if (MainActivity.WIDGETS) section(L.t("Widgets"));
         if (MainActivity.WIDGETS) para(L.t("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en, los van elkaar, hoeveel uur de grafiek terug (3 tot 24) en vooruit (6 tot 48) kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen."));
+        if (MainActivity.WIDGETS) para(L.t("Een driehoekje en een gekleurd getal betekenen dat een grens van Rijkswaterstaat gehaald is."));
         section(L.t("Gegevens"));
         para(L.t("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."));
+        para(L.t("De app bewaart de laatste gegevens per meetpunt, zodat de grafiek meteen staat, ook zonder internet. Is de laatste meting ouder dan 25 minuten, dan staat bovenaan in geel van wanneer hij is en hoe oud."));
+        section(L.t("Privacy"));
+        para(L.t("Geen account, geen reclame en geen tracking. Je locatie blijft op je telefoon en dient alleen om het dichtstbijzijnde meetpunt te kiezen. De diensten waar de app gegevens ophaalt, krijgen alleen te zien welk meetpunt of gebied je bekijkt en, zoals bij elke verbinding, je IP-adres."));
+        link(L.t("Privacyverklaring"), "https://doc-nl.github.io/waterstand/privacy.html" + (L.huidig.equals("en") ? "#en" : ""));
     }
 
     // ---- Over het getij ----------------------------------------------------------------
@@ -212,6 +220,24 @@ final class InfoView extends LinearLayout {
         TextView t = text(15, Theme.STN);
         t.setText(s);
         t.setPadding(0, px(4), 0, px(4));
+        body.addView(t, new LayoutParams(-1, -2));
+    }
+
+    private void link(String s, final String url) {
+        TextView t = text(15, Theme.MEAS);
+        SpannableStringBuilder sb = new SpannableStringBuilder(s);
+        sb.setSpan(new UnderlineSpan(), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        t.setText(sb);
+        t.setPadding(0, px(12), 0, px(12));
+        t.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) {
+                }
+            }
+        });
         body.addView(t, new LayoutParams(-1, -2));
     }
 

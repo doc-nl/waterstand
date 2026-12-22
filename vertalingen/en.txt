@@ -315,8 +315,8 @@ Meetpunten met alleen een meting
 = Stations with measurements only
 {0} extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij
 = {0} extra stations on lakes, canals and at locks, without forecast or tide
-Grafiek: sleep met één vinger de lijn naar een tijdstip, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan.
-= Chart: drag the line to a moment with one finger, the big number follows. Pinch with two fingers to zoom and move them sideways together to pan. Double-tap or ↺ Now takes you back. Swipe over the name or the number for the next or previous station. Tap the moon for sun and moon.
+Grafiek: tik op een tijdstip of sleep de lijn er met één vinger naartoe, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan.
+= Chart: tap a moment or drag the line there with one finger, the big number follows. Pinch with two fingers to zoom and move them sideways together to pan. Double-tap or ↺ Now takes you back. Swipe over the name or the number for the next or previous station. Tap the moon for sun and moon.
 Handleiding en uitleg over het getij
 = Manual and how tides work
 Wat is er nieuw in {0}
@@ -713,6 +713,19 @@ Het is nog een testfunctie: de uitkomst is een hulpmiddel, kijk altijd zelf goed
 Wat is er nieuw: per versie wat er veranderd is.
 = What's new: what changed in each version.
 
+De app bewaart de laatste gegevens per meetpunt, zodat de grafiek meteen staat, ook zonder internet. Is de laatste meting ouder dan 25 minuten, dan staat bovenaan in geel van wanneer hij is en hoe oud.
+= The app keeps the latest data for each station, so the chart is there straight away, even without internet. If the latest measurement is more than 25 minutes old, the top line shows in yellow when it was made and how old it is.
+Tik op de widget om de app op dat meetpunt te openen. Een driehoekje en een gekleurd getal betekenen dat een grens van Rijkswaterstaat gehaald is.
+= Tap the widget to open the app at that station. A small triangle and a coloured number mean that a Rijkswaterstaat threshold has been reached.
+Een driehoekje en een gekleurd getal betekenen dat een grens van Rijkswaterstaat gehaald is.
+= A small triangle and a coloured number mean that a Rijkswaterstaat threshold has been reached.
+Privacy
+= Privacy
+Geen account, geen reclame en geen tracking. Je locatie blijft op je telefoon en dient alleen om het dichtstbijzijnde meetpunt te kiezen. De diensten waar de app gegevens ophaalt, krijgen alleen te zien welk meetpunt of gebied je bekijkt en, zoals bij elke verbinding, je IP-adres.
+= No account, no advertising and no tracking. Your location stays on your phone and is only used to choose the nearest station. The services the app fetches data from only see which station or area you are viewing and, as with any connection, your IP address.
+Privacyverklaring
+= Privacy policy
+
 # ---------- Informatie: over het getij ----------
 Eb en vloed
 = Ebb and flood
@@ -866,8 +879,8 @@ Veeg over de naam of het getal voor het volgende of vorige meetpunt op afstand.
 = Swipe over the name or the number for the next or previous station by distance.
 Nachtmodus Uit, Aan of Auto: rood en gedimd; Auto volgt het donkere thema van je telefoon.
 = Night mode Off, On or Auto: red and dimmed; Auto follows your phone's dark mode.
-Eerste versie voor iPhone en iPad, met alles van de Android-app (versie 1.8).
-= First version for iPhone and iPad, with everything from the Android app (version 1.8).
+Eerste versie voor iPhone en iPad.
+= First version for iPhone and iPad.
 Waterstand van het dichtstbijzijnde meetpunt met meting, verwachting en astronomisch getij, hoog- en laagwater met agger, opzet, maan, zon en alarmgrenzen.
 = Water level of the nearest station with measurement, forecast and astronomical tide, high and low water with agger, surge, moon, sun and alarm thresholds.
 Grafiek: knijp om te zoomen (1 tot 48 uur), sleep om terug of vooruit te kijken; het grote getal en de legenda volgen de cursor, in de kleur van de lijn (blauw gemeten, rood verwacht). Dubbeltik of ↺ nu brengt je terug.
@@ -890,10 +903,6 @@ Dit meetpunt is nu gekozen.
 = This station is currently selected.
 Informatie: handleiding en uitleg over het getij
 = Information: manual and how tides work
-Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan.
-= Chart: drag the cursor line with one finger, pinch or pan with two fingers, double-tap to go back to now. Swipe over the name or the number for another station. Tap the moon for sun and moon.
-Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.
-= Source: Rijkswaterstaat. Measurements, forecasts, astronomical tide and stations come from the Waterwebservices, the alarm thresholds from Waterinfo. Rijkswaterstaat publishes this data as open data. This app is not made by Rijkswaterstaat; for official information see waterinfo.rws.nl.
 Normale kleuren
 = Normal colours
 Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo.

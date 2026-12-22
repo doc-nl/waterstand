@@ -2559,7 +2559,7 @@ public class MainActivity extends Activity {
         box.addView(infoLink);
 
         TextView about = text(12, Theme.DIM, Typeface.NORMAL);
-        about.setText(L.t("Grafiek: sleep met een vinger de cursorlijn, knijp of schuif met twee vingers, dubbeltik om terug te gaan naar nu. Veeg over de naam of het getal voor een ander meetpunt. Tik op de maan voor zon en maan."));
+        about.setText(L.t("Grafiek: tik op een tijdstip of sleep de lijn er met één vinger naartoe, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan."));
         about.setPadding(0, px(16), 0, 0);
         box.addView(about);
 
@@ -2581,7 +2581,7 @@ public class MainActivity extends Activity {
 
         // Bronvermelding: open data van Rijkswaterstaat, met link naar de uitleg van RWS
         TextView source = text(12, Theme.DIM, Typeface.NORMAL);
-        source.setText(L.t("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.") + "\n");
+        source.setText(L.t("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de stromingplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl.") + "\n");
         source.append(link(L.t("Over deze gegevens: rijkswaterstaatdata.nl")));
         source.setPadding(0, px(12), 0, px(8));
         source.setOnClickListener(new View.OnClickListener() {

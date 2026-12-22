@@ -137,9 +137,18 @@ struct InfoView: View {
         }
         InfoSection(L("Widgets"), icon: "rectangle.3.group") {
             Para(L("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, tik op + en zoek Waterstand. Per widget kies je het meetpunt en, los van elkaar, hoeveel uur de grafiek terug (3 tot 24) en vooruit (6 tot 48) kijkt (houd de widget ingedrukt en kies Wijzig widget)."))
+            Para(L("Tik op de widget om de app op dat meetpunt te openen. Een driehoekje en een gekleurd getal betekenen dat een grens van Rijkswaterstaat gehaald is."))
         }
         InfoSection(L("Gegevens"), icon: "antenna.radiowaves.left.and.right") {
             Para(L("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."))
+            Para(L("De app bewaart de laatste gegevens per meetpunt, zodat de grafiek meteen staat, ook zonder internet. Is de laatste meting ouder dan 25 minuten, dan staat bovenaan in geel van wanneer hij is en hoe oud."))
+        }
+        InfoSection(L("Privacy"), icon: "hand.raised") {
+            Para(L("Geen account, geen reclame en geen tracking. Je locatie blijft op je telefoon en dient alleen om het dichtstbijzijnde meetpunt te kiezen. De diensten waar de app gegevens ophaalt, krijgen alleen te zien welk meetpunt of gebied je bekijkt en, zoals bij elke verbinding, je IP-adres."))
+            Link(L("Privacyverklaring"), destination: AppModel.privacyURL)
+                .font(.app(15))
+                .foregroundColor(Theme.meas)
+                .underline()
         }
     }
 

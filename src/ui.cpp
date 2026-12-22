@@ -1720,23 +1720,25 @@ void onOpenInfo(lv_event_t *) {
                 "Schuif met een vinger over de grafiek: de lijn gaat naar dat moment en het grote getal "
                 "loopt mee. Twee vingers: knijpen om te zoomen, samen opzij om te schuiven. Dubbeltik of "
                 "Nu brengt je terug. Veeg over de naam of het getal voor het volgende meetpunt. Tik op de "
-                "maan voor zon, maan en schemering.");
+                "maan voor zon, maan en schemering, en op de regel met temperatuur en afvoer voor details.");
+  y = infoBlock(infoScreen, y, x, w, "Instellingen",
+                "Tik op het tandwiel, of druk lang op de grafiek. Daar kies je het meetpunt, de uren terug en "
+                "vooruit, de helderheid, de nachtmodus en het alarm. Verhuisd of een nieuwe router? Kies dan "
+                "Plaats of Wifi. Bij een andere plaats hoort weer het dichtstbijzijnde meetpunt.");
   y = infoBlock(infoScreen, y, x, w, "Agger",
-                "Bij Dordrecht en Rotterdam zakt het water na hoogwater, blijft dan een tijd bijna gelijk "
-                "of stijgt even, en zakt daarna verder. Zo komen er twee laagwaters kort na elkaar. Het "
-                "scherm toont het eerstvolgende en noemt het andere eronder.");
+                "Een dubbel laagwater, zoals bij Hoek van Holland: het water zakt, stijgt een klein beetje "
+                "en zakt daarna nog een keer. Het scherm toont het eerstvolgende laagwater en noemt het "
+                "andere eronder.");
   y = infoBlock(infoScreen, y, x, w, "Grenzen",
                 "Kies bij Alarm RWS voor de grenzen van Rijkswaterstaat: #F6C04F geel# licht verhoogd, "
                 "#FF9F43 oranje# verhoogd, #FF7A6B rood# hoogwater en extreem, #C084FC paars# verlaagd. "
                 "Voorbij een grens kleurt het vlak tussen lijn en grens.");
   y = infoBlock(infoScreen, y, x, w, "Hoogtes",
-                "cm NAP: Normaal Amsterdams Peil. Op zee cm MSL: gemiddeld zeeniveau. In Duitsland cm "
-                "pegel: de stand op de peilschaal. In Belgie cm TAW.");
+                "cm NAP: Normaal Amsterdams Peil. Op zee cm MSL: gemiddeld zeeniveau.");
   y = infoBlock(infoScreen, y, x, w, "Bronnen",
-                "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV "
-                "(DL-DE Zero 2.0) en het BSH (CC BY 4.0). Belgie: Waterbouwkundig Laboratorium, "
-                "hicws.vlaanderen.be. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
-                "github.com/doc-nl/waterstand. Plaatsnamen: GeoNames (CC BY 4.0).");
+                "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Plaatsnamen: GeoNames (CC BY 4.0). "
+                "Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
+                "github.com/doc-nl/waterstand. Dit scherm is niet van Rijkswaterstaat.");
   lv_obj_t *pad = box(infoScreen);  // ruimte onderaan, zodat de laatste tekst midden in beeld kan
   lv_obj_set_size(pad, 1, small ? 16 : wide ? 24 : 120);
   lv_obj_set_pos(pad, 0, y);

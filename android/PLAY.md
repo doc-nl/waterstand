@@ -1,11 +1,12 @@
 # Waterstand in Google Play
 
-Concept, december 2026. Eerst alleen als **test** (zoals TestFlight bij iOS); openbaar pas later.
+Bij versie 5.0, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
+later. De teksten voor de vermelding staan hieronder in het Nederlands en het Engels.
 
 ## 1. De app bundle (.aab)
 
 Google Play wil een ondertekende app bundle (`.aab`) met `targetSdk` 36 (Android 16, verplicht
-voor nieuwe apps sinds 31 augustus 2026). Versie 2.8 (code 19) voldoet daaraan.
+voor nieuwe apps sinds 31 augustus 2026). De app voldoet daaraan sinds versie 2.7.
 
 Twee manieren om hem te bouwen:
 
@@ -41,7 +42,7 @@ tijd mee als de openbare release dichterbij komt.
 
 1. *App maken*: naam **Waterstand – getij in NL**, standaardtaal Nederlands, App, Gratis.
 2. *Dashboard → App instellen*: vul in
-   - Privacybeleid: URL van `PRIVACY.md` (zie hieronder)
+   - Privacybeleid: https://doc-nl.github.io/waterstand/privacy.html
    - App-toegang: alle functies zonder inloggen
    - Advertenties: nee
    - Inhoudsclassificatie: vragenlijst, categorie *Hulpprogramma's/overig*; alles nee → PEGI 3
@@ -49,7 +50,7 @@ tijd mee als de openbare release dichterbij komt.
    - Gegevensveiligheid: zie hieronder
    - Overheidsapp: nee. Financiële functies: geen. Gezondheid: geen. Nieuwsapp: nee.
 3. *Testen → Interne test → Testers*: maak een lijst met e-mailadressen (Google-accounts).
-4. *Interne test → Nieuwe release*: Play App Signing accepteren, `waterstand-2.8.aab` uploaden,
+4. *Nieuwe release* in het testspoor: Play App Signing accepteren (alleen de eerste keer), de nieuwste `.aab` uploaden,
    releasenotities (zie onder), *Opslaan → Controleren → Uitrol starten*.
 5. Deel de testlink (*Testers → Link kopiëren*) met de testers. Zij accepteren in de browser en
    installeren de app dan gewoon uit de Play Store.
@@ -60,79 +61,184 @@ tijd mee als de openbare release dichterbij komt.
   (Google telt alleen gegevens die het toestel verlaten). Instellingen staan alleen lokaal.
 - Gegevens versleuteld tijdens overdracht: ja (alle verbindingen via HTTPS).
 - Verwijderen van gegevens: niet van toepassing (geen account).
+- Toestemmingen: globale locatie (dichtstbijzijnde meetpunt) en meldingen (alleen als je Melding bij grens aanzet).
 
 ## 5. Store-vermelding
 
-**Naam (max. 30):** Waterstand – getij in NL
+Hoofdtaal Nederlands; voeg Engels (Verenigd Koninkrijk, en-GB) toe als vertaling. De getallen tussen haakjes zijn het aantal tekens.
 
-**Korte beschrijving (max. 80):** Waterstand, verwachting en getij van het meetpunt bij jou in de buurt. (72)
+### Nederlands
 
-**Volledige beschrijving (max. 4000):**
+**Naam (max. 30):** Waterstand – getij in NL (24)
+
+**Korte beschrijving (max. 80):** Waterstand, verwachting en getij van het meetpunt bij jou in de buurt. (70)
+
+**Volledige beschrijving (max. 4000):** (3091)
 
 ```
-Waterstand laat de actuele waterstand zien van het dichtstbijzijnde meetpunt, met een duidelijke grafiek van de meting, de verwachting en het astronomisch getij. Handig voor zeilers, sloepvaarders, vissers, kanoërs, wadlopers en iedereen die bij het water woont of werkt.
+Waterstand laat de actuele waterstand zien van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een duidelijke grafiek van de meting, de verwachting en het astronomisch getij. Handig voor zeilers, sloepvaarders, vissers, kanoërs, wadlopers en iedereen die bij het water woont of werkt.
 
 IN ÉÉN OOGOPSLAG
 • Groot getal met de waterstand in cm NAP en de trend (cm per uur)
 • Eerstvolgend hoog- en laagwater, met tijden en hoogtes, ook bij dubbel laagwater (agger)
-• Opzet of verlaging: hoeveel de verwachting afwijkt van het astronomisch getij
+• Opzet: hoeveel hoger of lager het water staat dan het astronomisch getij
 
 DE GRAFIEK
 • Meting (blauw), verwachting (oranje) en astronomisch getij in één grafiek
 • Tot 48 uur terug en 48 uur vooruit; zoom met twee vingers uit tot vier dagen
-• Sleep met één vinger een cursor over de grafiek: het grote getal en de legenda volgen mee
+• Tik op een tijdstip of sleep de lijn: het grote getal en de legenda lopen mee
 • Dubbeltik brengt je terug naar nu
+
+GETIJKALENDER
+• Hoog- en laagwater voor elke dag die je kiest, nu tot en met 2027
+• Met getijverschil, maanfasen, springtij en doodtij voor jouw meetpunt
 
 MEETPUNTEN
 • Kiest automatisch het dichtstbijzijnde meetpunt, of kies zelf in een lijst of op de kaart
-• Ruim 300 meetpunten van Rijkswaterstaat: kust, Waddenzee, Zeeland en de grote rivieren
+• Ruim 300 meetpunten van Rijkswaterstaat: kust, Waddenzee, Zeeland, rivieren, meren en de Noordzee
 • Ook meetpunten in Duitsland en België
 • Veeg over de naam naar het volgende meetpunt in de buurt
 
-ALARM
+ALARM EN MELDINGEN
 • Grenzen van Rijkswaterstaat of een eigen niveau
-• Boven of onder de grens kleurt de grafiek mee
+• Voorbij de grens kleurt de grafiek mee, zodat je direct ziet wanneer het water te hoog of te laag staat
+• Pushmelding als het water een grens passeert, als je wilt tot 3 uur van tevoren
 
-ZON EN MAAN
-• Zon- en maanopkomst en -ondergang, schemering
-• Maanfase en springtij of doodtij
-
-EXTRA
+OP HET WATER
+• Waterstand boven ALAT, het vlak van de zeekaart, bij 77 meetpunten
+• Vul de kaartdiepte in en zie de echte waterdiepte op jouw plek
+• Wind bij het meetpunt in Beaufort, met richting en stoten
 • Nachtmodus met rood licht, zodat je ogen aan het donker gewend blijven
-• Scherm aan laten, bijvoorbeeld aan boord
+
+ZON, MAAN EN RIVIER
+• Zon- en maanopkomst en -ondergang, schemering en getijklok
+• Maanfase en de eerstvolgende springtij- en doodtijdag
+• Watertemperatuur in de buurt, en de afvoer van de Rijn bij Lobith en de Maas bij Megen
+
+WIDGETS
+• Drie widgets voor je beginscherm, elk met een eigen meetpunt en eigen uren
+• De grafiek schuift vanzelf mee; tik erop om de app te openen
+
+VOOR IEDEREEN
+• Nederlands en Engels
+• Werkt met TalkBack en grotere tekst
+• Handleiding en uitleg over eb, vloed, springtij en de agger in de app
 
 PRIVACY
 Geen account, geen reclame, geen tracking. Je locatie wordt alleen op je toestel gebruikt om het dichtstbijzijnde meetpunt te kiezen en wordt nergens naartoe gestuurd.
 
 VRIJE SOFTWARE
-Waterstand is gemaakt door Marc Elvery, met hulp van Claude (Anthropic). De broncode is open (GPL-3.0) en staat op GitHub, samen met een versie voor iPhone en voor ESP32-schermen: github.com/doc-nl/waterstand
+Waterstand is gemaakt door Marc Elvery, met hulp van Claude (Anthropic). De broncode is open (GPL-3.0): github.com/doc-nl/waterstand
 
 BRONNEN
-Rijkswaterstaat (open data), Pegelonline (WSV) en BSH (Duitsland), Hydrologisch Informatiecentrum (België), kaart © OpenStreetMap-bijdragers.
-Dit is geen officiële app van Rijkswaterstaat. Gebruik voor navigatie altijd ook de officiële berichten en kaarten.
+Rijkswaterstaat (open data), PEGELONLINE (WSV) en BSH (Duitsland), Hydrologisch Informatiecentrum (België), Dienst der Hydrografie (ALAT), kaart © OpenStreetMap-bijdragers. Weerdata door Open-Meteo.com (CC BY 4.0).
+Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-**Releasenotities 2.8 (max. 500):**
+**Releasenotities (max. 500):** voor testers die een oudere versie hebben. (429)
 
 ```
-<nl-NL>
-Eerste testversie in Google Play. Nieuw sinds 2.0:
-• Belgische en Duitse meetpunten, met kaart en landenkeuze
-• Locatiepijltje op de kaart: terug naar het meetpunt het dichtst bij je
-• 16 extra RWS-meetpunten, o.a. Noordzee-platforms (cm MSL)
-• Grafiek tot 48 uur terug en vooruit, uitzoomen tot 4 dagen
-• Maanscherm met sluitknop; maanfase duidelijker op hoofdscherm
-• Klikbare bronvermelding Rijkswaterstaat
-• Geschikt voor Android 16, inclusief het nieuwe terug-gebaar
-</nl-NL>
+Nieuw in 5.0:
+• Tik in de grafiek op een tijdstip en de lijn springt erheen
+• Lijnen ook zonder kleur te onderscheiden en grijze tekst beter leesbaar
+• TalkBack leest de dagen van de getijkalender en de stromingplanner voor
+• Getijkalender vermeldt overal cm NAP of cm ALAT
+• Widgets: uren terug en vooruit apart te kiezen
+• Hoog- en laagwater lopen ook zonder internet door
+• Privacy: de app vraagt alleen nog je globale locatie
 ```
 
-**Overig:** categorie *Weer* (of *Kaarten en navigatie*), tags getij/varen, e-mailadres voor
-contact (verplicht, wordt openbaar getoond), website `https://github.com/doc-nl/waterstand`.
+### Engels
+
+**Name (max. 30):** Waterstand – Dutch tides (24)
+
+**Short description (max. 80):** Dutch water levels, forecast and tides from the gauging station nearest to you. (79)
+
+**Full description (max. 4000):** (3033)
+
+```
+Waterstand shows the current water level at the nearest Dutch gauging station, with a clear chart of the measured level, the forecast and the astronomical tide. Handy for sailors, boaters, anglers, canoeists, mudflat walkers and anyone who lives or works by the water in the Netherlands.
+
+AT A GLANCE
+• Big number with the water level in cm NAP (the Dutch reference level) and the trend (cm per hour)
+• Next high and low water, with times and heights, including the Dutch double low water (agger)
+• Surge: how much higher or lower the water is than the astronomical tide
+
+THE CHART
+• Measured (blue), forecast (orange) and astronomical tide in one chart
+• Up to 48 hours back and 48 hours ahead; pinch out to see four days
+• Tap a moment or drag the line: the big number and the legend follow
+• Double-tap to return to now
+
+TIDE CALENDAR
+• High and low water for any day you choose, currently up to the end of 2027
+• With tidal range, moon phases, spring tide and neap tide for your station
+
+STATIONS
+• Picks the nearest station automatically, or choose one from a list or on the map
+• Over 300 Rijkswaterstaat stations: coast, Wadden Sea, Zeeland, rivers, lakes and the North Sea
+• Stations in Germany and Belgium too
+• Swipe over the name for the next station nearby
+
+ALARM AND NOTIFICATIONS
+• Official Rijkswaterstaat thresholds or your own level
+• Beyond the threshold the chart changes colour, so you see straight away when the water is too high or too low
+• Push notification when the water passes a threshold, up to 3 hours in advance if you like
+
+ON THE WATER
+• Water level above LAT (ALAT), the chart datum, at 77 stations
+• Enter the chart depth and see the real water depth at your spot
+• Wind at the station in Beaufort, with direction and gusts
+• Night mode with red light, so your eyes stay used to the dark
+
+SUN, MOON AND RIVER
+• Sun and moon rise and set, twilight and a tide clock
+• Moon phase and the next spring tide and neap tide days
+• Water temperature nearby, and the discharge of the Rhine at Lobith and the Meuse at Megen
+
+WIDGETS
+• Three home screen widgets, each with its own station and hours
+• The chart moves along by itself; tap it to open the app
+
+FOR EVERYONE
+• English and Dutch
+• Works with TalkBack and larger text
+• Manual and explanation of ebb, flood, spring tide and the agger in the app
+
+PRIVACY
+No account, no ads, no tracking. Your location is only used on your device to pick the nearest station and is never sent anywhere.
+
+FREE SOFTWARE
+Waterstand is made by Marc Elvery, with help from Claude (Anthropic). The source code is open (GPL-3.0): github.com/doc-nl/waterstand
+
+SOURCES
+Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological Information Centre (Belgium), Netherlands Hydrographic Service (ALAT), map © OpenStreetMap contributors. Weather data by Open-Meteo.com (CC BY 4.0).
+This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
+```
+
+**Release notes (max. 500):** (423)
+
+```
+New in 5.0:
+• Tap a moment in the chart and the line jumps there
+• Lines can be told apart without colour, and grey text is easier to read
+• TalkBack reads out the days of the tide calendar and the current planner
+• The tide calendar always shows cm NAP or cm ALAT
+• Widgets: choose hours back and ahead separately
+• High and low water keep up without internet
+• Privacy: the app now only asks for your approximate location
+```
+
+### Overig
+
+Categorie *Weer* (of *Kaarten en navigatie*), tags getij/varen, e-mailadres voor contact (verplicht, wordt openbaar
+getoond), website `https://github.com/doc-nl/waterstand`. De stromingplanner staat niet in de vermelding, omdat die nog een testfunctie is.
 
 ## 6. Afbeeldingen
 
 - App-icoon 512 × 512 PNG en feature graphic 1024 × 500: in de projectmap `googleplay/`.
+- Er staan 11 schermafdrukken van versie 3.4 in `googleplay/screenshots/` (Nederlands). Maak ze opnieuw voor de openbare
+  release: wind, ALAT en de nieuwe lijnstijlen staan er nog niet op. Voor de Engelse vermelding is een Engelse set nodig.
 - Telefoonscreenshots: minstens 2, PNG/JPEG, de lange zijde hooguit 2× de korte (dus moderne
   telefoonschermen van 20:9 eerst bijsnijden of een rand toevoegen). Nodig voor gesloten test en
   productie; voor een interne test kan het later.

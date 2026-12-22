@@ -141,7 +141,7 @@ struct SettingsView: View {
                     .padding(.bottom, 4)
                     small(L("{0} extra meetpunten op meren, kanalen en bij sluizen, zonder verwachting of getij", Stations.all.filter { !$0.full }.count))
 
-                    small(L("Grafiek: sleep met één vinger de lijn naar een tijdstip, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan."))
+                    small(L("Grafiek: tik op een tijdstip of sleep de lijn er met één vinger naartoe, het grote getal loopt mee. Knijp met twee vingers om te zoomen en beweeg ze samen opzij om te schuiven. Dubbeltik of ↺ Nu brengt je terug. Veeg over de naam of het getal voor het volgende of vorige meetpunt. Tik op de maan voor zon en maan."))
                         .padding(.top, 16)
 
                     NavigationLink {

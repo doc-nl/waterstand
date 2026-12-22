@@ -12,6 +12,10 @@ final class AppModel: NSObject, ObservableObject {
     static let rwsDataURL = URL(string: "https://rijkswaterstaatdata.nl/onze-data/waterdata/")!
     /// Windverwachting (vaarplanner); Open-Meteo vraagt een vermelding met link (CC BY 4.0).
     static let openMeteoURL = URL(string: "https://open-meteo.com/")!
+    /// Privacyverklaring, in de taal van de app.
+    static var privacyURL: URL {
+        URL(string: "https://doc-nl.github.io/waterstand/privacy.html" + (Taal.huidig == .en ? "#en" : ""))!
+    }
 
     private static let refreshS = 5 * 60  // Rijkswaterstaat meet elke 10 minuten
     private static let retryS = 60
