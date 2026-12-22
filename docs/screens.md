@@ -21,7 +21,7 @@ The text on the displays is in Dutch for now. The screenshots below are in Dutch
 ## What it does
 
 - Picks the nearest Rijkswaterstaat station to the location you set, or a station you choose on the display.
-- Shows the latest measured water level in cm relative to NAP (the Dutch ordnance datum; at sea relative to mean sea level, cm MSL), with the time, the distance to the station and how fast the water is rising or falling (cm per hour, "cm/u" on the display).
+- Shows the latest measured water level in cm relative to NAP (the Dutch ordnance datum; at sea relative to mean sea level, cm MSL), with the time, the distance from your town to the station and how fast the water is rising or falling (cm per hour, "cm/u" on the display).
 - Shows the forecast (*verwacht*) and the astronomical tide (*astro*), and the **surge** (*opzet*): how far the measurement is above (or below) the astronomical tide, for example because of wind.
 - Draws a graph with three lines:
   - **measured** (blue, thick): measured water level
@@ -84,24 +84,26 @@ Other settings, such as the time zone, brightness and the default window, are ex
 The texts on the display are in Dutch.
 
 1. The display searches for Wi-Fi networks (*Wifi kiezen*). Tap yours and type the password (*Wachtwoord*). The round and wide versions only support 2.4 GHz. If your network is hidden, choose **Ander netwerk** (other network).
-2. Type the first letters of your town (*Plaats kiezen*) and tap it. **OK** shows the whole list. The display picks the nearest station and also uses the town for sun, moon and the automatic night mode.
+2. Choose your town (*Plaats kiezen*). Tap **Bepaal via wifi in de buurt** (use nearby Wi-Fi) and the display finds out where you are (see below). Or type the first letters of your town and tap it. **OK** shows the whole list. The display picks the nearest station and also uses the town for sun, moon and the automatic night mode.
 
 ![Typing the password](wifi.png) ![Choosing a town](plaats.png)
 
-Both are remembered on the display. Moved house or a new router? The settings have the buttons **Plaats** (town) and **Wifi**. A new network is only saved once connecting has succeeded. Choosing another town sets the station back to automatic.
+Both are remembered on the display. Moved house or a new router? Change your town in the settings under **Meetpunt** (station), with the button **Bij** (near) plus the name of your town at the top left. The settings also have a **Wifi** button. A new network is only saved once connecting has succeeded. Choosing another town sets the station back to automatic.
 
 The Wi-Fi password is stored unencrypted in the board's memory, just as when you put it in the firmware. Erase the board before you give it away: `pio run -e waveshare-2_8c -t erase` (with the environment of your board).
 
 The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [`include/plaatsenlijst.h`](../include/plaatsenlijst.h), made with `tools/genereer_plaatsen.py` from [GeoNames](https://www.geonames.org) (CC BY 4.0). Searching works without internet. You can also search for the name of a station.
 
+**Bepaal via wifi in de buurt** uses [beaconDB](https://beacondb.net), a free service that knows where Wi-Fi networks are. Only when you tap the button does the display send the addresses (MAC) and signal strengths of the networks around you to beaconDB, without their names. Hidden networks and networks whose name ends in `_nomap` are left out. At least two networks are needed. If beaconDB doesn't know them, type your town. See [PRIVACY.md](../PRIVACY.md#privacy-policy-english).
+
 ## Controls
 
 - **Drag one finger** over the graph: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
-- **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. A single tap does nothing.
+- **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. **Tap** the graph to move the line straight to that moment.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
 - **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
-- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge), **Plaats** (your town) and **Wifi**. **Uitleg** (explanation) covers the lines, the controls, the settings, the agger, the warning levels, the heights and the sources. Tap the **cross** at the top to save.
-- **Choosing a station**: tap the station in the settings. You get a list sorted by distance to your location, 40 at a time; **Meer meetpunten** (more stations) shows the next page. Choose **Automatisch** (automatic) for the nearest one. The choice is remembered and takes precedence over `STATION_CODE`.
+- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge) and **Wifi**. **Uitleg** (explanation) covers the lines, the controls, the settings, the agger, the warning levels, the heights and the sources. Tap the **cross** at the top to save.
+- **Choosing a station**: tap the station in the settings. The top left shows the town the distances are measured from; tap it to choose another. **Dichtbij** (nearby) and **A-Z** sort by distance or by name. The list shows 40 at a time; **Meer meetpunten** (more stations) shows the next page. Choose **Automatisch** (automatic) for the nearest one. The choice is remembered and takes precedence over `STATION_CODE`.
 - **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide (1 to 4 days after new and full moon), grey is neap tide. On the small display the moon is shown small next to the gear; tap it for everything.
 - **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details. Can be turned off in the settings.
 - **Night mode** (*Uit*, *Aan* or *Auto*: off, on or auto): everything turns red and dimmed, so the display doesn't dazzle you at night. Auto does this from sunset to sunrise at your location. A tap gives the normal colours for 30 seconds. The night brightness is set in `include/config.h`.
@@ -168,6 +170,7 @@ src/ui.*              display with LVGL 8 (layouts for round, wide and small)
 src/ui_instellen.*    choosing Wi-Fi and town on the display
 src/netwerk.*         finding, connecting to and saving Wi-Fi networks
 src/plaatsen.*        searching towns by name
+src/plek.*            finding the location from nearby Wi-Fi (beaconDB)
 src/fonts/            fonts (Montserrat), made with tools/genereer_fonts.sh
 include/config.h      settings with default values
 include/stations.h    generated list of stations
@@ -175,6 +178,7 @@ include/grenzen.h     generated warning levels per station
 include/temperatuur.h generated list of temperature stations
 include/plaatsenlijst.h generated list of towns (GeoNames)
 include/rws_ca.h      root certificates for the HTTPS connection
+include/beacondb_ca.h root certificates for beaconDB
 tools/                scripts for stations, towns, warning levels, certificates and fonts
 test/                 PC tests and display simulation with real data
 ```

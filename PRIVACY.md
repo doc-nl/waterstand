@@ -11,7 +11,9 @@ geen analyse van het gebruik. De maker krijgt niets van jou te zien.
 
 ## Locatie
 
-De ESP32-schermen gebruiken alleen de plaats die je zelf op het scherm kiest (of in `secrets.h` zet). Die plaats en je wifigegevens blijven op het scherm; het wifiwachtwoord staat daar onversleuteld in het geheugen. Ze halen alleen gegevens bij Rijkswaterstaat op en de juiste tijd bij een tijdserver.
+De ESP32-schermen gebruiken alleen de plaats die je zelf op het scherm kiest (of in `secrets.h` zet). Die plaats en je wifigegevens blijven op het scherm; het wifiwachtwoord staat daar onversleuteld in het geheugen. Ze halen gegevens bij Rijkswaterstaat op en de juiste tijd bij een tijdserver.
+
+Laat je het scherm je plek bepalen via wifi in de buurt, dan stuurt het één keer de adressen (MAC) en de sterkte van de wifinetwerken om je heen, zonder namen, naar [beaconDB](https://beacondb.net/). Dat gebeurt alleen als je daar zelf op tikt. beaconDB ziet daarbij ook je internetadres. Volgens het [privacybeleid](https://beacondb.net/privacy) bewaart de dienst de meegestuurde netwerken niet en worden de serverlogs na 28 dagen gewist.
 
 Als je toestemming geeft, gebruikt de app je locatie om het dichtstbijzijnde meetpunt te kiezen.
 Dat gebeurt alleen op je toestel. Je locatie wordt nergens naartoe gestuurd. De app onthoudt alleen de
@@ -62,7 +64,9 @@ and no usage analytics. The maker never sees anything about you.
 
 ## Location
 
-The ESP32 displays only use the town you choose on the display (or set in `secrets.h`). That town and your Wi-Fi details stay on the display; the Wi-Fi password is stored there unencrypted. They only fetch data from Rijkswaterstaat and the correct time from a time server.
+The ESP32 displays only use the town you choose on the display (or set in `secrets.h`). That town and your Wi-Fi details stay on the display; the Wi-Fi password is stored there unencrypted. They fetch data from Rijkswaterstaat and the correct time from a time server.
+
+If you let the display find your location from nearby Wi-Fi, it sends the addresses (MAC) and signal strengths of the Wi-Fi networks around you, without their names, to [beaconDB](https://beacondb.net/) once. This only happens when you tap that button yourself. beaconDB also sees your internet address. According to its [privacy policy](https://beacondb.net/privacy), the service does not keep the networks sent and deletes its server logs after 28 days.
 
 If you give permission, the app uses your location to pick the nearest gauging station.
 This happens on your device only. Your location is never sent anywhere. The app only remembers the last

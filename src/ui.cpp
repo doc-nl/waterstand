@@ -2,9 +2,9 @@
 //   meetpunt en status bovenaan, groot getal met trend, legenda met actuele
 //   verwachting/astro/opzet, grafiek (x 82-408, y 214-370), eerstvolgend HW/LW
 //   onderaan en een tandwiel voor de instellingen.
-// Bediening van de grafiek: een vinger = cursor (het grote getal toont de stand op dat
+// Bediening van de grafiek: een tik of een vinger = cursor (het grote getal toont de stand op dat
 // moment), twee vingers = knijpen en schuiven, dubbeltik of de knop "Nu" = terug naar nu,
-// een enkele tik doet niets, lang drukken = instellingen. Veeg over naam of getal =
+// lang drukken = instellingen. Veeg over naam of getal =
 // volgend of vorig meetpunt op afstand.
 //
 // Op een breed scherm (800x480) staan meetpunt, getal, maan en HW/LW in een
@@ -36,7 +36,7 @@ namespace ui {
 
 using namespace waterdata;
 
-void renderSetupPills();  // ook gebruikt door ui_instellen.cpp
+void renderSetup();  // ook gebruikt door ui_instellen.cpp
 
 // ---- Gedeeld met ui_instellen.cpp (zie ui_delen.h) ------------------------------------
 namespace delen {
@@ -70,6 +70,15 @@ void styleRoundButton(lv_obj_t *b, int w, int h, uint32_t bg) {
   lv_obj_set_style_bg_color(b, c(BTN_PR), LV_STATE_PRESSED);
   lv_obj_set_style_bg_opa(b, LV_OPA_30, LV_STATE_DISABLED);
   lv_obj_set_style_shadow_width(b, 0, 0);
+}
+
+void styleChoice(lv_obj_t *b, bool on) {
+  lv_obj_set_style_bg_color(b, c(on ? DONE : BTN), 0);
+  lv_obj_set_style_bg_color(b, c(DONE), LV_STATE_CHECKED);  // gaat voor de kleur van het thema
+  lv_obj_set_style_border_color(b, c(TEXT), 0);
+  lv_obj_set_style_border_width(b, on ? 2 : 0, 0);
+  if (on) lv_obj_add_state(b, LV_STATE_CHECKED);
+  else lv_obj_clear_state(b, LV_STATE_CHECKED);
 }
 
 lv_obj_t *overlay() {
@@ -256,7 +265,7 @@ uint32_t subSwitchAt = 0;
 lv_obj_t *swFcst, *swAstro;  // kleurvakjes in de legenda
 lv_obj_t *moonCanvas, *lblMoon;
 lv_color_t moonBuf[MOON_MAX * MOON_MAX];
-lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSortLbl = nullptr;
+lv_obj_t *pillTitle, *pillSub, *picker, *pickerList = nullptr, *pickerSort[2] = {nullptr, nullptr};
 lv_obj_t *swExtra = nullptr, *infoScreen = nullptr;
 lv_obj_t *nightSeg[3], *swAll, *lblNightSub, *lblWarnSub, *valWarn, *btnWarn[2], *warnRow, *warnSeg[3];
 // Lijnen in de grafiek: grenzen van Rijkswaterstaat (ondergrens + 4 bovengrenzen) of
@@ -286,7 +295,7 @@ char selectedCode[48] = "";
 char currentCode[48] = "";  // getoonde meetpunt (ook bij automatisch)
 char stationNameBuf[64] = "";
 bool stationFixed = false;
-lv_obj_t *setupVal[2] = {nullptr, nullptr};  // Plaats en Wifi in de instellingen
+lv_obj_t *lblWifi = nullptr;  // ingesteld netwerk in de instellingen
 lv_obj_t *settings, *valBack, *valAhead, *btnMinus[2], *btnPlus[2], *slBright;
 
 // ---- Hulpfuncties ------------------------------------------------------------------
@@ -361,7 +370,7 @@ void renderStat() {
     } else if (stationKm > 0) {
       char km[16];
       fmtKm(stationKm, km, sizeof(km));
-      snprintf(buf, sizeof(buf), "%s %s %s km", t, DOT, km);
+      snprintf(buf, sizeof(buf), "%s %s %s km van %s", t, DOT, km, placeName()[0] ? placeName() : "je plaats");
     } else {
       snprintf(buf, sizeof(buf), "gemeten om %s", t);
     }
@@ -805,7 +814,7 @@ void onChartDraw(lv_event_t *e) {
         lv_draw_mask_remove_id(fadeId);
       }
     } else if (ser == series[VERWACHTING]) {
-      ld->width = future ? 3 : 2;
+      ld->width = 2;  // half zo dik als de meting: niet alleen aan de kleur te zien
       ld->opa = future ? LV_OPA_COVER : 90;
     } else {
       // Astronomisch gestreept: om de 5 pixels een stuk overslaan, of bij ver
@@ -1022,13 +1031,22 @@ void renderMoon(time_t now) {
   drawMoon(moonCanvas, moonSize, phase);
   if (small) return;  // geen tekst naast de kleine maan; tik voor alles over zon en maan
   int sn = springNeap(now);
-  // "nieuwe maan", "volle maan" of "wassend 34%" / "afnemend 34%"; alleen "0%" zei weinig
+  // Breed: "nieuwe maan", "volle maan" of "wassend 34%", met springtij of doodtij eronder. Rond:
+  // twee korte regels, want links onder de maan is weinig ruimte tot de rand.
   const char *name = astro::phaseName(phase);
-  const char *tij = sn > 0 ? "\nspringtij" : sn < 0 ? "\ndoodtij" : "";
-  if (strcmp(name, "Nieuwe maan") == 0) lv_label_set_text_fmt(lblMoon, "nieuwe maan%s", tij);
-  else if (strcmp(name, "Volle maan") == 0) lv_label_set_text_fmt(lblMoon, "volle maan%s", tij);
-  else lv_label_set_text_fmt(lblMoon, "%s %d%%%s", phase < 0.5 ? "wassend" : "afnemend",
-                             (int)lround(moonIllumination(phase) * 100), tij);
+  const char *tij = sn > 0 ? "springtij" : sn < 0 ? "doodtij" : "";
+  const int pct = (int)lround(moonIllumination(phase) * 100);
+  const char *growing = phase < 0.5 ? "wassend" : "afnemend";
+  const bool isNew = strcmp(name, "Nieuwe maan") == 0, isFull = strcmp(name, "Volle maan") == 0;
+  if (wide) {
+    if (isNew || isFull) lv_label_set_text_fmt(lblMoon, "%s maan%s%s", isNew ? "nieuwe" : "volle", *tij ? "\n" : "", tij);
+    else lv_label_set_text_fmt(lblMoon, "%s %d%%%s%s", growing, pct, *tij ? "\n" : "", tij);
+  } else if (isNew || isFull) {
+    lv_label_set_text_fmt(lblMoon, "%s\n%s", *tij ? (isNew ? "nieuw" : "vol") : (isNew ? "nieuwe" : "volle"),
+                          *tij ? tij : "maan");
+  } else {
+    lv_label_set_text_fmt(lblMoon, "%d%%\n%s", pct, *tij ? tij : growing);
+  }
   if (wide) lv_obj_align_to(lblMoon, moonCanvas, LV_ALIGN_OUT_RIGHT_MID, 8, 0);
   else lv_obj_align_to(lblMoon, moonCanvas, LV_ALIGN_OUT_BOTTOM_MID, 0, 2);
 }
@@ -1254,9 +1272,23 @@ void backToNow() {
 
 void onNowButton(lv_event_t *) { backToNow(); }
 
-void onSingleTap(lv_timer_t *) { tapTimer = nullptr; }
+// Cursorlijn naar een plek in de grafiek.
+void setCursorAt(int x) {
+  double f = (double)(x - CH_L) / CH_W;
+  f = f < 0 ? 0 : f > 1 ? 1 : f;
+  cursorT = viewStart + f * viewSpan;
+  cursorSet = true;
+  renderChart();
+  renderValue();
+}
 
-// Een enkele tik doet niets; een tweede tik binnen 300 ms (dubbeltik) gaat terug naar nu.
+void onSingleTap(lv_timer_t *) {
+  tapTimer = nullptr;
+  setCursorAt(g.x0);
+}
+
+// Een tik zet de cursorlijn op die plek (zonder slepen); een tweede tik binnen 300 ms
+// (dubbeltik) gaat terug naar nu.
 void onShortClick(lv_event_t *) {
   if (g.moved) return;
   if (tapTimer) {
@@ -1308,9 +1340,7 @@ constexpr int CUSTOM_MIN = -500, CUSTOM_MAX = 6000;
 void renderWarnSetting() {
   int sel = warnMode == 0 ? 0 : warnMode == WARN_RWS ? 1 : 2;
   for (int i = 0; i < 3; ++i) {
-    lv_obj_set_style_bg_color(warnSeg[i], c(i == sel ? DONE : BTN), 0);
-    if (i == sel) lv_obj_add_state(warnSeg[i], LV_STATE_CHECKED);
-    else lv_obj_clear_state(warnSeg[i], LV_STATE_CHECKED);
+    styleChoice(warnSeg[i], i == sel);
   }
   char v[16];
   fmtSigned(v, sizeof(v), isCustom(warnMode) ? warnMode : customLevel);
@@ -1365,9 +1395,7 @@ void onAllToggle(lv_event_t *e) {
 
 void renderNightSetting() {
   for (int i = 0; i < 3; ++i) {
-    lv_obj_set_style_bg_color(nightSeg[i], c(i == nightMode ? DONE : BTN), 0);
-    if (i == nightMode) lv_obj_add_state(nightSeg[i], LV_STATE_CHECKED);
-    else lv_obj_clear_state(nightSeg[i], LV_STATE_CHECKED);
+    styleChoice(nightSeg[i], i == nightMode);
   }
   char buf[96];
   if (nightMode == NIGHT_ON) strlcpy(buf, "altijd rood en gedimd", sizeof(buf));
@@ -1393,7 +1421,7 @@ void renderPill() {
   char km[16];
   fmtKm(stationKm, km, sizeof(km));
   if (stationKm > 0)
-    lv_label_set_text_fmt(pillSub, "%s %s %s km", stationNameBuf, DOT, km);
+    lv_label_set_text_fmt(pillSub, "%s km %s %s", km, DOT, stationNameBuf);
   else
     lv_label_set_text(pillSub, stationNameBuf);
 }
@@ -1446,7 +1474,7 @@ void closePicker() {
   if (picker) lv_obj_del(picker);  // lijst alleen in het geheugen zolang hij open is
   picker = nullptr;
   pickerList = nullptr;
-  pickerSortLbl = nullptr;
+  pickerSort[0] = pickerSort[1] = nullptr;
 }
 
 void onPickerBack(lv_event_t *) { closePicker(); }
@@ -1540,7 +1568,8 @@ void fillPickerPage(void *) {
   if (pickerPage > 0) lv_obj_scroll_to_view(first, LV_ANIM_OFF);
   else if (pickerByName && selectedCode[0] == 0) lv_obj_scroll_to_y(pickerList, 0, LV_ANIM_OFF);
   else lv_obj_scroll_to_view(selRow, LV_ANIM_OFF);
-  if (pickerSortLbl) lv_label_set_text(pickerSortLbl, pickerByName ? "Op afstand" : "Op naam");
+  for (int i = 0; i < 2; ++i)
+    if (pickerSort[i]) styleChoice(pickerSort[i], pickerByName == (i == 1));
 }
 
 // "'s-Gravenhage" sorteert onder de G.
@@ -1578,9 +1607,9 @@ void fillPicker() {
   fillPickerPage(nullptr);
 }
 
-// De sorteerknop zit niet in de lijst, dus direct opnieuw opbouwen kan.
-void onPickerSort(lv_event_t *) {
-  pickerByName = !pickerByName;
+// De sorteerknoppen zitten niet in de lijst, dus direct opnieuw opbouwen kan.
+void onPickerSort(lv_event_t *e) {
+  pickerByName = lv_event_get_user_data(e) != nullptr;
   fillPicker();
 }
 
@@ -1606,6 +1635,8 @@ void stationStep(int dir) {
   if (cb.stationChanged) cb.stationChanged(code);
 }
 
+void onOpenPlace(lv_event_t *) { openPlaceSetup(); }
+
 void onOpenPicker(lv_event_t *) {
   if (!pickerEnabled || picker) return;
   picker = lv_obj_create(lv_obj_get_parent(settings));
@@ -1615,19 +1646,32 @@ void onOpenPicker(lv_event_t *) {
   lv_obj_set_style_bg_opa(picker, LV_OPA_COVER, 0);
   lv_obj_clear_flag(picker, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_add_flag(picker, LV_OBJ_FLAG_CLICKABLE);  // tikken gaan niet door naar de instellingen
-  // Klein scherm: titel rechts naast de sorteerknop
-  if (small) lv_obj_align(label(picker, &font_sb18, TEXT, "Meetpunt"), LV_ALIGN_TOP_RIGHT, -48, 14);
-  else lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, wide ? 16 : 40);
+  // Klein scherm: geen plek voor een titel naast de knoppen
+  if (!small) lv_obj_align(label(picker, &font_b22, TEXT, "Meetpunt"), LV_ALIGN_TOP_MID, 0, wide ? 16 : 40);
 
-  // Bovenaan: sorteren op afstand of op naam
+  // Bovenaan: de plaats waarvandaan de afstanden gelden, en sorteren op afstand of op naam
   const int rowW = pickerRowW(), x0 = (SCR_W - rowW) / 2, yCtl = wide ? 56 : small ? 6 : 76;
-  lv_obj_t *sort = lv_btn_create(picker);
-  styleRoundButton(sort, wide ? 170 : small ? 112 : 132, 38, BTN);
-  lv_obj_set_style_radius(sort, 19, 0);
-  lv_obj_set_pos(sort, x0, yCtl);
-  pickerSortLbl = label(sort, fUnit, TEXT);
-  lv_obj_center(pickerSortLbl);
-  lv_obj_add_event_cb(sort, onPickerSort, LV_EVENT_CLICKED, nullptr);
+  const int wNear = wide ? 120 : small ? 78 : 88, wName = wide ? 70 : 50, gap = 6;
+  const int wPlace = rowW - wNear - wName - 2 * gap - (small ? 32 : 0);  // klein: rechts staat het kruisje
+  lv_obj_t *from = lv_btn_create(picker);
+  styleRoundButton(from, wPlace, 38, BTN);
+  lv_obj_set_style_pad_all(from, 0, 0);
+  lv_obj_set_pos(from, x0, yCtl);
+  lv_obj_t *fromLbl = label(from, fLegend, MEAS);
+  lv_label_set_text_fmt(fromLbl, small ? "%s" : "Bij %s", placeName()[0] ? placeName() : "plaats");
+  lv_label_set_long_mode(fromLbl, LV_LABEL_LONG_DOT);
+  lv_obj_set_size(fromLbl, wPlace - 20, lv_font_get_line_height(fLegend));
+  lv_obj_set_style_text_align(fromLbl, LV_TEXT_ALIGN_CENTER, 0);
+  lv_obj_center(fromLbl);
+  lv_obj_add_event_cb(from, onOpenPlace, LV_EVENT_CLICKED, nullptr);
+  for (int i = 0; i < 2; ++i) {
+    lv_obj_t *b = pickerSort[i] = lv_btn_create(picker);
+    styleRoundButton(b, i ? wName : wNear, 38, BTN);
+    lv_obj_set_style_pad_all(b, 0, 0);
+    lv_obj_set_pos(b, x0 + wPlace + gap + (i ? wNear + gap : 0), yCtl);
+    lv_obj_center(label(b, fLegend, TEXT, i ? "A-Z" : "Dichtbij"));
+    lv_obj_add_event_cb(b, onPickerSort, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+  }
 
   lv_obj_t *list = box(picker);
   const int yList = yCtl + (small ? 44 : 48), yBack = wide ? SCR_H - 8 : small ? SCR_H - 4 : 420;  // onderkant van de lijst
@@ -1717,14 +1761,14 @@ void onOpenInfo(lv_event_t *) {
                 "getij: alleen zon en maan. Opzet is gemeten min astronomisch: zoveel hoger of lager "
                 "staat het water door wind en afvoer.");
   y = infoBlock(infoScreen, y, x, w, "Bediening",
-                "Schuif met een vinger over de grafiek: de lijn gaat naar dat moment en het grote getal "
+                "Tik op de grafiek of schuif er met een vinger over: de lijn gaat naar dat moment en het grote getal "
                 "loopt mee. Twee vingers: knijpen om te zoomen, samen opzij om te schuiven. Dubbeltik of "
                 "Nu brengt je terug. Veeg over de naam of het getal voor het volgende meetpunt. Tik op de "
                 "maan voor zon, maan en schemering, en op de regel met temperatuur en afvoer voor details.");
   y = infoBlock(infoScreen, y, x, w, "Instellingen",
                 "Tik op het tandwiel, of druk lang op de grafiek. Daar kies je het meetpunt, de uren terug en "
-                "vooruit, de helderheid, de nachtmodus en het alarm. Verhuisd of een nieuwe router? Kies dan "
-                "Plaats of Wifi. Bij een andere plaats hoort weer het dichtstbijzijnde meetpunt.");
+                "vooruit, de helderheid, de nachtmodus en het alarm. Verhuisd? Tik op Meetpunt en dan linksboven "
+                "op je plaats. Daar hoort weer het dichtstbijzijnde meetpunt bij. Nieuwe router? Kies Wifi.");
   y = infoBlock(infoScreen, y, x, w, "Agger",
                 "Een dubbel laagwater, zoals bij Hoek van Holland: het water zakt, stijgt een klein beetje "
                 "en zakt daarna nog een keer. Het scherm toont het eerstvolgende laagwater en noemt het "
@@ -1737,6 +1781,7 @@ void onOpenInfo(lv_event_t *) {
                 "cm NAP: Normaal Amsterdams Peil. Op zee cm MSL: gemiddeld zeeniveau.");
   y = infoBlock(infoScreen, y, x, w, "Bronnen",
                 "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Plaatsnamen: GeoNames (CC BY 4.0). "
+                "Plek bepalen via wifi: beaconDB. "
                 "Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
                 "github.com/doc-nl/waterstand. Dit scherm is niet van Rijkswaterstaat.");
   lv_obj_t *pad = box(infoScreen);  // ruimte onderaan, zodat de laatste tekst midden in beeld kan
@@ -1809,7 +1854,6 @@ void onOpenExtra(lv_event_t *) {
   placeClose(infoScreen, onCloseInfo);
 }
 
-void onOpenPlace(lv_event_t *) { openPlaceSetup(); }
 void onOpenWifi(lv_event_t *) { openWifiSetup(); }
 
 void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
@@ -1840,8 +1884,8 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   pillTitle = label(pill, fUnit, TEXT);
   lv_obj_align(pillTitle, LV_ALIGN_TOP_MID, 0, 8);
   pillSub = label(pill, fSmall, GEAR);
-  lv_label_set_long_mode(pillSub, LV_LABEL_LONG_SCROLL_CIRCULAR);
-  lv_obj_set_width(pillSub, small ? 260 : 290);
+  lv_label_set_long_mode(pillSub, LV_LABEL_LONG_DOT);
+  lv_obj_set_size(pillSub, small ? 260 : 290, lv_font_get_line_height(fSmall));
   lv_obj_set_style_text_align(pillSub, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(pillSub, LV_ALIGN_TOP_MID, 0, Y(30, 36));
   strlcpy(stationNameBuf, stationName, sizeof(stationNameBuf));
@@ -1938,23 +1982,22 @@ void buildSettings(lv_obj_t *scr, const char *stationName, bool fixedStation) {
   if (extraOn) lv_obj_add_state(swExtra, LV_STATE_CHECKED);
   lv_obj_add_event_cb(swExtra, onExtraToggle, LV_EVENT_VALUE_CHANGED, nullptr);
 
-  // Plaats en wifi: naast elkaar, met de ingestelde waarde eronder
-  for (int i = 0; i < 2; ++i) {
-    const int w = small ? 143 : 165;
+  // Wifi, met het ingestelde netwerk eronder (de plaats staat bij het meetpunt)
+  {
     lv_obj_t *b = lv_btn_create(settings);
-    styleRoundButton(b, w, small ? 50 : 56, BTN);
+    styleRoundButton(b, small ? 296 : 340, small ? 50 : 56, BTN);
     lv_obj_set_style_radius(b, small ? 25 : 28, 0);
     lv_obj_set_style_pad_all(b, 0, 0);
-    place(b, 1, 70 + i * 175, Y(712, 394, 592));
-    lv_obj_align(label(b, fUnit, TEXT, i == 0 ? "Plaats" : "Wifi"), LV_ALIGN_TOP_MID, 0, wide ? 3 : small ? 5 : 8);
-    setupVal[i] = label(b, fSmall, GEAR);
-    lv_label_set_long_mode(setupVal[i], LV_LABEL_LONG_DOT);
-    lv_obj_set_size(setupVal[i], w - 28, lv_font_get_line_height(fSmall));
-    lv_obj_set_style_text_align(setupVal[i], LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(setupVal[i], LV_ALIGN_TOP_MID, 0, wide ? 29 : small ? 26 : 30);
-    lv_obj_add_event_cb(b, i == 0 ? onOpenPlace : onOpenWifi, LV_EVENT_CLICKED, nullptr);
+    place(b, 1, 70, Y(712, 394, 592));
+    lv_obj_align(label(b, fUnit, TEXT, "Wifi"), LV_ALIGN_TOP_MID, 0, wide ? 3 : small ? 5 : 8);
+    lblWifi = label(b, fSmall, GEAR);
+    lv_label_set_long_mode(lblWifi, LV_LABEL_LONG_DOT);
+    lv_obj_set_size(lblWifi, 260, lv_font_get_line_height(fSmall));
+    lv_obj_set_style_text_align(lblWifi, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(lblWifi, LV_ALIGN_TOP_MID, 0, wide ? 29 : small ? 26 : 30);
+    lv_obj_add_event_cb(b, onOpenWifi, LV_EVENT_CLICKED, nullptr);
   }
-  renderSetupPills();
+  renderSetup();
 
   // Uitleg (kleuren, bediening, agger, bronnen)
   lv_obj_t *info = lv_btn_create(settings);
@@ -2005,10 +2048,10 @@ lv_obj_t *swatch(lv_obj_t *parent, uint32_t color, bool dashed) {
 
 }  // namespace
 
-void renderSetupPills() {
-  if (!setupVal[0]) return;
-  lv_label_set_text(setupVal[0], placeName()[0] ? placeName() : "kiezen");
-  lv_label_set_text(setupVal[1], wifiName()[0] ? wifiName() : "kiezen");
+void renderSetup() {
+  if (!lblWifi) return;
+  lv_label_set_text(lblWifi, wifiName()[0] ? wifiName() : "kiezen");
+  renderStat();  // "1,5 km van Dordrecht"
 }
 
 void begin(const char *stationName, double distKm, bool fixedStation, int back, int ahead, int bright,
@@ -2040,8 +2083,8 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
     stationW = SCR_W - 98;
     lv_obj_set_size(stationBox, stationW, stationH);
     lv_obj_set_pos(stationBox, 10, 5);
-    lv_label_set_long_mode(lblStat, LV_LABEL_LONG_SCROLL_CIRCULAR);
-    lv_obj_set_width(lblStat, SCR_W - 20);
+    lv_label_set_long_mode(lblStat, LV_LABEL_LONG_DOT);
+    lv_obj_set_size(lblStat, SCR_W - 20, lv_font_get_line_height(fSmall));
     lv_obj_set_pos(lblStat, 10, 25);
   } else if (wide) {
     stationW = 440;
@@ -2079,7 +2122,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   lv_canvas_set_buffer(moonCanvas, moonBuf, moonSize, moonSize, LV_IMG_CF_TRUE_COLOR);
   if (small) lv_obj_set_pos(moonCanvas, SCR_W - 80, 4);
   else if (wide) lv_obj_set_pos(moonCanvas, SCR_W - 260, 12);
-  else lv_obj_set_pos(moonCanvas, 52, 104);
+  else lv_obj_set_pos(moonCanvas, 58, 102);
   lv_obj_add_flag(moonCanvas, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_ext_click_area(moonCanvas, small ? 10 : 24);
   lv_obj_add_event_cb(moonCanvas, onOpenMoon, LV_EVENT_CLICKED, nullptr);
@@ -2211,6 +2254,7 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   if (small) lv_obj_set_pos(gear, SCR_W - 52, 0);
   else if (wide) lv_obj_set_pos(gear, SCR_W - 72, 8);
   else lv_obj_set_pos(gear, 216, 432);
+  if (small) lv_obj_set_ext_click_area(gear, 8);
   lv_obj_set_style_bg_opa(gear, LV_OPA_TRANSP, 0);
   lv_obj_set_style_shadow_width(gear, 0, 0);
   lv_obj_center(label(gear, fGear, GEAR, LV_SYMBOL_SETTINGS));
@@ -2278,6 +2322,7 @@ void setHome(double lat, double lon, const char *code) {
   homeLon = lon;
   strlcpy(selectedCode, code ? code : "", sizeof(selectedCode));
   pickerEnabled = true;
+  closePicker();  // open bij een nieuwe plaats: de afstanden kloppen niet meer
   renderPill();
 }
 
@@ -2393,14 +2438,7 @@ void touch(int count, const int16_t *xs, const int16_t *ys) {
       } else {  // één vinger: de cursorlijn naar de vinger verplaatsen
         int dx = x - g.x0;
         if (!g.moved && abs(dx) > 12) g.moved = true;
-        if (g.moved) {
-          double f = (double)(x - CH_L) / CH_W;
-          f = f < 0 ? 0 : f > 1 ? 1 : f;
-          cursorT = viewStart + f * viewSpan;
-          cursorSet = true;
-          renderChart();
-          renderValue();
-        }
+        if (g.moved) setCursorAt(x);
       }
       break;
     default:

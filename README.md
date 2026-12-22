@@ -136,6 +136,7 @@ Overige bronnen (in de apps, tenzij anders vermeld):
 | Belgische getijpunten (cm TAW) | [Hydrologisch Informatiecentrum](https://www.waterinfo.vlaanderen.be/) van het Waterbouwkundig Laboratorium | volgens de voorwaarden van het HIC; geautomatiseerd gebruik zonder token is beperkt |
 | Wind bij het meetpunt | [weerdata door Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
 | Plaatsnamen (alleen de schermen) | [GeoNames](https://www.geonames.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Plek bepalen via wifi in de buurt (alleen de schermen, op verzoek) | [beaconDB](https://beacondb.net/) | zie [privacy](https://beacondb.net/privacy) |
 | Kaart (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright)-bijdragers | ODbL |
 | Kaart (iOS) | Apple Kaarten (MapKit) | voorwaarden van Apple |
 
@@ -143,7 +144,7 @@ De apps tonen deze vermeldingen met links onderaan de instellingen en waar de ge
 
 ## Privacy
 
-Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wordt alleen gebruikt om het dichtstbijzijnde meetpunt te kiezen. Op de schermen blijven je plaats en wifigegevens op het scherm zelf. Zie [PRIVACY.md](PRIVACY.md).
+Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wordt alleen gebruikt om het dichtstbijzijnde meetpunt te kiezen. Op de schermen blijven je plaats en wifigegevens op het scherm zelf. Alleen als je daar je plek via wifi laat bepalen, gaan de adressen van de netwerken in de buurt naar beaconDB. Zie [PRIVACY.md](PRIVACY.md).
 
 ## Maker en licentie
 
