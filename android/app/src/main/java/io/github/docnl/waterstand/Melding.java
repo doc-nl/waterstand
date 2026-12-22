@@ -400,7 +400,7 @@ final class Melding {
         WaterData vorige = Cache.load(code, nu);
         try {
             WaterData d = vorige != null && Rws.canUpdate(vorige, nu) ? Rws.update(st, vorige, nu)
-                    : Rws.fetchWithFallback(st, false, Double.NaN, Double.NaN, nu).data;
+                    : Rws.fetchWithFallback(st, false, Double.NaN, Double.NaN, nu, vorige).data;
             Cache.save(new Cache.Snapshot(d, code));
             plan(c, d, st);
         } catch (Exception e) {

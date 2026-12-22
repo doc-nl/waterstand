@@ -20,8 +20,8 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | | Where | Current version | How to get it |
 |---|---|---|---|
 | **ESP32 displays** | repository root (`src/`, `include/`, `platformio.ini`) | firmware on `main` | flash it yourself with VS Code and PlatformIO: [guide](docs/screens.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.7 (build 18) | build it yourself with Xcode: [guide](ios/README.md) (Dutch). An App Store listing is being prepared. |
-| **Android** | [`android/`](android/) | 3.2 (version code 23) | build it yourself with Android Studio or `build.sh`: [guide](android/README.md) (Dutch). Google Play follows after a test period. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.2 (build 33) | build it yourself with Xcode: [guide](ios/README.md) (Dutch). An App Store listing is being prepared. |
+| **Android** | [`android/`](android/) | 4.9 (version code 40) | build it yourself with Android Studio or `build.sh`: [guide](android/README.md) (Dutch). Google Play follows after a test period. |
 
 ### Supported displays
 
@@ -33,7 +33,7 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 
 ## Features per platform
 
-✓ = yes, – = no. The iOS and Android apps have the same features; the displays are meant as a fixed clock on the wall or the desk and have slightly fewer.
+✓ = yes, – = no. The iOS and Android apps have the same features, except for Siri; the displays are meant as a fixed clock on the wall or the desk and have slightly fewer.
 
 | Feature | ESP32 displays | iOS | Android |
 |---|:---:|:---:|:---:|
@@ -56,15 +56,18 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | Germany (PEGELONLINE and BSH) and Belgium (HIC) | – (on purpose) | ✓ | ✓ |
 | **Extras** | | | |
 | Alarm: Rijkswaterstaat warning levels or your own level | ✓ | ✓ | ✓ |
+| Notification at a warning level, at the moment itself or up to 3 hours ahead | – | ✓ | ✓ |
 | Night mode (red and dimmed) | ✓ (Auto = sunset to sunrise) | ✓ (Auto = dark theme) | ✓ (Auto = dark theme) |
 | Sun and moon: rise/set, twilight, moon phase, tide clock | ✓ | ✓ | ✓ |
 | Tidal range for the next four weeks (bars) | – | ✓ | ✓ |
 | Water temperature and discharge of the Rhine and Meuse | ✓ | ✓ | ✓ |
+| Wind at the station (Beaufort, direction, gusts) | – | ✓ | ✓ |
 | Explanation of the tide and the controls | ✓ | ✓ | ✓ |
-| Tide calendar: high and low water, spring and neap tide for a date of your choice (up to 2027) | – | ✓ | – (coming) |
-| Height relative to LAT (ALAT, nautical chart) and real water depth from the chart depth | – | ✓ | – (coming) |
+| Tide calendar: high and low water, spring and neap tide for a date of your choice (up to 2027) | – | ✓ | ✓ |
+| Height relative to LAT (ALAT, nautical chart) and real water depth from the chart depth | – | ✓ | ✓ |
 | Language: Dutch and English (Auto follows the device) | – (Dutch) | ✓ | ✓ |
-| Home screen widgets, each with its own station | – | ✓ | ✓ |
+| Home screen widgets, each with its own station and hours | – | ✓ | ✓ |
+| Ask Siri (water level, high water, low water) | – | ✓ | – |
 | Current planner (test): best departure time between Dordrecht and the Kil, with current, wind and the clearance under the bridge | – | ✓ | ✓ |
 | Keep screen on (as a fixed clock on the charger) | always on | ✓ | ✓ |
 | "What's new" per version | – | ✓ | ✓ |
@@ -144,7 +147,7 @@ No personal data is collected. Your location stays on your device and is only us
 
 ## Author and license
 
-Made by **Marc Elvery**, with Claude (Claude Opus 5.5, Anthropic).
+Made by **Marc Elvery**, with Claude (Claude Opus 5.5 and 5.6, Anthropic).
 
 [GPL-3.0](LICENSE): you are free to use and modify it, as long as derived versions also remain open source under GPL-3.0. Questions or ideas? Open an [issue](https://github.com/doc-nl/waterstand/issues).
 

@@ -286,7 +286,7 @@ public abstract class WaterWidget extends AppWidgetProvider {
                 try {
                     Rws.Result r = cached != null && Rws.canUpdate(cached, now)
                             ? new Rws.Result(st, Rws.update(st, cached, now))
-                            : Rws.fetchWithFallback(st, auto, lat, lon, now);
+                            : Rws.fetchWithFallback(st, auto, lat, lon, now, cached);
                     Cache.save(new Cache.Snapshot(r.data, r.station.code));
                     e.station = r.station;
                     e.data = r.data;
@@ -333,8 +333,7 @@ public abstract class WaterWidget extends AppWidgetProvider {
     /** Locatie voor een widget met automatisch meetpunt: laatst bekende van Android, anders die van de app. */
     @SuppressWarnings("MissingPermission")
     static double[] location(Context c) {
-        boolean perm = c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                || c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean perm = c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         if (perm) {
             try {
                 LocationManager lm = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
@@ -348,8 +347,6 @@ public abstract class WaterWidget extends AppWidgetProvider {
                 // dan die van de app
             }
         }
-        SharedPreferences p = c.getSharedPreferences("waterstand", Context.MODE_PRIVATE);
-        if (!p.contains("lat")) return null;
-        return new double[] {Double.longBitsToDouble(p.getLong("lat", 0)), Double.longBitsToDouble(p.getLong("lon", 0))};
+        return Plek.laad(c);
     }
 }

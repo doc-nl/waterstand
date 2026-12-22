@@ -172,11 +172,20 @@ public final class Rws {
      * antwoorden, gewoon alles opnieuw.
      */
     public static WaterData update(Stations.Station st, WaterData prev, long now) throws IOException {
-        if (Stations.DE.equals(st.land)) return Pegel.fetchAll(st.code, now);
-        if (Stations.BE.equals(st.land)) return Hic.fetchAll(st.code, now);
+        if (Stations.DE.equals(st.land)) return behoud(prev, Pegel.fetchAll(st.code, now), now);
+        if (Stations.BE.equals(st.land)) return behoud(prev, Hic.fetchAll(st.code, now), now);
         WaterData d = WaterData.rebase(prev, now);
         fetchParts(updateParts(st.code, prev, d, now), d);
         d.valid = true;
+        return d;
+    }
+
+    /** Na een antwoord waarin een reeks ontbrak die we wel hadden, wordt na zoveel tijd weer alles opgehaald. */
+    static final long RETRY_FULL_SECONDS = 15 * 60;
+
+    /** Houdt reeksen die in een volledig antwoord helemaal ontbreken (storing bij de bron) uit prev. */
+    static WaterData behoud(WaterData prev, WaterData d, long now) {
+        if (d.vulAan(prev) && d.fullFetchAt > 0) d.fullFetchAt = now - FULL_REFRESH_SECONDS + RETRY_FULL_SECONDS;
         return d;
     }
 
@@ -200,11 +209,13 @@ public final class Rws {
      * noordersluis, west). Bij automatische keuze zonder metingen wordt het volgende meetpunt
      * in de buurt geprobeerd; ontbreekt alleen het astronomisch getij, dan komt dat van het
      * dichtstbijzijnde meetpunt binnen {@value #FALLBACK_KM} km dat het wel heeft.
+     * bekend = wat we van dit meetpunt al hadden (of null), voor reeksen die nu ontbreken.
      */
-    public static Result fetchWithFallback(Stations.Station st, boolean auto, double lat, double lon, long now)
-            throws IOException {
-        if (Stations.DE.equals(st.land)) return new Result(st, Pegel.fetchAll(st.code, now));
-        if (Stations.BE.equals(st.land)) return new Result(st, Hic.fetchAll(st.code, now));
+    public static Result fetchWithFallback(Stations.Station st, boolean auto, double lat, double lon, long now,
+            WaterData bekend) throws IOException {
+        final Stations.Station gevraagd = st;
+        if (Stations.DE.equals(st.land)) return new Result(st, behoud(bekend, Pegel.fetchAll(st.code, now), now));
+        if (Stations.BE.equals(st.land)) return new Result(st, behoud(bekend, Hic.fetchAll(st.code, now), now));
         WaterData d = fetchAll(st.code, now);
         if (auto && !d.hasSeries(WaterData.METING) && !Double.isNaN(lat)) {
             int tries = 0;
@@ -232,7 +243,7 @@ public final class Rws {
                 }
             }
         }
-        return new Result(st, d);
+        return new Result(st, st == gevraagd ? behoud(bekend, d, now) : d);
     }
 
     /** NAP, of MSL voor de platforms op de Noordzee. */

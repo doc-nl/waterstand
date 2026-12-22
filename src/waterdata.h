@@ -36,6 +36,9 @@ struct Data {
   // Zet het raster opnieuw rond `now` en schuift de bekende waarden mee (voor verversen
   // zonder alles opnieuw op te halen). Waarden die buiten het raster vallen vervallen.
   void rebase(time_t now);
+  // Vult reeksen die hier helemaal ontbreken aan uit `prev` (zelfde raster): een leeg antwoord
+  // bij een storing wist zo de grafiek niet. Geeft terug of er iets is aangevuld.
+  bool fillFrom(const Data &prev);
   // Zet een waarde op het juiste slot. Geeft false als het tijdstip buiten het raster valt.
   bool put(Series s, time_t t, double value);
   // Bevat de reeks minstens een waarde?

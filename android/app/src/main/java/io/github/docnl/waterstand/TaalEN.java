@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1120);
+        HashMap<String, String> t = new HashMap<>(1126);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -105,6 +105,7 @@ final class TaalEN {
         t.put("Er is geen server: de app plant de meldingen zelf in op basis van de laatst opgehaalde verwachting, en ververst die af en toe op de achtergrond. Hoe vaak bepaalt je telefoon zelf; heb je de app lang niet geopend of in de batterijbesparing, dan kan een melding te laat komen of op een oudere verwachting zijn gebaseerd. Vertrouw er dus niet blind op.", "There is no server: the app schedules the notifications itself from the last forecast it fetched, and refreshes that now and then in the background. Your phone decides how often; if you haven't opened the app for a long time or it is in battery saving, a notification can come late or be based on an older forecast. So don't rely on it blindly.");
         t.put("Even snel tussen {0} en {1}", "Just as fast between {0} and {1}");
         t.put("Extreem hoogwater", "Extreme high water");
+        t.put("Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven de grafiek en de meldingen die klaarstonden staan. Eerst werd alles dan gewist.", "If Rijkswaterstaat (or another source) briefly returns an empty answer, the chart and the scheduled notifications now stay. Before, everything was cleared.");
         t.put("Geen actuele meting", "No current measurement");
         t.put("Geen astronomisch getij bij een meetpunt? Dan komt het van een meetpunt binnen 15 km, of de lijn blijft weg.", "No astronomical tide at a station? Then it comes from a station within 15 km, or the line is left out.");
         t.put("Geen astronomisch getij voor dit meetpunt.", "No astronomical tide for this station.");
@@ -120,7 +121,7 @@ final class TaalEN {
         t.put("Geen waarschuwing", "No warning");
         t.put("Gegevens", "Data");
         t.put("Gegevens ophalen…", "Fetching data…");
-        t.put("Gemaakt door {0}, met Claude (Claude Opus 5.5, Anthropic)", "Made by {0}, with Claude (Claude Opus 5.5, Anthropic)");
+        t.put("Gemaakt door {0}, met Claude (Claude Opus 5.5 en 5.6, Anthropic)", "Made by {0}, with Claude (Claude Opus 5.5 and 5.6, Anthropic)");
         t.put("Gemeten", "Measured");
         t.put("Gemeten {0} om {1}, {2}.", "Measured {0} at {1}, {2}.");
         t.put("Getijkalender", "Tide calendar");
@@ -153,6 +154,7 @@ final class TaalEN {
         t.put("Het ontstaat doordat de getijgolf in de ondiepe Noordzee vervormt. Naast het gewone getij van twee keer per dag ontstaan dan kleinere getijden van vier en zes keer per dag. Waar die op een bepaalde manier samenvallen, krijgt de getijkromme een extra deuk rond laagwater.", "It happens because the tidal wave is distorted in the shallow North Sea. Besides the normal twice-daily tide, smaller tides of four and six times a day arise. Where these combine in a particular way, the tide curve gets an extra dent around low water.");
         t.put("Het verschil tussen meting en astronomisch heet opzet (of afzet als het water lager staat).", "The difference between measurement and astronomical tide is called surge (or negative surge when the water is lower).");
         t.put("Hier is nauwelijks getij (gemiddeld {0} cm).", "There is hardly any tide here (average {0} cm).");
+        t.put("Hoog- en laagwater op het hoofdscherm lopen nu ook zonder internet door: is het voorbij, dan staat het volgende er. En een rimpeltje van een paar centimeter vlak na laagwater telt niet meer als het volgende laagwater (Botlek, Spijkenisse).", "High and low water on the main screen now also move on without internet: once it has passed, the next one is shown. And a ripple of a few centimetres just after low water no longer counts as the next low water (Botlek, Spijkenisse).");
         t.put("Hoog- en laagwater staan er alleen nog bij meetpunten met getij. Bij een rivier zonder getij (zoals Venlo of Lobith) verschenen anders rimpels van een paar centimeter als hoog- en laagwater.", "High and low water are now only shown at stations with a tide. At a river without tide (such as Venlo or Lobith), ripples of a few centimetres used to show up as high and low water.");
         t.put("Hoog- en laagwater: een lange, vlakke top (zoals bij Den Helder) telt nu als hoogwater, een agger alleen als de twee laagwaters binnen ongeveer 5 uur liggen, en staat er de dag bij als het hoog- of laagwater niet vandaag is (\"za 02:20\").", "High and low water: a long, flat top (as at Den Helder) now counts as high water, an agger only when the two low waters are within about 5 hours, and the day is shown when the high or low water is not today (\"Sat 02:20\").");
         t.put("Hoogste {0} om {1}.", "Highest {0} at {1}.");
@@ -275,6 +277,7 @@ final class TaalEN {
         t.put("Prins Hendrikbrug draait dan niet en de doorvaarthoogte is {0} m", "Prins Hendrikbrug does not open then and the clearance is {0} m");
         t.put("Prins Hendrikbrug moet open (op afroep, om xx:10 en xx:40)", "Prins Hendrikbrug has to open (on request, at xx:10 and xx:40)");
         t.put("Prins Hendrikbrug om {0}:", "Prins Hendrikbrug at {0}:");
+        t.put("Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.", "Privacy: the app now only asks for your approximate location, and your last known place is no longer included in the backup. The distance to the station can therefore be off by a few kilometres.");
         t.put("RWS", "RWS");
         t.put("Referentiepeil brug: NAP {0} m", "Bridge reference level: NAP {0} m");
         t.put("Rijkswaterstaat heeft geen grenzen voor dit meetpunt", "Rijkswaterstaat has no thresholds for this station");

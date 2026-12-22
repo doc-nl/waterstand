@@ -171,7 +171,7 @@ struct SettingsView: View {
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Waterstand \(model.versionName)")
-                        Text(L("Gemaakt door {0}, met Claude (Claude Opus 5.5, Anthropic)", AppModel.maker))
+                        Text(L("Gemaakt door {0}, met Claude (Claude Opus 5.5 en 5.6, Anthropic)", AppModel.maker))
                         Text(L("Vrije software onder de GPL-3.0-licentie"))
                         if model.landOn(.de) {
                             Link(L("Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0"), destination: Pegel.infoURL)

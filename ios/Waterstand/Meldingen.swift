@@ -166,7 +166,8 @@ enum Meldingen {
             if let vorige, Rws.canUpdate(vorige, now: nu) {
                 d = try await Rws.update(code, prev: vorige, now: nu)
             } else {
-                d = try await Rws.fetchWithFallback(st, auto: false, lat: .nan, lon: .nan, now: nu).data
+                d = try await Rws.fetchWithFallback(st, auto: false, lat: .nan, lon: .nan, now: nu,
+                                                    bekend: vorige).data
             }
             Cache.saveNow(Cache.snapshot(d, code: code))
             await herplan(d, station: st)

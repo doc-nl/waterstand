@@ -8,6 +8,12 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "4.2", lines: [
+            L("Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven de grafiek en de meldingen die klaarstonden staan. Eerst werd alles dan gewist."),
+            L("Hoog- en laagwater op het hoofdscherm lopen nu ook zonder internet door: is het voorbij, dan staat het volgende er. En een rimpeltje van een paar centimeter vlak na laagwater telt niet meer als het volgende laagwater (Botlek, Spijkenisse)."),
+            L("Staat de hoogte t.o.v. ALAT aan, dan staat je eigen alarmgrens in de statusregel nu ook in cm ALAT."),
+            L("Privacy: je laatst bekende plek blijft op je telefoon en gaat niet meer mee in de reservekopie."),
+        ]),
         Version(name: "4.1", lines: [
             L("Widgets met een grafiek: je kiest nu apart hoeveel uur de grafiek terugkijkt (3, 6, 12 of 24) en vooruitkijkt (6, 12, 24 of 48). Een nieuwe widget begint op 6 uur terug en 12 uur vooruit; widgets die er al staan houden hun bereik."),
         ]),

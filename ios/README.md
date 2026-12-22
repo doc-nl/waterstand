@@ -4,13 +4,13 @@
 
 De waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van de
 meting, de verwachting en het astronomisch getij. Dezelfde functies als de Android-app
-(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.1
-(build 31), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
+(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.2
+(build 33), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
 staat in de [functietabel](../README.md#functies-per-platform).
 
 ![De app met Hoek van Holland](../docs/iphone.png) ![Zon en maan](../docs/iphone_maan.png)
 
-Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5, Anthropic). Vrije software onder de
+Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5 en 5.6, Anthropic). Vrije software onder de
 GPL-3.0-licentie. Bron: Rijkswaterstaat (Waterwebservices, Waterinfo en voor de stromingplanner RWSOS), open data zonder
 account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/). Duitsland: PEGELONLINE (DL-DE Zero 2.0)
 en BSH (CC BY 4.0); België: HIC. Wind in de stromingplanner:

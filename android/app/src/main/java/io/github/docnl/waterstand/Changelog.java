@@ -8,6 +8,9 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"4.9", L.t("Geeft Rijkswaterstaat (of een andere bron) even een leeg antwoord, dan blijven de grafiek en de meldingen die klaarstonden staan. Eerst werd alles dan gewist."),
+                L.t("Hoog- en laagwater op het hoofdscherm lopen nu ook zonder internet door: is het voorbij, dan staat het volgende er. En een rimpeltje van een paar centimeter vlak na laagwater telt niet meer als het volgende laagwater (Botlek, Spijkenisse)."),
+                L.t("Privacy: de app vraagt alleen nog je globale locatie, en je laatst bekende plek gaat niet meer mee in de reservekopie. De afstand tot het meetpunt kan daardoor een paar kilometer afwijken.")},
         {"4.8", L.t("Widgets met een grafiek: je kiest nu apart hoeveel uur de grafiek terugkijkt (3, 6, 12 of 24) en vooruitkijkt (6, 12, 24 of 48). Een nieuwe widget begint op 6 uur terug en 12 uur vooruit; widgets die er al staan houden hun bereik.")},
         {"4.7", L.t("Hoogte t.o.v. ALAT kan nu bij 77 meetpunten in plaats van 56. Nieuw zijn onder meer Breskens, Cadzand, Borssele, Holwerd, Termunterzijl en IJmuiden noordersluis west, en op de rivieren Dordrecht, Heinenoord, Krimpen aan de Lek, Krimpen aan den IJssel en Schoonhoven. Bij Spijkenisse is de waarde 1 cm bijgesteld."),
                 L.t("Staat de hoogte t.o.v. ALAT aan, dan rekenen de getijkalender en de widgets nu ook in cm ALAT, bij meetpunten waar dat kan.")},

@@ -65,6 +65,23 @@ void Data::rebase(time_t now) {
   gridStart = newStart;
 }
 
+bool Data::fillFrom(const Data &prev) {
+  if (!prev.valid || prev.gridStart != gridStart) return false;
+  bool filled = false;
+  for (int s = 0; s < SERIES_COUNT; ++s) {
+    if (hasSeries((Series)s) || !prev.hasSeries((Series)s)) continue;
+    memcpy(values[s], prev.values[s], sizeof(values[s]));
+    filled = true;
+    if (s == METING) {
+      lastMeasurement = prev.lastMeasurement;
+      lastMeasurementTime = prev.lastMeasurementTime;
+    } else if (s == ASTRONOMISCH) {
+      astroFrom = prev.astroFrom;
+    }
+  }
+  return filled;
+}
+
 bool Data::put(Series s, time_t t, double value) {
   // Rijkswaterstaat gebruikt grote getallen (bijv. 999999999) voor ontbrekende waarden.
   // Epen Geul Cottessen ligt rond +11980 cm NAP; het raster is int16_t.
@@ -309,8 +326,24 @@ TideInfo nextTides(const Data &d, time_t now) {
     return p;  // aantal hoogwaters ervoor
   };
 
+  // Is laagwater k maar een rimpel na het echte laagwater? Dan was er in dezelfde periode,
+  // hooguit 5 uur eerder, al een minstens zo laag laagwater, met een bult van minder dan
+  // 5 cm ertussen (geen agger).
+  auto ripple = [&](int k) {
+    int i = lows[k];
+    for (int m = 0; m < k; ++m) {
+      int e = lows[m];
+      if (e > nowSlot || i - e > 5 * SLOTS_PER_HOUR || v[e] > v[i] || period(e) != period(i)) continue;
+      int bump = v[i];
+      for (int j = e; j <= i; ++j)
+        if (v[j] != NO_VALUE && v[j] > bump) bump = v[j];
+      if (bump - v[i] < 5) return true;
+    }
+    return false;
+  };
+
   for (int k = 0; k < nLow; ++k) {
-    if (lows[k] <= nowSlot) continue;
+    if (lows[k] <= nowSlot || ripple(k)) continue;
     int i = lows[k];
     info.lw = {true, timeOf(i), v[i]};
     // Zoek een tweede laagwater in dezelfde periode (agger).

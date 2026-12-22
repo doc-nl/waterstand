@@ -16,8 +16,8 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | | Waar | Huidige versie | Hoe krijg je het |
 |---|---|---|---|
 | **ESP32-schermen** | hoofdmap (`src/`, `include/`, `platformio.ini`) | firmware op `main` | zelf flashen met VS Code en PlatformIO: [handleiding](docs/schermen.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2.7 (build 18) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
-| **Android** | [`android/`](android/) | 3.2 (versiecode 23) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.2 (build 33) | zelf bouwen met Xcode: [handleiding](ios/README.md). De App Store-vermelding is in voorbereiding. |
+| **Android** | [`android/`](android/) | 4.9 (versiecode 40) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
 
 ### Ondersteunde schermen
 
@@ -29,7 +29,7 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 
 ## Functies per platform
 
-✓ = ja, – = nee. De apps voor iOS en Android hebben dezelfde functies; de schermen zijn bedoeld als vaste klok aan de muur of op het bureau en hebben er iets minder.
+✓ = ja, – = nee. De apps voor iOS en Android hebben dezelfde functies, op Siri na; de schermen zijn bedoeld als vaste klok aan de muur of op het bureau en hebben er iets minder.
 
 | Functie | ESP32-schermen | iOS | Android |
 |---|:---:|:---:|:---:|
@@ -52,16 +52,18 @@ Alle drie tonen hetzelfde: het grote getal met hoe snel het water stijgt of daal
 | Duitsland (PEGELONLINE en BSH) en België (HIC) | – (bewust) | ✓ | ✓ |
 | **Extra** | | | |
 | Alarm: grenzen van Rijkswaterstaat of een eigen niveau | ✓ | ✓ | ✓ |
+| Pushmelding bij een grens, op het moment zelf of tot 3 uur van tevoren | – | ✓ | ✓ |
 | Nachtmodus (rood en gedimd) | ✓ (Auto = zonsondergang tot zonsopgang) | ✓ (Auto = donker thema) | ✓ (Auto = donker thema) |
 | Zon en maan: op/onder, schemering, maanfase, getijklok | ✓ | ✓ | ✓ |
 | Getijverschil voor de komende vier weken (staafjes) | – | ✓ | ✓ |
 | Watertemperatuur en afvoer van Rijn en Maas | ✓ | ✓ | ✓ |
 | Wind bij het meetpunt (Beaufort, richting, stoten) | – | ✓ | ✓ |
 | Uitleg over het getij en de bediening | ✓ | ✓ | ✓ |
-| Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | – | ✓ | – (volgt) |
-| Hoogte t.o.v. ALAT (zeekaart) en echte waterdiepte uit de kaartdiepte | – | ✓ | – (volgt) |
+| Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | – | ✓ | ✓ |
+| Hoogte t.o.v. ALAT (zeekaart) en echte waterdiepte uit de kaartdiepte | – | ✓ | ✓ |
 | Taal: Nederlands en Engels (Auto volgt het toestel) | – (Nederlands) | ✓ | ✓ |
-| Widgets op het beginscherm, elk met een eigen meetpunt | – | ✓ | ✓ |
+| Widgets op het beginscherm, elk met een eigen meetpunt en eigen uren | – | ✓ | ✓ |
+| Vragen aan Siri (waterstand, hoogwater, laagwater) | – | ✓ | – |
 | Stromingplanner (test): beste vertrektijd tussen Dordrecht en de Kil, met stroming, wind en de doorvaarthoogte bij de brug | – | ✓ | ✓ |
 | Scherm aan laten (als vaste klok aan de lader) | altijd aan | ✓ | ✓ |
 | "Wat is er nieuw" per versie | – | ✓ | ✓ |
@@ -141,7 +143,7 @@ Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wo
 
 ## Maker en licentie
 
-Gemaakt door **Marc Elvery**, met Claude (Claude Opus 5.5, Anthropic).
+Gemaakt door **Marc Elvery**, met Claude (Claude Opus 5.5 en 5.6, Anthropic).
 
 [GPL-3.0](LICENSE): je mag het vrij gebruiken en aanpassen, zolang afgeleide versies ook onder GPL-3.0 open source blijven. Vragen of ideeën? Maak een [issue](https://github.com/doc-nl/waterstand/issues) aan.
 

@@ -88,7 +88,7 @@ extension AppModel {
     /// Volgend hoog- en laagwater als zinnen, voor VoiceOver.
     var getijZin: String {
         guard shown.valid else { return "" }
-        let ti = shown.shownTides(shown.fetchedAt)
+        let ti = shown.shownTides(max(shown.fetchedAt, now))
         var parts: [String] = []
         if ti.hw.valid {
             parts.append(L("Hoogwater om {0}, {1} cm", dayClock(ti.hw.time), Format.signed(display(ti.hw.value))))

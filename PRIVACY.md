@@ -1,7 +1,7 @@
 # Privacyverklaring Waterstand
 
 Geldt voor de apps *Waterstand* voor Android en iOS en de firmware voor de ESP32-schermen.
-Laatst bijgewerkt: 14 december 2026.
+Laatst bijgewerkt: 22 december 2026.
 Webversie: https://doc-nl.github.io/waterstand/privacy.html
 
 ## Kort gezegd
@@ -14,7 +14,9 @@ geen analyse van het gebruik. De maker krijgt niets van jou te zien.
 De ESP32-schermen gebruiken alleen de vaste plek die je zelf in `secrets.h` zet, en halen alleen gegevens bij Rijkswaterstaat op.
 
 Als je toestemming geeft, gebruikt de app je locatie om het dichtstbijzijnde meetpunt te kiezen.
-Dat gebeurt alleen op je toestel. Je locatie wordt nergens naartoe gestuurd en niet bewaard.
+Dat gebeurt alleen op je toestel. Je locatie wordt nergens naartoe gestuurd. De app onthoudt alleen de
+laatst bekende plek, op je toestel, zodat hij meteen het goede meetpunt toont. Die plek gaat niet mee in
+de reservekopie van je telefoon.
 Zonder toestemming werkt de app ook; je kiest dan zelf een meetpunt.
 
 ## Wat de app wel ophaalt
@@ -34,7 +36,8 @@ doen staat in hun eigen privacyverklaring.
 ## Op je toestel
 
 Je instellingen (gekozen meetpunt, alarmgrens, weergave) en een tijdelijke kopie van de
-opgehaalde gegevens worden alleen op je toestel bewaard. Verwijder je de app, dan zijn ze weg.
+opgehaalde gegevens worden op je toestel bewaard en gaan niet naar de maker. Verwijder je de app, dan zijn
+ze weg. Maakt je telefoon een reservekopie (iCloud of Google), dan gaan je instellingen daarin mee.
 
 ## Kinderen
 
@@ -50,7 +53,7 @@ Maker: Marc Elvery.
 # Privacy policy (English)
 
 Applies to the *Waterstand* apps for Android and iOS and the firmware for the ESP32 displays.
-Last updated: 14 December 2026.
+Last updated: 22 December 2026.
 Web version: https://doc-nl.github.io/waterstand/privacy.html#en
 
 ## In short
@@ -63,7 +66,9 @@ and no usage analytics. The maker never sees anything about you.
 The ESP32 displays only use the fixed location you set yourself in `secrets.h`, and only fetch data from Rijkswaterstaat.
 
 If you give permission, the app uses your location to pick the nearest gauging station.
-This happens on your device only. Your location is never sent anywhere and is not stored.
+This happens on your device only. Your location is never sent anywhere. The app only remembers the last
+known place, on your device, so it can show the right station straight away. That place is not included in
+your phone's backup.
 The app also works without permission; you then choose a station yourself.
 
 ## What the app does fetch
@@ -83,7 +88,8 @@ it is described in their own privacy policies.
 ## On your device
 
 Your settings (chosen station, alarm level, display, language) and a temporary copy of the
-fetched data are stored on your device only. If you delete the app, they are gone.
+fetched data are stored on your device and are not sent to the developer. If you delete the app, they are
+gone. If your phone makes a backup (iCloud or Google), your settings are included in it.
 
 ## Children
 
