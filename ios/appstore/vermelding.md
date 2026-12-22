@@ -2,7 +2,7 @@
 
 *[English](listing.en.md)*
 
-Concept bij versie 4.4, bijgewerkt op 22 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
+Concept bij versie 4.5, bijgewerkt op 22 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
 tekst staat in [listing.en.md](listing.en.md): zet in App Store Connect Nederlands als hoofdtaal en voeg
 Engels toe als tweede taal.
 

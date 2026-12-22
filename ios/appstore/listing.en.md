@@ -2,7 +2,7 @@
 
 *[Nederlands](vermelding.md)*
 
-Draft for version 4.4, updated on 22 December 2026. Character counts are in brackets. This is the text for the English
+Draft for version 4.5, updated on 22 December 2026. Character counts are in brackets. This is the text for the English
 localisation; notes on the choices, images and other fields are in the [Dutch version](vermelding.md).
 
 ## Name (max. 30)

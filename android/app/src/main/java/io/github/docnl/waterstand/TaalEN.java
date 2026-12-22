@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1018);
+        HashMap<String, String> t = new HashMap<>(1020);
         t.put("({0}% meer)", "({0}% more)");
         t.put("({0}% minder)", "({0}% less)");
         t.put("1 dag", "1 day");
@@ -159,6 +159,7 @@ final class TaalEN {
         t.put("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen).", "In the settings you switch Belgium and Germany on or off, and the stations that only have measurements (lakes, canals, locks).");
         t.put("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Met Lijst linksboven ga je terug naar de lijst; de app onthoudt wat je het laatst gebruikte. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen.", "In the list you can search and sort by name or distance. With Map you choose a station on the map: tap a dot. List at the top left takes you back to the list; the app remembers which one you used last. If you pick a station yourself, it stays; choose \"automatic\" (or the location arrow on the map) to follow the nearest one again.");
         t.put("In de widgetkiezer zie je nu een voorbeeld van elke widget, en TalkBack leest bij een widget het meetpunt, de waterstand en het volgende hoog- en laagwater voor.", "The widget picker now shows a preview of each widget, and TalkBack reads out the station, the water level and the next high and low water for a widget.");
+        t.put("In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle hoogtes geldt. Het driehoekje bij een gehaalde grens staat voor het getal.", "In the widgets, cm NAP (or cm ALAT) is now below HW and LW, because it applies to all the levels. The triangle for a reached threshold is in front of the number.");
         t.put("In het Engels staan Rijn en Maas op het hoofdscherm nu als Rhine en Meuse.", "In English, Rijn and Maas on the main screen now show as Rhine and Meuse.");
         t.put("Informatie", "Information");
         t.put("Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat het driehoekje in de widget betekent, en een stukje over privacy met een link naar de privacyverklaring.", "Information (i button) extended: what the app does when data gets older, what the triangle in the widget means, and a section on privacy with a link to the privacy policy.");

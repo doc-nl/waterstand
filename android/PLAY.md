@@ -1,6 +1,6 @@
 # Waterstand in Google Play
 
-Bij versie 5.1, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
+Bij versie 5.2, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
 later. De teksten voor de vermelding staan hieronder in het Nederlands en het Engels.
 
 ## 1. De app bundle (.aab)
@@ -135,15 +135,15 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) en BSH (Duitsland), Hydrologisch 
 Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-**Releasenotities (max. 500):** voor testers die een oudere versie hebben. (407)
+**Releasenotities (max. 500):** voor testers die een oudere versie hebben. (430)
 
 ```
-Nieuw in 5.1:
+Nieuw in 5.2:
 • Tik in de grafiek op een tijdstip en de lijn springt erheen
 • Lijnen ook zonder kleur te onderscheiden en grijze tekst beter leesbaar
 • TalkBack leest de dagen van de getijkalender voor
 • Getijkalender vermeldt overal cm NAP of cm ALAT
-• Widgets: uren terug en vooruit apart te kiezen
+• Widgets: uren terug en vooruit apart te kiezen, cm NAP onder HW en LW
 • Hoog- en laagwater lopen ook zonder internet door
 • Privacy: de app vraagt alleen nog je globale locatie
 ```
@@ -216,15 +216,15 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological I
 This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
-**Release notes (max. 500):** (399)
+**Release notes (max. 500):** (423)
 
 ```
-New in 5.1:
+New in 5.2:
 • Tap a moment in the chart and the line jumps there
 • Lines can be told apart without colour, and grey text is easier to read
 • TalkBack reads out the days of the tide calendar
 • The tide calendar always shows cm NAP or cm ALAT
-• Widgets: choose hours back and ahead separately
+• Widgets: choose hours back and ahead separately, cm NAP below HW and LW
 • High and low water keep up without internet
 • Privacy: the app now only asks for your approximate location
 ```

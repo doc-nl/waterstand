@@ -1324,3 +1324,7 @@ hoogte in {0}
 # ---------- iOS 4.4 / Android 5.1 ----------
 Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat het driehoekje in de widget betekent, en een stukje over privacy met een link naar de privacyverklaring.
 = Information (i button) extended: what the app does when data gets older, what the triangle in the widget means, and a section on privacy with a link to the privacy policy.
+
+# ---------- iOS 4.5 / Android 5.2 ----------
+In de widgets staat cm NAP (of cm ALAT) nu onder HW en LW, omdat het voor alle hoogtes geldt. Het driehoekje bij een gehaalde grens staat voor het getal.
+= In the widgets, cm NAP (or cm ALAT) is now below HW and LW, because it applies to all the levels. The triangle for a reached threshold is in front of the number.

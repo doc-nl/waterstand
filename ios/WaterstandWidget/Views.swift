@@ -19,6 +19,7 @@ struct WidgetInfo {
     var gemetenKleur = Theme.dim
     var hw = WaterData.Tide()
     var lw = WaterData.Tide()
+    var heeftGetij: Bool { hw.valid || lw.valid }
 
     init(_ e: WaterEntry) {
         naam = e.station?.naam ?? L("Waterstand")
@@ -78,13 +79,28 @@ private struct Naam: View {
     }
 }
 
-/// "cm NAP", met een driehoekje ervoor als een grens gehaald is.
+/// "cm NAP": onder HW en LW, of onder het grote getal als het meetpunt geen hoog- en laagwater heeft.
 private struct Eenheid: View {
     let info: WidgetInfo
     var body: some View {
-        (info.grens != nil ? Driehoek.tekst(info) + Text(" " + info.eenheid) : Text(info.eenheid))
+        Text(info.eenheid)
             .font(.system(size: 12))
             .foregroundColor(Theme.dim)
+    }
+}
+
+/// De waterstand, met een driehoekje ervoor als een grens gehaald is.
+private struct GrootGetal: View {
+    let info: WidgetInfo
+    let size: CGFloat
+    var body: some View {
+        (info.grens != nil
+            ? Driehoek.tekst(info).font(.system(size: size * 0.36)) + Text(" ").font(.system(size: size * 0.2)) + Text(info.getal)
+            : Text(info.getal))
+            .font(.system(size: size, weight: .black))
+            .foregroundColor(info.getalKleur)
+            .minimumScaleFactor(0.4)
+            .lineLimit(1)
     }
 }
 
@@ -132,17 +148,14 @@ struct GetalView: View {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))
             } else {
                 Spacer(minLength: 0)
-                Text(i.getal)
-                    .font(.system(size: 54, weight: .black))
-                    .foregroundColor(i.getalKleur)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                Eenheid(info: i)
+                GrootGetal(info: i, size: 54)
+                if !i.heeftGetij { Eenheid(info: i) }
                 Spacer(minLength: 4)
                 VStack(alignment: .leading, spacing: 2) {
                     if i.hw.valid { GetijRegel(wat: L("HW"), t: i.hw) }
                     if i.lw.valid { GetijRegel(wat: L("LW"), t: i.lw) }
                 }
+                if i.heeftGetij { Eenheid(info: i).padding(.top, 2) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -162,6 +175,8 @@ struct GetijRegel: View {
             .font(.system(size: 12.5))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            // Bij weinig hoogte krimpt het grote getal, niet deze regel
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -199,30 +214,13 @@ struct BreedView: View {
     var body: some View {
         let i = WidgetInfo(entry)
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 0) {
-                Naam(tekst: i.naam)
-                if entry.data != nil {
-                    Text(i.getal)
-                        .font(.system(size: 44, weight: .black))
-                        .foregroundColor(i.getalKleur)
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
-                        .padding(.top, 8)
-                    Eenheid(info: i)
-                    if !i.trend.isEmpty {
-                        Text(i.trend)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(i.trendKleur)
-                            .padding(.top, 2)
-                    }
-                    Spacer(minLength: 4)
-                    VStack(alignment: .leading, spacing: 2) {
-                        if i.hw.valid { GetijRegel(wat: L("HW"), t: i.hw) }
-                        if i.lw.valid { GetijRegel(wat: L("LW"), t: i.lw) }
-                    }
-                } else {
-                    Spacer(minLength: 0)
-                }
+            // Lage widget (kleine iPhone): kleiner getal, zodat de regels eronder hun grootte houden
+            ViewThatFits(in: .vertical) {
+                tekst(i, getal: 44, boven: 8)
+                tekst(i, getal: 40, boven: 3)
+                tekst(i, getal: 32, boven: 0)
+                tekst(i, getal: 26, boven: 0)
+                tekst(i, getal: 22, boven: 0)
             }
             .frame(width: 112, alignment: .leading)
             if let d = entry.data {
@@ -233,6 +231,31 @@ struct BreedView: View {
             }
         }
         .alsZin(i, entry)
+    }
+
+    private func tekst(_ i: WidgetInfo, getal: CGFloat, boven: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Naam(tekst: i.naam)
+            if entry.data != nil {
+                GrootGetal(info: i, size: getal)
+                    .padding(.top, boven)
+                if !i.heeftGetij { Eenheid(info: i) }
+                if !i.trend.isEmpty {
+                    Text(i.trend)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(i.trendKleur)
+                        .padding(.top, 2)
+                }
+                Spacer(minLength: 4)
+                VStack(alignment: .leading, spacing: 2) {
+                    if i.hw.valid { GetijRegel(wat: L("HW"), t: i.hw) }
+                    if i.lw.valid { GetijRegel(wat: L("LW"), t: i.lw) }
+                    if i.heeftGetij { Eenheid(info: i) }
+                }
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
     }
 }
 

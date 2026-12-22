@@ -13,10 +13,10 @@
         android:gravity="center" android:fontFamily="sans-serif-black"
         android:text="+52" android:textColor="#38BDF8" android:textSize="44sp" />
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="cm NAP" android:textColor="#6F8494" android:textSize="12sp" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="HW 14:25 +86" android:textColor="#C8D6DF" android:textSize="12sp" />
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="LW 20:50 −12" android:textColor="#C8D6DF" android:textSize="12sp" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="cm NAP" android:textColor="#6F8494" android:textSize="12sp" />
 </LinearLayout>
