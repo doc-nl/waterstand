@@ -343,11 +343,11 @@ void onLocate(lv_event_t *) {
 
 // Eerst zeggen wat er verstuurd wordt en naar wie
 void buildAskLocate() {
-  title("Plek bepalen");
+  title("Locatie bepalen");
   makeList(wide ? 90 : small ? 44 : 96);
   listText("Het scherm stuurt de wifinetwerken om je heen (adres en sterkte, geen namen) naar beacondb.net, "
            "een vrije dienst. Die zoekt op waar dat is en bewaart de netwerken niet.");
-  listRow("Bepaal mijn plek", nullptr, false, onLocate, 0);
+  listRow("Bepaal mijn locatie", nullptr, false, onLocate, 0);
 }
 
 void onPlace(lv_event_t *e) { choosePlace((int)(intptr_t)lv_event_get_user_data(e)); }
@@ -364,12 +364,12 @@ void onPlaceInput(lv_event_t *) {
     listRow("Bepaal via wifi in de buurt", nullptr, false, onAskLocate, 0);
   }
   if (*q || (!small && !failure)) listText(*q ? (small ? "Niets gevonden" : "Niets gevonden. Probeer een grotere plaats in de buurt.")
-                                : "Of typ de eerste letters van je plaats.");
+                                : "Of typ je meetpunt of plaats.");
 }
 
 void buildPlace() {
-  if (!small) title("Plaats kiezen");
-  makeInput(wide ? 62 : small ? 4 : 78, small ? "Of typ je plaats" : "Je plaats", "", 40);
+  if (!small) title("Meetpunt kiezen");
+  makeInput(wide ? 62 : small ? 4 : 78, small ? "Of typ je meetpunt" : "Je meetpunt", "", 40);
   makeList(wide ? 118 : small ? 40 : 124);
   makeKeyboard();
   setKeyboardVisible(true);
@@ -445,7 +445,7 @@ void show(Step next) {
     case Step::Connecting: buildConnecting(); break;
     case Step::Place: buildPlace(); break;
     case Step::AskLocate: buildAskLocate(); break;
-    case Step::Locating: centerText("Je plek bepalen..."); break;
+    case Step::Locating: centerText("Je locatie bepalen..."); break;
     default: break;
   }
   placeClose(screen, onClose);
@@ -495,8 +495,8 @@ void setLocateResult(const char *name, double lat, double lon, bool notFound) {
     setPlace(name, lat, lon);
     return;
   }
-  failure = notFound ? "Niet gevonden. Typ je plaats."
-                     : "Geen antwoord. Typ je plaats.";
+  failure = notFound ? "Niet gevonden. Typ je meetpunt."
+                     : "Geen antwoord. Typ je meetpunt.";
   show(Step::Place);
 }
 

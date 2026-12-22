@@ -13,7 +13,7 @@ geen analyse van het gebruik. De maker krijgt niets van jou te zien.
 
 De ESP32-schermen gebruiken alleen de plaats die je zelf op het scherm kiest (of in `secrets.h` zet). Die plaats en je wifigegevens blijven op het scherm; het wifiwachtwoord staat daar onversleuteld in het geheugen. Ze halen gegevens bij Rijkswaterstaat op en de juiste tijd bij een tijdserver.
 
-Laat je het scherm je plek bepalen via wifi in de buurt, dan stuurt het één keer de adressen (MAC) en de sterkte van de wifinetwerken om je heen, zonder namen, naar [beaconDB](https://beacondb.net/). Dat gebeurt alleen als je daar zelf op tikt. beaconDB ziet daarbij ook je internetadres. Volgens het [privacybeleid](https://beacondb.net/privacy) bewaart de dienst de meegestuurde netwerken niet en worden de serverlogs na 28 dagen gewist.
+Laat je het scherm je locatie bepalen via wifi in de buurt, dan stuurt het één keer de adressen (MAC) en de sterkte van de wifinetwerken om je heen, zonder namen, naar [beaconDB](https://beacondb.net/). Dat gebeurt alleen als je daar zelf op tikt. beaconDB ziet daarbij ook je internetadres. Volgens het [privacybeleid](https://beacondb.net/privacy) bewaart de dienst de meegestuurde netwerken niet en worden de serverlogs na 28 dagen gewist.
 
 Als je toestemming geeft, gebruikt de app je locatie om het dichtstbijzijnde meetpunt te kiezen.
 Dat gebeurt alleen op je toestel. Je locatie wordt nergens naartoe gestuurd. De app onthoudt alleen de

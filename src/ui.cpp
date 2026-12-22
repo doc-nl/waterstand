@@ -1781,7 +1781,7 @@ void onOpenInfo(lv_event_t *) {
                 "cm NAP: Normaal Amsterdams Peil. Op zee cm MSL: gemiddeld zeeniveau.");
   y = infoBlock(infoScreen, y, x, w, "Bronnen",
                 "Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Plaatsnamen: GeoNames (CC BY 4.0). "
-                "Plek bepalen via wifi: beaconDB. "
+                "Locatie bepalen via wifi: beaconDB. "
                 "Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): "
                 "github.com/doc-nl/waterstand. Dit scherm is niet van Rijkswaterstaat.");
   lv_obj_t *pad = box(infoScreen);  // ruimte onderaan, zodat de laatste tekst midden in beeld kan

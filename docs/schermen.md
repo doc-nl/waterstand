@@ -80,7 +80,7 @@ Andere instellingen, zoals tijdzone, helderheid en het standaardvenster, staan m
 ### 4. Eerste start
 
 1. Het scherm zoekt wifinetwerken. Tik op het jouwe en typ het wachtwoord. De ronde en de brede versie kunnen alleen 2,4 GHz. Is je netwerk verborgen, kies dan **Ander netwerk**.
-2. Kies je plaats. Tik op **Bepaal via wifi in de buurt**, dan zoekt het scherm zelf op waar je bent (zie hieronder). Of typ de eerste letters van je plaats en tik hem aan. Met **OK** zie je de hele lijst. Het scherm kiest het dichtstbijzijnde meetpunt en gebruikt de plaats ook voor zon, maan en de automatische nachtmodus.
+2. Kies je plaats. Tik op **Bepaal via wifi in de buurt**, dan zoekt het scherm zelf op waar je bent (zie hieronder). Of typ de eerste letters van je meetpunt of plaats en tik de naam aan. Met **OK** zie je de hele lijst. Het scherm kiest het dichtstbijzijnde meetpunt en gebruikt de plaats ook voor zon, maan en de automatische nachtmodus.
 
 ![Wachtwoord typen](wifi.png) ![Plaats kiezen](plaats.png)
 
@@ -166,7 +166,7 @@ src/ui.*              scherm met LVGL 8 (opmaak voor rond, breed en klein)
 src/ui_instellen.*    wifi en plaats kiezen op het scherm
 src/netwerk.*         wifinetwerken zoeken, verbinden en bewaren
 src/plaatsen.*        plaatsen zoeken op naam
-src/plek.*            plek bepalen via wifi in de buurt (beaconDB)
+src/plek.*            locatie bepalen via wifi in de buurt (beaconDB)
 src/fonts/            lettertypen (Montserrat), gemaakt met tools/genereer_fonts.sh
 include/config.h      instellingen met standaardwaarden
 include/stations.h    gegenereerde lijst met meetpunten

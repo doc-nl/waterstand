@@ -84,7 +84,7 @@ Other settings, such as the time zone, brightness and the default window, are ex
 The texts on the display are in Dutch.
 
 1. The display searches for Wi-Fi networks (*Wifi kiezen*). Tap yours and type the password (*Wachtwoord*). The round and wide versions only support 2.4 GHz. If your network is hidden, choose **Ander netwerk** (other network).
-2. Choose your town (*Plaats kiezen*). Tap **Bepaal via wifi in de buurt** (use nearby Wi-Fi) and the display finds out where you are (see below). Or type the first letters of your town and tap it. **OK** shows the whole list. The display picks the nearest station and also uses the town for sun, moon and the automatic night mode.
+2. Choose your town (*Meetpunt kiezen*). Tap **Bepaal via wifi in de buurt** (use nearby Wi-Fi) and the display finds out where you are (see below). Or type the first letters of your station or town and tap it. **OK** shows the whole list. The display picks the nearest station and also uses the town for sun, moon and the automatic night mode.
 
 ![Typing the password](wifi.png) ![Choosing a town](plaats.png)
 
