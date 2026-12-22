@@ -5,6 +5,7 @@
 #
 #   tools/screenshots/maak.sh              alles, naar build/screenshots/uit/<taal>/
 #   ALLEEN=05 tools/screenshots/maak.sh    alleen scherm 05
+#   SCHERM=w360dp-h720dp-night-xxhdpi ...  ander schermformaat, om de opmaak te testen
 #
 # Nodig: JDK 17+, gradle, aapt2 (Ubuntu: android-sdk-build-tools) en
 #   ANDROID_JAR  android.jar van android-35 (om tegen te compileren)
@@ -53,5 +54,5 @@ cp "$HIER"/build.gradle "$HIER"/settings.gradle "$WERK/project/"
 cp "$HIER/Shots.java" "$WERK/project/src/test/java/io/github/docnl/waterstand/"
 cd "$WERK/project"
 gradle -q test --no-daemon -Dshots.app="$APP" -Dshots.werk="$WERK" -Dshots.androidJar="$ANDROID_JAR" \
-  -Dshots.out="$WERK/uit" -Dshots.only="${ALLEEN:-}" -Dshots.wind="${WIND:-}"
+  -Dshots.out="$WERK/uit" -Dshots.only="${ALLEEN:-}" -Dshots.wind="${WIND:-}" -Dshots.scherm="${SCHERM:-}"
 echo "Klaar: $WERK/uit"

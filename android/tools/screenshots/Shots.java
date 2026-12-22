@@ -54,6 +54,8 @@ public class Shots {
      * &wind_speed_unit=ms&timeformat=unixtime
      */
     static final String WIND = System.getProperty("shots.wind", "");
+    /** Ander scherm om de opmaak te testen, bijvoorbeeld "w360dp-h720dp-night-xxhdpi". */
+    static final String SCHERM = System.getProperty("shots.scherm", "");
     static String taal = "nl";
 
     /** Robolectric kort tekst standaard af op aantal tekens in plaats van op breedte; een toestel meet. */
@@ -145,6 +147,7 @@ public class Shots {
                 .putBoolean("extra", true).putString("taal", taal).commit();
         // Elke opname vers ophalen: geen cache van de vorige opname (of van de widgets)
         deleteTree(RuntimeEnvironment.getApplication().getCacheDir());
+        if (!SCHERM.isEmpty()) RuntimeEnvironment.setQualifiers(SCHERM);
         ActivityController<MainActivity> ac = Robolectric.buildActivity(MainActivity.class);
         if (before != null) before.run(null);
         MainActivity a = ac.setup().get();
