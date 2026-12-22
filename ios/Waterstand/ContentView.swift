@@ -8,7 +8,6 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var showPlanner = false
     @State private var showInfo = false
     @State private var showKalender = false
     /// Springtij/doodtij vandaag volgens de getijkalender (nil = geen getij van het meetpunt: dan de maan).
@@ -71,7 +70,6 @@ struct ContentView: View {
         .sheet(isPresented: $model.showExtra) {
             ExtraView().environmentObject(model).nightFilter(model.nightActive)
         }
-        .fullScreenCover(isPresented: $showPlanner) { VaarplannerView().nightFilter(model.nightActive) }
         .sheet(isPresented: $showInfo) { InfoView().nightFilter(model.nightActive) }
         .fullScreenCover(isPresented: $showKalender) {
             GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
@@ -549,15 +547,6 @@ struct ContentView: View {
                     .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Verversen"))
-            Button {
-                showPlanner = true
-            } label: {
-                Image(systemName: "sailboat.fill")
-                    .font(.hoofd(22))
-                    .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
-            }
-            .accessibilityLabel(L("Stromingplanner (test)"))
-            .accessibilityInputLabels([L("Stromingplanner"), L("Stromingplanner (test)")])
             Button {
                 showKalender = true
             } label: {

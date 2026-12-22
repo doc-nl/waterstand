@@ -4,16 +4,16 @@
 
 De waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van de
 meting, de verwachting en het astronomisch getij. Dezelfde functies als de Android-app
-(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.3
-(build 34), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
+(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.4
+(build 35), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
 staat in de [functietabel](../README.md#functies-per-platform).
 
 ![De app met Hoek van Holland](../docs/iphone.png) ![Zon en maan](../docs/iphone_maan.png)
 
 Gemaakt door Marc Elvery, met Claude (Claude Opus 5.5 en 5.6, Anthropic). Vrije software onder de
-GPL-3.0-licentie. Bron: Rijkswaterstaat (Waterwebservices, Waterinfo en voor de stromingplanner RWSOS), open data zonder
+GPL-3.0-licentie. Bron: Rijkswaterstaat (Waterwebservices en Waterinfo), open data zonder
 account of sleutel; zie [Over waterdata](https://rijkswaterstaatdata.nl/onze-data/waterdata/). Duitsland: PEGELONLINE (DL-DE Zero 2.0)
-en BSH (CC BY 4.0); België: HIC. ALAT: Dienst der Hydrografie. Wind bij het meetpunt en in de stromingplanner:
+en BSH (CC BY 4.0); België: HIC. ALAT: Dienst der Hydrografie. Wind bij het meetpunt:
 [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). Meer in [Bronnen](../README.md#bronnen).
 
 De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); je bouwt hem zelf met Xcode (zie hieronder).
@@ -57,8 +57,6 @@ De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); 
 
 - Hoogte t.o.v. ALAT (het vlak van de zeekaart) bij 77 meetpunten, ook in de getijkalender en de widgets. Vul de
   kaartdiepte in en je ziet de echte waterdiepte. Tot op ongeveer 30 cm nauwkeurig.
-- Stromingplanner (test, bootje onderaan): wanneer vertrekken tussen Dordrecht en de Kil, met
-  de stroomverwachting van RWSOS en wind van Open-Meteo. Nog een testfunctie: controleer altijd zelf.
 
 **Buiten de app**
 
@@ -112,8 +110,8 @@ Capabilities* je eigen team. De app werkt dan 7 dagen; daarna opnieuw installere
 
 ## Unit tests
 
-De logica (raster, ophalen bij Rijkswaterstaat, cache, temperatuur en afvoer, meetpunten,
-stromingplanner) heeft unit tests die op de Mac draaien, zonder simulator en zonder internet (het
+De logica (raster, ophalen bij Rijkswaterstaat, cache, temperatuur en afvoer,
+meetpunten) heeft unit tests die op de Mac draaien, zonder simulator en zonder internet (het
 netwerk wordt nagebootst):
 
 ```sh
@@ -139,7 +137,7 @@ Daarnaast een snelle losse testset die ook op GitHub draait (zonder SwiftPM):
 cd ios && ./test.sh
 ```
 
-Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` en test die met dezelfde echte antwoorden van Rijkswaterstaat als de firmware en de Android-app, plus de rekenregels van de stromingplanner. Er is geen simulator voor nodig. Nieuwe logica-bestanden (zonder SwiftUI/UIKit) gaan vanzelf mee.
+Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` en test die met dezelfde echte antwoorden van Rijkswaterstaat als de firmware en de Android-app. Er is geen simulator voor nodig. Nieuwe logica-bestanden (zonder SwiftUI/UIKit) gaan vanzelf mee.
 
 ## Opbouw
 
@@ -168,7 +166,6 @@ Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` e
 | `Spraak.swift` | Vragen aan Siri (App Intents) |
 | `Taal.swift`, `Taal+EN.swift` | Taalkeuze en de Engelse teksten (gegenereerd uit `vertalingen/en.txt`) |
 | `Toegankelijkheid.swift`, `Sluitknop.swift`, `Plek.swift` | Tekstgrootte en voorlezen, het sluitkruisje, de laatst bekende plek (buiten de reservekopie) |
-| `Vaarplanner.swift`, `VaarplannerData.swift`, `VaarplannerView.swift` | Stromingplanner (test): rekenmodel, gegevens (RWSOS, Rijkswaterstaat, Open-Meteo) en scherm |
 | `ios/WaterstandWidget/` (aparte map) | De widgets (WidgetKit) |
 
 De meetpuntenlijst komt uit de Android-app:

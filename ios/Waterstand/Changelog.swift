@@ -8,12 +8,15 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "4.4", lines: [
+            L("Informatie (i-knop) aangevuld: wat de app doet als gegevens ouder worden, wat het driehoekje in de widget betekent, en een stukje over privacy met een link naar de privacyverklaring."),
+        ]),
         Version(name: "4.3", lines: [
             L("Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds."),
-            L("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij."),
+            L("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte."),
             L("Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is."),
             L("Staat Verminder beweging aan op je telefoon, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal."),
-            L("Stembediening en VoiceOver: elke knop is op naam te bedienen, ook ↺ Nu en de plus en min in de instellingen, en de grafiek van de stromingplanner is nu voor te lezen en te verzetten."),
+            L("Stembediening en VoiceOver: elke knop is op naam te bedienen, ook ↺ Nu en de plus en min in de instellingen."),
             L("De getijkalender vermeldt overal of de hoogtes in cm NAP of cm ALAT zijn."),
         ]),
         Version(name: "4.2", lines: [
@@ -74,7 +77,7 @@ enum Changelog {
             L("Met de weergave Grotere tekst (Scherm en helderheid > Weergave) past het hoofdscherm nu ook: niets valt meer rechts van het scherm af."),
         ]),
         Version(name: "2.9", lines: [
-            L("Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, de stromingplanner, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL)."),
+            L("Informatie (i-knop) bijgewerkt met alles wat er de laatste tijd bij is gekomen: de getijkalender, het sluitkruisje, de getijklok op het maanscherm en meetpunten op zee (cm MSL)."),
         ]),
         Version(name: "2.8", lines: [
             L("Overal hetzelfde sluitkruisje rechtsboven om een scherm te sluiten, in plaats van knoppen als Klaar, Sluiten of Annuleren."),
@@ -94,7 +97,6 @@ enum Changelog {
         ]),
         Version(name: "2.3", lines: [
             L("Noordzee: 12 platforms en meetpalen op zee, zoals A12, F3, J6, K13a, K14, L9, Europlatform, Goeree lichteiland, Ameland Westgat, Hollandse Kust Noord en Zuid en Borssele Windpark Alpha. Op zee meet Rijkswaterstaat t.o.v. gemiddeld zeeniveau (cm MSL) in plaats van NAP; de meeste hebben ook astronomisch getij, een verwachting is er niet."),
-            L("De vaarplanner heet nu Stromingplanner (bootje onderaan). Het is nog een testfunctie: de uitkomst is een hulpmiddel, controleer altijd zelf."),
             L("Ook nieuw: Epen Geul Cottessen (alleen meting, zet \"Meetpunten met alleen een meting\" aan), Brouwersdam Brouwershavense Gat 8, Sint Annaland haven en Kralendijk op Bonaire."),
             L("Nieuwe informatiepagina (i-knop onderaan) met een korte handleiding en uitleg over het getij."),
             L("Maanscherm: kruisje rechtsboven om te sluiten; het maantje heeft een rand en toont de naam van de fase, zodat ook nieuwe maan goed te zien is."),
@@ -116,7 +118,7 @@ enum Changelog {
             L("Uren terug en vooruit in de instellingen nu tot 48 (per uur tot 12, daarna 18, 24, 36 en 48)."),
             L("Schuif je de lijn naar de toekomst, dan staat \"Verwacht\" niet meer dubbel onder het grote getal."),
             L("De grafiek springt niet meer op en neer bij het schuiven bij meetpunten zonder astronomisch getij, zoals Antwerpen."),
-            L("Onderaan de instellingen een uitgebreidere bronvermelding met een link naar de uitleg van Rijkswaterstaat over deze open data. In de vaarplanner zijn de bronnen (RWSOS en Open-Meteo) nu links."),
+            L("Onderaan de instellingen een uitgebreidere bronvermelding met een link naar de uitleg van Rijkswaterstaat over deze open data."),
             L("Bij rivierpunten loopt de verwachting van Rijkswaterstaat ongeveer 32 uur vooruit; het astronomisch getij altijd de volle 48 uur."),
         ]),
         Version(name: "1.9", lines: [
@@ -146,10 +148,6 @@ enum Changelog {
             L("Nieuw: regel onder hoog- en laagwater met de watertemperatuur en de afvoer van Rijn (Lobith) en Maas (Megen). De pijl toont of de afvoer de komende 24 uur stijgt of daalt."),
             L("De temperatuur komt van het dichtstbijzijnde meetpunt dat die meet (tot 40 km); bij Dordrecht is dat Kinderdijk. Tik op de regel voor tijd, afstand, verwachting en hoogste afvoer."),
             L("Uit te zetten in de instellingen."),
-        ]),
-        Version(name: "1.3", lines: [
-            L("Nieuw: Vaarplanner (bootje onderaan). Beste vertrektijd van de Prins Clausbrug (Wantij) naar de Kilmonding bij Bruggehof en terug, of hoe laat je moet vertrekken om op tijd aan te komen."),
-            L("Rekent met de stroomverwachting van Rijkswaterstaat op de Merwede, de Oude Maas en de Kil, de windverwachting, het donker en de Prins Hendrikbrug (bedieningstijden en doorvaarthoogte bij de verwachte waterstand)."),
         ]),
         Version(name: "1.2", lines: [
             L("Grafiek: sleep met één vinger de lijn zelf naar een tijdstip, ook tot aan de randen; het grote getal loopt mee."),

@@ -15,7 +15,7 @@ import android.widget.TextView;
 
 /**
  * Het ene sluitkruisje van de app: rond grijs vlakje met een wit kruis, rechtsboven op elk scherm
- * en elke dialoog (instellingen, informatie, temperatuur, meetpunt kiezen, kaart, maan, planner).
+ * en elke dialoog (instellingen, informatie, temperatuur, meetpunt kiezen, kaart, maan).
  * Overal hetzelfde symbool, dezelfde grootte (48 dp tikvlak, 36 dp rondje) en het label "Sluiten".
  */
 final class Sluitknop {

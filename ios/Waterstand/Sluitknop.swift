@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Het ene sluitkruisje van de app: rond grijs vlakje met een wit kruis, rechtsboven op elk
-/// scherm en elk blad (instellingen, informatie, temperatuur, meetpunt kiezen, maan, planner,
+/// scherm en elk blad (instellingen, informatie, temperatuur, meetpunt kiezen, maan,
 /// getijkalender). Overal hetzelfde symbool, dezelfde grootte en hetzelfde label "Sluiten".
 struct Sluitknop: View {
     let action: () -> Void

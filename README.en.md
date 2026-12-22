@@ -20,8 +20,8 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | | Where | Current version | How to get it |
 |---|---|---|---|
 | **ESP32 displays** | repository root (`src/`, `include/`, `platformio.ini`) | firmware on `main` | flash it yourself with VS Code and PlatformIO: [guide](docs/screens.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.3 (build 34) | build it yourself with Xcode: [guide](ios/README.en.md). An [App Store listing](ios/appstore/listing.en.md) is being prepared. |
-| **Android** | [`android/`](android/) | 5.0 (version code 41) | build it yourself with Android Studio or `build.sh`: [guide](android/README.en.md). Google Play follows after a test period. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 4.4 (build 35) | build it yourself with Xcode: [guide](ios/README.en.md). An [App Store listing](ios/appstore/listing.en.md) is being prepared. |
+| **Android** | [`android/`](android/) | 5.1 (version code 42) | build it yourself with Android Studio or `build.sh`: [guide](android/README.en.md). Google Play follows after a test period. |
 
 ### Supported displays
 
@@ -70,7 +70,6 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | Language: Dutch and English (Auto follows the device) | – (Dutch) | ✓ | ✓ |
 | Home screen widgets, each with its own station and hours | – | ✓ | ✓ |
 | Ask Siri (water level, high water, low water) | – | ✓ | – |
-| Current planner (test): best departure time between Dordrecht and the Kil, with current, wind and the clearance under the bridge | – | ✓ | ✓ |
 | Accessibility: spoken output (VoiceOver, TalkBack), control by name, larger text, lines that differ without colour | – | ✓ | ✓ |
 | Keep screen on (as a fixed clock on the charger) | always on | ✓ | ✓ |
 | "What's new" per version | – | ✓ | ✓ |
@@ -108,7 +107,7 @@ All app texts are written in Dutch in the code and wrapped in `L("...")` (iOS) o
 |---|---|---|
 | Firmware | `test/host/run.sh` | time, grid, Rijkswaterstaat JSON (also broken responses), HW/LW with agger (Hoek van Holland) and flat bottom (Dordrecht), warning levels and alarm, moon and sun, layout and touch on all three displays |
 | Android | `cd android && ./build.sh test` | the same logic in Java |
-| iOS | `cd ios && ./test.sh` and `swift test` (Mac with Xcode) | the same logic in Swift, fetching with a simulated network, and the current planner |
+| iOS | `cd ios && ./test.sh` and `swift test` (Mac with Xcode) | the same logic in Swift, and fetching with a simulated network |
 | Consistency | `python3 tools/controleer_samenhang.py` | firmware, Android and iOS have the same stations, warning levels and test data, and only https addresses |
 
 On GitHub these tests run automatically on every push (`.github/workflows/`): firmware tests and builds for all three displays, Android tests and build, and the iOS tests on a Mac (only when something in `ios/` changes).
@@ -121,7 +120,6 @@ On GitHub these tests run automatically on every push (`.github/workflows/`): fi
 | --- | --- | --- |
 | Measured level, forecast and astronomical tide, water temperature, discharge, list of stations | Waterwebservices (`ddapi20-waterwebservices.rijkswaterstaat.nl`) | displays, iOS, Android |
 | Warning levels for the alarm (low, slightly raised, raised, high water, extreme) | [Waterinfo](https://waterinfo.rws.nl/) | displays, iOS, Android |
-| Current forecast on the Merwede, Oude Maas and Kil | [RWSOS](https://rwsos.rws.nl/viewer/map/rmm/stroming) | current planner in the apps |
 
 More about this data (in Dutch):
 
@@ -138,7 +136,7 @@ Other sources (in the apps, unless stated otherwise):
 | German stations and water levels | [PEGELONLINE](https://www.pegelonline.wsv.de/) of the Wasserstraßen- und Schifffahrtsverwaltung des Bundes (WSV) | [DL-DE Zero 2.0](https://www.govdata.de/dl-de/zero-2-0) |
 | Astronomical tide and forecast on the German coast | [BSH](https://www.bsh.de/) (Bundesamt für Seeschifffahrt und Hydrographie) | CC BY 4.0 |
 | Belgian tide gauges (cm TAW) | [Hydrological Information Centre](https://www.waterinfo.vlaanderen.be/) of Flanders Hydraulics | under the HIC's terms; automated use without a token is limited |
-| Wind at the station and in the current planner | [weather data by Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
+| Wind at the station | [weather data by Open-Meteo.com](https://open-meteo.com/) | [CC BY 4.0](https://open-meteo.com/en/licence) |
 | Place names (displays only) | [GeoNames](https://www.geonames.org/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Map (Android) | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | Map (iOS) | Apple Maps (MapKit) | Apple's terms |

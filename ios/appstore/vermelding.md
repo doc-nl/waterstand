@@ -2,7 +2,7 @@
 
 *[English](listing.en.md)*
 
-Concept bij versie 4.3, bijgewerkt op 22 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
+Concept bij versie 4.4, bijgewerkt op 22 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
 tekst staat in [listing.en.md](listing.en.md): zet in App Store Connect Nederlands als hoofdtaal en voeg
 Engels toe als tweede taal.
 
@@ -92,7 +92,7 @@ Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen e
 (3090)
 
 De Android-app wordt hier bewust niet genoemd: Apple staat namen van andere mobiele platforms in de
-vermelding niet toe (richtlijn 2.3.10). De stromingplanner staat er ook niet in, omdat die nog een testfunctie is.
+vermelding niet toe (richtlijn 2.3.10).
 
 ## Trefwoorden (max. 100 bytes, komma's zonder spaties)
 
@@ -152,6 +152,4 @@ springtij, met een dubbel laagwater):
 
 - Nieuwe schermafdrukken (zie hierboven).
 - Toestemming of token van het HIC voor de Belgische meetpunten: zonder token is geautomatiseerd gebruik beperkt.
-- De stromingplanner heet in de app "(test)". Apple kan vragen stellen bij functies die nog een test zijn
-  (richtlijn 2.2); leg hem uit in de notitie aan de reviewer, of verberg hem in de eerste openbare versie.
 - Toegankelijkheidslabels in App Store Connect pas invullen na een test met VoiceOver en Stembediening op een echte iPhone.

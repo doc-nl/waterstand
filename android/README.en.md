@@ -35,7 +35,6 @@ The app uses the internet and asks for your (approximate) location and, only if 
 - **Threshold notification**: a push notification when the measurement or the forecast passes a level, at the moment itself or up to 3 hours in advance, even when the app is closed. There is no server: the app schedules the notifications itself and refreshes in the background now and then, so don't rely on it blindly.
 - **Height above LAT** (ALAT, the chart datum) at 77 stations, also in the tide calendar and the widgets. Enter the chart depth and you see the real water depth. Accurate to about 30 cm.
 - **Home screen widgets**: the number with high and low water, a small graph and a wide graph. Each widget has its own station and its own number of hours back and ahead; tap it to open the app at that station.
-- **Current planner (test)** (boat at the bottom): when best to travel between Dordrecht and the Kil, going with the current. Choose depart or arrive by, your speed and the height of your boat (for the bridge). Current from RWSOS, wind from Open-Meteo. Still a test feature: always check for yourself.
 - **Night mode** (Off / On / Auto): everything red and dimmed; Auto follows your phone's dark theme.
 - **Dutch and English**; Auto follows your phone's language.
 - **Accessibility**: TalkBack also reads out the graph, the text follows your phone's font size and the lines differ without colour too.
@@ -53,7 +52,7 @@ The app uses the internet and asks for your (approximate) location and, only if 
 - **Tap the status line, or long-press the name**: choose a station. **Automatic** always picks the nearest one.
 - **Tap the name**: if a long name doesn't fit, it scrolls once.
 - **Tap the moon**: sun and moon. **Tap the line with temperature, wind and discharge**: details.
-- **Buttons at the bottom**: refresh, current planner, tide calendar, information and settings.
+- **Buttons at the bottom**: refresh, tide calendar, information and settings.
 
 ![Settings](docs/instellingen.png) ![Dordrecht, 12 hours back and ahead](docs/dordrecht.png)
 
@@ -74,7 +73,6 @@ The app uses the same approach as the firmware and the iOS app, in Java, without
 | `Cache.java` | Latest data per station |
 | `MainActivity.java`, `ChartView.java`, `MoonView.java`, `TideClockView.java`, `RangeBarsView.java`, `StationMapView.java`, `InfoView.java` | Screens, with the same colours and layout as the displays and iOS |
 | `WaterWidget.java`, `WidgetRender.java`, `WidgetConfigActivity.java` | The widgets |
-| `Vaarplanner.java`, `PlannerScreen.java` | Current planner (test) |
 | `GetijKalender.java`, `KalenderScreen.java` | Tide calendar: data per month and the screen |
 | `Alat.java`, `AlatTabel.java` | Conversion from NAP to LAT per station and the water depth |
 | `Melding.java` | Threshold notification: scheduling and refreshing in the background |
@@ -117,6 +115,6 @@ This tests the logic on the PC with the same real Rijkswaterstaat responses as t
 
 ## Source
 
-**Source: Rijkswaterstaat.** Measurements, forecasts, astronomical tide, water temperature, discharge and stations come from the Rijkswaterstaat Waterwebservices, the warning levels from [Waterinfo](https://waterinfo.rws.nl/), and the current forecast for the current planner from [RWSOS](https://rwsos.rws.nl/viewer/map/rmm/stroming). Rijkswaterstaat provides this data as open data, without an account or key; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/) and [Open data at Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data) (both in Dutch). Germany: PEGELONLINE of the WSV (DL-DE Zero 2.0) and the BSH (CC BY 4.0). Belgium: Hydrological Information Centre of Flanders Hydraulics. Wind: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). LAT: Netherlands Hydrographic Service. Map: © OpenStreetMap contributors. The same sources with links are at the bottom of the settings. More in [Sources](../README.en.md#sources).
+**Source: Rijkswaterstaat.** Measurements, forecasts, astronomical tide, water temperature, discharge and stations come from the Rijkswaterstaat Waterwebservices, and the warning levels from [Waterinfo](https://waterinfo.rws.nl/). Rijkswaterstaat provides this data as open data, without an account or key; see [About water data](https://rijkswaterstaatdata.nl/onze-data/waterdata/) and [Open data at Rijkswaterstaat](https://www.rijkswaterstaat.nl/zakelijk/open-data) (both in Dutch). Germany: PEGELONLINE of the WSV (DL-DE Zero 2.0) and the BSH (CC BY 4.0). Belgium: Hydrological Information Centre of Flanders Hydraulics. Wind: [weather data by Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0). LAT: Netherlands Hydrographic Service. Map: © OpenStreetMap contributors. The same sources with links are at the bottom of the settings. More in [Sources](../README.en.md#sources).
 
 Not affiliated with Rijkswaterstaat; for official information see Waterinfo. Licence: [GPL-3.0](../LICENSE).

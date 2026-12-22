@@ -81,7 +81,7 @@ final class StubProtocol: URLProtocol {
     nonisolated(unsafe) private static var running = 0
     nonisolated(unsafe) private(set) static var maxRunning = 0
 
-    /// Zet het nep-netwerk aan voor `Rws.session` (en daarmee Extra en de vaarplanner).
+    /// Zet het nep-netwerk aan voor `Rws.session` (en daarmee Extra).
     static func install(_ h: @escaping (URLRequest, [String: Any]) -> Reply) {
         lock.lock()
         handler = h
