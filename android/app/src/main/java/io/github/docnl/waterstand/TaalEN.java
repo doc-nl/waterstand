@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1152);
+        HashMap<String, String> t = new HashMap<>(1154);
         t.put("(tik om te wijzigen)", "(tap to change)");
         t.put("(vanaf zonsopkomst)", "(from sunrise)");
         t.put("({0}% meer)", "({0}% more)");
@@ -303,7 +303,6 @@ final class TaalEN {
         t.put("Schuif je de lijn naar de toekomst, dan staat \"Verwacht\" niet meer dubbel onder het grote getal.", "When you move the line into the future, \"Forecast\" no longer appears twice below the big number.");
         t.put("Schuif je de lijn naar het verleden, dan zie je wat er gemeten is (niet wat er toen verwacht werd); \"Verwacht\" staat daar niet meer in de legenda.", "When you move the line into the past, you see what was measured (not what was forecast at the time); \"Forecast\" no longer appears in the legend there.");
         t.put("Schuiven in de grafiek: de lijnen springen niet meer op en neer; de schaal loopt vloeiend mee.", "Panning the chart: the lines no longer jump up and down; the scale follows smoothly.");
-        t.put("Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn.", "Drag one finger over the chart to a moment. The big number and the legend follow, in the colour of the line.");
         t.put("Sluit een scherm met het kruisje rechtsboven of met het terug-gebaar.", "Close a screen with the cross at the top right or with the back gesture.");
         t.put("Sluiten", "Close");
         t.put("Snelheid door het water: {0} {1}", "Speed through the water: {0} {1}");
@@ -332,6 +331,8 @@ final class TaalEN {
         t.put("Terug naar nu", "Back to now");
         t.put("Tik bovenin op de maand om een datum te kiezen. Veeg over de kalender, of tik op de pijltjes, voor de vorige of volgende maand.", "Tap the month at the top to pick a date. Swipe across the calendar, or tap the arrows, for the previous or next month.");
         t.put("Tik hier om een meetpunt te kiezen", "Tap here to choose a station");
+        t.put("Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds.", "Tap a moment in the graph and the line jumps to it. Dragging is no longer needed, but still works.");
+        t.put("Tik in de grafiek op een tijdstip, of sleep er met één vinger naartoe. Het grote getal en de legenda lopen mee, in de kleur van de lijn.", "Tap a moment in the chart, or drag one finger to it. The big number and the legend follow, in the colour of the line.");
         t.put("Tik op de maan voor zon en maan: op- en ondergang, schemering, de getijklok, het getijverschil van vandaag en de komende vier weken, en wanneer het springtij en doodtij is.", "Tap the moon for sun and moon: rise and set, twilight, the tide clock, today's tidal range and the next four weeks, and when spring tide and neap tide are.");
         t.put("Tik op de naam van het meetpunt om in de kalender een ander meetpunt te kiezen. De gekozen datum blijft staan, en de app schakelt ook naar dat meetpunt.", "Tap the station name to pick another station in the calendar. The chosen date stays, and the app switches to that station too.");
         t.put("Tik op de regel met temperatuur, wind en afvoer voor de details, met de wind voor de komende uren.", "Tap the line with temperature, wind and discharge for details, including the wind for the next hours.");

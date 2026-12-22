@@ -9,6 +9,7 @@ enum Changelog {
 
     static var versions: [Version] { [
         Version(name: "4.3", lines: [
+            L("Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds."),
             L("De lijnen in de grafiek en de widgets zijn nu ook zonder kleur uit elkaar te houden: gemeten is doorgetrokken, verwacht heeft lange strepen en astronomisch korte streepjes. In de stromingplanner staat de beoordeling (goed, matig, afraden) er ook als woord bij."),
             L("Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is."),
             L("Staat Verminder beweging aan op je telefoon, dan schuift er niets meer: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal."),

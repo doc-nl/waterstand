@@ -25,7 +25,7 @@ De app staat nog niet in de App Store; je bouwt hem zelf met Xcode (zie hieronde
   verwachting, getij of op zee; met de schakelaar "Meetpunten met alleen een meting" 323. Op zee (12 platforms
   en meetpalen op de Noordzee, en Kralendijk op Bonaire) in cm MSL.
 - Groot getal met trend (cm per uur), legenda met verwachting, astronomisch getij en opzet.
-- Grafiek: sleep met één vinger de cursorlijn; het grote getal en de legenda volgen dan de
+- Grafiek: tik op een tijdstip of sleep met één vinger de cursorlijn; het grote getal en de legenda volgen dan de
   cursor, in de kleur van de lijn. Knijp en schuif met twee vingers (tot 48 uur terug en
   vooruit, helemaal uitgezoomd 4 dagen in beeld). Dubbeltik of de knop "↺ Nu" brengt je terug.
   Lang drukken = instellingen.

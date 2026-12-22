@@ -440,7 +440,8 @@ public class ChartView extends View {
             resetView();
             return;
         }
-        // Een tweede tik binnen 0,3 s vlak bij de eerste is een dubbeltik; een gewone tik doet niets
+        // Een tweede tik binnen 0,3 s vlak bij de eerste is een dubbeltik (terug naar nu);
+        // een gewone tik zet de cursor op die plek, zodat slepen niet nodig is (WCAG 2.5.7)
         long now = SystemClock.uptimeMillis();
         if (now - lastTapEnd < 300 && Math.hypot(x - lastTapX, y - lastTapY) < 40 * dp) {
             lastTapEnd = 0;
@@ -449,6 +450,10 @@ public class ChartView extends View {
             lastTapEnd = now;
             lastTapX = x;
             lastTapY = y;
+            if (plotW > 0) {
+                float f = Math.max(0, Math.min(1, (x - plotLeft) / plotW));
+                setCursor(viewFrom + f * (viewTo - viewFrom));
+            }
         }
     }
 

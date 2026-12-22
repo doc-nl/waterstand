@@ -97,7 +97,7 @@ final class InfoView extends LinearLayout {
         legend(Theme.ASTRO, Theme.STIPPELS, L.t("Astronomisch"), L.t("het getij alleen door maan en zon, zonder weer."));
         para(L.t("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen."));
         section(L.t("Bediening"));
-        bullet(L.t("Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn."));
+        bullet(L.t("Tik in de grafiek op een tijdstip, of sleep er met één vinger naartoe. Het grote getal en de legenda lopen mee, in de kleur van de lijn."));
         bullet(L.t("Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven."));
         bullet(L.t("Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken op de grafiek opent de instellingen."));
         bullet(L.t("Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige."));

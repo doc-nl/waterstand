@@ -273,7 +273,8 @@ struct TouchSurface: UIViewRepresentable {
             guard active.isEmpty else { return }
             longPressTimer?.invalidate()
             if !cancelled && kind == .none && !moved {
-                // Tik: een tweede tik binnen 0,3 s vlak bij de eerste is een dubbeltik
+                // Een tik zet de cursor op die plek, zodat slepen niet nodig is (WCAG 2.5.7);
+                // een tweede tik binnen 0,3 s vlak bij de eerste is een dubbeltik (terug naar nu)
                 let now = Date().timeIntervalSince1970
                 if now - lastTapEnd < 0.3 && hypot(point.x - lastTapPoint.x, point.y - lastTapPoint.y) < 40 {
                     lastTapEnd = 0
@@ -281,6 +282,7 @@ struct TouchSurface: UIViewRepresentable {
                 } else {
                     lastTapEnd = now
                     lastTapPoint = point
+                    onEvent?(.cursor(point.x))
                 }
             }
             kind = .none

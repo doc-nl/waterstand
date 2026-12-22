@@ -72,7 +72,7 @@ struct InfoView: View {
             Para(L("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen."))
         }
         InfoSection(L("Bediening"), icon: "hand.draw") {
-            Bullet(L("Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn."))
+            Bullet(L("Tik in de grafiek op een tijdstip, of sleep er met één vinger naartoe. Het grote getal en de legenda lopen mee, in de kleur van de lijn."))
             Bullet(L("Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven."))
             Bullet(L("Dubbeltik op de grafiek of tik op ↺ Nu om terug te gaan naar nu. Lang drukken op de grafiek opent de instellingen."))
             Bullet(L("Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige."))

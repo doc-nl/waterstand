@@ -643,8 +643,8 @@ De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote g
 = The legend above the chart gives the values at the same moment as the big number. "Surge" is the difference between measured and astronomical: how much the weather and the river push the water up or down.
 Bediening
 = Controls
-Sleep met één vinger over de grafiek naar een tijdstip. Het grote getal en de legenda lopen mee, in de kleur van de lijn.
-= Drag one finger over the chart to a moment. The big number and the legend follow, in the colour of the line.
+Tik in de grafiek op een tijdstip, of sleep er met één vinger naartoe. Het grote getal en de legenda lopen mee, in de kleur van de lijn.
+= Tap a moment in the chart, or drag one finger to it. The big number and the legend follow, in the colour of the line.
 Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.
 = Pinch with two fingers to zoom in or out, up to 48 hours back and 48 hours ahead. Move two fingers sideways together to pan.
 Veeg over de naam of het grote getal naar links voor het volgende meetpunt (verder weg), naar rechts voor het vorige.
@@ -1482,3 +1482,5 @@ Dagen van de maand
 = Days of the month
 Kaart met meetpunten. Met de knop Lijst kies je er een uit een lijst.
 = Map of stations. Use the List button to pick one from a list.
+Tik in de grafiek op een tijdstip en de lijn springt erheen. Slepen is niet meer nodig, maar kan nog steeds.
+= Tap a moment in the graph and the line jumps to it. Dragging is no longer needed, but still works.
