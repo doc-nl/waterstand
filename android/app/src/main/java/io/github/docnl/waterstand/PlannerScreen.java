@@ -6,7 +6,9 @@ import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -80,13 +82,13 @@ final class PlannerScreen extends FrameLayout {
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(px(8), px(8), px(8), px(4));
-        bar.addView(barButton("↻", new OnClickListener() {
+        bar.addView(barButton("↻", L.t("Verversen"), new OnClickListener() {
             @Override
             public void onClick(View v) {
                 fetch();
             }
         }));
-        bar.addView(barButton("⚙", new OnClickListener() {
+        bar.addView(barButton("⚙", L.t("Instellingen stromingplanner"), new OnClickListener() {
             @Override
             public void onClick(View v) {
                 openSettings();
@@ -147,16 +149,19 @@ final class PlannerScreen extends FrameLayout {
         col.addView(chart, new LinearLayout.LayoutParams(-1, px(190)));
         legendRow = new LinearLayout(c);
         legendRow.setPadding(0, px(8), 0, 0);
-        legendItem(Theme.UP, L.t("goed"));
-        legendItem(Theme.WARN, L.t("matig"));
-        legendItem(Theme.ERR, L.t("afraden"));
-        legendItem(0x1FFFFFFF, L.t("nacht"));
+        for (int r = Vaarplanner.GOOD; r <= Vaarplanner.POOR; ++r) legendItem(lijntje(r), 24, Vaarplanner.woord(r));
+        View nacht = new View(c);
+        GradientDrawable nb = new GradientDrawable();
+        nb.setCornerRadius(px(2));
+        nb.setColor(0x1FFFFFFF);
+        nacht.setBackground(nb);
+        legendItem(nacht, 14, L.t("nacht"));
         col.addView(legendRow);
         detail = card();
 
         TextView src = text(12, Theme.DIM, false);
         src.setText(L.t("Bronnen: stroomverwachting Rijkswaterstaat (RWSOS), waterstand Rijkswaterstaat, wind Open-Meteo.") + " "
-                + L.t("Kleur: groen tot 20 minuten langer dan de snelste tocht in de komende 48 uur, oranje tot 45 minuten of wind tegen stroom, rood daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit."));
+                + L.t("Goed (groen, doorgetrokken lijn): tot 20 minuten langer dan de snelste tocht in de komende 48 uur. Matig (oranje, gestreept): tot 45 minuten langer of wind tegen stroom. Afraden (rood, gestippeld): daarboven, bij 5 Bft of meer, of bij een dichte brug. Lengtes van de trajecten zijn schattingen. Alleen een hulpmiddel: kijk zelf goed uit."));
         src.setPadding(0, px(16), 0, 0);
         col.addView(src);
 
@@ -178,11 +183,12 @@ final class PlannerScreen extends FrameLayout {
         return t;
     }
 
-    private TextView barButton(String s, OnClickListener l) {
+    private TextView barButton(String s, String naam, OnClickListener l) {
         TextView t = text(s.length() == 1 ? 22 : 16, Theme.MEAS, false);
         t.setText(s);
         t.setGravity(Gravity.CENTER);
         t.setPadding(px(12), px(6), px(12), px(6));
+        t.setContentDescription(naam);
         t.setOnClickListener(l);
         return t;
     }
@@ -218,6 +224,8 @@ final class PlannerScreen extends FrameLayout {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(10 * dp);
             bg.setColor(i == sel ? Theme.DONE : Theme.BTN);
+            Theme.rand(bg, i == sel, dp);
+            seg[i].setSelected(i == sel);
             seg[i].setBackground(bg);
             seg[i].setTextColor(i == sel ? Theme.TEXT : Theme.STN);
         }
@@ -237,13 +245,35 @@ final class PlannerScreen extends FrameLayout {
         return l;
     }
 
-    private void legendItem(int color, String s) {
-        View sw = new View(getContext());
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(px(2));
-        bg.setColor(color);
-        sw.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(14), px(8));
+    /** Stukje lijn voor de legenda, in het patroon van de beoordeling. */
+    private View lijntje(final int rating) {
+        return new View(getContext()) {
+            private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            @Override
+            protected void onDraw(Canvas c) {
+                patroon(p, rating);
+                Path l = new Path();
+                l.moveTo(2 * dp, getHeight() / 2f);
+                l.lineTo(getWidth() - 2 * dp, getHeight() / 2f);
+                c.drawPath(l, p);
+            }
+        };
+    }
+
+    /** Kleur en patroon van een beoordeling: doorgetrokken, gestreept of gestippeld. */
+    private void patroon(Paint p, int rating) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setColor(Vaarplanner.color(rating));
+        boolean stip = rating == Vaarplanner.POOR;
+        p.setStrokeWidth((stip ? 3.5f : 3f) * dp);
+        p.setStrokeCap(stip ? Paint.Cap.ROUND : Paint.Cap.BUTT);
+        p.setPathEffect(rating == Vaarplanner.GOOD ? null
+                : new DashPathEffect(stip ? new float[] {0.1f * dp, 6 * dp} : new float[] {7 * dp, 3 * dp}, 0));
+    }
+
+    private void legendItem(View sw, int breed, String s) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(breed), px(8));
         lp.gravity = Gravity.CENTER_VERTICAL;
         lp.rightMargin = px(5);
         legendRow.addView(sw, lp);
@@ -544,14 +574,14 @@ final class PlannerScreen extends FrameLayout {
             add(answer, arrive ? L.t("Uiterlijk vertrekken") : L.t("Beste vertrek (komende 24 uur)"), 14, Theme.DIM, false);
             add(answer, L.t("{0} → aankomst {1}", Vaarplanner.dayClock(a.depart), Format.clock(a.arrive)), 22,
                     Vaarplanner.color(a.rating), true);
-            add(answer, L.t("vaartijd {0}", Vaarplanner.duration(a.minutes())), 15, Theme.LEG, false);
+            add(answer, L.t("vaartijd {0}", Vaarplanner.duration(a.minutes())) + " " + Format.DOT + " " + Vaarplanner.woord(a.rating), 15, Theme.LEG, false);
             String r = arrive ? null : window(a, false);
             if (r != null) add(answer, r, 13, Theme.DIM, false);
             for (String w : a.warnings) add(answer, "⚠ " + w, 14, Theme.WARN, false);
             final Vaarplanner.Trip d = daylightAlternative(a);
             if (d != null) {
                 TextView t = add(answer, L.t("Bij daglicht: {0} → {1} ({2})", Vaarplanner.dayClock(d.depart), Format.clock(d.arrive),
-                        Vaarplanner.duration(d.minutes())), 16, Vaarplanner.color(d.rating), true);
+                        Vaarplanner.duration(d.minutes())) + " " + Format.DOT + " " + Vaarplanner.woord(d.rating), 16, Vaarplanner.color(d.rating), true);
                 t.setPadding(0, px(6), 0, 0);
                 t.setOnClickListener(new OnClickListener() {
                     @Override
@@ -575,7 +605,7 @@ final class PlannerScreen extends FrameLayout {
         detail.setVisibility(trip != null ? VISIBLE : GONE);
         if (trip == null) return;
         add(detail, L.t("Vertrek {0}, aankomst {1} ({2})", Vaarplanner.dayClock(trip.depart), Format.clock(trip.arrive),
-                Vaarplanner.duration(trip.minutes())), 15, Theme.TEXT, true);
+                Vaarplanner.duration(trip.minutes())) + " " + Format.DOT + " " + Vaarplanner.woord(trip.rating), 15, Theme.TEXT, true);
         for (Vaarplanner.Leg leg : trip.legs) {
             LinearLayout row = new LinearLayout(getContext());
             row.setPadding(0, px(8), 0, px(8));
@@ -626,6 +656,8 @@ final class PlannerScreen extends FrameLayout {
 
         ChartV(Context c) {
             super(c);
+            setFocusable(true);
+            setContentDescription(L.t("Vaartijd per vertrektijd"));
             scale = new ScaleGestureDetector(c, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
                 @Override
                 public boolean onScale(ScaleGestureDetector d) {
@@ -633,6 +665,52 @@ final class PlannerScreen extends FrameLayout {
                     return true;
                 }
             });
+        }
+
+        /** De gekozen tocht als zin, voor TalkBack. */
+        private String zin() {
+            Vaarplanner.Trip t = selectedTrip();
+            if (t == null) return "";
+            return L.t("Vertrek {0}, aankomst {1} ({2})", Vaarplanner.dayClock(t.depart), Format.clock(t.arrive),
+                    Vaarplanner.duration(t.minutes())) + ", " + Vaarplanner.woord(t.rating);
+        }
+
+        /** Een aantal vertrektijden (van 10 minuten) verder of terug; het venster schuift mee. */
+        private boolean stap(int n) {
+            if (trips.isEmpty()) return false;
+            int i = Math.max(0, trips.indexOf(selectedTrip()));
+            selected = trips.get(Math.max(0, Math.min(trips.size() - 1, i + n))).depart;
+            window();
+            long first = trips.get(0).depart;
+            if (selected < t0) startOffset = selected - first;
+            else if (selected > t1) startOffset = selected - (t1 - t0) - first;
+            renderDetail();
+            invalidate();
+            announceForAccessibility(zin());
+            return true;
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setContentDescription(L.t("Vaartijd per vertrektijd") + ". " + zin());
+            info.setScrollable(true);
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+            info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+        }
+
+        @Override
+        public boolean performAccessibilityAction(int action, android.os.Bundle args) {
+            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return stap(1);
+            if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return stap(-1);
+            return super.performAccessibilityAction(action, args);
+        }
+
+        @Override
+        public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) return stap(-1);
+            if (keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) return stap(1);
+            return super.onKeyDown(keyCode, event);
         }
 
         void resetZoom() {
@@ -743,14 +821,25 @@ final class PlannerScreen extends FrameLayout {
             p.setStrokeWidth(Math.max(1, dp));
             for (int m = (int) lo; m <= hi; m += 10) if (m % 30 == 0) c.drawLine(left, y(m, lo, hi, ph), left + pw, y(m, lo, hi, ph), p);
             // lijn
-            p.setStrokeWidth(3 * dp);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            for (int i = 1; i < vis.size(); ++i) {
-                Vaarplanner.Trip a = vis.get(i - 1), b = vis.get(i);
-                if (b.depart - a.depart > 600) continue;
-                p.setColor(Vaarplanner.color(Math.max(a.rating, b.rating)));
-                c.drawLine(x(a.depart, pw), y(a.minutes(), lo, hi, ph), x(b.depart, pw), y(b.minutes(), lo, hi, ph), p);
+            // Stukken met dezelfde beoordeling als één lijn, anders komt het patroon niet uit
+            Path stuk = new Path();
+            int soort = -1;
+            for (int i = 1; i <= vis.size(); ++i) {
+                Vaarplanner.Trip a = vis.get(i - 1), b = i < vis.size() ? vis.get(i) : null;
+                int r = b == null || b.depart - a.depart > 600 ? -1 : Math.max(a.rating, b.rating);
+                if (r != soort) {
+                    if (soort >= 0) {
+                        patroon(p, soort);
+                        c.drawPath(stuk, p);
+                    }
+                    stuk.reset();
+                    if (r >= 0) stuk.moveTo(x(a.depart, pw), y(a.minutes(), lo, hi, ph));
+                    soort = r;
+                }
+                if (r >= 0) stuk.lineTo(x(b.depart, pw), y(b.minutes(), lo, hi, ph));
             }
+            p.setPathEffect(null);
+            p.setStyle(Paint.Style.FILL);
             // gekozen vertrek
             Vaarplanner.Trip sel = selectedTrip();
             if (sel != null && sel.depart >= t0 && sel.depart <= t1) {

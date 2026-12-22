@@ -82,6 +82,11 @@ struct ContentView: View {
             if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
         }
         .onAppear { model.resume() }
+        // Een fout (geen verbinding, geen data) ook uitspreken: hij verschijnt zonder focuswissel
+        .onChange(of: model.status.0) {
+            let (tekst, kleur) = model.status
+            if kleur == Theme.err { Voorlezen.meld(tekst) }
+        }
         .task(id: snKey) { await loadSpringNeap() }
     }
 
@@ -166,7 +171,9 @@ struct ContentView: View {
                 .frame(width: Schaal.size(76, max: 1.15))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L("Zon en maan, {0}", Astro.phaseName(WaterData.moonPhase(model.now))))
+            // Met de zichtbare tekst erin, zodat Stembediening hem ook daarop vindt
+            .accessibilityLabel(L("Zon en maan, {0}", moonText.joined(separator: ", ")))
+            .accessibilityInputLabels([L("Zon en maan"), L("Maan")] + moonText)
 
             Text(v.number)
                 .font(.system(size: numberSize, weight: .black))
@@ -396,11 +403,11 @@ struct ContentView: View {
     private func legendRow(_ f: String?, _ a: String?, _ o: String?) -> some View {
         HStack(spacing: 0) {
             if let f {
-                Swatch(color: Theme.fcst, dashed: false)
+                Swatch(color: Theme.fcst, lijn: .dun)
                 legendText(f, Theme.leg)
             }
             if let a {
-                Swatch(color: Theme.astro, dashed: true)
+                Swatch(color: Theme.astro, lijn: .stippels)
                 legendText(a, Theme.leg)
             }
             if let o { legendText(o, Theme.stn) }
@@ -488,6 +495,8 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(L("Details over wind, watertemperatuur en afvoer"))
+            .accessibilityInputLabels([model.windOn ? L("Wind en water") : L("Temperatuur en afvoer"),
+                                       L("Watertemperatuur"), L("Rivierafvoer"), L("Wind")])
         } else if model.windOn || ((model.tempOn || model.flowOn) && (model.station?.land ?? .nl) == .nl) {
             // Ruimte vasthouden tot de gegevens er zijn, zodat de grafiek niet verspringt
             Text(" ")
@@ -548,6 +557,7 @@ struct ContentView: View {
                     .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Stromingplanner (test)"))
+            .accessibilityInputLabels([L("Stromingplanner"), L("Stromingplanner (test)")])
             Button {
                 showKalender = true
             } label: {
@@ -556,6 +566,7 @@ struct ContentView: View {
                     .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Getijkalender"))
+            .accessibilityInputLabels([L("Getijkalender"), L("Kalender")])
             Button {
                 showInfo = true
             } label: {
@@ -564,6 +575,7 @@ struct ContentView: View {
                     .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
             .accessibilityLabel(L("Informatie en uitleg over het getij"))
+            .accessibilityInputLabels([L("Informatie"), L("Informatie en uitleg over het getij")])
             Button {
                 model.showSettings = true
             } label: {
@@ -579,27 +591,30 @@ struct ContentView: View {
     }
 }
 
-/// Kleurstreepje in de legenda (gestippeld voor astronomisch).
+/// Kleurstreepje in de legenda, met hetzelfde patroon als de lijn in de grafiek.
 struct Swatch: View {
     let color: Color
-    let dashed: Bool
+    var lijn = Lijn.vol
 
     var body: some View {
-        HStack(spacing: 0) {
-            if dashed {
-                color.frame(width: 6.3)
-                Spacer(minLength: 0)
-                color.frame(width: 6.3)
-            } else {
-                color
+        HStack(spacing: 3) {
+            switch lijn {
+            case .vol:
+                color.frame(width: 18)
+            case .dun:
+                color.frame(width: 22, height: 2)
+            case .stippels:
+                ForEach(0..<3, id: \.self) { _ in color.frame(width: 4) }
             }
         }
-        .frame(width: 18, height: 4)
+        .frame(height: 4)
+        .accessibilityHidden(true)
     }
 }
 
 /// Naam van het meetpunt. Is die afgekapt, dan schuift hij bij een tik één keer door om de rest
-/// te tonen; anders (en bij lang drukken) meetpunt kiezen.
+/// te tonen; anders (en bij lang drukken) meetpunt kiezen. Met Verminder beweging schuift er niets:
+/// een lange naam staat dan op twee regels. VoiceOver en Stembediening openen altijd de keuzelijst.
 struct StationName: View {
     let text: String
     let onPick: () -> Void
@@ -608,9 +623,10 @@ struct StationName: View {
     @State private var scrolling = false
     @State private var boxWidth: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Bij een grotere Tekstgrootte mag de naam over twee regels (dan niet doorschuiven).
-    private var twoLines: Bool { typeSize > .large }
+    /// Bij een grotere Tekstgrootte of Verminder beweging mag de naam over twee regels (dan niet doorschuiven).
+    private var twoLines: Bool { typeSize > .large || reduceMotion }
 
     private static var font: UIFont { UIFont.systemFont(ofSize: Schaal.size(20, max: Schaal.hoofdMax), weight: .medium) }
 
@@ -645,8 +661,12 @@ struct StationName: View {
         .contentShape(Rectangle())
         .onTapGesture { if !scrollOnce() { onPick() } }
         .onLongPressGesture { onPick() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(L("Meetpunt kiezen"))
+        .accessibilityInputLabels([text, L("Meetpunt kiezen")])
+        .accessibilityAction { onPick() }
     }
 
     /// Laat de naam één keer doorschuiven; false als de naam al past.

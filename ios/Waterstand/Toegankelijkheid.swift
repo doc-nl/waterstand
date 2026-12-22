@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 // Toegankelijkheid: VoiceOver (grafiek voorlezen, Audio Graphs, acties in plaats van gebaren)
-// en Tekstgrootte (Dynamic Type) voor de vaste lettergroottes van het ontwerp.
+// Tekstgrootte (Dynamic Type) voor de vaste lettergroottes van het ontwerp, namen voor
+// Stembediening en onderstreepte links.
 
 // MARK: - Tekstgrootte
 
@@ -50,6 +51,13 @@ extension View {
 // MARK: - Voorlezen
 
 enum Voorlezen {
+    /// De taal die in de app gekozen is, zodat VoiceOver Engelse teksten niet met een Nederlandse
+    /// stem leest (of andersom) als de telefoon op een andere taal staat.
+    @MainActor
+    static func zetTaal() {
+        UIApplication.shared.accessibilityLanguage = Taal.huidig.locale.identifier.replacingOccurrences(of: "_", with: "-")
+    }
+
     /// Laat VoiceOver een korte melding uitspreken (na een actie zonder zichtbare focuswissel).
     static func meld(_ text: String) {
         guard UIAccessibility.isVoiceOverRunning, !text.isEmpty else { return }
@@ -275,6 +283,7 @@ struct GrafiekToegankelijk: ViewModifier {
             .accessibilityLabel(L("Grafiek van de waterstand"))
             .accessibilityValue(model.grafiekSamenvatting)
             .accessibilityHint(L("Veeg omhoog of omlaag om door de tijd te gaan."))
+            .accessibilityInputLabels([L("Grafiek"), L("Grafiek van de waterstand")])
             .accessibilityAdjustableAction { dir in
                 switch dir {
                 case .increment: model.stapCursor(1)
@@ -296,4 +305,19 @@ struct GrafiekToegankelijk: ViewModifier {
 
 extension View {
     func grafiekToegankelijk(_ model: AppModel) -> some View { modifier(GrafiekToegankelijk(model: model)) }
+}
+
+// MARK: - Links in lopende tekst
+
+extension Text {
+    /// Tekst met Markdown-links, onderstreept: alleen een andere kleur valt niet genoeg op.
+    init(metLinks markdown: String) {
+        var a = (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
+        let links = a.runs.filter { $0.link != nil }.map(\.range)
+        for r in links {
+            a[r].underlineStyle = Text.LineStyle.single
+            a[r].foregroundColor = Theme.meas
+        }
+        self.init(a)
+    }
 }

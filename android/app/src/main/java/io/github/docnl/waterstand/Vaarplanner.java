@@ -728,6 +728,11 @@ public final class Vaarplanner {
         return dec1(v) + " " + (knots ? "kn" : L.t("km/u")) + " " + (along >= 0 ? L.t("mee") : L.t("tegen"));
     }
 
+    /** De beoordeling als woord, zodat hij niet alleen uit de kleur blijkt. */
+    static String woord(int rating) {
+        return rating == GOOD ? L.t("goed") : rating == FAIR ? L.t("matig") : L.t("afraden");
+    }
+
     static int color(int rating) {
         return rating == GOOD ? Theme.UP : rating == FAIR ? Theme.WARN : Theme.ERR;
     }

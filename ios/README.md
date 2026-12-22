@@ -4,8 +4,8 @@
 
 De waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van de
 meting, de verwachting en het astronomisch getij. Dezelfde functies als de Android-app
-(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.2
-(build 33), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
+(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.3
+(build 34), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
 staat in de [functietabel](../README.md#functies-per-platform).
 
 ![De app met Hoek van Holland](../docs/iphone.png) ![Zon en maan](../docs/iphone_maan.png)
@@ -25,7 +25,7 @@ De app staat nog niet in de App Store; je bouwt hem zelf met Xcode (zie hieronde
   verwachting, getij of op zee; met de schakelaar "Meetpunten met alleen een meting" 323. Op zee (12 platforms
   en meetpalen op de Noordzee, en Kralendijk op Bonaire) in cm MSL.
 - Groot getal met trend (cm per uur), legenda met verwachting, astronomisch getij en opzet.
-- Grafiek: sleep met één vinger de cursorlijn; het grote getal en de legenda volgen dan de
+- Grafiek: tik op een tijdstip of sleep met één vinger de cursorlijn; het grote getal en de legenda volgen dan de
   cursor, in de kleur van de lijn. Knijp en schuif met twee vingers (tot 48 uur terug en
   vooruit, helemaal uitgezoomd 4 dagen in beeld). Dubbeltik of de knop "↺ Nu" brengt je terug.
   Lang drukken = instellingen.
