@@ -878,8 +878,6 @@ over {0} dagen springtij
 = spring tide in {0} days
 over {0} dagen doodtij
 = neap tide in {0} days
-astronomisch getij
-= astronomical tide
 Vorige maand
 = Previous month
 Volgende maand
@@ -1338,3 +1336,17 @@ Widgets met een grafiek: de keuze Standaard bij Uren terug en Uren vooruit is we
 = Widgets with a chart: the Default option for Hours back and Hours ahead is gone. A new widget starts at 6 hours back and 12 hours ahead. If a widget was still set to Default, please check its hours.
 De app gebruikt nu overal dezelfde woorden, zoals locatie in plaats van plek.
 = The app now uses the same words everywhere, such as chart instead of graph.
+
+# ---------- iOS 4.7 / Android 5.4 ----------
+Astronomisch getij, zonder wind en afvoer
+= Astronomical tide, without wind and discharge
+Volgens de verwachting
+= According to the forecast
+Volgens het astronomisch getij
+= According to the astronomical tide
+HW en LW op het hoofdscherm komen uit de verwachting, met wind en rivierafvoer erin. Daarom staat er "verwacht" bij. Is er te weinig verwachting, dan rekent de app ze uit het astronomisch getij en staat er "astronomisch". De getijkalender is altijd astronomisch, dus die getallen wijken af.
+= HW and LW on the main screen come from the forecast, which includes wind and river discharge. That is why it says "forecast" next to them. If there is too little forecast data, the app works them out from the astronomical tide and it says "astronomical". The tide calendar is always astronomical, so its figures differ.
+Bij HW en LW op het hoofdscherm staat nu waar ze vandaan komen: verwacht, of astronomisch als er geen verwachting is.
+= HW and LW on the main screen now show where they come from: forecast, or astronomical if there is no forecast.
+Getijkalender: de naam van het meetpunt staat groot bovenaan, met eronder dat het om het astronomisch getij gaat, zonder wind en afvoer.
+= Tide calendar: the station name is now shown large at the top, and below it that this is the astronomical tide, without wind and discharge.

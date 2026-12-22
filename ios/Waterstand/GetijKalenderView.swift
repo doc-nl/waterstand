@@ -332,7 +332,12 @@ struct GetijKalenderView: View {
                 Spacer()
                 Sluitknop { dismiss() }
             }
-            KalenderMeetpuntKnop(k: k, subtitle: L("astronomisch getij") + " (\(k.unit))")
+            KalenderMeetpuntKnop(k: k, size: 21, weight: .semibold)
+            Text(L("Astronomisch getij, zonder wind en afvoer")
+                 + " (" + k.unit.replacingOccurrences(of: " ", with: "\u{00A0}") + ")")
+                .font(.hoofd(14))
+                .foregroundColor(Theme.stn)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -740,7 +745,7 @@ struct KalenderDagView: View {
                             .foregroundColor(Theme.text)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
-                        KalenderMeetpuntKnop(k: k, subtitle: nil, size: 13)
+                        KalenderMeetpuntKnop(k: k, size: 13)
                     }
                     .frame(maxWidth: .infinity)
                     navButton("chevron.right", L("Volgende dag")) { k.shiftDay(1) }
@@ -982,8 +987,8 @@ struct KalenderDagChart: View {
 /// sluiten. De gekozen datum blijft staan.
 struct KalenderMeetpuntKnop: View {
     @ObservedObject var k: KalenderModel
-    let subtitle: String?
-    var size: CGFloat = 14
+    let size: CGFloat
+    var weight: Font.Weight = .regular
 
     var body: some View {
         Button { k.showStations = true } label: {
@@ -991,19 +996,11 @@ struct KalenderMeetpuntKnop: View {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.hoofd(size - 1, weight: .semibold))
                     .foregroundColor(Theme.meas)
-                // Op één regel als het past, anders de toevoeging eronder, zodat de eenheid leesbaar blijft
-                ViewThatFits(in: .horizontal) {
-                    (Text(k.naam).foregroundColor(Theme.text)
-                        + Text(subtitle.map { " " + Format.dot + " " + $0 } ?? "").foregroundColor(Theme.stn))
-                        .fixedSize()
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(k.naam).foregroundColor(Theme.text)
-                        if let subtitle { Text(subtitle).foregroundColor(Theme.stn) }
-                    }
+                Text(k.naam)
+                    .font(.hoofd(size, weight: weight))
+                    .foregroundColor(Theme.text)
+                    .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                }
-                .font(.hoofd(size))
-                .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.hoofd(size - 3, weight: .bold))
                     .foregroundColor(Theme.gear)

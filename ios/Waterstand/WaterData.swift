@@ -223,6 +223,8 @@ final class WaterData {
         var lw = Tide()
         var agger = false
         var lw2 = Tide()
+        /// Uit de verwachting; false = te weinig verwachting, dan uit het astronomisch getij.
+        var verwacht = false
     }
 
     private static func plateauEnd(_ v: [Int], _ n: Int, _ i: Int) -> Int {
@@ -278,7 +280,8 @@ final class WaterData {
         let window = min(n - WaterData.nowSlot, 24 * sph)
         var filled = 0
         for i in WaterData.nowSlot..<(WaterData.nowSlot + window) where v[i] != nv { filled += 1 }
-        if filled < window / 2 { v = values[WaterData.astronomisch] }
+        info.verwacht = filled >= window / 2
+        if !info.verwacht { v = values[WaterData.astronomisch] }
 
         var lo = Int.max, hi = Int.min + 1
         for x in v where x != nv {

@@ -238,6 +238,8 @@ public final class WaterData {
         public Tide lw = new Tide();
         public boolean agger;
         public Tide lw2 = new Tide();
+        /** Uit de verwachting; false = te weinig verwachting, dan uit het astronomisch getij. */
+        public boolean verwacht;
     }
 
     private static int plateauEnd(int[] v, int n, int i) {
@@ -293,7 +295,8 @@ public final class WaterData {
         // Verwachting alleen gebruiken als die de komende 24 uur grotendeels dekt (zoals op de firmware)
         final int window = Math.min(GRID_SLOTS - NOW_SLOT, 24 * SLOTS_PER_HOUR);
         for (int i = NOW_SLOT; i < NOW_SLOT + window; ++i) if (v[i] != NO_VALUE) filled++;
-        if (filled < window / 2) v = values[ASTRONOMISCH];
+        info.verwacht = filled >= window / 2;
+        if (!info.verwacht) v = values[ASTRONOMISCH];
 
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE + 1;
         for (int x : v) {

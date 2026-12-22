@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(1022);
+        HashMap<String, String> t = new HashMap<>(1034);
         t.put("({0}% meer)", "({0}% more)");
         t.put("({0}% minder)", "({0}% less)");
         t.put("1 dag", "1 day");
@@ -30,6 +30,7 @@ final class TaalEN {
         t.put("Astronomisch", "Astronomical");
         t.put("Astronomisch getij", "Astronomical tide");
         t.put("Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.", "Astronomical tide from Rijkswaterstaat: only the influence of the sun and moon. Wind and river discharge can make the actual water level tens of centimetres higher or lower.");
+        t.put("Astronomisch getij, zonder wind en afvoer", "Astronomical tide, without wind and discharge");
         t.put("Astronomisch, verwacht en gemeten", "Astronomical, forecast and measured");
         t.put("Auto", "Auto");
         t.put("Automatisch (dichtstbij)", "Automatic (nearest)");
@@ -40,6 +41,7 @@ final class TaalEN {
         t.put("Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): zet België aan bij Landen in de instellingen. 27 punten aan de kust en langs de Zeeschelde, Durme, Nete, Dijle en Zenne, met meting, verwachting en astronomisch getij, in cm TAW.", "Belgian tidal stations (HIC, Flanders Hydraulics): switch on Belgium under Countries in the settings. 27 stations on the coast and along the Zeeschelde, Durme, Nete, Dijle and Zenne, with measurement, forecast and astronomical tide, in cm TAW.");
         t.put("België", "Belgium");
         t.put("België: {0}", "Belgium: {0}");
+        t.put("Bij HW en LW op het hoofdscherm staat nu waar ze vandaan komen: verwacht, of astronomisch als er geen verwachting is.", "HW and LW on the main screen now show where they come from: forecast, or astronomical if there is no forecast.");
         t.put("Bij een agger toont de app bij LW het eerstvolgende laagwater, en zet het andere laagwater van die agger eronder: \"agger · 2e laagwater\" met tijd en stand, of \"1e laagwater was\" als het eerste al voorbij is.", "With an agger the app shows the next low water at LW, and puts the other low water of that agger below it: \"agger · 2nd low water\" with time and level, or \"1st low water was\" if the first one has already passed.");
         t.put("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het grootste getijverschil (hoogwater min laagwater) vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna. Een agger, een dubbel laagwater of een dubbele hoogwatertop telt daarbij één keer. Zo staan ze op het maanscherm, onder het maantje en in de getijkalender (S en D).", "In the Netherlands spring tide falls about two to three days after full or new moon, because the tidal wave needs time to get here. The app works it out per station from the Rijkswaterstaat astronomical tide: spring tide is the day with the largest tidal range (high water minus low water) from new or full moon and the four days after, neap tide the day with the smallest tidal range from first or last quarter and the four days after. A double low water (agger) or a double high-water peak counts once. That is how they appear on the moon screen, under the moon and in the tide calendar (S and N).");
         t.put("Bij schuiven heeft het grote getal de kleur van de lijn: blauw voor gemeten, rood voor verwacht, grijs voor astro.", "When panning the big number takes the colour of the line: blue for measured, red for forecast, grey for astro.");
@@ -57,6 +59,7 @@ final class TaalEN {
         t.put("Data van {0} · {1} min oud", "Data from {0} · {1} min old");
         t.put("Data van {0} · {1} uur oud", "Data from {0} · {1} h old");
         t.put("De app bewaart de laatste gegevens per meetpunt, zodat de grafiek meteen staat, ook zonder internet. Is de laatste meting ouder dan 25 minuten, dan staat bovenaan in geel van wanneer hij is en hoe oud.", "The app keeps the latest data for each station, so the chart is there straight away, even without internet. If the latest measurement is more than 25 minutes old, the top line shows in yellow when it was made and how old it is.");
+        t.put("De app gebruikt nu overal dezelfde woorden, zoals locatie in plaats van plek.", "The app now uses the same words everywhere, such as chart instead of graph.");
         t.put("De app haalt nu 48 uur terug en vooruit op; middernacht staat als dag in de grafiek.", "The app now fetches 48 hours back and ahead; midnight is shown as the day in the chart.");
         t.put("De automatische keuze slaat meetpunten zonder actuele meting over.", "The automatic choice skips stations without a recent measurement.");
         t.put("De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben.", "The best-known agger is the one at Hoek van Holland. You can still see it in the Nieuwe Waterweg and the Oude Maas, and to a lesser extent along the coast of Holland. Around Den Helder it is the high water that can have a double peak.");
@@ -119,6 +122,7 @@ final class TaalEN {
         t.put("Getijkalender", "Tide calendar");
         t.put("Getijkalender (kalenderknop onderaan, of via het maanscherm): kies een datum en zie per dag hoog- en laagwater met tijd en hoogte, het getijverschil, springtij (S) en doodtij (D), de maanfasen en zon en maan op en onder. Volgens het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027.", "Tide calendar (calendar button at the bottom, or from the moon screen): pick a date and see high and low water per day with time and height, the tidal range, spring tide (S) and neap tide (N), the moon phases and sun and moon rise and set. Based on the astronomical tide from Rijkswaterstaat, currently up to the end of 2027.");
         t.put("Getijkalender: LW, HW, tijden en hoogtes staan nu netjes onder elkaar, ook op een smaller scherm of met grotere tekst. Laagwater en hoogwater beginnen allebei bovenaan, zonder lege vakken ertussen. Past het niet naast elkaar, dan eerst zonder \"cm\" en anders onder elkaar op volgorde van tijd.", "Tide calendar: LW, HW, times and heights now line up neatly, also on a narrower screen or with larger text. Low and high water both start at the top, without empty slots in between. If they do not fit side by side, first without \"cm\" and otherwise one below the other in order of time.");
+        t.put("Getijkalender: de naam van het meetpunt staat groot bovenaan, met eronder dat het om het astronomisch getij gaat, zonder wind en afvoer.", "Tide calendar: the station name is now shown large at the top, and below it that this is the astronomical tide, without wind and discharge.");
         t.put("Getijkalender: de uitleg van springtij en doodtij staat netjes onder elkaar en zegt nu \"meestal 1 tot 4 dagen\"; bij de dagkaart heet het gemiddelde nu maandgemiddelde.", "Tide calendar: the spring and neap tide key is neatly aligned and now says \"usually 1 to 4 days\"; the day card now calls the average the monthly average.");
         t.put("Getijkalender: hoog- en laagwater op elke dag die je kiest.", "Tide calendar: high and low water on any day you choose.");
         t.put("Getijkalender: laagwater staat altijd links en hoogwater rechts, zodat ze niet meer van plek wisselen.", "Tide calendar: low water is always on the left and high water on the right, so they no longer swap places.");
@@ -136,6 +140,7 @@ final class TaalEN {
         t.put("Grijze tekst en hulplijnen zijn lichter, zodat ze beter te lezen zijn. Een gekozen knop heeft ook een rand, en een widget toont een driehoekje als een grens gehaald is.", "Grey text and guide lines are lighter, so they are easier to read. A selected button now also has an outline, and a widget shows a triangle when a threshold is reached.");
         t.put("HIC (Waterbouwkundig Laboratorium): {0} getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", "HIC (Flanders Hydraulics): {0} tidal stations on the coast and along the Zeeschelde, Durme, Nete, Dijle and Zenne, with forecast and astronomical tide. Heights in cm TAW (Belgian datum, about 2.3 m below NAP).");
         t.put("HW", "HW");
+        t.put("HW en LW op het hoofdscherm komen uit de verwachting, met wind en rivierafvoer erin. Daarom staat er \"verwacht\" bij. Is er te weinig verwachting, dan rekent de app ze uit het astronomisch getij en staat er \"astronomisch\". De getijkalender is altijd astronomisch, dus die getallen wijken af.", "HW and LW on the main screen come from the forecast, which includes wind and river discharge. That is why it says \"forecast\" next to them. If there is too little forecast data, the app works them out from the astronomical tide and it says \"astronomical\". The tide calendar is always astronomical, so its figures differ.");
         t.put("Handig als vaste waterstandsklok aan de lader", "Handy as a permanent water level clock on the charger");
         t.put("Handleiding", "Manual");
         t.put("Het getij komt vanuit de Atlantische Oceaan als een golf de Noordzee in en draait daar tegen de klok in rond. Daarom is het in Vlissingen eerder hoogwater dan in Hoek van Holland, en daar weer eerder dan in Den Helder en Delfzijl. Het verschil tussen hoog en laag (het getijverschil) is bij Vlissingen bijna 4 meter, bij Den Helder ruim 1 meter.", "The tide enters the North Sea from the Atlantic Ocean as a wave and travels around it anticlockwise. That is why high water comes earlier at Vlissingen than at Hoek van Holland, and earlier there than at Den Helder and Delfzijl. The difference between high and low (the tidal range) is almost 4 metres at Vlissingen and just over 1 metre at Den Helder.");
@@ -335,6 +340,8 @@ final class TaalEN {
         t.put("Volgend meetpunt", "Next station");
         t.put("Volgende dag", "Next day");
         t.put("Volgende maand", "Next month");
+        t.put("Volgens de verwachting", "According to the forecast");
+        t.put("Volgens het astronomisch getij", "According to the astronomical tide");
         t.put("Volgt de taal van je telefoon ({0})", "Follows your phone's language ({0})");
         t.put("Volle maan", "Full moon");
         t.put("Voorbij een grens houden de lijnen hun eigen kleur (blauw gemeten, oranje verwacht); het vlak tussen lijn en grens krijgt de kleur van de grens. Verlaagde waterstand is nu paars, zodat hij niet op de blauwe meting lijkt.", "Beyond a threshold the lines keep their own colour (blue measured, orange forecast); the area between the line and the threshold takes the colour of the threshold. Low water level is now purple, so it does not look like the blue measurement.");
@@ -398,7 +405,6 @@ final class TaalEN {
         t.put("antwoord te groot", "response too large");
         t.put("astro", "astro");
         t.put("astronomisch", "astronomical");
-        t.put("astronomisch getij", "astronomical tide");
         t.put("astronomisch getij aan de Noordzeekust van het BSH", "astronomical tide on the North Sea coast from the BSH");
         t.put("astronomisch getij ophalen…", "fetching astronomical tide…");
         t.put("astronomisch getij van {0} ({1} km)", "astronomical tide from {0} ({1} km)");

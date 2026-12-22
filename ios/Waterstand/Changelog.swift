@@ -8,6 +8,10 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "4.7", lines: [
+            L("Bij HW en LW op het hoofdscherm staat nu waar ze vandaan komen: verwacht, of astronomisch als er geen verwachting is."),
+            L("Getijkalender: de naam van het meetpunt staat groot bovenaan, met eronder dat het om het astronomisch getij gaat, zonder wind en afvoer."),
+        ]),
         Version(name: "4.6", lines: [
             L("Widgets met een grafiek: de keuze Standaard bij Uren terug en Uren vooruit is weg. Een nieuwe widget begint op 6 uur terug en 12 uur vooruit. Stond een widget nog op Standaard, kijk dan even of de uren kloppen."),
             L("De widgets volgen de taal van de app."),
