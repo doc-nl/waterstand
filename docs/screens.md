@@ -29,7 +29,7 @@ The text on the displays is in Dutch for now. The screenshots below are in Dutch
   - **astronomical** (grey, dotted): astronomical tide
 - Shows the next **high water** (HW) and **low water** (LW). With an **agger** (a double low water, as at Hoek van Holland) the other low water of the pair is shown below it.
 - Shows the **moon** with the illuminated percentage and **spring tide** (*springtij*) or **neap tide** (*doodtij*). Tap it for sun and moon rise/set, twilight and a tide clock.
-- **Alarm** with the Rijkswaterstaat thresholds (or your own threshold), **night mode**, and the **water temperature** and **discharge** of the Rhine and Meuse.
+- **Alarm** with the Rijkswaterstaat thresholds (or your own), **night mode**, and the **water temperature** and **discharge** of the Rhine and Meuse.
 - The chart starts at 12 hours back and 12 hours ahead (adjustable from 1 to 24 hours each). With two fingers you zoom from 1 to 48 hours on screen; data is available for 48 hours back and 48 hours ahead.
 - Fetches new data every 5 minutes (Rijkswaterstaat measures every 10 minutes). If the data is older than 25 minutes, the status line turns yellow.
 
@@ -96,7 +96,7 @@ The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [
 
 ## Controls
 
-- **Drag one finger** over the chart: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
+- **Drag one finger** over the graph: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
 - **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. A single tap does nothing.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
 - **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
@@ -175,7 +175,7 @@ include/grenzen.h     generated thresholds per station
 include/temperatuur.h generated list of temperature stations
 include/plaatsenlijst.h generated list of towns (GeoNames)
 include/rws_ca.h      root certificates for the HTTPS connection
-tools/                scripts for stations, towns, thresholds, certificates and fonts
+tools/                scripts for stations, towns, warning levels, certificates and fonts
 test/                 PC tests and display simulation with real data
 ```
 

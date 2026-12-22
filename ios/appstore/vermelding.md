@@ -89,7 +89,7 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) en BSH (Duitsland), Hydrologisch 
 Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-(3090)
+(3092)
 
 De Android-app wordt hier bewust niet genoemd: Apple staat namen van andere mobiele platforms in de
 vermelding niet toe (richtlijn 2.3.10).

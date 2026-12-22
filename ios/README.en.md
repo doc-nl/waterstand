@@ -48,7 +48,7 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
 
 **Alarm and notifications**
 
-- Alarm (Off / RWS / Own): the Rijkswaterstaat thresholds or your own threshold. Beyond a threshold the area between
+- Alarm (Off / RWS / Own): the Rijkswaterstaat thresholds or your own. Beyond a threshold the area between
   line and threshold is coloured, and the status line says when.
 - Threshold notification: a push notification when the measurement or the forecast passes a threshold, at the moment itself or up to
   3 hours in advance, even when the app is closed. There is no server: the app schedules the notifications itself and refreshes in the

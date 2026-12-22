@@ -48,7 +48,7 @@ STATIONS
 • Swipe over the name for the next station nearby
 
 ALARM AND NOTIFICATIONS
-• Official Rijkswaterstaat thresholds or your own threshold
+• Official Rijkswaterstaat thresholds or your own
 • Beyond the threshold the chart changes colour, so you see straight away when the water is too high or too low
 • Push notification when the water passes a threshold, up to 3 hours in advance if you like
 
@@ -83,7 +83,7 @@ Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological I
 This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
-(3028)
+(3026)
 
 ## Keywords (max. 100 bytes, commas without spaces)
 

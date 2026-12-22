@@ -56,7 +56,7 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | Swipe to the next station | ✓ | ✓ | ✓ |
 | Germany (PEGELONLINE and BSH) and Belgium (HIC) | – (on purpose) | ✓ | ✓ |
 | **Extras** | | | |
-| Alarm: Rijkswaterstaat thresholds or your own threshold | ✓ | ✓ | ✓ |
+| Alarm: Rijkswaterstaat thresholds or your own | ✓ | ✓ | ✓ |
 | Notification at a threshold, at the moment itself or up to 3 hours ahead | – | ✓ | ✓ |
 | Night mode (red and dimmed) | ✓ (Auto = sunset to sunrise) | ✓ (Auto = dark theme) | ✓ (Auto = dark theme) |
 | Sun and moon: rise/set, twilight, moon phase, tide clock | ✓ | ✓ | ✓ |

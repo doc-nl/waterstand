@@ -73,7 +73,7 @@ Hoofdtaal Nederlands; voeg Engels (Verenigd Koninkrijk, en-GB) toe als vertaling
 
 **Korte beschrijving (max. 80):** Waterstand, verwachting en getij van het meetpunt bij jou in de buurt. (70)
 
-**Volledige beschrijving (max. 4000):** (3091)
+**Volledige beschrijving (max. 4000):** (3094)
 
 ```
 Waterstand laat de actuele waterstand zien van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een duidelijke grafiek van de meting, de verwachting en het astronomisch getij. Handig voor zeilers, sloepvaarders, vissers, kanoërs, wadlopers en iedereen die bij het water woont of werkt.
@@ -155,7 +155,7 @@ Nieuw in 5.3:
 
 **Short description (max. 80):** Dutch water levels, forecast and tides from the gauging station nearest to you. (79)
 
-**Full description (max. 4000):** (3033)
+**Full description (max. 4000):** (3030)
 
 ```
 Waterstand shows the current water level at the nearest Dutch gauging station, with a clear chart of the measured level, the forecast and the astronomical tide. Handy for sailors, boaters, anglers, canoeists, mudflat walkers and anyone who lives or works by the water in the Netherlands.
@@ -182,7 +182,7 @@ STATIONS
 • Swipe over the name for the next station nearby
 
 ALARM AND NOTIFICATIONS
-• Official Rijkswaterstaat thresholds or your own threshold
+• Official Rijkswaterstaat thresholds or your own
 • Beyond the threshold the chart changes colour, so you see straight away when the water is too high or too low
 • Push notification when the water passes a threshold, up to 3 hours in advance if you like
 
