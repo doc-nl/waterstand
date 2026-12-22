@@ -99,7 +99,7 @@ private struct GrootGetal: View {
             : Text(info.getal))
             .font(.system(size: size, weight: .black))
             .foregroundColor(info.getalKleur)
-            .minimumScaleFactor(0.6)
+            .minimumScaleFactor(0.4)
             .lineLimit(1)
     }
 }
