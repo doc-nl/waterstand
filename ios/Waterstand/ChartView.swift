@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood) en
-/// astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
+/// Grafiek met meting (blauw, dik, vervaagd vlak eronder), verwachting (koraalrood, dun)
+/// en astronomisch getij (grijs, gestippeld). Opmaak zoals op het ronde scherm van de firmware.
 ///
 /// Bediening (zoals de 4.3B): één vinger = de cursorlijn verslepen (tot aan de randen), het
 /// grote getal loopt mee; twee vingers = knijpen om te zoomen (1 tot 96 uur) en samen opzij om
@@ -29,6 +29,9 @@ struct ChartView: View {
                 .overlay {
                     TouchSurface { event in handle(event, plot) }
                 }
+                // Alleen de grafiek zelf is één element; de knop Nu blijft los te vinden voor
+                // VoiceOver en Stembediening
+                .grafiekToegankelijk(model)
                 .overlay(alignment: .topTrailing) {
                     if model.showNow {
                         Button {
@@ -44,10 +47,10 @@ struct ChartView: View {
                         .padding(.top, plot.top + 4)
                         .padding(.trailing, geo.size.width - plot.right + 4)
                         .accessibilityLabel(L("Terug naar nu"))
+                        .accessibilityInputLabels([L("Nu"), L("Terug naar nu")])
                     }
                 }
         }
-        .grafiekToegankelijk(model)
         .onAppear { settle(animated: false) }
         .onChange(of: model.dataVersion) { settle(animated: rangeSet) }
         .onChange(of: model.viewFrom) { viewChanged() }
@@ -100,7 +103,8 @@ struct ChartView: View {
 
     private func settle(animated: Bool) {
         let (tLo, tHi) = target()
-        if animated {
+        // Verminder beweging: de schaal springt meteen naar het nieuwe bereik
+        if animated && !UIAccessibility.isReduceMotionEnabled {
             withAnimation(.easeOut(duration: 0.4)) {
                 lo = tLo
                 hi = tHi
@@ -269,7 +273,8 @@ struct TouchSurface: UIViewRepresentable {
             guard active.isEmpty else { return }
             longPressTimer?.invalidate()
             if !cancelled && kind == .none && !moved {
-                // Tik: een tweede tik binnen 0,3 s vlak bij de eerste is een dubbeltik
+                // Een tik zet de cursor op die plek, zodat slepen niet nodig is (WCAG 2.5.7);
+                // een tweede tik binnen 0,3 s vlak bij de eerste is een dubbeltik (terug naar nu)
                 let now = Date().timeIntervalSince1970
                 if now - lastTapEnd < 0.3 && hypot(point.x - lastTapPoint.x, point.y - lastTapPoint.y) < 40 {
                     lastTapEnd = 0
@@ -277,6 +282,7 @@ struct TouchSurface: UIViewRepresentable {
                 } else {
                     lastTapEnd = now
                     lastTapPoint = point
+                    onEvent?(.cursor(point.x))
                 }
             }
             kind = .none
@@ -418,9 +424,9 @@ struct ChartCanvas: View, Animatable {
                 var p = Path()
                 p.move(to: CGPoint(x: left, y: ly))
                 p.addLine(to: CGPoint(x: right, y: ly))
-                let col = line.color.opacity(line.dim ? 0.6 : 1)
+                let col = line.color.opacity(line.dim ? 0.75 : 1)
                 plot.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: line.dim ? 1.5 : 2, dash: [6, 4]))
-                let txt = Text(line.text).font(.system(size: 11, weight: .medium)).foregroundColor(col)
+                let txt = Text(line.text).font(.system(size: 11, weight: .medium)).foregroundColor(line.color)
                 if ly - 16 < top {
                     plot.draw(txt, at: CGPoint(x: right - 4, y: ly + 2), anchor: .topTrailing)
                 } else {
@@ -432,10 +438,11 @@ struct ChartCanvas: View, Animatable {
             plot.stroke(series(WaterData.astronomisch, 0, count - 1), with: .color(Theme.astro),
                         style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
 
-            // Verwachting: verleden dunner en doorschijnend, toekomst vol
+            // Verwachting dun, half zo breed als de meting: zo verschillen ze ook zonder kleur.
+            // Verleden nog dunner en doorschijnend, toekomst vol
             let nowI = max(0, min(count - 1, nowIndex))
-            if nowIndex > 0 { stroke(&plot, series(WaterData.verwachting, 0, nowI), Theme.fcst.opacity(0.35), 2) }
-            if nowIndex < count - 1 { stroke(&plot, series(WaterData.verwachting, nowI, count - 1), Theme.fcst, 3) }
+            if nowIndex > 0 { stroke(&plot, series(WaterData.verwachting, 0, nowI), Theme.fcst.opacity(0.6), 1.5) }
+            if nowIndex < count - 1 { stroke(&plot, series(WaterData.verwachting, nowI, count - 1), Theme.fcst, 2) }
 
             // Meting met vervaagd vlak
             var area = Path()
@@ -503,7 +510,7 @@ struct ChartCanvas: View, Animatable {
                 beyond.fill(band(WaterData.meting, 0, count - 1), with: fill)
                 if nowIndex < count - 1 {
                     beyond.fill(band(WaterData.verwachting, max(0, nowIndex), count - 1), with: fill)
-                    stroke(&beyond, series(WaterData.verwachting, max(0, nowIndex), count - 1), Theme.fcst, 3)
+                    stroke(&beyond, series(WaterData.verwachting, max(0, nowIndex), count - 1), Theme.fcst, 2)
                 }
                 stroke(&beyond, meting, Theme.meas, 4)
             }

@@ -328,10 +328,11 @@ struct GetijKalenderView: View {
                 Text(L("Getijkalender"))
                     .font(.hoofd(26, weight: .bold))
                     .foregroundColor(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Sluitknop { dismiss() }
             }
-            KalenderMeetpuntKnop(k: k, subtitle: L("astronomisch getij") + (k.shift != 0 ? " (cm ALAT)" : ""))
+            KalenderMeetpuntKnop(k: k, subtitle: L("astronomisch getij") + " (\(k.unit))")
         }
     }
 
@@ -354,6 +355,7 @@ struct GetijKalenderView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(L("Kies een datum"))
+            .accessibilityInputLabels([k.monthTitle, L("Kies een datum")])
             Spacer()
             navButton("chevron.right", L("Volgende maand")) { k.shiftMonth(1) }
         }
@@ -604,7 +606,13 @@ struct GetijKalenderView: View {
                         .padding(.top, 2)
                 }
                 lwHw(d.extremes)
-                .padding(.top, 10)
+                    .padding(.top, 10)
+                if !d.extremes.isEmpty {
+                    Text(L("hoogte in {0}", k.unit))
+                        .font(.hoofd(12))
+                        .foregroundColor(Theme.stn)
+                        .padding(.top, 6)
+                }
                 HStack {
                     Spacer()
                     Button { showDay = true } label: {
@@ -825,7 +833,7 @@ struct KalenderDagView: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 16).fill(Theme.panel))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(d.extremes.map { "\($0.high ? L("hoogwater") : L("laagwater")) \(Format.clock($0.t)), \($0.cm + k.shift) cm" }.joined(separator: "; "))
+        .accessibilityLabel(d.extremes.map { "\($0.high ? L("hoogwater") : L("laagwater")) \(Format.clock($0.t)), \($0.cm + k.shift) \(k.unit)" }.joined(separator: "; "))
     }
 
     private func extremes(_ d: GetijKalender.Day) -> some View {
@@ -838,7 +846,7 @@ struct KalenderDagView: View {
                         .frame(width: 92, alignment: .leading)
                     Text(Format.clock(e.t)).monospacedDigit().foregroundColor(Theme.text)
                     Spacer()
-                    Text(Format.signed(e.cm + k.shift) + " cm").monospacedDigit().foregroundColor(Theme.stn)
+                    Text(Format.signed(e.cm + k.shift) + " " + k.unit).monospacedDigit().foregroundColor(Theme.stn)
                 }
                 .font(.hoofd(17))
                 .frame(height: 38)
@@ -983,11 +991,19 @@ struct KalenderMeetpuntKnop: View {
                 Image(systemName: "mappin.and.ellipse")
                     .font(.hoofd(size - 1, weight: .semibold))
                     .foregroundColor(Theme.meas)
-                (Text(k.naam).foregroundColor(Theme.text)
-                    + Text(subtitle.map { " " + Format.dot + " " + $0 } ?? "").foregroundColor(Theme.stn))
-                    .font(.hoofd(size))
-                    .lineLimit(1)
+                // Op één regel als het past, anders de toevoeging eronder, zodat de eenheid leesbaar blijft
+                ViewThatFits(in: .horizontal) {
+                    (Text(k.naam).foregroundColor(Theme.text)
+                        + Text(subtitle.map { " " + Format.dot + " " + $0 } ?? "").foregroundColor(Theme.stn))
+                        .fixedSize()
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(k.naam).foregroundColor(Theme.text)
+                        if let subtitle { Text(subtitle).foregroundColor(Theme.stn) }
+                    }
                     .minimumScaleFactor(0.7)
+                }
+                .font(.hoofd(size))
+                .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.hoofd(size - 3, weight: .bold))
                     .foregroundColor(Theme.gear)
@@ -997,6 +1013,7 @@ struct KalenderMeetpuntKnop: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L("Meetpunt: {0}", k.naam))
+        .accessibilityInputLabels([k.naam, L("Meetpunt kiezen")])
         .accessibilityHint(L("Kies een ander meetpunt"))
     }
 }

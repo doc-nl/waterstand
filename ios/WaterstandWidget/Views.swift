@@ -9,8 +9,12 @@ struct WidgetInfo {
     /// Opgeteld bij elke getoonde hoogte: NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders 0.
     var verschuif = 0
     var getalKleur = Theme.meas
+    /// Naam van de gehaalde grens van Rijkswaterstaat, of nil. Dan staat er ook een driehoekje bij:
+    /// de kleur van het getal alleen is niet genoeg.
+    var grens: String?
     var trend = ""
     var trendKleur = Theme.stn
+    var trendZin = ""
     var gemeten = ""
     var gemetenKleur = Theme.dim
     var hw = WaterData.Tide()
@@ -24,12 +28,13 @@ struct WidgetInfo {
         guard let d = e.data, d.valid, d.lastSlot >= 0 else { return }
         let v = d.lastMeasurement
         getal = Format.signed(v + verschuif)
-        getalKleur = WidgetInfo.kleur(v, code: e.station?.code)
+        (getalKleur, grens) = WidgetInfo.kleur(v, code: e.station?.code)
         let rate = d.ratePerHour()
         if rate != WaterData.noValue {
             let arrow = rate > 0 ? "\u{2191}" : rate < 0 ? "\u{2193}" : "\u{2192}"
             trend = "\(arrow) " + L("{0} cm/u", abs(rate))
             trendKleur = rate > 0 ? Theme.up : rate < 0 ? Theme.down : Theme.stn
+            trendZin = rate > 0 ? L("stijgt {0} cm per uur", rate) : rate < 0 ? L("daalt {0} cm per uur", -rate) : L("gelijk")
         }
         gemeten = L("gemeten {0}", Format.clock(d.lastMeasurementTime))
         // Ouder dan een uur: geel, zoals de status in de app
@@ -42,13 +47,23 @@ struct WidgetInfo {
     }
 
     /// Blauw zoals de meting; voorbij een grens van Rijkswaterstaat in de kleur van die grens.
-    static func kleur(_ v: Int, code: String?) -> Color {
-        guard let g = Grenzen.levels(code) else { return Theme.meas }
+    static func kleur(_ v: Int, code: String?) -> (Color, String?) {
+        guard let g = Grenzen.levels(code) else { return (Theme.meas, nil) }
         for i in stride(from: 3, through: 0, by: -1) {
-            if let u = g.upper[i], v >= u { return Theme.classColors[i] }
+            if let u = g.upper[i], v >= u { return (Theme.classColors[i], Theme.classNames[i]) }
         }
-        if let low = g.low, v < low { return Theme.low }
-        return Theme.meas
+        if let low = g.low, v < low { return (Theme.low, L("Verlaagde waterstand")) }
+        return (Theme.meas, nil)
+    }
+
+    /// Alles in één zin voor VoiceOver: meetpunt, waterstand, grens, trend en het volgende hoog- en laagwater.
+    var zin: String {
+        var s = naam + ". " + L("Waterstand {0} {1}", getal, eenheid)
+        if !trendZin.isEmpty { s += ", " + trendZin }
+        if let grens { s += ". " + grens }
+        if hw.valid { s += ". " + L("Hoogwater om {0}, {1} cm", Format.clock(hw.time), Format.signed(hw.value)) }
+        if lw.valid { s += ". " + L("Laagwater om {0}, {1} cm", Format.clock(lw.time), Format.signed(lw.value)) }
+        return s
     }
 }
 
@@ -60,6 +75,34 @@ private struct Naam: View {
             .foregroundColor(Theme.stn)
             .lineLimit(1)
             .truncationMode(.tail)
+    }
+}
+
+/// "cm NAP", met een driehoekje ervoor als een grens gehaald is.
+private struct Eenheid: View {
+    let info: WidgetInfo
+    var body: some View {
+        (info.grens != nil ? Driehoek.tekst(info) + Text(" " + info.eenheid) : Text(info.eenheid))
+            .font(.system(size: 12))
+            .foregroundColor(Theme.dim)
+    }
+}
+
+private enum Driehoek {
+    static func tekst(_ i: WidgetInfo) -> Text {
+        Text(Image(systemName: "exclamationmark.triangle.fill")).foregroundColor(i.getalKleur)
+    }
+}
+
+private extension View {
+    /// Met gegevens leest VoiceOver de widget als één zin; zonder gegevens de naam en de melding.
+    @ViewBuilder
+    func alsZin(_ i: WidgetInfo, _ entry: WaterEntry) -> some View {
+        if let d = entry.data, d.valid, d.lastSlot >= 0 {
+            accessibilityElement(children: .ignore).accessibilityLabel(i.zin)
+        } else {
+            self
+        }
     }
 }
 
@@ -94,9 +137,7 @@ struct GetalView: View {
                     .foregroundColor(i.getalKleur)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                Text(i.eenheid)
-                    .font(.system(size: 12))
-                    .foregroundColor(Theme.dim)
+                Eenheid(info: i)
                 Spacer(minLength: 4)
                 VStack(alignment: .leading, spacing: 2) {
                     if i.hw.valid { GetijRegel(wat: L("HW"), t: i.hw) }
@@ -105,6 +146,7 @@ struct GetalView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .alsZin(i, entry)
     }
 }
 
@@ -134,7 +176,7 @@ struct KleineGrafiekView: View {
             HStack(alignment: .firstTextBaseline) {
                 Naam(tekst: i.naam)
                 Spacer(minLength: 4)
-                Text(i.getal)
+                (i.grens != nil ? Driehoek.tekst(i) + Text(" " + i.getal) : Text(i.getal))
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundColor(i.getalKleur)
             }
@@ -145,6 +187,7 @@ struct KleineGrafiekView: View {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))
             }
         }
+        .alsZin(i, entry)
     }
 }
 
@@ -165,9 +208,7 @@ struct BreedView: View {
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                         .padding(.top, 8)
-                    Text(i.eenheid)
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.dim)
+                    Eenheid(info: i)
                     if !i.trend.isEmpty {
                         Text(i.trend)
                             .font(.system(size: 13, weight: .semibold))
@@ -191,13 +232,14 @@ struct BreedView: View {
                 Melding(tekst: entry.melding ?? L("Ophalen…"))
             }
         }
+        .alsZin(i, entry)
     }
 }
 
 // MARK: - Grafiek
 
 /// Grafiekje van `uren.terug` voor tot `uren.vooruit` na `now`: astronomisch (grijs gestippeld),
-/// verwachting (oranje) vanaf de laatste meting en gemeten (blauw), zoals in de app. Links een
+/// verwachting (oranje, dun) vanaf de laatste meting en gemeten (blauw), zoals in de app. Links een
 /// schaal in cm NAP (of ALAT). Breed: tijdas onder en "HW"/"LW" bij de stipjes; klein: geen tijdas en de
 /// hoogte zelf bij de stipjes, zodat je ziet hoe hoog en hoe laag het wordt.
 struct WidgetGrafiek: View {
@@ -280,10 +322,10 @@ struct WidgetGrafiek: View {
                    style: StrokeStyle(lineWidth: 1.4, lineCap: .round, dash: [4, 4]))
         let vanaf = laatste >= 0 ? max(slot0, laatste) : slot0
         ctx.stroke(lijn(WaterData.verwachting, vanaf, slot1), with: .color(Theme.fcst),
-                   style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                   style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         if laatste >= 0 {
             ctx.stroke(lijn(WaterData.meting, slot0, min(slot1, laatste)), with: .color(Theme.meas),
-                       style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                       style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
         }
 
         // Lijn bij nu

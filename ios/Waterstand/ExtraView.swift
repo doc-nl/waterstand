@@ -23,8 +23,8 @@ struct ExtraView: View {
                     }
                     if model.windOn {
                         // Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
-                        Text(LocalizedStringKey(L("Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting.")))
-                            .font(.app(13)).foregroundColor(Theme.dim).tint(Theme.meas)
+                        Text(metLinks: L("Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting."))
+                            .font(.app(13)).foregroundColor(Theme.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -110,7 +110,7 @@ struct ExtraView: View {
     }
 
     private func title(_ s: String) -> some View {
-        Text(s).font(.app(16, weight: .semibold)).foregroundColor(Theme.text)
+        Text(s).font(.app(16, weight: .semibold)).foregroundColor(Theme.text).accessibilityAddTraits(.isHeader)
     }
 
     private func big(_ s: String) -> some View {

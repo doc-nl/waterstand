@@ -112,6 +112,7 @@ struct SettingsView: View {
                     small(L("Handig als vaste waterstandsklok aan de lader"))
 
                     Text(L("Landen")).font(.app(16, weight: .semibold)).foregroundColor(Theme.stn)
+                        .accessibilityAddTraits(.isHeader)
                         .padding(.top, 20)
                     small(L("Alleen van landen die aan staan worden meetpunten getoond en gegevens opgehaald."))
                     Toggle(isOn: Binding(get: { model.landOn(.nl) }, set: { model.setLand(.nl, $0) })) {
@@ -175,33 +176,33 @@ struct SettingsView: View {
                         Text(L("Vrije software onder de GPL-3.0-licentie"))
                         if model.landOn(.de) {
                             Link(L("Duitsland: PEGELONLINE (WSV), licentie DL-DE Zero 2.0"), destination: Pegel.infoURL)
-                                .foregroundColor(Theme.meas)
+                                .foregroundColor(Theme.meas).underline()
                         }
                         if model.landOn(.de) && Pegel.stations.contains(where: { $0.has(Stations.A) }) {
                             Link(L("Duits getij aan de kust: {0}, CC BY 4.0", Bsh.bron), destination: Bsh.infoURL)
-                                .foregroundColor(Theme.meas)
+                                .foregroundColor(Theme.meas).underline()
                         }
                         if model.landOn(.be) {
                             Link(L("België: {0}", Hic.bron), destination: Hic.infoURL)
-                                .foregroundColor(Theme.meas)
+                                .foregroundColor(Theme.meas).underline()
                         }
                         Link(AppModel.repoURL.absoluteString.replacingOccurrences(of: "https://", with: ""),
                              destination: AppModel.repoURL)
-                            .foregroundColor(Theme.meas)
+                            .foregroundColor(Theme.meas).underline()
 
                         Text(L("Bron: Rijkswaterstaat. Metingen, verwachtingen, astronomisch getij en meetpunten komen uit de Waterwebservices, de alarmgrenzen uit Waterinfo en de stroomverwachting van de stromingplanner uit RWSOS. Rijkswaterstaat stelt deze gegevens beschikbaar als open data. Deze app is niet van Rijkswaterstaat; kijk voor officiële informatie op waterinfo.rws.nl."))
                             .padding(.top, 10)
                         Link(L("Over deze gegevens: rijkswaterstaatdata.nl"), destination: AppModel.rwsDataURL)
-                            .foregroundColor(Theme.meas)
+                            .foregroundColor(Theme.meas).underline()
                         if model.alatOn {
                             Link("NAP\u{2013}ALAT: " + L(Alat.bron), destination: Alat.infoURL)
-                                .foregroundColor(Theme.meas)
+                                .foregroundColor(Theme.meas).underline()
                                 .padding(.top, 6)
                         }
                         Text(L("Wind bij het meetpunt en in de stromingplanner: weerdata door Open-Meteo.com (CC BY 4.0)"))
                             .padding(.top, 6)
                         Link("open-meteo.com", destination: AppModel.openMeteoURL)
-                            .foregroundColor(Theme.meas)
+                            .foregroundColor(Theme.meas).underline()
                     }
                     .font(.app(12))
                     .foregroundColor(Theme.dim)
@@ -278,19 +279,20 @@ struct StepperRow: View {
         HStack {
             Text(name).font(.app(16)).foregroundColor(Theme.stn)
             Spacer()
-            round(Format.minus) { step(-1) }
+            round(Format.minus, L("{0}: minder", name), L("minder")) { step(-1) }
             Text(value)
                 .font(.app(22, weight: .bold))
                 .foregroundColor(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .frame(width: 72)
-            round("+") { step(1) }
+            round("+", L("{0}: meer", name), L("meer")) { step(1) }
         }
         .padding(.top, 14)
     }
 
-    private func round(_ label: String, _ action: @escaping () -> Void) -> some View {
+    /// Knop met een teken; `naam` ("Uren terug: meer") zegt bij welke instelling hij hoort.
+    private func round(_ label: String, _ naam: String, _ kort: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label)
                 .font(.app(22))
@@ -299,6 +301,9 @@ struct StepperRow: View {
                 .background(Circle().fill(Theme.btn))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(naam)
+        .accessibilityValue(value)
+        .accessibilityInputLabels([naam, name + " " + kort, label])
     }
 }
 
@@ -323,11 +328,16 @@ struct SegmentRow: View {
                             .foregroundColor(Theme.text)
                             .frame(width: 64, height: 40)
                             .background(Capsule().fill(i == selected ? Color(hex: 0x0A6E9C) : Theme.btn))
+                            // Rand om de keuze: niet alleen een andere vulkleur
+                            .overlay(Capsule().strokeBorder(i == selected ? Theme.meas : Color.clear, lineWidth: 2))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(i == selected ? .isSelected : [])
+                    .accessibilityInputLabels([options[i], name + " " + options[i]])
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(name)
         }
         .padding(.top, 16)
     }
@@ -343,6 +353,7 @@ struct ChangelogView: View {
                         Text(L("Versie {0}", version.name))
                             .font(.app(16, weight: .semibold))
                             .foregroundColor(Theme.text)
+                            .accessibilityAddTraits(.isHeader)
                         ForEach(version.lines, id: \.self) { line in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(Format.dot)
