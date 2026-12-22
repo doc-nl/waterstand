@@ -60,20 +60,11 @@ All three have 8 MB PSRAM and at least 16 MB flash. Apart from that you only nee
 3. Download this project: `git clone https://github.com/doc-nl/waterstand.git` (or via *Code → Download ZIP* on GitHub).
 4. Open the folder in VS Code. The first time, PlatformIO downloads the compiler, the Arduino framework (Arduino-ESP32 3.3 via [pioarduino](https://github.com/pioarduino/platform-espressif32)) and the libraries (LVGL 8.3 and ArduinoJson 7) by itself. This can take a few minutes.
 
-### 2. Configuration
+### 2. Configuration (not needed)
 
-Copy `include/secrets.example.h` to `include/secrets.h` and fill in:
+You set the Wi-Fi and your town on the display itself after flashing; see *First start*. You don't have to change any code.
 
-```c
-#define WIFI_SSID     "your-network"
-#define WIFI_PASSWORD "your-password"
-#define LOCATION_LAT  52.0   // your latitude
-#define LOCATION_LON  4.3    // your longitude
-```
-
-You can find your coordinates in Google Maps, for example: right-click your home and click the numbers at the top of the menu. The display has no GPS; it uses this location to pick the nearest station and for sun, moon and the automatic night mode.
-
-Want to choose a station yourself? Then also put `#define STATION_CODE "hoekvanholland"` in `secrets.h`. All codes are in [`include/stations.h`](../include/stations.h).
+Want to fix something in the firmware? Copy `include/secrets.example.h` to `include/secrets.h` and remove the `//` from the lines you fill in: Wi-Fi (`WIFI_SSID`, `WIFI_PASSWORD`), an exact location (`LOCATION_LAT`, `LOCATION_LON`) or a fixed station (`STATION_CODE`, codes in [`include/stations.h`](../include/stations.h)). A display with an existing `secrets.h` keeps working after an update. What you choose on the display takes precedence over `secrets.h`.
 
 Other settings, such as the time zone, brightness and the default window, are explained in [`include/config.h`](../include/config.h). You can override them by defining them in `secrets.h`.
 
@@ -88,20 +79,35 @@ Other settings, such as the time zone, brightness and the default window, are ex
 5. Is the picture upside down on the small display? Put `#define SCHERM_DRAAIING 3` in `secrets.h` and flash again (the default is 1).
 6. The **Serial Monitor** (plug icon in the blue bar, 115200 baud) shows which station was picked and whether fetching works.
 
+### 4. First start
+
+The texts on the display are in Dutch.
+
+1. The display searches for Wi-Fi networks (*Wifi kiezen*). Tap yours and type the password (*Wachtwoord*). The round and wide versions only support 2.4 GHz. If your network is hidden, choose **Ander netwerk** (other network).
+2. Type the first letters of your town (*Plaats kiezen*) and tap it. **OK** shows the whole list. The display picks the nearest station and also uses the town for sun, moon and the automatic night mode.
+
+![Typing the password](wifi.png) ![Choosing a town](plaats.png)
+
+Both are remembered on the display. Moved house or a new router? The settings have the buttons **Plaats** (town) and **Wifi**. A new network is only saved once connecting has succeeded. Choosing another town sets the station back to automatic.
+
+The Wi-Fi password is stored unencrypted in the board's memory, just as when you put it in the firmware. Erase the board before you give it away: `pio run -e waveshare-2_8c -t erase` (with the environment of your board).
+
+The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [`include/plaatsenlijst.h`](../include/plaatsenlijst.h), made with `tools/genereer_plaatsen.py` from [GeoNames](https://www.geonames.org) (CC BY 4.0). Searching works without internet. You can also search for the name of a station.
+
 ## Controls
 
 - **Drag one finger** over the graph: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
 - **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. A single tap does nothing.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
 - **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
-- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations) and **Water en afvoer** (water and discharge). **Uitleg** (explanation) covers the colours, the controls, the agger and the sources. Tap the **cross** at the top to save.
+- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge), **Plaats** (your town) and **Wifi**. **Uitleg** (explanation) covers the colours, the controls, the agger and the sources. Tap the **cross** at the top to save.
 - **Choosing a station**: tap the station in the settings. You get a list sorted by distance to your location, 40 at a time; **Meer meetpunten** (more stations) shows the next page. Choose **Automatisch** (automatic) for the nearest one. The choice is remembered and takes precedence over `STATION_CODE`.
 - **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide (1 to 4 days after new and full moon), grey is neap tide. On the small display the moon is shown small next to the gear; tap it for everything.
 - **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details. Can be turned off in the settings.
 - **Night mode** (*Uit*, *Aan* or *Auto*: off, on or auto): everything turns red and dimmed, so the display doesn't dazzle you at night. Auto does this from sunset to sunrise at your location. A tap gives the normal colours for 30 seconds. The night brightness is set in `include/config.h`.
 - **Alarm** (*Uit*, *RWS* or *Eigen*: off, Rijkswaterstaat or your own): **RWS** by default, the warning levels Rijkswaterstaat uses for the station on Waterinfo (low, slightly raised, raised, high water, extreme). You can also choose your own level in cm NAP. When the measurement or the forecast reaches such a level, a coloured dotted line appears in the graph, the area between the line and the level is shaded, and the status line says when, for example "Verlaagde waterstand om zo 18:20" (low water level at Sun 18:20). The levels are in `include/grenzen.h` and are generated with `tools/genereer_grenzen.py`.
 - The dotted vertical line marks **now**. To the left you see what was measured, to the right (slightly lighter) the forecast.
-- If there is a problem, a red message appears below the station name. The firmware tries again after a minute.
+- Without Wi-Fi, "Geen wifi, zie de instellingen" (no Wi-Fi, see the settings) appears after half a minute; the display keeps trying. For any other problem, a red message appears below the station name. The firmware tries again after a minute.
 
 ![The settings screen](instellingen.png) ![Sun and moon](maan.png)
 

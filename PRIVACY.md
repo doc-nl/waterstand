@@ -11,7 +11,7 @@ geen analyse van het gebruik. De maker krijgt niets van jou te zien.
 
 ## Locatie
 
-De ESP32-schermen gebruiken alleen de vaste plek die je zelf in `secrets.h` zet, en halen alleen gegevens bij Rijkswaterstaat op.
+De ESP32-schermen gebruiken alleen de plaats die je zelf op het scherm kiest (of in `secrets.h` zet). Die plaats en je wifigegevens blijven op het scherm. Ze halen alleen gegevens bij Rijkswaterstaat op.
 
 Als je toestemming geeft, gebruikt de app je locatie om het dichtstbijzijnde meetpunt te kiezen.
 Dat gebeurt alleen op je toestel. Je locatie wordt nergens naartoe gestuurd. De app onthoudt alleen de
@@ -63,7 +63,7 @@ and no usage analytics. The maker never sees anything about you.
 
 ## Location
 
-The ESP32 displays only use the fixed location you set yourself in `secrets.h`, and only fetch data from Rijkswaterstaat.
+The ESP32 displays only use the town you choose on the display (or set in `secrets.h`). That town and your Wi-Fi details stay on the display. They only fetch data from Rijkswaterstaat.
 
 If you give permission, the app uses your location to pick the nearest gauging station.
 This happens on your device only. Your location is never sent anywhere. The app only remembers the last
