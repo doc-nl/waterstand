@@ -12,8 +12,8 @@ from pathlib import Path
 from PIL import Image
 
 # iPad Pro 13 inch, 2064 x 2752: links, boven, rechts, onder, kolom met de achtergrondkleur
-DATUM = (140, 0, 400, 64, 420)
-BOOGJE = (1984, 2672, 2064, 2752, 1975)
+DATUM = (140, 14, 308, 50, 310)
+BOOGJE = (2000, 2688, 2064, 2752, 1995)
 
 
 def wis(im, vlak):

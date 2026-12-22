@@ -237,10 +237,11 @@ getoond), website `https://github.com/doc-nl/waterstand`.
 ## 6. Afbeeldingen
 
 - App-icoon 512 × 512 PNG en feature graphic 1024 × 500: in de projectmap `googleplay/`.
-- Er staan 11 schermafdrukken van versie 3.4 in `googleplay/screenshots/` (Nederlands). Maak ze opnieuw voor de openbare
-  release: wind, ALAT en de nieuwe lijnstijlen staan er nog niet op. Voor de Engelse vermelding is een Engelse set nodig.
+- Schermafdrukken van versie 5.2 (22 december 2026), Nederlands en Engels, 1080 × 2160: in de projectmap
+  `googleplay/screenshots-5.2/`. Google Play neemt er hooguit acht per taal: 01 t/m 08, 09 en 10 zijn reserve. Opnieuw maken kan met
+  `tools/screenshots/maak.sh`, zonder emulator.
 - Telefoonscreenshots: minstens 2, PNG/JPEG, de lange zijde hooguit 2× de korte (dus moderne
-  telefoonschermen van 20:9 eerst bijsnijden of een rand toevoegen). Nodig voor gesloten test en
+  telefoonschermen van 20:9 eerst bijsnijden of een rand toevoegen; de set van 5.2 is precies 2:1). Nodig voor gesloten test en
   productie; voor een interne test kan het later.
 
 ## 7. Later: uploaden vanuit een script

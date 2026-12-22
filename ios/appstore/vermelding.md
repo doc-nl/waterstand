@@ -129,11 +129,12 @@ Eerste versie in de App Store: de waterstand van het dichtstbijzijnde meetpunt m
 
 - **Header** (5244 × 2950): [`header.png`](header.png), gemaakt uit [`header.svg`](header.svg) met
   `ios/tools/maak_header_getij.py`. Er staat geen tekst op, dus hij past bij beide talen.
-- **Schermafdrukken**: nog te maken met de huidige versie, in het Nederlands en het Engels. Nodig zijn iPhone 6,9"
+- **Schermafdrukken**: gemaakt met versie 4.5 op 22 december 2026, in het Nederlands en het Engels, met
+  `ios/tools/screenshots.sh` en daarna `ios/tools/screenshots/afwerken.py`. Nodig zijn iPhone 6,9"
   (1320 × 2868, staand) en, omdat de app ook op iPad draait, iPad 13" (2064 × 2752). Kleinere formaten schaalt Apple zelf.
-  De eerdere set van 7 december (versie 1.8) laat de getijkalender, wind, widgets en de nieuwe lijnen niet zien.
+  Voor de iPad zijn 1, 2, 4, 5 en 6 het mooist: de andere schermen openen daar als klein venster of zijn deels leeg.
 
-Voorstel voor de volgorde, met Hoek van Holland op donderdag 26 november 2026, 9:41 uur (twee dagen na volle maan,
+De volgorde, met Hoek van Holland op donderdag 26 november 2026, 9:41 uur (twee dagen na volle maan,
 springtij, met een dubbel laagwater):
 
 | # | Scherm | Bijschrift |
@@ -147,9 +148,9 @@ springtij, met een dubbel laagwater):
 | 7 | Zon en maan | Springtij, maan en schemering |
 | 8 | Meetpunt op de kaart | Ruim 300 meetpunten |
 | 9 | Nachtmodus | Rood licht voor in het donker |
+| 10 | Wind en water | Wind, watertemperatuur en rivierafvoer |
 
 ## Nog te doen voor het indienen
 
-- Nieuwe schermafdrukken (zie hierboven).
 - Toestemming of token van het HIC voor de Belgische meetpunten: zonder token is geautomatiseerd gebruik beperkt.
 - Toegankelijkheidslabels in App Store Connect pas invullen na een test met VoiceOver en Stembediening op een echte iPhone.
