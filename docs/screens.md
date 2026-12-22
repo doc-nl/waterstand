@@ -98,11 +98,11 @@ The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [
 
 ## Controls
 
-- **Drag one finger** over the graph: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
-- **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. **Tap** the graph to move the line straight to that moment.
+- **Drag one finger** over the chart: the cursor line follows, and the big number and the legend show the level at that time (in the colour of the line).
+- **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. **Tap** the chart to move the line straight to that moment.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
 - **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
-- **Long-press the graph** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge) and **Wifi**. **Uitleg** (explanation) covers the lines, the controls, the settings, the agger, the warning levels, the heights and the sources. Tap the **cross** at the top to save.
+- **Long-press the chart** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge) and **Wifi**. **Uitleg** (explanation) covers the lines, the controls, the settings, the agger, the thresholds, the heights and the sources. Tap the **cross** at the top to save.
 - **Choosing a station**: tap the station in the settings. The top left shows the town the distances are measured from; tap it to choose another. **Dichtbij** (nearby) and **A-Z** sort by distance or by name. The list shows 40 at a time; **Meer meetpunten** (more stations) shows the next page. Choose **Automatisch** (automatic) for the nearest one. The choice is remembered and takes precedence over `STATION_CODE`.
 - **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide (1 to 4 days after new and full moon), grey is neap tide. On the small display the moon is shown small next to the gear; tap it for everything.
 - **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details. Can be turned off in the settings.
@@ -179,7 +179,7 @@ include/temperatuur.h generated list of temperature stations
 include/plaatsenlijst.h generated list of towns (GeoNames)
 include/rws_ca.h      root certificates for the HTTPS connection
 include/beacondb_ca.h root certificates for beaconDB
-tools/                scripts for stations, towns, warning levels, certificates and fonts
+tools/                scripts for stations, towns, thresholds, certificates and fonts
 test/                 PC tests and display simulation with real data
 ```
 
