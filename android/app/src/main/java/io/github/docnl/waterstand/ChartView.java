@@ -108,7 +108,9 @@ public class ChartView extends View {
     public ChartView(Context ctx) {
         super(ctx);
         dp = ctx.getResources().getDisplayMetrics().density;
-        float sp = ctx.getResources().getDisplayMetrics().scaledDensity;
+        // Zelfde grens als de rest van het hoofdscherm, anders vallen de getallen langs de as over elkaar
+        android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        float sp = Math.min(dm.scaledDensity, dm.density * MainActivity.MAX_HOOFD);
         grid.setStrokeWidth(Math.max(1, dp * 0.75f));
         label.setColor(Theme.DIM);
         label.setTextSize(12 * sp);

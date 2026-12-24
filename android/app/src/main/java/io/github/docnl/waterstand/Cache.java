@@ -129,6 +129,122 @@ public final class Cache {
         prune(dir);
     }
 
+    // ---- Watertemperatuur, afvoer en wind ----------------------------------------------------
+
+    /** Zo oud mag de regel met temperatuur, afvoer en wind uit de cache zijn (die verandert langzaam). */
+    static final long EXTRA_MAX_AGE_SECONDS = 6 * 3600;
+    private static final int EXTRA_MAGIC = 0x57535845;  // "WSXE"
+
+    /** Map voor deze bestanden; zet de app bij het starten (getCacheDir()/waterextra). */
+    static File extraDir;
+
+    /** Temperatuur, afvoer en wind bij een meetpunt, of null (geen, te oud of beschadigd). */
+    static Extra.Info loadExtra(String code, long now) {
+        String name = fileName(code);
+        if (extraDir == null || name == null) return null;
+        File f = new File(extraDir, name);
+        if (!f.isFile()) return null;
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f)))) {
+            Extra.Info e = readExtra(in, code, now);
+            if (e == null) f.delete();
+            return e;
+        } catch (IOException | RuntimeException e) {
+            f.delete();  // beschadigd of ander formaat
+            return null;
+        }
+    }
+
+    static Extra.Info readExtra(DataInputStream in, String code, long now) throws IOException {
+        if (in.readInt() != EXTRA_MAGIC || in.readInt() != FORMAT_VERSION) return null;
+        if (!code.equals(in.readUTF())) return null;
+        Extra.Info e = new Extra.Info();
+        e.fetchedAt = in.readLong();
+        if (now - e.fetchedAt >= EXTRA_MAX_AGE_SECONDS || e.fetchedAt > now + 600) return null;
+        if (in.readBoolean()) {
+            String place = in.readUTF();
+            double km = in.readDouble(), value = in.readDouble();
+            long time = in.readLong();
+            double change = in.readDouble();
+            for (Extra.Place p : Extra.TEMP_STATIONS) {
+                if (p.code.equals(place)) e.temp = new Extra.Temp(p, km, value, time, change);
+            }
+        }
+        for (int n = in.readInt(); n > 0; --n) {
+            String river = in.readUTF();
+            double value = in.readDouble();
+            long time = in.readLong();
+            double in24h = in.readDouble(), peak = in.readDouble();
+            long peakTime = in.readLong();
+            for (Extra.River r : Extra.RIVERS) {
+                if (r.code.equals(river)) e.flows.add(new Extra.Flow(r, value, time, in24h, peak, peakTime));
+            }
+        }
+        if (in.readBoolean()) {
+            Wind.Hour nu = readHour(in);
+            java.util.List<Wind.Hour> hours = new java.util.ArrayList<>();
+            for (int n = in.readInt(); n > 0; --n) hours.add(readHour(in));
+            e.wind = new Wind.Info(nu, hours);
+        }
+        return e.isEmpty() ? null : e;
+    }
+
+    private static Wind.Hour readHour(DataInputStream in) throws IOException {
+        return new Wind.Hour(in.readLong(), in.readDouble(), in.readDouble(), in.readDouble());
+    }
+
+    static void writeExtra(Extra.Info e, String code, DataOutputStream out) throws IOException {
+        out.writeInt(EXTRA_MAGIC);
+        out.writeInt(FORMAT_VERSION);
+        out.writeUTF(code);
+        out.writeLong(e.fetchedAt);
+        out.writeBoolean(e.temp != null);
+        if (e.temp != null) {
+            out.writeUTF(e.temp.place.code);
+            out.writeDouble(e.temp.km);
+            out.writeDouble(e.temp.value);
+            out.writeLong(e.temp.time);
+            out.writeDouble(e.temp.change24h);
+        }
+        out.writeInt(e.flows.size());
+        for (Extra.Flow f : e.flows) {
+            out.writeUTF(f.river.code);
+            out.writeDouble(f.value);
+            out.writeLong(f.time);
+            out.writeDouble(f.in24h);
+            out.writeDouble(f.peak);
+            out.writeLong(f.peakTime);
+        }
+        out.writeBoolean(e.wind != null);
+        if (e.wind != null) {
+            writeHour(e.wind.now, out);
+            out.writeInt(e.wind.hours.size());
+            for (Wind.Hour h : e.wind.hours) writeHour(h, out);
+        }
+    }
+
+    private static void writeHour(Wind.Hour h, DataOutputStream out) throws IOException {
+        out.writeLong(h.t);
+        out.writeDouble(h.speed);
+        out.writeDouble(h.gust);
+        out.writeDouble(h.from);
+    }
+
+    /** Schrijft (atomair, via een tijdelijk bestand) op de thread van de aanroeper. */
+    static void saveExtra(Extra.Info e, String code) {
+        String name = fileName(code);
+        if (extraDir == null || name == null) return;
+        if (!extraDir.isDirectory() && !extraDir.mkdirs()) return;
+        File tmp = new File(extraDir, name + ".tmp");
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))) {
+            writeExtra(e, code, out);
+        } catch (IOException ex) {
+            tmp.delete();
+            return;
+        }
+        if (!tmp.renameTo(new File(extraDir, name))) tmp.delete();
+        prune(extraDir);
+    }
+
     /** Houdt alleen de {@value #MAX_FILES} meest recente bestanden in een map. */
     static void prune(File d) {
         File[] files = d.listFiles();
