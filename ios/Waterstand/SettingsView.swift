@@ -220,7 +220,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ChangelogView()
                     } label: {
-                        Label(L("Versie"), systemImage: "sparkles").labelStyle(.titleAndIcon)
+                        Text(L("Versie"))
                     }
                     .foregroundColor(Theme.meas)
                 }
@@ -315,31 +315,47 @@ struct SegmentRow: View {
     let choose: (Int) -> Void
 
     var body: some View {
-        HStack {
-            Text(name).font(.app(16)).foregroundColor(Theme.stn)
-            Spacer()
-            HStack(spacing: 6) {
-                ForEach(options.indices, id: \.self) { i in
-                    Button {
-                        choose(i)
-                    } label: {
-                        Text(options[i])
-                            .font(.app(15, weight: .medium))
-                            .foregroundColor(Theme.text)
-                            .frame(width: 64, height: 40)
-                            .background(Capsule().fill(i == selected ? Color(hex: 0x0A6E9C) : Theme.btn))
-                            // Rand om de keuze: niet alleen een andere vulkleur
-                            .overlay(Capsule().strokeBorder(i == selected ? Theme.meas : Color.clear, lineWidth: 2))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(i == selected ? .isSelected : [])
-                    .accessibilityInputLabels([options[i], name + " " + options[i]])
-                }
+        // Naam ernaast als die op één regel past, anders erboven (smal scherm, grotere tekst)
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                naam
+                Spacer()
+                knoppen
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(name)
+            VStack(alignment: .leading, spacing: 8) {
+                naam
+                knoppen
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.top, 16)
+    }
+
+    private var naam: some View {
+        Text(name).font(.app(16)).foregroundColor(Theme.stn)
+    }
+
+    private var knoppen: some View {
+        HStack(spacing: 6) {
+            ForEach(options.indices, id: \.self) { i in
+                Button {
+                    choose(i)
+                } label: {
+                    Text(options[i])
+                        .font(.app(15, weight: .medium))
+                        .foregroundColor(Theme.text)
+                        .frame(width: 64, height: 40)
+                        .background(Capsule().fill(i == selected ? Color(hex: 0x0A6E9C) : Theme.btn))
+                        // Rand om de keuze: niet alleen een andere vulkleur
+                        .overlay(Capsule().strokeBorder(i == selected ? Theme.meas : Color.clear, lineWidth: 2))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(i == selected ? .isSelected : [])
+                .accessibilityInputLabels([options[i], name + " " + options[i]])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(name)
     }
 }
 

@@ -18,8 +18,8 @@ De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
 | | Waar | Huidige versie | Hoe krijg je het |
 |---|---|---|---|
 | **ESP32-schermen** | hoofdmap (`src/`, `include/`, `platformio.ini`) | firmware op `main` | zelf flashen met VS Code en PlatformIO: [handleiding](docs/schermen.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2026.12.1 (build 41) | zelf bouwen met Xcode: [handleiding](ios/README.md). De [App Store-vermelding](ios/appstore/vermelding.md) is in voorbereiding. |
-| **Android** | [`android/`](android/) | 2026.12.1 (versiecode 47) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2026.12.1 (build 42) | zelf bouwen met Xcode: [handleiding](ios/README.md). De [App Store-vermelding](ios/appstore/vermelding.md) is in voorbereiding. |
+| **Android** | [`android/`](android/) | 2026.12.1 (versiecode 48) | zelf bouwen met Android Studio of `build.sh`: [handleiding](android/README.md). Google Play volgt na een testperiode. |
 
 ### Ondersteunde schermen
 

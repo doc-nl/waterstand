@@ -280,6 +280,9 @@ final class AppModel: NSObject, ObservableObject {
                 extraFor = st.code
                 extraAskedRws = cachedExtra.temp != nil || !cachedExtra.flows.isEmpty
                 extraAskedWind = cachedExtra.wind != nil
+            } else {
+                extra = nil  // niet even de waarden van het vorige meetpunt
+                extraFor = ""
             }
             dataVersion += 1
             statusText = ""
@@ -414,7 +417,10 @@ final class AppModel: NSObject, ObservableObject {
             var info = await rwsPart
             info.wind = w
             extraFetching = false
-            guard station === st else { return }
+            guard station === st else {
+                fetchExtra()  // ondertussen een ander meetpunt gekozen: dat was overgeslagen
+                return
+            }
             let empty = info.temp == nil && info.flows.isEmpty && info.wind == nil
             // Niets binnen (geen verbinding): houd wat er al stond, zolang dat niet te oud is
             if empty, extraFor == st.code, let old = extra, t - old.fetchedAt < Cache.extraMaxAgeSeconds { return }

@@ -72,7 +72,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showInfo) { InfoView().nightFilter(model.nightActive) }
         .fullScreenCover(isPresented: $showKalender) {
-            GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
+            GetijKalenderView(station: model.kalenderStation, gekozen: model.station, now: model.now)
                 .environmentObject(model)
                 .nightFilter(model.nightActive)
         }
@@ -91,8 +91,7 @@ struct ContentView: View {
         // Het grote getal mag niet breder worden dan wat naast maan en eenheid overblijft
         // (ongeveer 2,6 keer de lettergrootte voor "+123"), anders kapt SwiftUI het af tot "+…".
         let room = width - 24 - Schaal.size(76, max: 1.15) - Schaal.size(84, max: Schaal.hoofdMax) - 16
-        return VStack(spacing: 0) {
-            Spacer(minLength: 0)
+        let gegevens = VStack(spacing: 0) {
             VStack(spacing: 0) {
                 header
                 bigRow(numberSize: max(36, min(86, height * 0.2, room / 2.6)))
@@ -102,8 +101,21 @@ struct ContentView: View {
             legend
             tides
             extras
-            buttons
-            Spacer(minLength: 0)
+        }
+        // Past het niet (lage iPhone, grotere tekst), dan schuiven de gegevens en blijven de knoppen staan
+        return ViewThatFits(in: .vertical) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                gegevens
+                buttons
+                Spacer(minLength: 0)
+            }
+            VStack(spacing: 0) {
+                ScrollView { gegevens }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollIndicatorsFlash(onAppear: true)
+                buttons
+            }
         }
         .padding(.horizontal, 12)
     }

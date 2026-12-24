@@ -80,4 +80,15 @@ final class GetijMaandTests: XCTestCase {
         XCTAssertEqual(Double(sun.rise - civil.rise) / 60, 42, accuracy: 6)
         XCTAssertEqual(Double(civil.rise - naut.rise) / 60, 42, accuracy: 6)
     }
+
+    /// Agger en lange eb: 6 uren zonder hoog- of laagwater binnen het venster, toch een getijverschil.
+    func testRangeWithGaps() {
+        let start = T.time("2027-08-03T22:00:00Z")
+        let e = [-10, -3, 4, 11, 18, 25].map { uur in
+            let hoog = [-3, 11, 25].contains(uur)
+            return GetijKalender.Extreme(t: start + uur * 3600, cm: hoog ? 100 : -50, high: hoog)
+        }
+        XCTAssertEqual(GetijKalender.dayRange(e, from: start, to: start + 86400), 150)
+        XCTAssertNil(GetijKalender.dayRange(Array(e.prefix(3)), from: start, to: start + 86400))
+    }
 }

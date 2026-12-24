@@ -8,7 +8,7 @@ final class TaalEN {
     private TaalEN() {}
 
     static HashMap<String, String> tabel() {
-        HashMap<String, String> t = new HashMap<>(868);
+        HashMap<String, String> t = new HashMap<>(874);
         t.put("({0}% meer)", "({0}% more)");
         t.put("({0}% minder)", "({0}% less)");
         t.put("1 dag", "1 day");
@@ -58,6 +58,7 @@ final class TaalEN {
         t.put("De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben.", "The best-known agger is the one at Hoek van Holland. You can still see it in the Nieuwe Waterweg and the Oude Maas, and to a lesser extent along the coast of Holland. Around Den Helder it is the high water that can have a double peak.");
         t.put("De diepte uit de zeekaart op jouw locatie (negatief als het droogvalt). Onder de grafiek staat dan de echte waterdiepte: kaartdiepte plus de waterstand boven ALAT.", "The depth from the nautical chart at your location (negative if it dries out). Below the chart you then see the real water depth: chart depth plus the water level above ALAT.");
         t.put("De eerste versie. Dit kan de app:", "The first version. This is what the app does:");
+        t.put("De getijkalender en het getijverschil zijn er alleen voor Nederlandse meetpunten.", "The tide calendar and tidal range are only available for Dutch stations.");
         t.put("De kalender toont het astronomisch getij van Rijkswaterstaat, nu tot en met eind 2027: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken.", "The calendar shows the astronomical tide from Rijkswaterstaat, currently up to the end of 2027: only the effect of sun and moon. Wind and river discharge can make the real water level tens of centimetres higher or lower.");
         t.put("De laatste gegevens blijven bewaard, dus de grafiek staat er ook zonder internet. Geen account, geen reclame en geen tracking.", "The latest data is kept, so the chart is there even without internet. No account, no advertising and no tracking.");
         t.put("De legenda boven de grafiek geeft de waarden op hetzelfde moment als het grote getal. \"Opzet\" is het verschil tussen gemeten en astronomisch: hoeveel het weer en de rivier het water op- of neerduwen.", "The legend above the chart gives the values at the same moment as the big number. \"Surge\" is the difference between measured and astronomical: how much the weather and the river push the water up or down.");
@@ -94,6 +95,7 @@ final class TaalEN {
         t.put("Geen gegevens", "No data");
         t.put("Geen internetverbinding", "No internet connection");
         t.put("Geen locatie. Open de app, of kies een meetpunt bij de widget.", "No location. Open the app, or choose a station for the widget.");
+        t.put("Geen meetpunt gevonden", "No station found");
         t.put("Geen meetpunt met watertemperatuur binnen {0} km.", "No station measuring water temperature within {0} km.");
         t.put("Geen verbinding", "No connection");
         t.put("Geen verbinding met {0}", "No connection to {0}");
@@ -148,6 +150,7 @@ final class TaalEN {
         t.put("Kies", "Choose");
         t.put("Kies een ander meetpunt", "Choose another station");
         t.put("Kies een datum", "Choose a date");
+        t.put("Kies eerst een meetpunt.", "Choose a station first.");
         t.put("Knijp met twee vingers om in of uit te zoomen, tot 48 uur terug en 48 uur vooruit. Beweeg twee vingers samen opzij om te schuiven.", "Pinch with two fingers to zoom in or out, up to 48 hours back and 48 hours ahead. Move two fingers sideways together to pan.");
         t.put("Knoppen onderaan", "Buttons at the bottom");
         t.put("Komende uren", "Next hours");

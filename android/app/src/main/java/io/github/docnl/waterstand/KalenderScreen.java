@@ -70,6 +70,13 @@ final class KalenderScreen extends FrameLayout {
         return null;
     }
 
+    /** Waarom er geen getijkalender en getijverschil zijn, voor het in de app gekozen meetpunt. */
+    static String geenGetij(Stations.Station st) {
+        if (st == null) return L.t("Kies eerst een meetpunt.");
+        if (!st.isNl()) return L.t("De getijkalender en het getijverschil zijn er alleen voor Nederlandse meetpunten.");
+        return L.t("Geen astronomisch getij voor dit meetpunt.");
+    }
+
     private static final int PANEL = 0xFF0C1C28;
     private static final Object LOADING = new Object(), NONE = new Object(), FAILED = new Object();
 
@@ -81,6 +88,8 @@ final class KalenderScreen extends FrameLayout {
     private String code;
     private boolean msl;
     private String naam, unit;
+    /** Tekst als er geen astronomisch getij is (code is null). */
+    private String geenGetij;
     /** Opgeteld bij elke getoonde hoogte: NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders 0. */
     private int shift;
     private double lat, lon;
@@ -103,12 +112,12 @@ final class KalenderScreen extends FrameLayout {
     private final TextView dayTitle, dayName, sub;
     private final LinearLayout dayBody;
 
-    KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, String fallbackName, long now) {
+    KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, Stations.Station gekozen, long now) {
         super(c);
         this.host = host;
         this.executor = executor;
         dp = c.getResources().getDisplayMetrics().density;
-        assign(station, fallbackName);
+        assign(station, gekozen);
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(now * 1000L);
         today = startOfDay(cal);
@@ -292,10 +301,11 @@ final class KalenderScreen extends FrameLayout {
         loadShown();
     }
 
-    private void assign(Stations.Station station, String fallbackName) {
+    private void assign(Stations.Station station, Stations.Station gekozen) {
         code = station != null ? station.code : null;
         msl = station != null && station.has(Stations.M);
-        naam = station != null ? station.naam : fallbackName;
+        naam = station != null ? station.naam : gekozen != null ? gekozen.naam : L.t("Meetpunt kiezen");
+        geenGetij = geenGetij(gekozen);
         lat = station != null ? station.lat : 52.0;
         lon = station != null ? station.lon : 4.3;
         int alat = Alat.offsetAlsAan(getContext(), station);
@@ -304,11 +314,11 @@ final class KalenderScreen extends FrameLayout {
     }
 
     /** Ander meetpunt: de gekozen datum blijft staan, maanden en daglijn worden opnieuw opgehaald. */
-    void setStation(Stations.Station station, String fallbackName) {
+    void setStation(Stations.Station station, Stations.Station gekozen) {
         String old = code;
-        assign(station, fallbackName);
+        assign(station, gekozen);
         showStationName();
-        if (old == null ? code == null : old.equals(code)) return;
+        if (old != null && old.equals(code)) return;
         gen++;
         states.clear();
         curve = null;
@@ -555,7 +565,7 @@ final class KalenderScreen extends FrameLayout {
         status.setTextColor(Theme.DIM);
         status.setVisibility(VISIBLE);
         if (code == null) {
-            status.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
+            status.setText(geenGetij);
         } else if (s == null || s == LOADING) {
             status.setText(L.t("astronomisch getij ophalen…"));
         } else if (s == NONE) {
@@ -799,7 +809,7 @@ final class KalenderScreen extends FrameLayout {
             miss.setGravity(Gravity.CENTER);
             miss.setMinHeight(px(120));
             if (code == null) {
-                miss.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
+                miss.setText(geenGetij);
             } else if (s == NONE) {
                 miss.setText(L.t("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij."));
             } else if (s == FAILED) {
@@ -1359,8 +1369,13 @@ final class KalenderScreen extends FrameLayout {
                 canvas.drawText(Format.signed((int) v), left - 6 * dp, yy + 4 * sd, paint);
             }
             paint.setTextAlign(Paint.Align.CENTER);
+            java.util.Calendar klok = java.util.Calendar.getInstance();
             for (int hr = 0; hr <= 24; hr += 6) {
-                canvas.drawText(String.format(java.util.Locale.ROOT, "%02d", hr), left + w * hr / 24f, top + h + 5 * dp + 11 * sd, paint);
+                // Op de klok, niet op een vaste afstand: bij het verzetten van de klok duurt een dag 23 of 25 uur
+                klok.setTimeInMillis(day.start * 1000L);
+                klok.set(java.util.Calendar.HOUR_OF_DAY, hr);
+                float xx = left + w * (hr == 24 ? 1 : (klok.getTimeInMillis() / 1000L - day.start) / span);
+                canvas.drawText(String.format(java.util.Locale.ROOT, "%02d", hr), xx, top + h + 5 * dp + 11 * sd, paint);
             }
 
             // Lijn

@@ -175,7 +175,12 @@ struct InfoView: View {
             Para(L("Een agger is een dubbel laagwater (of dubbel hoogwater): het water zakt, stijgt een klein beetje, en zakt daarna nog een keer. Er zijn dan twee laagwaters kort na elkaar, met een paar uur ertussen."))
             AggerSketch()
                 .frame(height: 120)
-                .padding(.vertical, 10)
+                .padding(.top, 10)
+            Text(L("blauw: met agger · gestippeld: gewoon getij"))
+                .font(.app(12))
+                .foregroundColor(Theme.dim)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.bottom, 10)
             Para(L("Het ontstaat doordat de getijgolf in de ondiepe Noordzee vervormt. Naast het gewone getij van twee keer per dag ontstaan dan kleinere getijden van vier en zes keer per dag. Waar die op een bepaalde manier samenvallen, krijgt de getijkromme een extra deuk rond laagwater."))
             Para(L("De bekendste agger is die van Hoek van Holland. Ook in de Nieuwe Waterweg en de Oude Maas zie je hem nog, langs de kust van Holland in mindere mate. Rond Den Helder kan juist het hoogwater een dubbele top hebben."))
             Para(L("Bij een agger toont de app bij LW het eerstvolgende laagwater, en zet het andere laagwater van die agger eronder: \"agger · 2e laagwater\" met tijd en stand, of \"1e laagwater was\" als het eerste al voorbij is."))
@@ -302,11 +307,6 @@ private struct AggerSketch: View {
             for p in lows {
                 ctx.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(Theme.text))
             }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            Text(L("blauw: met agger · gestippeld: gewoon getij"))
-                .font(.app(12))
-                .foregroundColor(Theme.dim)
         }
         .accessibilityLabel(L("Schets van een getijkromme met twee laagwaters kort na elkaar"))
     }

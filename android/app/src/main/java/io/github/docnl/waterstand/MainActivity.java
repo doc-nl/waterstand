@@ -383,13 +383,16 @@ public class MainActivity extends Activity {
             if (ce != null) {
                 extra = ce;
                 extraFor = st.code;
+            } else {
+                extra = null;  // niet even de waarden van het vorige meetpunt
+                extraFor = "";
             }
             statusText = "";
             statusKind = Kind.INFO;
             render();
             if (station != null) fetch();
             // Getijkalender open: die volgt het nieuwe meetpunt (gekozen vanuit de kalender)
-            if (kalenderScreen != null) kalenderScreen.setStation(kalenderStation(), station != null ? station.naam : "");
+            if (kalenderScreen != null) kalenderScreen.setStation(kalenderStation(), station);
         }
         if (station == null) {
             setStatus(hasLocationPermission() ? L.t("Locatie zoeken… of tik hier om een meetpunt te kiezen")
@@ -619,7 +622,10 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         extraFetching = false;
-                        if (station != st) return;
+                        if (station != st) {
+                            fetchExtra();  // ondertussen een ander meetpunt gekozen: dat was overgeslagen
+                            return;
+                        }
                         // Niets binnen (geen verbinding): houd wat er al stond, zolang dat niet te oud is
                         if (info.isEmpty() && st.code.equals(extraFor) && extra != null
                                 && t - extra.fetchedAt < Cache.EXTRA_MAX_AGE_SECONDS) return;
@@ -2044,6 +2050,10 @@ public class MainActivity extends Activity {
                     zichtbaar.add(i);
                     regels.add(items[i]);
                 }
+                if (regels.size() == 1) {  // alleen "Automatisch" over
+                    zichtbaar.add(-1);
+                    regels.add(L.t("Geen meetpunt gevonden"));
+                }
                 ad.notifyDataSetChanged();
             }
         };
@@ -2064,6 +2074,7 @@ public class MainActivity extends Activity {
             @Override
             public void onItemClick(android.widget.AdapterView<?> parent, View v, int pos, long id) {
                 int which = zichtbaar.get(pos);
+                if (which < 0) return;  // "Geen meetpunt gevonden"
                 dlg.dismiss();
                 if (which == 0) {
                     prefs.edit().putString("station", "").apply();
@@ -3289,7 +3300,7 @@ public class MainActivity extends Activity {
         final String astroCode = bron != null ? bron.code : null;
         final boolean astroMsl = bron != null && bron.has(Stations.M);
         if (astroCode == null) {
-            tState.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
+            tState.setText(KalenderScreen.geenGetij(station));
         } else {
             tState.setText(L.t("astronomisch getij ophalen…"));
             // Tijdens het ophalen nog niets, anders sprong "over 7 dagen" naar "over 10 dagen"
@@ -3505,7 +3516,7 @@ public class MainActivity extends Activity {
             public void pickStation() {
                 MainActivity.this.pickStation();
             }
-        }, Rws.POOL, st, station != null ? station.naam : "", nowMs() / 1000L);
+        }, Rws.POOL, st, station, nowMs() / 1000L);
         root.addView(kalenderScreen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         applyNight(kalenderScreen);

@@ -1051,3 +1051,12 @@ In het Nederlands en het Engels, met een handleiding en uitleg over het getij ac
 = In Dutch and English, with a manual and an explanation of tides behind the i button.
 De laatste gegevens blijven bewaard, dus de grafiek staat er ook zonder internet. Geen account, geen reclame en geen tracking.
 = The latest data is kept, so the chart is there even without internet. No account, no advertising and no tracking.
+
+Kies eerst een meetpunt.
+= Choose a station first.
+
+De getijkalender en het getijverschil zijn er alleen voor Nederlandse meetpunten.
+= The tide calendar and tidal range are only available for Dutch stations.
+
+Geen meetpunt gevonden
+= No station found

@@ -20,7 +20,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION_NAME="${VERSION_NAME:-2026.12.1}"
-VERSION_CODE="${VERSION_CODE:-47}"
+VERSION_CODE="${VERSION_CODE:-48}"
 MIN_SDK=26
 TARGET_SDK=36
 SRC=app/src/main
@@ -39,7 +39,7 @@ host_test() {
   echo "3ea61b2a06e31edf1c91134fe9106b0ebb16628be169f3db75bc7a2b06b45796  $JSON_JAR" | shasum -a 256 -c - >/dev/null
   local J=$SRC/java/io/github/docnl/waterstand
   javac -nowarn -d "$OUT/test" -cp "$JSON_JAR" \
-    $J/L.java $J/TaalEN.java $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java $J/Pegel.java $J/Hic.java $J/Bsh.java $J/Extra.java $J/Wind.java $J/Cache.java test/HostTest.java test/LogicTest.java
+    $J/L.java $J/TaalEN.java $J/WaterData.java $J/Stations.java $J/Grenzen.java $J/Format.java $J/Astro.java $J/Rws.java $J/Pegel.java $J/Hic.java $J/Bsh.java $J/Extra.java $J/Wind.java $J/Cache.java $J/GetijKalender.java $J/GetijMaand.java test/HostTest.java test/LogicTest.java
   java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.HostTest test/fixtures
   java -cp "$OUT/test:$JSON_JAR" io.github.docnl.waterstand.LogicTest
 }

@@ -206,7 +206,8 @@ enum GetijKalender {
     static let halfTide = 22200
 
     /// Getijverschil van een dag: voor elk heel uur het hoogste min het laagste getijextreem binnen een
-    /// halve getijperiode ervoor en erna, gemiddeld over de dag (minstens 20 uren). Zo telt een agger,
+    /// halve getijperiode ervoor en erna, gemiddeld over de dag (minstens 16 uren: bij een
+    /// agger of lange eb ligt een hoog- of laagwater soms net buiten dat venster). Zo telt een agger,
     /// een dubbel laagwater of een dubbele hoogwaterkop maar één keer, en weegt een dag met twee hoge
     /// hoogwaters (dagelijkse ongelijkheid) niet zwaarder dan een dag met één. `extremes` op tijd gesorteerd.
     static func dayRangeExact(_ extremes: [Extreme], from start: Int, to end: Int) -> Double? {
@@ -225,7 +226,7 @@ enum GetijKalender {
             }
             t += 3600
         }
-        return count >= 20 ? Double(sum) / Double(count) : nil
+        return count >= 16 ? Double(sum) / Double(count) : nil
     }
 
     /// `dayRangeExact` afgerond op hele cm.

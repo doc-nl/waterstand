@@ -10,6 +10,13 @@ extension AppModel {
 }
 
 extension Stations {
+    /// Waarom er geen getijkalender en getijverschil zijn, voor het in de app gekozen meetpunt.
+    static func geenGetij(_ st: Station?) -> String {
+        guard let st else { return L("Kies eerst een meetpunt.") }
+        if st.land != .nl { return L("De getijkalender en het getijverschil zijn er alleen voor Nederlandse meetpunten.") }
+        return L("Geen astronomisch getij voor dit meetpunt.")
+    }
+
     /// Meetpunt met astronomisch getij voor de kalender van `st`: het meetpunt zelf, of (bij een
     /// getijpunt zonder eigen astronomisch getij) het dichtstbijzijnde Nederlandse punt binnen 15 km
     /// met dezelfde hoogtemaat, zoals de app dat ook voor de grafiek doet.
@@ -36,6 +43,8 @@ final class KalenderModel: ObservableObject {
     @Published private(set) var code: String?
     private(set) var msl = false
     @Published private(set) var naam = ""
+    /// Tekst als er geen astronomisch getij is (`code` is nil).
+    private(set) var geenGetij = ""
     private(set) var lat = 52.0, lon = 4.3
     private(set) var unit = "cm NAP"
     /// Opgeteld bij elke getoonde hoogte: NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders 0.
@@ -56,7 +65,7 @@ final class KalenderModel: ObservableObject {
 
     let cal = Calendar.current
 
-    init(station: Stations.Station?, fallbackName: String, now: Int) {
+    init(station: Stations.Station?, gekozen: Stations.Station?, now: Int) {
         let cal = Calendar.current
         let start = cal.startOfDay(for: Date(timeIntervalSince1970: TimeInterval(now)))
         today = Int(start.timeIntervalSince1970)
@@ -64,14 +73,15 @@ final class KalenderModel: ObservableObject {
         let c = cal.dateComponents([.year, .month], from: start)
         year = c.year ?? 2026
         month = c.month ?? 1
-        setStation(station, fallbackName: fallbackName)
+        setStation(station, gekozen: gekozen)
     }
 
     /// Ander meetpunt: gekozen datum blijft staan, de maanden en de daglijn worden opnieuw opgehaald.
-    func setStation(_ station: Stations.Station?, fallbackName: String) {
+    func setStation(_ station: Stations.Station?, gekozen: Stations.Station?) {
         code = station?.code
         msl = station?.has(Stations.M) ?? false
-        naam = station?.naam ?? fallbackName
+        naam = station?.naam ?? gekozen?.naam ?? L("Meetpunt kiezen")
+        geenGetij = Stations.geenGetij(gekozen)
         lat = station?.lat ?? 52.0
         lon = station?.lon ?? 4.3
         let alat = UserDefaults.standard.bool(forKey: "alat") ? Alat.offset(station) : nil
@@ -251,8 +261,8 @@ struct GetijKalenderView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showDay = false
 
-    init(station: Stations.Station?, fallbackName: String, now: Int) {
-        _k = StateObject(wrappedValue: KalenderModel(station: station, fallbackName: fallbackName, now: now))
+    init(station: Stations.Station?, gekozen: Stations.Station?, now: Int) {
+        _k = StateObject(wrappedValue: KalenderModel(station: station, gekozen: gekozen, now: now))
     }
 
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -296,6 +306,7 @@ struct GetijKalenderView: View {
                     }
                 }
             }
+            .dekStatusbalk()
             .background(Theme.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showDay) { KalenderDagView(k: k) }
@@ -310,7 +321,7 @@ struct GetijKalenderView: View {
         }
         // Ander meetpunt gekozen (ook "automatisch", dat pas later een plek vindt): kalender volgt
         .onChange(of: model.station?.code) {
-            k.setStation(model.kalenderStation, fallbackName: model.station?.naam ?? "")
+            k.setStation(model.kalenderStation, gekozen: model.station)
         }
         .task(id: "\(k.code ?? "-")-\(k.year)-\(k.month)") {
             await k.load(k.year, k.month)
@@ -469,11 +480,11 @@ struct GetijKalenderView: View {
                 Text(L("astronomisch getij ophalen…"))
                     .font(.hoofd(14)).foregroundColor(Theme.dim).padding(.top, 10)
             } else {
-                Text(L("Geen astronomisch getij voor dit meetpunt."))
+                Text(k.geenGetij)
                     .font(.hoofd(14)).foregroundColor(Theme.dim).padding(.top, 10)
             }
         case .none:
-            Text(k.code == nil ? L("Geen astronomisch getij voor dit meetpunt.")
+            Text(k.code == nil ? k.geenGetij
                  : L("Rijkswaterstaat heeft voor deze maand (nog) geen astronomisch getij."))
                 .font(.hoofd(14)).foregroundColor(Theme.dim).padding(.top, 10)
         case .failed:
@@ -766,6 +777,7 @@ struct KalenderDagView: View {
             .padding(.top, 8)
             .padding(.bottom, 20)
         }
+        .dekStatusbalk()
         .background(Theme.bg.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { v in
@@ -784,7 +796,7 @@ struct KalenderDagView: View {
         let st = k.states["\(y)-\(m)"]
         Group {
             if k.code == nil {
-                Text(L("Geen astronomisch getij voor dit meetpunt."))
+                Text(k.geenGetij)
             } else if case .some(.none) = st {
                 Text(L("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij."))
             } else if case .some(.failed) = st {
@@ -799,23 +811,29 @@ struct KalenderDagView: View {
     }
 
     private func pills(_ d: GetijKalender.Day) -> some View {
-        HStack(spacing: 8) {
-            if let t = k.tag(d) {
-                Text(t.text)
-                    .font(.hoofd(13, weight: .semibold))
-                    .foregroundColor(t.color)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Capsule().fill(Theme.panel))
-            }
-            if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
-                Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0} cm", mo.mean))
-                    .font(.hoofd(13))
-                    .foregroundColor(Theme.leg)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Capsule().fill(Theme.panel))
-            }
+        // Naast elkaar als het past, anders onder elkaar (smal scherm, grotere tekst)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { pillTexts(d) }
+            VStack(spacing: 6) { pillTexts(d) }
+        }
+    }
+
+    @ViewBuilder
+    private func pillTexts(_ d: GetijKalender.Day) -> some View {
+        if let t = k.tag(d) {
+            Text(t.text)
+                .font(.hoofd(13, weight: .semibold))
+                .foregroundColor(t.color)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.panel))
+        }
+        if let r = d.range, let mo = k.monthData(d.start), mo.tidal {
+            Text(L("getijverschil {0} cm", r) + " " + Format.dot + " " + L("gemiddeld {0} cm", mo.mean))
+                .font(.hoofd(13))
+                .foregroundColor(Theme.leg)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Theme.panel))
         }
     }
 
@@ -942,8 +960,12 @@ struct KalenderDagChart: View {
                 v += step
             }
             for hr in stride(from: 0, through: 24, by: 6) {
+                // Op de klok, niet op een vaste afstand: bij het verzetten van de klok duurt een dag 23 of 25 uur
+                let t = hr == 24 ? day.end : Calendar.current.date(bySettingHour: hr, minute: 0, second: 0,
+                                                                   of: Date(timeIntervalSince1970: TimeInterval(day.start)))
+                    .map { Int($0.timeIntervalSince1970) } ?? day.start + hr * 3600
                 ctx.draw(Text(String(format: "%02d", hr)).font(.hoofd(11)).foregroundColor(Theme.stn),
-                         at: CGPoint(x: left + w * CGFloat(hr) / 24, y: top + h + 12), anchor: .center)
+                         at: CGPoint(x: x(t), y: top + h + 12), anchor: .center)
             }
 
             // Lijn
@@ -976,6 +998,21 @@ struct KalenderDagChart: View {
                 ctx.draw(Text(Format.clock(e.t)).font(.hoofd(11, weight: .bold)).foregroundColor(c),
                          at: CGPoint(x: lx, y: ly), anchor: .center)
             }
+        }
+    }
+}
+
+private extension View {
+    /// Achtergrond achter de statusbalk, zodat verschoven inhoud niet door de klok heen loopt.
+    func dekStatusbalk() -> some View {
+        overlay(alignment: .top) {
+            GeometryReader { geo in
+                Theme.bg
+                    .frame(height: geo.safeAreaInsets.top)
+                    .offset(y: -geo.safeAreaInsets.top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 }

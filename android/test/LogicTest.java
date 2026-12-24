@@ -97,6 +97,17 @@ public final class LogicTest {
         check(ti.agger && ti.lw2.value == -79, "agger blijft: " + ti.lw2.value);
     }
 
+    /** Agger en lange eb: 6 uren zonder hoog- of laagwater binnen het venster, toch een getijverschil. */
+    static void getijverschilMetGaten() {
+        java.util.List<GetijKalender.Extreme> e = new java.util.ArrayList<>();
+        for (int uur : new int[] {-10, -3, 4, 11, 18, 25}) {
+            boolean hoog = uur == -3 || uur == 11 || uur == 25;
+            e.add(new GetijKalender.Extreme(NOW + uur * 3600L, hoog ? 100 : -50, hoog));
+        }
+        check(GetijKalender.dayRange(e, NOW, NOW + 86400) == 150, "getijverschil met gaten");
+        check(GetijKalender.dayRange(e.subList(0, 3), NOW, NOW + 86400) == GetijKalender.NONE, "te weinig: geen getijverschil");
+    }
+
     static void parsing() throws Exception {
         WaterData d = new WaterData(NOW);
         check(Rws.storeMeasurements("{}", WaterData.METING, d) == 0, "leeg antwoord");
@@ -210,6 +221,7 @@ public final class LogicTest {
         levels();
         plateaus();
         rimpelVoorLaagwater();
+        getijverschilMetGaten();
         parsing();
         format();
         tij();
