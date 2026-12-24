@@ -118,3 +118,13 @@
  				ExtraView.swift,
  				GetijKalender.swift,
  				GetijKalenderView.swift,
+--- a/WaterstandWidget-Info.plist	2026-12-24 22:53:10.372391657 +0000
++++ b/WaterstandWidget-Info.plist	2026-12-24 22:53:10.412425703 +0000
+@@ -7,7 +7,5 @@
+ 		<key>NSExtensionPointIdentifier</key>
+ 		<string>com.apple.widgetkit-extension</string>
+ 	</dict>
+-	<key>NSWidgetWantsLocation</key>
+-	<true/>
+ </dict>
+ </plist>

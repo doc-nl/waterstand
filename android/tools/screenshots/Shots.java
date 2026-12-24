@@ -252,14 +252,14 @@ public class Shots {
         p.setTextAlign(Paint.Align.CENTER);
         c.drawText(taal.equals("en") ? "Home screen widgets" : "Widgets voor je beginscherm", w * s / 2, 50 * s, p);
         WidgetRender.Entry hvh = entry("hoekvanholland"), vls = entry("vlissingen"), del = entry("delfzijl"),
-                dor = entry("dordrecht.oudemaas.benedenmerwede");
+                sch = entry("scheveningen");
         float x = (w - breed) / 2f * s, x2 = x + (klein + tussen) * s, y = 74 * s, stap = (klein + tussen) * s;
         c.drawBitmap(WidgetRender.render(WaterWidget.GETAL, hvh, klein, klein, s), x, y, null);
         c.drawBitmap(WidgetRender.render(WaterWidget.GRAFIEK, hvh, klein, klein, s), x2, y, null);
         c.drawBitmap(WidgetRender.render(WaterWidget.BREED, vls, breed, klein, s), x, y + stap, null);
         c.drawBitmap(WidgetRender.render(WaterWidget.GRAFIEK, del, klein, klein, s), x, y + 2 * stap, null);
-        c.drawBitmap(WidgetRender.render(WaterWidget.GETAL, dor, klein, klein, s), x2, y + 2 * stap, null);
-        c.drawBitmap(WidgetRender.render(WaterWidget.BREED, dor, breed, klein, s), x, y + 3 * stap, null);
+        c.drawBitmap(WidgetRender.render(WaterWidget.GETAL, sch, klein, klein, s), x2, y + 2 * stap, null);
+        c.drawBitmap(WidgetRender.render(WaterWidget.BREED, sch, breed, klein, s), x, y + 3 * stap, null);
         bewaar(bmp, name);
     }
 

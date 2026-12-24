@@ -4,6 +4,7 @@
 # met echte gegevens van Rijkswaterstaat en Open-Meteo.
 #
 # De app zelf blijft ongewijzigd: de demostand (tools/screenshots/) komt alleen in een tijdelijke kopie.
+# De widgets vragen in die kopie niet om de locatie: anders staat dat venster van iOS over elke afdruk.
 #
 # Gebruik (op een Mac met Xcode), vanuit de map ios/:
 #   tools/screenshots.sh                     # iPhone 6,9" en iPad 13", NL en EN
