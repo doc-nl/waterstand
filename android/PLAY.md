@@ -72,7 +72,7 @@ Hoofdtaal Nederlands; voeg Engels (Verenigd Koninkrijk, en-GB) toe als vertaling
 
 **Korte beschrijving (max. 80):** Waterstand, verwachting en getij van het meetpunt bij jou in de buurt. (70)
 
-**Volledige beschrijving (max. 4000):** (3240)
+**Volledige beschrijving (max. 4000):** (3422)
 
 ```
 Waterstand laat de actuele waterstand zien van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een duidelijke grafiek van de meting, de verwachting en het astronomisch getij. Handig voor zeilers, sloepvaarders, vissers, kanoërs, wadlopers en iedereen die bij het water woont of werkt.
@@ -95,7 +95,7 @@ GETIJKALENDER
 MEETPUNTEN
 • Kiest automatisch het dichtstbijzijnde meetpunt, of kies zelf in een lijst of op de kaart
 • Ruim 300 meetpunten van Rijkswaterstaat: kust, Waddenzee, Zeeland, rivieren, meren en de Noordzee
-• Ook meetpunten in Duitsland en België
+• Ook meetpunten in Duitsland en België, aan te zetten in de instellingen
 • Veeg over de naam naar het volgende meetpunt in de buurt
 
 ALARM EN MELDINGEN
@@ -115,12 +115,14 @@ ZON, MAAN EN RIVIER
 • Watertemperatuur in de buurt, en de afvoer van de Rijn bij Lobith en de Maas bij Megen
 
 WIDGETS
-• Drie widgets voor je beginscherm, elk met een eigen meetpunt en eigen uren
+• Drie widgets voor je beginscherm, elk met een eigen meetpunt
+• Bij de widgets met grafiek kies je ook hoeveel uur je terug en vooruit kijkt
 • De grafiek schuift vanzelf mee; tik erop om de app te openen
 
 VOOR IEDEREEN
 • Nederlands en Engels
 • Werkt met TalkBack en grotere tekst
+• De laatste gegevens blijven bewaard, dus de grafiek staat er ook zonder internet
 • Handleiding en uitleg over eb, vloed, springtij en de agger in de app
 
 PRIVACY
@@ -153,7 +155,7 @@ Eerste versie:
 
 **Short description (max. 80):** Dutch water levels, forecast and tides from the gauging station nearest to you. (79)
 
-**Full description (max. 4000):** (3188)
+**Full description (max. 4000):** (3366)
 
 ```
 Waterstand shows the current water level at the nearest Dutch gauging station, with a clear chart of the measured level, the forecast and the astronomical tide. Handy for sailors, boaters, anglers, canoeists, mudflat walkers and anyone who lives or works by the water in the Netherlands.
@@ -176,7 +178,7 @@ TIDE CALENDAR
 STATIONS
 • Picks the nearest station automatically, or choose one from a list or on the map
 • Over 300 Rijkswaterstaat stations: coast, Wadden Sea, Zeeland, rivers, lakes and the North Sea
-• Stations in Germany and Belgium too
+• Stations in Germany and Belgium too: switch them on in the settings
 • Swipe over the name for the next station nearby
 
 ALARM AND NOTIFICATIONS
@@ -196,12 +198,14 @@ SUN, MOON AND RIVER
 • Water temperature nearby, and the discharge of the Rhine at Lobith and the Meuse at Megen
 
 WIDGETS
-• Three home screen widgets, each with its own station and hours
+• Three home screen widgets, each with its own station
+• For the widgets with a chart you also choose how many hours to look back and ahead
 • The chart moves along by itself; tap it to open the app
 
 FOR EVERYONE
 • English and Dutch
 • Works with TalkBack and larger text
+• The latest data is kept, so the chart is there even without internet
 • Manual and explanation of ebb, flood, spring tide and the agger in the app
 
 PRIVACY
@@ -235,12 +239,13 @@ getoond), website `https://doc-nl.github.io/waterstand/support.html`.
 
 ## 6. Afbeeldingen
 
-- App-icoon 512 × 512 PNG en feature graphic 1024 × 500: in de projectmap `googleplay/`.
-- Schermafdrukken van versie 5.2 (22 december 2026), Nederlands en Engels, 1080 × 2160: in de projectmap
-  `googleplay/screenshots-5.2/`. Google Play neemt er hooguit acht per taal: 01 t/m 08, 09 en 10 zijn reserve. Opnieuw maken kan met
+- App-icoon 512 × 512 PNG in de projectmap `googleplay/`; de feature graphic (1024 × 500) staat per taal bij de
+  schermafdrukken: `feature-graphic-nl.png` en `feature-graphic-en.png`. Er staan geen landen op.
+- Schermafdrukken van versie 2026.12.1 (code 48, 24 december 2026), Nederlands en Engels, 1080 × 2160: in de projectmap
+  `googleplay/screenshots-2026.12.1/`. Google Play neemt er hooguit acht per taal: 01 t/m 08, 09 en 10 zijn reserve. Opnieuw maken kan met
   `tools/screenshots/maak.sh`, zonder emulator.
 - Telefoonscreenshots: minstens 2, PNG/JPEG, de lange zijde hooguit 2× de korte (dus moderne
-  telefoonschermen van 20:9 eerst bijsnijden of een rand toevoegen; de set van 5.2 is precies 2:1). Nodig voor gesloten test en
+  telefoonschermen van 20:9 eerst bijsnijden of een rand toevoegen; de set van 2026.12.1 is precies 2:1). Nodig voor gesloten test en
   productie; voor een interne test kan het later.
 
 ## 7. Later: uploaden vanuit een script

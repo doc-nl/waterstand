@@ -4,6 +4,7 @@
 # met echte gegevens van Rijkswaterstaat en Open-Meteo.
 #
 # De app zelf blijft ongewijzigd: de demostand (tools/screenshots/) komt alleen in een tijdelijke kopie.
+# De widgets vragen in die kopie niet om de locatie: anders staat dat venster van iOS over elke afdruk.
 #
 # Gebruik (op een Mac met Xcode), vanuit de map ios/:
 #   tools/screenshots.sh                     # iPhone 6,9" en iPad 13", NL en EN
@@ -11,7 +12,7 @@
 #   TALEN=en ALLEEN=05 tools/screenshots.sh  # alleen Engels, alleen scherm 05
 #   UIT=~/Desktop/shots tools/screenshots.sh
 #
-# Let op: een Waterstand die al op deze twee simulators staat, wordt met zijn gegevens verwijderd.
+# Het script maakt eigen, tijdelijke simulators en gooit die na afloop weg; je eigen simulators blijven ongemoeid.
 # Daarna: python3 tools/screenshots/afwerken.py <map> (alfakanaal eruit, iPad-statusbalk; vraagt Pillow).
 #
 # Formaten: iPhone 6,9" = 1320 x 2868 (Pro Max), iPad 13" = 2064 x 2752 (iPad Pro 13").
@@ -45,17 +46,35 @@ xcodebuild -project "$WERK/ios/Waterstand.xcodeproj" -scheme Waterstand -configu
   CODE_SIGNING_ALLOWED=NO -quiet build
 APP="$WERK/build/Build/Products/Debug-iphonesimulator/Waterstand.app"
 
-# Eerste beschikbare simulator waarvan de naam op het patroon past
-zoek() {
-  xcrun simctl list devices available -j | python3 -c '
+# Nieuwe simulator van het toestel waarvan de naam op het patroon past (het nieuwste, met de nieuwste iOS die dat kan)
+EIGEN=()
+opruimen() {
+  for u in ${EIGEN[@]+"${EIGEN[@]}"}; do
+    xcrun simctl shutdown "$u" 2>/dev/null || true
+    xcrun simctl delete "$u" 2>/dev/null || true
+  done
+}
+trap opruimen EXIT
+
+maak() {  # patroon; zet de udid in S
+  local keuze
+  keuze=$(xcrun simctl list runtimes available -j | python3 -c '
 import json, re, sys
 pat = re.compile(sys.argv[1])
 best = None
-for runtime, devs in json.load(sys.stdin)["devices"].items():
-    if "iOS" not in runtime: continue
-    for d in devs:
-        if pat.search(d["name"]): best = d["udid"]   # laatste = nieuwste iOS
-print(best or "")' "$1"
+for r in json.load(sys.stdin)["runtimes"]:
+    if r.get("platform") != "iOS": continue
+    versie = [int(x) for x in r["version"].split(".")]
+    for d in r.get("supportedDeviceTypes", []):
+        m = pat.search(d["name"])
+        if not m: continue
+        nummers = [int(x) for x in re.findall(r"\d+", d["name"])]
+        if best is None or (versie, nummers) > best[0]: best = ((versie, nummers), d["identifier"], r["identifier"])
+print(*(best[1:] if best else ()))' "$1")
+  [ -n "$keuze" ] || { echo "Geen geschikte simulator voor $1 (Xcode → Settings → Components)"; exit 1; }
+  S=$(xcrun simctl create "Waterstand schermafdrukken" $keuze)
+  EIGEN+=("$S")
+  echo "== Tijdelijke simulator: $keuze"
 }
 
 start() {  # taal, naam (of - voor opwarmen), extra argumenten...
@@ -82,7 +101,6 @@ reeks() {  # udid, voorvoegsel
     --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
   # De tijd apart en als laatste: samen met andere opties toont de iPad de verkeerde weekdag
   xcrun simctl status_bar "$U" override --time "$STATUSTIJD"
-  xcrun simctl uninstall "$U" "$BUNDLE" 2>/dev/null || true   # geen cache van een eerdere keer
   xcrun simctl install "$U" "$APP"
   xcrun simctl privacy "$U" grant location "$BUNDLE"
   xcrun simctl location "$U" set "$LOC"
@@ -99,19 +117,14 @@ reeks() {  # udid, voorvoegsel
     start "$T" 09-nachtmodus -night 1
     WACHT=$((WACHT + 5)) start "$T" 10-wind-en-water -demoScherm extra
   done
-  xcrun simctl terminate "$U" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl uninstall "$U" "$BUNDLE" 2>/dev/null || true
-  xcrun simctl status_bar "$U" clear
 }
 
 if [ "$WELKE" = alle ] || [ "$WELKE" = iphone ]; then
-  S=$(zoek '^iPhone \d+ Pro Max$')
-  [ -n "$S" ] || { echo "Geen iPhone Pro Max-simulator gevonden (Xcode → Settings → Components)"; exit 1; }
+  maak '^iPhone \d+ Pro Max$'
   reeks "$S" iphone
 fi
 if [ "$WELKE" = alle ] || [ "$WELKE" = ipad ]; then
-  S=$(zoek '^iPad Pro 13')
-  [ -n "$S" ] || { echo "Geen iPad Pro 13-inch-simulator gevonden"; exit 1; }
+  maak '^iPad Pro 13'
   reeks "$S" ipad
 fi
 echo "Klaar: $UIT"

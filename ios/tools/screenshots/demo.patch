@@ -1,7 +1,6 @@
-diff -ru a/Waterstand/AppModel.swift b/Waterstand/AppModel.swift
---- a/Waterstand/AppModel.swift	2026-12-22 15:27:35.127872429 +0000
-+++ b/Waterstand/AppModel.swift	2026-12-22 15:27:35.130708926 +0000
-@@ -78,16 +78,16 @@
+--- a/Waterstand/AppModel.swift	2026-12-24 22:27:38.707494613 +0000
++++ b/Waterstand/AppModel.swift	2026-12-24 22:27:38.713262626 +0000
+@@ -79,16 +79,16 @@
  
      private var tickTask: Task<Void, Never>?
  
@@ -23,7 +22,7 @@ diff -ru a/Waterstand/AppModel.swift b/Waterstand/AppModel.swift
          nightMode = max(0, min(2, defaults.integer(forKey: "night")))
          systemDark = AppModel.readSystemDark()
          if let plek = Plek.laad(defaults) {
-@@ -360,7 +360,7 @@
+@@ -374,7 +374,7 @@
                  statusText = ""
                  statusKind = .info
                  fetchExtra()
@@ -32,7 +31,7 @@ diff -ru a/Waterstand/AppModel.swift b/Waterstand/AppModel.swift
              } catch {
                  fetching = false
                  guard generation == fetchGeneration else { return }
-@@ -369,6 +369,27 @@
+@@ -383,6 +383,27 @@
          }
      }
  
@@ -60,7 +59,7 @@ diff -ru a/Waterstand/AppModel.swift b/Waterstand/AppModel.swift
      /// Watertemperatuur, afvoer en wind: hooguit elke 15 minuten, of meteen bij een ander meetpunt
      /// (of als een schakelaar net is aangezet en dat stukje nog ontbreekt).
      private func fetchExtra() {
-@@ -791,7 +812,7 @@
+@@ -818,7 +839,7 @@
      func dayClock(_ t: Int) -> String {
          let clock = Format.clock(t)
          let cal = Calendar.current
@@ -69,9 +68,8 @@ diff -ru a/Waterstand/AppModel.swift b/Waterstand/AppModel.swift
          return Format.weekday(t) + " " + clock
      }
  }
-diff -ru a/Waterstand/ContentView.swift b/Waterstand/ContentView.swift
---- a/Waterstand/ContentView.swift	2026-12-22 15:27:35.128250167 +0000
-+++ b/Waterstand/ContentView.swift	2026-12-22 15:27:35.130939873 +0000
+--- a/Waterstand/ContentView.swift	2026-12-24 22:27:38.707832418 +0000
++++ b/Waterstand/ContentView.swift	2026-12-24 22:27:38.713435283 +0000
 @@ -9,7 +9,7 @@
      @Environment(\.verticalSizeClass) private var verticalSizeClass
      @Environment(\.dynamicTypeSize) private var typeSize
@@ -89,9 +87,8 @@ diff -ru a/Waterstand/ContentView.swift b/Waterstand/ContentView.swift
          .onChange(of: scenePhase) {
              if scenePhase == .active { model.resume() } else if scenePhase == .background { model.pause() }
          }
-diff -ru a/Waterstand/WaterData.swift b/Waterstand/WaterData.swift
---- a/Waterstand/WaterData.swift	2026-12-22 15:27:35.128888243 +0000
-+++ b/Waterstand/WaterData.swift	2026-12-22 15:27:35.131532504 +0000
+--- a/Waterstand/WaterData.swift	2026-12-24 22:27:38.708432483 +0000
++++ b/Waterstand/WaterData.swift	2026-12-24 22:27:38.712593691 +0000
 @@ -96,6 +96,7 @@
          // Rijkswaterstaat gebruikt grote getallen (bijv. 999999999) voor ontbrekende waarden. Niet
          // krapper dan 1 km: Epen Geul Cottessen ligt rond 11980 cm NAP.
@@ -100,9 +97,8 @@ diff -ru a/Waterstand/WaterData.swift b/Waterstand/WaterData.swift
          let offset = t - gridStart
          if offset < 0 { return false }
          let slot = (offset + WaterData.slotSeconds / 2) / WaterData.slotSeconds
-diff -ru a/Waterstand/Wind.swift b/Waterstand/Wind.swift
---- a/Waterstand/Wind.swift	2026-12-22 15:27:35.128911802 +0000
-+++ b/Waterstand/Wind.swift	2026-12-22 15:27:35.131563402 +0000
+--- a/Waterstand/Wind.swift	2026-12-24 22:27:38.708624393 +0000
++++ b/Waterstand/Wind.swift	2026-12-24 22:27:38.713076045 +0000
 @@ -21,6 +21,7 @@
  
      /// Haalt de wind op de plek van het meetpunt; nil als het niet lukt.
@@ -111,9 +107,8 @@ diff -ru a/Waterstand/Wind.swift b/Waterstand/Wind.swift
          guard let url = url(lat: lat, lon: lon) else { return nil }
          do {
              let (data, resp) = try await Rws.session.data(from: url)
-diff -ru a/Waterstand.xcodeproj/project.pbxproj b/Waterstand.xcodeproj/project.pbxproj
---- a/Waterstand.xcodeproj/project.pbxproj	2026-12-22 15:27:35.128954857 +0000
-+++ b/Waterstand.xcodeproj/project.pbxproj	2026-12-22 15:27:35.131617693 +0000
+--- a/Waterstand.xcodeproj/project.pbxproj	2026-12-24 22:27:38.706979368 +0000
++++ b/Waterstand.xcodeproj/project.pbxproj	2026-12-24 22:27:38.712060928 +0000
 @@ -52,6 +52,8 @@
  				Changelog.swift,
  				ChartView.swift,
@@ -123,3 +118,13 @@ diff -ru a/Waterstand.xcodeproj/project.pbxproj b/Waterstand.xcodeproj/project.p
  				ExtraView.swift,
  				GetijKalender.swift,
  				GetijKalenderView.swift,
+--- a/WaterstandWidget-Info.plist	2026-12-24 22:53:10.372391657 +0000
++++ b/WaterstandWidget-Info.plist	2026-12-24 22:53:10.412425703 +0000
+@@ -7,7 +7,5 @@
+ 		<key>NSExtensionPointIdentifier</key>
+ 		<string>com.apple.widgetkit-extension</string>
+ 	</dict>
+-	<key>NSWidgetWantsLocation</key>
+-	<true/>
+ </dict>
+ </plist>

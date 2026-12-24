@@ -44,7 +44,7 @@ TIDE CALENDAR
 STATIONS
 • Picks the nearest station automatically, or choose one from a list or on the map
 • Over 300 Rijkswaterstaat stations: coast, Wadden Sea, Zeeland, rivers, lakes and the North Sea
-• Stations in Germany and Belgium too
+• Stations in Germany and Belgium too: switch them on in the settings
 • Swipe over the name for the next station nearby
 
 ALARM AND NOTIFICATIONS
@@ -64,12 +64,14 @@ SUN, MOON AND RIVER
 • Water temperature nearby, and the discharge of the Rhine at Lobith and the Meuse at Megen
 
 WIDGETS AND SIRI
-• Three Home Screen widgets, each with its own station and hours
+• Three Home Screen widgets, each with its own station
+• For the widgets with a chart you also choose how many hours to look back and ahead
 • Ask Siri for the water level or the next high or low tide
 
 FOR EVERYONE
 • English and Dutch
-• Works with VoiceOver, Voice Control and Reduce Motion
+• Works with VoiceOver, Voice Control, larger text and Reduce Motion
+• The latest data is kept, so the chart is there even without internet
 • Manual and explanation of ebb, flood, spring tide and the agger in the app
 
 PRIVACY
@@ -83,7 +85,7 @@ Water levels, forecasts and tides in the Netherlands: Rijkswaterstaat (rijkswate
 This is not an official app of Rijkswaterstaat or any other government body. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
-(3183)
+(3374)
 
 ## Keywords (max. 100 bytes, commas without spaces)
 
