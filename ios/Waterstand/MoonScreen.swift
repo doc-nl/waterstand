@@ -144,7 +144,7 @@ struct MoonScreen: View {
         .preferredColorScheme(.dark)
         .task(id: astroCode) { await loadGetij() }
         .fullScreenCover(isPresented: $showKalender) {
-            GetijKalenderView(station: model.kalenderStation, fallbackName: model.station?.naam ?? "", now: model.now)
+            GetijKalenderView(station: model.kalenderStation, gekozen: model.station, now: model.now)
                 .environmentObject(model)
                 .nightFilter(model.nightActive)
         }
@@ -190,7 +190,7 @@ struct MoonScreen: View {
             case .loading:
                 Text(L("astronomisch getij ophalen…")).font(.hoofd(14)).foregroundColor(Theme.dim)
             case .none:
-                Text(L("Geen astronomisch getij voor dit meetpunt.")).font(.hoofd(14)).foregroundColor(Theme.dim)
+                Text(bron == nil ? Stations.geenGetij(model.station) : L("Geen astronomisch getij voor dit meetpunt.")).font(.hoofd(14)).foregroundColor(Theme.dim)
             case .failed:
                 Text(L("Ophalen bij Rijkswaterstaat lukte niet.")).font(.hoofd(14)).foregroundColor(Theme.err)
             case .ready:

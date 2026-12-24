@@ -77,7 +77,7 @@ struct StationPickerView: View {
             }
         }
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(L("Zoek meetpunt")))
-        .navigationTitle(showMap ? L("Meetpunt op de kaart") : byName ? L("Meetpunt (op naam)") : L("Meetpunt (op afstand)"))
+        .navigationTitle(showMap ? L("Meetpunt op de kaart") : L("Meetpunt"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -127,6 +127,11 @@ struct StationPickerView: View {
                         sub: nil, selected: model.autoStation)
                 }
                 .listRowBackground(Theme.panel)
+            }
+            if list.isEmpty {
+                Text(L("Geen meetpunt gevonden"))
+                    .font(.app(16)).foregroundColor(Theme.dim)
+                    .listRowBackground(Theme.panel)
             }
             ForEach(list) { s in
                 Button {

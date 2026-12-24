@@ -70,6 +70,13 @@ final class KalenderScreen extends FrameLayout {
         return null;
     }
 
+    /** Waarom er geen getijkalender en getijverschil zijn, voor het in de app gekozen meetpunt. */
+    static String geenGetij(Stations.Station st) {
+        if (st == null) return L.t("Kies eerst een meetpunt.");
+        if (!st.isNl()) return L.t("De getijkalender en het getijverschil zijn er alleen voor Nederlandse meetpunten.");
+        return L.t("Geen astronomisch getij voor dit meetpunt.");
+    }
+
     private static final int PANEL = 0xFF0C1C28;
     private static final Object LOADING = new Object(), NONE = new Object(), FAILED = new Object();
 
@@ -81,6 +88,8 @@ final class KalenderScreen extends FrameLayout {
     private String code;
     private boolean msl;
     private String naam, unit;
+    /** Tekst als er geen astronomisch getij is (code is null). */
+    private String geenGetij;
     /** Opgeteld bij elke getoonde hoogte: NAP boven ALAT als de hoogte t.o.v. ALAT aan staat, anders 0. */
     private int shift;
     private double lat, lon;
@@ -103,12 +112,12 @@ final class KalenderScreen extends FrameLayout {
     private final TextView dayTitle, dayName, sub;
     private final LinearLayout dayBody;
 
-    KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, String fallbackName, long now) {
+    KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, Stations.Station gekozen, long now) {
         super(c);
         this.host = host;
         this.executor = executor;
         dp = c.getResources().getDisplayMetrics().density;
-        assign(station, fallbackName);
+        assign(station, gekozen);
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(now * 1000L);
         today = startOfDay(cal);
@@ -268,7 +277,7 @@ final class KalenderScreen extends FrameLayout {
         dayTitle.setGravity(Gravity.CENTER);
         dayTitle.setSingleLine(true);
         autoSize(dayTitle, 12, 18);
-        mid.addView(dayTitle, new LinearLayout.LayoutParams(-1, px(26)));
+        mid.addView(dayTitle, new LinearLayout.LayoutParams(-1, sp(26)));
         dayName = text(13, Theme.STN, false);
         dayName.setGravity(Gravity.CENTER);
         dayName.setSingleLine(true);
@@ -292,10 +301,11 @@ final class KalenderScreen extends FrameLayout {
         loadShown();
     }
 
-    private void assign(Stations.Station station, String fallbackName) {
+    private void assign(Stations.Station station, Stations.Station gekozen) {
         code = station != null ? station.code : null;
         msl = station != null && station.has(Stations.M);
-        naam = station != null ? station.naam : fallbackName;
+        naam = station != null ? station.naam : gekozen != null ? gekozen.naam : L.t("Meetpunt kiezen");
+        geenGetij = geenGetij(gekozen);
         lat = station != null ? station.lat : 52.0;
         lon = station != null ? station.lon : 4.3;
         int alat = Alat.offsetAlsAan(getContext(), station);
@@ -304,11 +314,11 @@ final class KalenderScreen extends FrameLayout {
     }
 
     /** Ander meetpunt: de gekozen datum blijft staan, maanden en daglijn worden opnieuw opgehaald. */
-    void setStation(Stations.Station station, String fallbackName) {
+    void setStation(Stations.Station station, Stations.Station gekozen) {
         String old = code;
-        assign(station, fallbackName);
+        assign(station, gekozen);
         showStationName();
-        if (old == null ? code == null : old.equals(code)) return;
+        if (old != null && old.equals(code)) return;
         gen++;
         states.clear();
         curve = null;
@@ -555,7 +565,7 @@ final class KalenderScreen extends FrameLayout {
         status.setTextColor(Theme.DIM);
         status.setVisibility(VISIBLE);
         if (code == null) {
-            status.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
+            status.setText(geenGetij);
         } else if (s == null || s == LOADING) {
             status.setText(L.t("astronomisch getij ophalen…"));
         } else if (s == NONE) {
@@ -704,17 +714,32 @@ final class KalenderScreen extends FrameLayout {
             // Pillen: springtij/doodtij en getijverschil
             LinearLayout pills = new LinearLayout(c);
             pills.setPadding(0, px(12), 0, 0);
+            pills.setGravity(Gravity.CENTER_VERTICAL);
             Object[] tg = tag(d);
             if (tg != null) pills.addView(pill((String) tg[0], (Integer) tg[1], true));
             GetijKalender.Month mo = monthData(d.start);
             if (d.range != GetijKalender.NONE && mo != null && mo.tidal()) {
-                if (tg != null) pills.addView(new View(c), new LinearLayout.LayoutParams(px(8), 1));
-                // Past de tekst niet naast de andere, dan kleiner (zoals op iOS)
                 TextView r = pill(L.t("getijverschil {0} cm", d.range) + " " + Format.DOT + " " + L.t("gemiddeld {0} cm", mo.mean),
                         Theme.LEG, false);
-                autoSize(r, 9, 13);
                 r.setGravity(Gravity.CENTER_VERTICAL);
-                pills.addView(r, new LinearLayout.LayoutParams(0, px(28), 1f));
+                // Past de tekst niet naast de andere, dan iets kleiner, en anders eronder
+                float ruimte = getResources().getDisplayMetrics().widthPixels - px(32) - px(20);
+                if (tg != null) {
+                    TextView tp = (TextView) pills.getChildAt(0);
+                    ruimte -= tp.getPaint().measureText(tp.getText().toString()) + px(20) + px(8);
+                }
+                if (r.getPaint().measureText(r.getText().toString()) * 11 / 13 <= ruimte) {
+                    if (tg != null) pills.addView(new View(c), new LinearLayout.LayoutParams(px(8), 1));
+                    autoSize(r, 10, 13);
+                    pills.addView(r, new LinearLayout.LayoutParams(0, sp(28), 1f));
+                } else {
+                    pills.setOrientation(LinearLayout.VERTICAL);
+                    pills.setGravity(Gravity.START);
+                    r.setSingleLine(false);
+                    LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-2, -2);
+                    if (tg != null) rl.topMargin = px(8);
+                    pills.addView(r, rl);
+                }
             }
             if (pills.getChildCount() > 0) dayBody.addView(pills);
 
@@ -743,20 +768,32 @@ final class KalenderScreen extends FrameLayout {
             // Hoog- en laagwater
             if (!d.extremes.isEmpty()) {
                 LinearLayout list = panel(16, 6);
+                // Grote letters op een smal scherm: eerst zonder eenheid (die staat onder de grafiek),
+                // en als dat nog niet past met HW en LW in plaats van hoogwater en laagwater
+                int ruimte = getResources().getDisplayMetrics().widthPixels - px(64) - px(24);
+                boolean voluit = true, eenheid = true;
+                if (lijstBreedte(d, true, true) > ruimte) eenheid = false;
+                if (lijstBreedte(d, voluit, eenheid) > ruimte) voluit = false;
+                int soortBreedte = Math.max(px(92), soortBreedte(voluit) + px(8));
+                if (soortBreedte + lijstBreedte(d, voluit, eenheid) - soortBreedte(voluit) > ruimte) {
+                    soortBreedte = soortBreedte(voluit) + px(8);
+                }
                 for (int i = 0; i < d.extremes.size(); i++) {
                     GetijKalender.Extreme e = d.extremes.get(i);
                     LinearLayout r = new LinearLayout(c);
                     r.setGravity(Gravity.CENTER_VERTICAL);
                     TextView w = text(13, e.high ? Theme.MEAS : Theme.LEG, true);
-                    w.setText(e.high ? L.t("hoogwater") : L.t("laagwater"));
-                    r.addView(w, new LinearLayout.LayoutParams(px(92), -2));
+                    w.setText(soort(e.high, voluit));
+                    w.setContentDescription(soort(e.high, true));
+                    r.addView(w, new LinearLayout.LayoutParams(soortBreedte, -2));
                     TextView tm = text(17, Theme.TEXT, false);
                     tm.setText(Format.clock(e.t));
                     r.addView(tm, new LinearLayout.LayoutParams(0, -2, 1f));
                     TextView h = text(17, Theme.STN, false);
-                    h.setText(Format.signed(e.cm + shift) + " " + unit);
+                    h.setText(Format.signed(e.cm + shift) + (eenheid ? " " + unit : ""));
                     r.addView(h);
-                    list.addView(r, new LinearLayout.LayoutParams(-1, px(38)));
+                    r.setMinimumHeight(px(38));
+                    list.addView(r, new LinearLayout.LayoutParams(-1, -2));
                     if (i < d.extremes.size() - 1) {
                         View line = new View(c);
                         line.setBackgroundColor(Theme.GRID);
@@ -772,7 +809,7 @@ final class KalenderScreen extends FrameLayout {
             miss.setGravity(Gravity.CENTER);
             miss.setMinHeight(px(120));
             if (code == null) {
-                miss.setText(L.t("Geen astronomisch getij voor dit meetpunt."));
+                miss.setText(geenGetij);
             } else if (s == NONE) {
                 miss.setText(L.t("Rijkswaterstaat heeft voor deze datum (nog) geen astronomisch getij."));
             } else if (s == FAILED) {
@@ -820,6 +857,25 @@ final class KalenderScreen extends FrameLayout {
         note.setText(L.t("Astronomisch getij van Rijkswaterstaat: alleen de invloed van zon en maan. Wind en rivierafvoer kunnen de echte waterstand tientallen centimeters hoger of lager maken."));
         note.setPadding(0, px(12), 0, 0);
         dayBody.addView(note);
+    }
+
+    private static String soort(boolean hoog, boolean voluit) {
+        return voluit ? (hoog ? L.t("hoogwater") : L.t("laagwater")) : (hoog ? L.t("HW") : L.t("LW"));
+    }
+
+    private int soortBreedte(boolean voluit) {
+        Paint p = text(13, 0, true).getPaint();
+        return (int) Math.ceil(Math.max(p.measureText(soort(true, voluit)), p.measureText(soort(false, voluit))));
+    }
+
+    /** Breedte van soort, tijd en hoogte naast elkaar in de lijst van een dag, zonder tussenruimte. */
+    private int lijstBreedte(GetijKalender.Day d, boolean voluit, boolean eenheid) {
+        Paint p = text(17, 0, false).getPaint();
+        float hoogte = 0;
+        for (GetijKalender.Extreme e : d.extremes) {
+            hoogte = Math.max(hoogte, p.measureText(Format.signed(e.cm + shift) + (eenheid ? " " + unit : "")));
+        }
+        return soortBreedte(voluit) + (int) Math.ceil(p.measureText("00:00") + hoogte);
     }
 
     private void addSpaced(View v) {
@@ -930,6 +986,11 @@ final class KalenderScreen extends FrameLayout {
         return Math.round(d * dp);
     }
 
+    /** Hoogte die meegroeit met de lettergrootte (nooit kleiner dan bij normale tekst). */
+    private int sp(float d) {
+        return Math.round(d * Math.max(dp, getResources().getDisplayMetrics().scaledDensity));
+    }
+
     private TextView text(float sp, int color, boolean bold) {
         TextView t = new TextView(getContext());
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
@@ -938,10 +999,13 @@ final class KalenderScreen extends FrameLayout {
         return t;
     }
 
-    /** Tekst verkleint tot hij past (tot min sp), in plaats van afgekapt te worden. */
-    private static void autoSize(TextView t, int min, int max) {
+    /** Tekst verkleint tot hij past, in plaats van afgekapt te worden: van max sp tot min dp. */
+    private void autoSize(TextView t, int min, int max) {
         t.setEllipsize(null);
-        t.setAutoSizeTextTypeUniformWithConfiguration(min, max, 1, TypedValue.COMPLEX_UNIT_SP);
+        // Geen setSingleLine: dan kijkt Android bij het verkleinen niet naar de breedte
+        t.setSingleLine(false);
+        t.setMaxLines(1);
+        t.setAutoSizeTextTypeUniformWithConfiguration(px(min), Math.max(px(min) + 1, sp(max)), 1, TypedValue.COMPLEX_UNIT_PX);
     }
 
     private GradientDrawable rounded(int color, float radius) {
@@ -1032,7 +1096,7 @@ final class KalenderScreen extends FrameLayout {
             super(c);
             gap = 6 * dp;
             cellH = 64 * dp;
-            headH = 22 * dp;
+            headH = 8 * dp + 14 * Math.max(dp, getResources().getDisplayMetrics().scaledDensity);
             setClickable(true);
             setFocusable(true);
         }
@@ -1115,14 +1179,18 @@ final class KalenderScreen extends FrameLayout {
             float cw = cellW();
             // Weekdagen
             paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
+            float letters = getResources().getDisplayMetrics().scaledDensity;
+            paint.setTextSize(12 * letters);
             paint.setTypeface(Typeface.DEFAULT);
             paint.setColor(Theme.DIM);
             String[] names = Format.days();
+            float breedste = 0;
+            for (String s : names) breedste = Math.max(breedste, paint.measureText(s));
+            if (breedste > cw) paint.setTextSize(12 * letters * cw / breedste);
             int fw = firstWeekday();
             for (int i = 0; i < 7; i++) {
                 String s = names[(fw - 1 + i) % 7];
-                canvas.drawText(s, i * (cw + gap) + cw / 2, 14 * dp, paint);
+                canvas.drawText(s, i * (cw + gap) + cw / 2, headH - 8 * dp, paint);
             }
             Object st = states.get(key(year, month));
             GetijKalender.Month mo = st instanceof GetijKalender.Month ? (GetijKalender.Month) st : null;
@@ -1136,7 +1204,14 @@ final class KalenderScreen extends FrameLayout {
             }
             boolean tidal = mo != null && mo.tidal();
             int blanks = leadingBlanks(), n = GetijKalender.daysInMonth(year, month);
-            float sd = getResources().getDisplayMetrics().scaledDensity;
+            // Dagnummer en maantje (of S/D) moeten naast elkaar in een vakje passen
+            paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            paint.setTextSize(14 * letters);
+            float nummer = paint.measureText("28");
+            paint.setTextSize(11 * letters);
+            float letter = Math.max(paint.measureText(L.t("S")), paint.measureText(L.t("D")));
+            float vrij = cw - 8 * dp;
+            float sd = letters * Math.min(1, Math.min((vrij - 12 * dp) / nummer, (vrij - 2 * dp) / (nummer + letter)));
             for (int i = 0; i < n; i++) {
                 int pos = blanks + i;
                 float x = (pos % 7) * (cw + gap), y = headH + (pos / 7) * (cellH + gap);
@@ -1161,21 +1236,23 @@ final class KalenderScreen extends FrameLayout {
                 paint.setTypeface(Typeface.create("sans-serif", isToday ? Typeface.BOLD : Typeface.NORMAL));
                 paint.setFakeBoldText(isToday);
                 paint.setColor(isToday ? Theme.MEAS : Theme.TEXT);
-                canvas.drawText(String.valueOf(i + 1), x + 5 * dp, y + 6 * dp + 14 * sd * 0.85f, paint);
+                canvas.drawText(String.valueOf(i + 1), x + 4 * dp, y + 6 * dp + 14 * sd * 0.85f, paint);
                 paint.setFakeBoldText(false);
                 // Maanfase rechts, S/D ervoor (allebei als een dag springtij/doodtij en een maanfase heeft)
-                float markRight = x + cw - 5 * dp;
+                float markRight = x + cw - 4 * dp, markTop = y + 6 * dp;
                 if (d != null && !Double.isNaN(d.quarter)) {
                     float r = 5.5f * dp;
                     MoonView.draw(canvas, markRight - r, y + 6 * dp + r + dp, r, d.quarter, paint, path, oval);
-                    markRight -= 2 * r + 2 * dp;
+                    // S/D links van het maantje, of eronder als het vakje te smal is
+                    if (nummer * sd / letters + letter * sd / letters + 2 * r + 4 * dp <= vrij) markRight -= 2 * r + 2 * dp;
+                    else markTop += 2 * r + 3 * dp;
                 }
                 if (d != null && (d.spring || d.neap)) {
                     paint.setTextAlign(Paint.Align.RIGHT);
                     paint.setTextSize(11 * sd);
                     paint.setFakeBoldText(true);
                     paint.setColor(d.spring ? Theme.WARN : Theme.DOWN);
-                    canvas.drawText(d.spring ? L.t("S") : L.t("D"), markRight, y + 6 * dp + 11 * sd * 0.9f, paint);
+                    canvas.drawText(d.spring ? L.t("S") : L.t("D"), markRight, markTop + 11 * sd * 0.9f, paint);
                     paint.setFakeBoldText(false);
                 }
                 // Staafje getijverschil
@@ -1241,8 +1318,8 @@ final class KalenderScreen extends FrameLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             float sd = getResources().getDisplayMetrics().scaledDensity;
-            float left = 34 * dp, right = 6 * dp, top = 18 * dp, bottom = 22 * dp;
-            float w = getWidth() - left - right, h = getHeight() - top - bottom;
+            float extra = Math.max(0, sd - dp);  // ruimte voor grotere letters
+            float right = Math.max(6 * dp, 7 * sd), top = 18 * dp + 10 * extra, bottom = 22 * dp + 11 * extra;
             float span = Math.max(1, day.end - day.start);
             int vmin = Integer.MAX_VALUE, vmax = Integer.MIN_VALUE;
             for (GetijKalender.Extreme e : day.extremes) {
@@ -1259,6 +1336,11 @@ final class KalenderScreen extends FrameLayout {
             if (vmin > vmax) return;
             double pad = Math.max(5, (vmax - vmin) * 0.12);
             double lo = vmin - pad, hi = vmax + pad;
+            paint.setTextSize(11 * sd);
+            paint.setTypeface(Typeface.DEFAULT);
+            float left = Math.max(34 * dp, 8 * dp + Math.max(paint.measureText(Format.signed((int) lo)),
+                    paint.measureText(Format.signed((int) hi))));
+            float w = getWidth() - left - right, h = getHeight() - top - bottom;
 
             // Nacht
             paint.setStyle(Paint.Style.FILL);
@@ -1287,8 +1369,13 @@ final class KalenderScreen extends FrameLayout {
                 canvas.drawText(Format.signed((int) v), left - 6 * dp, yy + 4 * sd, paint);
             }
             paint.setTextAlign(Paint.Align.CENTER);
+            java.util.Calendar klok = java.util.Calendar.getInstance();
             for (int hr = 0; hr <= 24; hr += 6) {
-                canvas.drawText(String.format(java.util.Locale.ROOT, "%02d", hr), left + w * hr / 24f, top + h + 16 * dp, paint);
+                // Op de klok, niet op een vaste afstand: bij het verzetten van de klok duurt een dag 23 of 25 uur
+                klok.setTimeInMillis(day.start * 1000L);
+                klok.set(java.util.Calendar.HOUR_OF_DAY, hr);
+                float xx = left + w * (hr == 24 ? 1 : (klok.getTimeInMillis() / 1000L - day.start) / span);
+                canvas.drawText(String.format(java.util.Locale.ROOT, "%02d", hr), xx, top + h + 5 * dp + 11 * sd, paint);
             }
 
             // Lijn
@@ -1332,8 +1419,8 @@ final class KalenderScreen extends FrameLayout {
                 float ex = x(e.t, left, w, span), ey = y(e.cm + shift, lo, hi, top, h);
                 paint.setColor(c);
                 canvas.drawCircle(ex, ey, 4 * dp, paint);
-                float ly = e.high ? Math.max(top - 6 * dp, ey - 11 * dp) : Math.min(top + h + 4 * dp, ey + 12 * dp);
-                float lx = Math.min(Math.max(ex, left + 16 * dp), left + w - 16 * dp);
+                float ly = e.high ? Math.max(top - 6 * dp, ey - 11 * dp) : Math.min(top + h + 4 * dp, ey + 12 * dp + 6 * extra);
+                float lx = Math.min(Math.max(ex, left + 16 * sd), left + w - 16 * sd);
                 canvas.drawText(Format.clock(e.t), lx, ly + 4 * sd, paint);
             }
             paint.setFakeBoldText(false);

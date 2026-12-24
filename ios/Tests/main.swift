@@ -197,6 +197,22 @@ func testSineTides() {
     check(d.shownTides(NOW).hw.valid, "met astronomisch wel HW")
 }
 
+/// Hoek van Holland, 26-11-2026: na een agger eerst een rimpel (-69), dan pas het echte laagwater (-73).
+func testRimpelVoorLaagwater() {
+    let p = [(-38, 116), (-7, -79), (0, -61), (6, -69), (8, -69), (9, -68), (11, -68), (15, -73), (20, -59), (35, 129), (73, -82), (100, 140)]
+    let d = WaterData(now: NOW)
+    for (a, b) in zip(p, p.dropFirst()) {
+        for i in a.0...b.0 {
+            let f = Double(i - a.0) / Double(b.0 - a.0)
+            d.put(WaterData.verwachting, NOW + i * 600, Double(a.1) + f * Double(b.1 - a.1))
+        }
+    }
+    d.valid = true
+    let ti = d.nextTides(NOW)
+    check(ti.lw.valid && ti.lw.value == -73 && ti.lw.time == NOW + 15 * 600, "rimpel voor laagwater: \(ti.lw.value)")
+    check(ti.agger && ti.lw2.value == -79, "agger blijft: \(ti.lw2.value)")
+}
+
 // MARK: - Inlezen van Rijkswaterstaat
 
 func testParsing() {
@@ -271,6 +287,7 @@ testFormat()
 testRealTides()
 testLevels()
 testSineTides()
+testRimpelVoorLaagwater()
 testParsing()
 testAstro()
 

@@ -20,8 +20,8 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | | Where | Current version | How to get it |
 |---|---|---|---|
 | **ESP32 displays** | repository root (`src/`, `include/`, `platformio.ini`) | firmware on `main` | flash it yourself with VS Code and PlatformIO: [guide](docs/screens.md) |
-| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2026.12.1 (build 41) | build it yourself with Xcode: [guide](ios/README.en.md). An [App Store listing](ios/appstore/listing.en.md) is being prepared. |
-| **Android** | [`android/`](android/) | 2026.12.1 (version code 47) | build it yourself with Android Studio or `build.sh`: [guide](android/README.en.md). Google Play follows after a test period. |
+| **iOS** (iPhone, iPad) | [`ios/`](ios/) | 2026.12.1 (build 42) | build it yourself with Xcode: [guide](ios/README.en.md). An [App Store listing](ios/appstore/listing.en.md) is being prepared. |
+| **Android** | [`android/`](android/) | 2026.12.1 (version code 48) | build it yourself with Android Studio or `build.sh`: [guide](android/README.en.md). Google Play follows after a test period. |
 
 ### Supported displays
 

@@ -80,6 +80,20 @@ static void testSineTides() {
   CHECK(shownTides(d, NOW).hw.valid);   // met astronomisch wel
 }
 
+// Hoek van Holland, 26-11-2026: na een agger eerst een rimpel (-69), dan pas het echte laagwater (-73).
+static void testRimpelVoorLaagwater() {
+  static const int p[][2] = {{-38, 116}, {-7, -79}, {0, -61}, {6, -69}, {8, -69}, {9, -68}, {11, -68}, {15, -73}, {20, -59}, {35, 129}, {73, -82}, {100, 140}};
+  static Data d;
+  d.reset(NOW);
+  for (size_t k = 0; k + 1 < sizeof(p) / sizeof(p[0]); ++k)
+    for (int i = p[k][0]; i <= p[k + 1][0]; ++i)
+      d.put(VERWACHTING, NOW + i * 600, p[k][1] + (double)(i - p[k][0]) / (p[k + 1][0] - p[k][0]) * (p[k + 1][1] - p[k][1]));
+  d.valid = true;
+  TideInfo ti = nextTides(d, NOW);
+  CHECK(ti.lw.valid && ti.lw.value == -73 && ti.lw.time == NOW + 15 * 600);
+  CHECK(ti.agger && ti.lw2.value == -79);
+}
+
 static int store(const char *json, Data &d) {
   JsonDocument filter;
   rws::buildFilter(filter);
@@ -173,6 +187,7 @@ static void testTables() {
 int runLogicTests() {
   testLevels();
   testSineTides();
+  testRimpelVoorLaagwater();
   testParsing();
   testSpringNeap();
   testTables();

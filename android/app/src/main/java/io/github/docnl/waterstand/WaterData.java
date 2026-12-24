@@ -340,11 +340,12 @@ public final class WaterData {
         for (int k = 0; k < lows.size(); ++k) {
             int i = lows.get(k);
             if (i <= nowSlot || ripple(v, lows, highs, k, nowSlot)) continue;
+            i = voorbijRimpel(v, lows, highs, k);
             info.lw = new Tide(timeOf(i), v[i]);
             int pi = period(highs, i);
             for (int m = 0; m < lows.size(); ++m) {
                 int lm = lows.get(m);
-                if (m == k || period(highs, lm) != pi) continue;
+                if (lm == i || period(highs, lm) != pi) continue;
                 // Een agger: twee laagwaters binnen ongeveer 5 uur, niet twee gewone laagwaters.
                 if (Math.abs(lm - i) > 5 * SLOTS_PER_HOUR) continue;
                 int a = Math.min(lm, i), b = Math.max(lm, i);
@@ -382,6 +383,23 @@ public final class WaterData {
             if (bump - v[i] < 5) return true;
         }
         return false;
+    }
+
+    /**
+     * Zakt het water na laagwater k nog verder, met een bult van minder dan 5 cm ertussen (geen agger)?
+     * Dan is k maar een rimpel en geldt het laagste punt erna.
+     */
+    private static int voorbijRimpel(int[] v, List<Integer> lows, List<Integer> highs, int k) {
+        int i = lows.get(k);
+        for (int m = k + 1; m < lows.size(); ++m) {
+            int lm = lows.get(m);
+            if (period(highs, lm) != period(highs, i)) break;
+            int bump = v[i];
+            for (int j = i; j <= lm; ++j) if (v[j] != NO_VALUE && v[j] > bump) bump = v[j];
+            if (bump - v[i] >= 5) break;
+            if (v[lm] < v[i]) i = lm;
+        }
+        return i;
     }
 
     private static int period(List<Integer> highs, int i) {

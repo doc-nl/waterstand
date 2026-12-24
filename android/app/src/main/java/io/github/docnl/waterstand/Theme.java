@@ -34,6 +34,26 @@ final class Theme {
         if (android.os.Build.VERSION.SDK_INT >= 28) v.setAccessibilityHeading(true);
     }
 
+    /** Verkleint de tekst als het langste woord niet op een regel past (smal scherm, grote letters), zodat geen woord breekt. */
+    static void heleWoorden(final android.widget.TextView t) {
+        t.addOnLayoutChangeListener(new android.view.View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(android.view.View v, int l, int o, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l == or - ol) return;
+                float ruimte = r - l - t.getPaddingLeft() - t.getPaddingRight() - 1, woord = 0;
+                for (String w : t.getText().toString().split(" ")) woord = Math.max(woord, t.getPaint().measureText(w));
+                if (ruimte <= 0 || woord <= ruimte) return;
+                final float maat = t.getTextSize() * ruimte / woord;
+                t.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, maat);
+                    }
+                });
+            }
+        });
+    }
+
     /** Heeft de gebruiker animaties uitgezet (Animaties verwijderen in de instellingen van Android)? */
     static boolean minderBeweging() {
         return !android.animation.ValueAnimator.areAnimatorsEnabled();

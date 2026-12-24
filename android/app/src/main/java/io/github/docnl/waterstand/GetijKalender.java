@@ -335,7 +335,8 @@ final class GetijKalender {
 
     /**
      * Getijverschil van een dag: voor elk heel uur het hoogste min het laagste getijextreem binnen een
-     * halve getijperiode ervoor en erna, gemiddeld over de dag (minstens 20 uren). Zo telt een agger,
+     * halve getijperiode ervoor en erna, gemiddeld over de dag (minstens 16 uren: bij een
+     * agger of lange eb ligt een hoog- of laagwater soms net buiten dat venster). Zo telt een agger,
      * een dubbel laagwater of een dubbele hoogwaterkop maar één keer, en weegt een dag met twee hoge
      * hoogwaters (dagelijkse ongelijkheid) niet zwaarder dan een dag met één. NaN als het niet kan.
      */
@@ -357,7 +358,7 @@ final class GetijKalender {
             sum += hi - lo;
             count++;
         }
-        return count >= 20 ? (double) sum / count : Double.NaN;
+        return count >= 16 ? (double) sum / count : Double.NaN;
     }
 
     /** dayRangeExact afgerond op hele cm, of NONE. */
