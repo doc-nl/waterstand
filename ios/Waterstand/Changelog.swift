@@ -8,6 +8,9 @@ enum Changelog {
     }
 
     static var versions: [Version] { [
+        Version(name: "4.8", lines: [
+            L("Getijkalender: dat het om het astronomisch getij gaat, zonder wind en afvoer, staat nu onderaan bij de hoogtemaat, in plaats van onder de naam van het meetpunt."),
+        ]),
         Version(name: "4.7", lines: [
             L("Bij HW en LW op het hoofdscherm staat nu waar ze vandaan komen: verwacht, of astronomisch als er geen verwachting is."),
             L("Getijkalender: de naam van het meetpunt staat groot bovenaan, met eronder dat het om het astronomisch getij gaat, zonder wind en afvoer."),

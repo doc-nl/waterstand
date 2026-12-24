@@ -4,7 +4,7 @@
 
 The water level at the nearest Rijkswaterstaat station, with a chart of the measured level, the forecast
 and the astronomical tide. The same features as the Android app (`android/`) and the same design as the ESP32
-displays, in Swift and SwiftUI. Version 4.7 (build 38), iOS 17 and later, for iPhone and iPad. What the app has
+displays, in Swift and SwiftUI. Version 4.8 (build 39), iOS 17 and later, for iPhone and iPad. What the app has
 beyond the displays is in the [feature table](../README.en.md#features-per-platform).
 
 ![The app with Hoek van Holland](../docs/iphone.png) ![Sun and moon](../docs/iphone_maan.png)

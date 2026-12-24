@@ -100,7 +100,7 @@ final class KalenderScreen extends FrameLayout {
     private final TextView monthTitle, status, legendText;
     private final MonthGrid grid;
     private final LinearLayout card;
-    private final TextView dayTitle, dayName, sub, subInfo;
+    private final TextView dayTitle, dayName, sub;
     private final LinearLayout dayBody;
 
     KalenderScreen(Context c, Host host, Executor executor, Stations.Station station, String fallbackName, long now) {
@@ -147,8 +147,6 @@ final class KalenderScreen extends FrameLayout {
         sub = text(21, Theme.TEXT, true);
         stationButton(sub);
         col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
-        subInfo = text(14, Theme.STN, false);
-        col.addView(subInfo, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout nav = new LinearLayout(c);
         nav.setGravity(Gravity.CENTER_VERTICAL);
@@ -341,7 +339,6 @@ final class KalenderScreen extends FrameLayout {
         b.setSpan(new ForegroundColorSpan(Theme.GEAR), d, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sub.setText(b);
         dayName.setText(b);
-        subInfo.setText(L.t("Astronomisch getij, zonder wind en afvoer") + " (" + unit.replace(' ', '\u00A0') + ")");
         String cd = L.t("Meetpunt: {0}", naam) + ". " + L.t("Kies een ander meetpunt");
         sub.setContentDescription(cd);
         dayName.setContentDescription(cd);
@@ -659,7 +656,7 @@ final class KalenderScreen extends FrameLayout {
         }
         if (!d.extremes.isEmpty()) {
             TextView maat = text(12, Theme.STN, false);
-            maat.setText(L.t("hoogte in {0}", this.unit));
+            maat.setText(L.t("Astronomisch getij, zonder wind en afvoer") + " (" + this.unit.replace(' ', '\u00A0') + ")");
             maat.setPadding(0, px(6), 0, 0);
             card.addView(maat);
         }
