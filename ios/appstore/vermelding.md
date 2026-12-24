@@ -122,7 +122,7 @@ Eerste versie in de App Store: de waterstand van het dichtstbijzijnde meetpunt m
 | Ondersteunings-URL | https://github.com/doc-nl/waterstand |
 | Privacybeleid-URL | https://doc-nl.github.io/waterstand/privacy.html (Engels: met `#en` erachter) |
 | App-privacy ("voedingslabel") | Geen gegevens verzameld |
-| Versleuteling | Alleen HTTPS: kies bij het uploaden dat de app geen eigen versleuteling gebruikt (of zet `ITSAppUsesNonExemptEncryption` = NO in het project) |
+| Versleuteling | Alleen HTTPS, geen eigen versleuteling. Staat vast in `Waterstand-Info.plist` (`ITSAppUsesNonExemptEncryption` = NO), dus App Store Connect vraagt er bij het uploaden niet meer naar |
 | Talen | Nederlands (hoofdtaal), Engels |
 
 ## Afbeeldingen
