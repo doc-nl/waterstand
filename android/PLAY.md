@@ -1,6 +1,6 @@
 # Waterstand in Google Play
 
-Bij versie 5.4, bijgewerkt op 22 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
+Bij versie 5.5, bijgewerkt op 24 december 2026. De app staat in een gesloten **test** (zoals TestFlight bij iOS); openbaar pas
 later. De teksten voor de vermelding staan hieronder in het Nederlands en het Engels.
 
 ## 1. De app bundle (.aab)
@@ -138,7 +138,7 @@ Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen e
 **Releasenotities (max. 500):** voor testers die een oudere versie hebben. (485)
 
 ```
-Nieuw in 5.4:
+Nieuw in 5.5:
 • HW en LW tonen of ze verwacht of astronomisch zijn
 • Getijkalender: naam van het meetpunt groot in beeld
 • Tik in de grafiek op een tijdstip en de lijn springt erheen
@@ -220,7 +220,7 @@ This is not an official Rijkswaterstaat app. Notifications can arrive late and f
 **Release notes (max. 500):** (478)
 
 ```
-New in 5.4:
+New in 5.5:
 • HW and LW show whether they are forecast or astronomical
 • Tide calendar: station name shown large
 • Tap a moment in the chart and the line jumps there

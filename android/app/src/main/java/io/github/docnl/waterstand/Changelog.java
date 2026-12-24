@@ -8,6 +8,7 @@ final class Changelog {
     /** In de taal van de app (daarom een methode en geen vaste tabel). */
     static String[][] versions() {
         return new String[][] {
+        {"5.5", L.t("Getijkalender: dat het om het astronomisch getij gaat, zonder wind en afvoer, staat nu onderaan bij de hoogtemaat, in plaats van onder de naam van het meetpunt.")},
         {"5.4", L.t("Bij HW en LW op het hoofdscherm staat nu waar ze vandaan komen: verwacht, of astronomisch als er geen verwachting is."),
                 L.t("Getijkalender: de naam van het meetpunt staat groot bovenaan, met eronder dat het om het astronomisch getij gaat, zonder wind en afvoer."),
                 L.t("De app gebruikt nu overal dezelfde woorden, zoals locatie in plaats van plek.")},

@@ -333,11 +333,6 @@ struct GetijKalenderView: View {
                 Sluitknop { dismiss() }
             }
             KalenderMeetpuntKnop(k: k, size: 21, weight: .semibold)
-            Text(L("Astronomisch getij, zonder wind en afvoer")
-                 + " (" + k.unit.replacingOccurrences(of: " ", with: "\u{00A0}") + ")")
-                .font(.hoofd(14))
-                .foregroundColor(Theme.stn)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -613,9 +608,11 @@ struct GetijKalenderView: View {
                 lwHw(d.extremes)
                     .padding(.top, 10)
                 if !d.extremes.isEmpty {
-                    Text(L("hoogte in {0}", k.unit))
+                    Text(L("Astronomisch getij, zonder wind en afvoer")
+                         + " (" + k.unit.replacingOccurrences(of: " ", with: "\u{00A0}") + ")")
                         .font(.hoofd(12))
                         .foregroundColor(Theme.stn)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 6)
                 }
                 HStack {
