@@ -1,108 +1,108 @@
 {
-  "sourceLanguage": "nl",
-  "strings": {
-    "Waterstand": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Water level"
+  "sourceLanguage" : "nl",
+  "strings" : {
+    "Hoogwater" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High tide"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waterstand"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoogwater"
           }
         }
       }
     },
-    "Hoogwater": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "High tide"
+    "Laagwater" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low tide"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoogwater"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laagwater"
           }
         }
       }
     },
-    "Laagwater": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Low tide"
+    "Waterstand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Water level"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laagwater"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waterstand"
           }
         }
       }
     },
-    "Zegt de huidige waterstand bij het dichtstbijzijnde meetpunt.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tells the current water level at the nearest station."
+    "Zegt de huidige waterstand bij het dichtstbijzijnde meetpunt." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells the current water level at the nearest station."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zegt de huidige waterstand bij het dichtstbijzijnde meetpunt."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zegt de huidige waterstand bij het dichtstbijzijnde meetpunt."
           }
         }
       }
     },
-    "Zegt wanneer het volgende hoogwater is bij het dichtstbijzijnde meetpunt.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tells when the next high tide is at the nearest station."
+    "Zegt wanneer het volgende hoogwater is bij het dichtstbijzijnde meetpunt." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells when the next high tide is at the nearest station."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zegt wanneer het volgende hoogwater is bij het dichtstbijzijnde meetpunt."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zegt wanneer het volgende hoogwater is bij het dichtstbijzijnde meetpunt."
           }
         }
       }
     },
-    "Zegt wanneer het volgende laagwater is bij het dichtstbijzijnde meetpunt.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tells when the next low tide is at the nearest station."
+    "Zegt wanneer het volgende laagwater is bij het dichtstbijzijnde meetpunt." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells when the next low tide is at the nearest station."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zegt wanneer het volgende laagwater is bij het dichtstbijzijnde meetpunt."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zegt wanneer het volgende laagwater is bij het dichtstbijzijnde meetpunt."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
