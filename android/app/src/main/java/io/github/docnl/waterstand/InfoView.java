@@ -54,6 +54,7 @@ final class InfoView extends LinearLayout {
                     show(k);
                 }
             });
+            Theme.heleWoorden(t);
             tabs[i] = t;
             seg.addView(t, new LayoutParams(0, -2, 1f));
         }

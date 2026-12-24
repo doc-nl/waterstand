@@ -943,11 +943,11 @@ public class MainActivity extends Activity {
             }
         });
 
-        // Liggend met grote letters (Lettergrootte 1,3 of meer) is het krap in de linkerkolom
+        // Liggend met grote letters of op een klein toestel is het krap in de linkerkolom
         final boolean liggend = getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         final float fontScale = getResources().getConfiguration().fontScale;
-        final boolean krap = liggend && fontScale >= 1.15f;
+        final boolean krap = krap(getResources().getConfiguration());
         LinearLayout col = new SwipeColumn();
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1121,6 +1121,13 @@ public class MainActivity extends Activity {
         tvExt = text(17, Theme.LEG, Typeface.NORMAL);
         tvExt.setGravity(Gravity.CENTER);
         tvExt.setPadding(0, px(8), 0, px(2));
+        tvExt.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                // Breedte bekend of gewijzigd: regels opnieuw verdelen
+                if (r - l != or - ol) v.post(new Runnable() { public void run() { renderTides(); } });
+            }
+        });
         col.addView(tvExt, new LinearLayout.LayoutParams(-1, -2));
         tvAgger = text(14, Theme.DIM, Typeface.NORMAL);
         tvAgger.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -1176,6 +1183,14 @@ public class MainActivity extends Activity {
             }
         }));
         col.addView(buttons, new LinearLayout.LayoutParams(-1, -2));
+        if (liggend) {
+            // Smalle kolom: de knoppen even breed, anders vielen de buitenste er deels af
+            int kolom = Math.round(getResources().getConfiguration().screenWidthDp * (krap ? 0.5f : 0.4f)) - 24;
+            for (int i = 0; i < buttons.getChildCount(); i++) {
+                View b = buttons.getChildAt(i);
+                b.getLayoutParams().width = px(Math.min(64, (kolom - 8) / buttons.getChildCount()));
+            }
+        }
 
         // Liggend: gegevens links, grafiek rechts
         if (liggend) {
@@ -1297,6 +1312,12 @@ public class MainActivity extends Activity {
         render();
     }
 
+    /** Liggend met grote letters, of een klein toestel: de linkerkolom krijgt dan de helft van het scherm. */
+    private static boolean krap(android.content.res.Configuration c) {
+        return c.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                && (c.fontScale >= 1.15f || c.screenWidthDp < 680);
+    }
+
     /** Groot getal: 86sp zoals op het ronde scherm, kleiner op lage schermen (liggend). */
     private float numberSize() {
         android.content.res.Configuration c = getResources().getConfiguration();
@@ -1306,7 +1327,7 @@ public class MainActivity extends Activity {
             // Niet breder dan wat in de linkerkolom naast maan en eenheid overblijft (ongeveer 2,6 keer
             // de lettergrootte voor "+123"); de grootte is in sp en groeit dus mee met Lettergrootte.
             float scale = Math.max(1f, c.fontScale);
-            float colDp = c.screenWidthDp * (scale >= 1.15f ? 0.5f : 0.4f);
+            float colDp = c.screenWidthDp * (krap(c) ? 0.5f : 0.4f);
             float room = colDp - 24 - 76 - 84 * Math.min(scale, 1.5f) - 16;
             size = Math.max(30, Math.min(size, room / (2.6f * c.fontScale)));
         }
@@ -1733,7 +1754,9 @@ public class MainActivity extends Activity {
         WaterData.TideInfo ti = shown.shownTides(Math.max(shown.fetchedAt, nowMs() / 1000L));
         SpannableStringBuilder sb = new SpannableStringBuilder();
         if (ti.hw.valid) tide(sb, L.t("HW"), ti.hw);
+        int tussen = sb.length();
         if (ti.hw.valid && ti.lw.valid) sb.append("   " + Format.DOT + "   ");
+        int naTussen = sb.length();
         if (ti.lw.valid) tide(sb, L.t("LW"), ti.lw);
         if (sb.length() > 0) {
             // Waar HW en LW vandaan komen, in de kleur van die lijn in de grafiek. Op één regel als het
@@ -1746,6 +1769,8 @@ public class MainActivity extends Activity {
             if (avail <= 0) avail = getResources().getDisplayMetrics().widthPixels - px(32);
             boolean past = Layout.getDesiredWidth(kop, tvExt.getPaint()) + Layout.getDesiredWidth("   ", tvExt.getPaint())
                     + Layout.getDesiredWidth(sb, tvExt.getPaint()) <= avail;
+            // Passen HW en LW ook zonder dat woord niet naast elkaar, dan onder elkaar (zonder losse punt)
+            if (!past && Layout.getDesiredWidth(sb, tvExt.getPaint()) > avail) sb.replace(tussen, naTussen, naTussen > tussen ? "\n" : "");
             sb.insert(0, past ? "   " : "\n").insert(0, kop);
         }
         tvExt.setText(sb);
@@ -1763,7 +1788,9 @@ public class MainActivity extends Activity {
         int start = sb.length();
         sb.append(what);
         sb.setSpan(new ForegroundColorSpan(Theme.DIM), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.append(" ").append(Format.tideClock(t.time, nowMs() / 1000L)).append(" ").append(Format.signed(display(t.value)));
+        // Harde spaties: soort, tijd en hoogte blijven bij elkaar als de regel te lang is
+        sb.append("\u00A0").append(Format.tideClock(t.time, nowMs() / 1000L).replace(' ', '\u00A0'))
+                .append("\u00A0").append(Format.signed(display(t.value)));
     }
 
     private void renderMoon() {
@@ -2458,12 +2485,49 @@ public class MainActivity extends Activity {
             t.setPadding(px(14), px(8), px(14), px(8));
             // TalkBack: "Alarm: RWS", anders zegt "Uit" niet waarvan
             t.setContentDescription(name + ": " + options[i]);
+            Theme.heleWoorden(t);
             seg.addView(t, new LinearLayout.LayoutParams(-2, -2));
             out[i] = t;
         }
         row.addView(seg);
         parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        naastElkaar(row, label, seg);
         return out;
+    }
+
+    /** Past de naam niet zonder een woord af te breken naast de knoppen, dan komt hij erboven. */
+    private static void naastElkaar(final LinearLayout row, final TextView label, final View knoppen) {
+        row.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l == or - ol || r <= l) return;
+                float woord = 0;
+                for (String w : label.getText().toString().split(" ")) woord = Math.max(woord, label.getPaint().measureText(w));
+                int nodig = 0;
+                for (int i = 0; i < row.getChildCount(); i++) {
+                    View k = row.getChildAt(i);
+                    if (k == label) continue;
+                    int vast = k.getLayoutParams().width;
+                    if (vast < 0) {
+                        k.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+                        vast = k.getMeasuredWidth();
+                    }
+                    nodig += vast;
+                }
+                final boolean boven = woord + nodig > r - l;
+                if (boven == (row.getOrientation() == LinearLayout.VERTICAL)) return;
+                row.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        row.setOrientation(boven ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+                        row.setGravity(boven ? Gravity.START : Gravity.CENTER_VERTICAL);
+                        label.setLayoutParams(boven ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1f));
+                        ((LinearLayout.LayoutParams) knoppen.getLayoutParams()).topMargin = boven ? Math.round(row.getResources().getDisplayMetrics().density * 8) : 0;
+                        row.requestLayout();
+                    }
+                });
+            }
+        });
     }
 
     private void selectSegment(TextView[] seg, int selected) {
@@ -3012,6 +3076,7 @@ public class MainActivity extends Activity {
         TextView label = text(16, Theme.STN, Typeface.NORMAL);
         label.setText(name);
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        Theme.heleWoorden(label);
         Button minus = roundButton(Format.MINUS);
         minus.setContentDescription(L.t("{0}: minder", name));
         TextView val = text(22, Theme.TEXT, Typeface.BOLD);
@@ -3094,7 +3159,7 @@ public class MainActivity extends Activity {
         TextView title = text(24, Theme.TEXT, Typeface.BOLD);
         title.setText(L.t("Zon en maan"));
         Theme.kop(title);
-        title.setPadding(0, 0, 0, px(16));
+        title.setPadding(px(36), 0, px(36), px(16));  // naast het kruisje
         col.addView(centered(title), new LinearLayout.LayoutParams(-1, -2));
         col.addView(centered(riseSetRow(L.t("Zon"), Astro.sun(now, lat, lon, tz))), new LinearLayout.LayoutParams(-1, -2));
         col.addView(centered(riseSetRow(L.t("Maan"), Astro.moon(now, lat, lon, tz))), new LinearLayout.LayoutParams(-1, -2));
@@ -3123,6 +3188,7 @@ public class MainActivity extends Activity {
         TextView pn = text(17, Theme.TEXT, Typeface.NORMAL);
         pn.setText(Astro.phaseName(phase));
         pn.setPadding(0, px(12), 0, px(2));
+        Theme.heleWoorden(pn);
         left.addView(centered(pn));
         TextView pc = text(14, Theme.DIM, Typeface.NORMAL);
         pc.setText(L.t("{0}% verlicht", Math.round(WaterData.moonIllumination(phase) * 100)));
@@ -3172,6 +3238,7 @@ public class MainActivity extends Activity {
         TextView k1 = legendText(Theme.DIM);
         k1.setText(L.t("springtij (meestal 1 tot 4 dagen na nieuwe en volle maan)"));
         k1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        k1.setSingleLine(false);
         key.addView(k1);
         keys.addView(key, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout key2 = new LinearLayout(this);
@@ -3181,6 +3248,7 @@ public class MainActivity extends Activity {
         TextView k2 = legendText(Theme.DIM);
         k2.setText(L.t("doodtij (meestal 1 tot 4 dagen na een kwartier)"));
         k2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        k2.setSingleLine(false);
         key2.addView(k2);
         keys.addView(key2, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams kslp = new LinearLayout.LayoutParams(-2, -2);
@@ -3400,11 +3468,10 @@ public class MainActivity extends Activity {
         span(sb, what, Theme.STN);
         span(sb, "   ", Theme.DIM);
         sb.append(rs.rise != 0 ? Format.clock(rs.rise) : "–");
-        span(sb, " " + L.t("tot") + " ", Theme.DIM);
+        span(sb, "\u00A0" + L.t("tot") + "\u00A0", Theme.DIM);
         sb.append(rs.set != 0 ? Format.clock(rs.set) : "–");
         TextView t = text(15, Theme.TEXT, Typeface.NORMAL);
         t.setText(sb);
-        t.setSingleLine(true);
         t.setPadding(0, px(3), 0, px(3));
         return t;
     }
@@ -3470,9 +3537,9 @@ public class MainActivity extends Activity {
     private TextView riseSetRow(String what, Astro.RiseSet rs) {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         span(sb, what, Theme.STN);
-        span(sb, "   " + L.t("op") + " ", Theme.DIM);
+        span(sb, "   " + L.t("op") + "\u00A0", Theme.DIM);  // tijd niet los op een volgende regel
         sb.append(rs.rise != 0 ? Format.clock(rs.rise) : "–");
-        span(sb, "   " + L.t("onder") + " ", Theme.DIM);
+        span(sb, "   " + L.t("onder") + "\u00A0", Theme.DIM);
         sb.append(rs.set != 0 ? Format.clock(rs.set) : "–");
         TextView t = text(17, Theme.TEXT, Typeface.NORMAL);
         t.setText(sb);

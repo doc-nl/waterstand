@@ -522,7 +522,7 @@ public class ChartView extends View {
             }
         }
         final float rangeLo = curLo, rangeHi = curHi;
-        final int step = rangeHi - rangeLo > 400 ? 100 : rangeHi - rangeLo > 160 ? 50 : 25;
+        int step = rangeHi - rangeLo > 400 ? 100 : rangeHi - rangeLo > 160 ? 50 : 25;
 
         // Ruimte voor de aslabels
         // Breed genoeg voor het langste getal (Epen Geul Cottessen: +11975), minstens drie cijfers
@@ -534,6 +534,11 @@ public class ChartView extends View {
         final float top = 8 * dp, bottom = getHeight() - label.getTextSize() - 14 * dp;
         final float w = right - left, h = bottom - top;
         if (w <= 0 || h <= 0 || count < 2) return;
+        // Lage grafiek of grote letters: minder lijnen, anders staan de getallen door elkaar
+        for (int s : new int[] {50, 100, 200, 500, 1000}) {
+            if (h * step / Math.max(1, rangeHi - rangeLo) >= 1.2f * label.getTextSize()) break;
+            step = Math.max(step, s);
+        }
         plotLeft = left;
         plotW = w;
         final float span = viewTo - viewFrom;
