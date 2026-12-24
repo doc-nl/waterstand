@@ -48,7 +48,7 @@ The app uses the internet and asks for your (approximate) location and, only if 
 - **Tap a moment** in the chart, or **drag with one finger**: the cursor line follows, and the big number and the legend belong to that time. Below the chart you see how far it reaches ("−12 h", "+1.5 days").
 - **Two fingers**: pinch to zoom smoothly and move sideways together to pan (up to 48 hours back and ahead, 4 days on screen when fully zoomed out). **Double-tap**, or tap "↺ Now", to go back to now.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
-- **Long-press the chart** or the **gear**: settings (window up to 48 hours back and ahead, alarm and notification, LAT and chart depth, temperature, discharge and wind, countries, night mode, language, keep screen on, version, sources and "What's new").
+- **Long-press the chart** or the **gear**: settings (window up to 48 hours back and ahead, alarm and notification, LAT and chart depth, temperature, discharge and wind, countries, night mode, language, keep screen on, version, sources and "About this version").
 - **Tap the status line, or long-press the name**: choose a station. **Automatic** always picks the nearest one.
 - **Tap the name**: if a long name doesn't fit, it scrolls once.
 - **Tap the moon**: sun and moon. **Tap the line with temperature, wind and discharge**: details.
@@ -79,7 +79,7 @@ The app uses the same approach as the firmware and the iOS app, in Java, without
 | `Wind.java` | Wind at the station (Open-Meteo) |
 | `L.java`, `Taal.java`, `TaalEN.java` | Language choice and the English texts (`TaalEN.java` comes from `vertalingen/en.txt`) |
 | `Theme.java`, `Sluitknop.java`, `Plek.java` | Colours and line styles, the close button, the last known location (kept out of the backup) |
-| `Changelog.java` | "What's new": add to it for every version |
+| `Changelog.java` | "About this version": what the app does; add to it for every new version |
 
 Which data each Dutch station has is in [docs/meetpunten.md](docs/meetpunten.md) (in Dutch, as of 4 December 2026).
 

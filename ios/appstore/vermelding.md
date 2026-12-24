@@ -2,7 +2,7 @@
 
 *[English](listing.en.md)*
 
-Concept bij versie 4.5, bijgewerkt op 22 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
+Concept bij versie 2026.12.1, bijgewerkt op 24 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
 tekst staat in [listing.en.md](listing.en.md): zet in App Store Connect Nederlands als hoofdtaal en voeg
 Engels toe als tweede taal.
 
@@ -85,11 +85,11 @@ VRIJE SOFTWARE
 Waterstand is gemaakt door Marc Elvery, met hulp van Claude (Anthropic). De broncode is open (GPL-3.0): github.com/doc-nl/waterstand
 
 BRONNEN
-Rijkswaterstaat (open data), PEGELONLINE (WSV) en BSH (Duitsland), Hydrologisch Informatiecentrum (België), Dienst der Hydrografie (ALAT). Weerdata door Open-Meteo.com (CC BY 4.0).
-Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
+Waterstanden, verwachtingen en getij in Nederland: Rijkswaterstaat (rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV (pegelonline.wsv.de) en BSH (bsh.de). België: Hydrologisch Informatiecentrum (waterinfo.vlaanderen.be). ALAT: Dienst der Hydrografie. Weerdata door Open-Meteo.com (CC BY 4.0).
+Dit is geen officiële app van Rijkswaterstaat of een andere overheid. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-(3092)
+(3237)
 
 De Android-app wordt hier bewust niet genoemd: Apple staat namen van andere mobiele platforms in de
 vermelding niet toe (richtlijn 2.3.10).
@@ -106,8 +106,17 @@ afwijzing leiden); het staat wel in de beschrijving.
 
 ## Nieuw in deze versie
 
+Bij de eerste versie vraagt Apple hier niet om; deze tekst is voor TestFlight en als basis voor de volgende versie.
+
 ```
-Eerste versie in de App Store: de waterstand van het dichtstbijzijnde meetpunt met meting, verwachting en astronomisch getij, een getijkalender, meldingen bij hoog en laag water, wind, widgets en Siri.
+Eerste versie:
+• Waterstand van het dichtstbijzijnde meetpunt, met grafiek van meting, verwachting en astronomisch getij
+• Hoog- en laagwater, ook bij een dubbel laagwater (agger)
+• Getijkalender tot en met 2027, met springtij en doodtij
+• Alarm bij een grens, ook als pushmelding
+• Wind, watertemperatuur, rivierafvoer, zon en maan
+• Hoogte t.o.v. ALAT en waterdiepte
+• Widgets, Siri, nachtmodus, Nederlands en Engels
 ```
 
 ## Overige velden
@@ -118,8 +127,8 @@ Eerste versie in de App Store: de waterstand van het dichtstbijzijnde meetpunt m
 | Secundaire categorie | Navigatie |
 | Prijs | Gratis |
 | Leeftijd | 4+ (geen gevoelige inhoud) |
-| Copyright | © 2026 Marc Elvery |
-| Ondersteunings-URL | https://github.com/doc-nl/waterstand |
+| Copyright | 2026 Marc Elvery (Apple zet het ©-teken er zelf voor) |
+| Ondersteunings-URL | https://doc-nl.github.io/waterstand/support.html (Engels: met `#en` erachter) |
 | Privacybeleid-URL | https://doc-nl.github.io/waterstand/privacy.html (Engels: met `#en` erachter) |
 | App-privacy ("voedingslabel") | Geen gegevens verzameld |
 | Versleuteling | Alleen HTTPS, geen eigen versleuteling. Staat vast in `Waterstand-Info.plist` (`ITSAppUsesNonExemptEncryption` = NO), dus App Store Connect vraagt er bij het uploaden niet meer naar |

@@ -34,11 +34,11 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
-        <receiver android:name=".WaterWidget$Getal" android:label="Waterstand" android:exported="false">
+        <receiver android:name=".WaterWidget$Getal" android:label="@string/widget_naam_getal" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_getal" />
         </receiver>
-        <receiver android:name=".WaterWidget$Grafiek" android:label="Grafiek" android:exported="false">
+        <receiver android:name=".WaterWidget$Grafiek" android:label="@string/widget_naam_grafiek" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_grafiek" />
         </receiver>
@@ -51,7 +51,7 @@
             android:name=".Melding$Job"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
-        <receiver android:name=".WaterWidget$Breed" android:label="Waterstand en grafiek" android:exported="false">
+        <receiver android:name=".WaterWidget$Breed" android:label="@string/widget_naam_breed" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_breed" />
         </receiver>

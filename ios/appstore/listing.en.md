@@ -2,7 +2,7 @@
 
 *[Nederlands](vermelding.md)*
 
-Draft for version 4.5, updated on 22 December 2026. Character counts are in brackets. This is the text for the English
+Draft for version 2026.12.1, updated on 24 December 2026. Character counts are in brackets. This is the text for the English
 localisation; notes on the choices, images and other fields are in the [Dutch version](vermelding.md).
 
 ## Name (max. 30)
@@ -79,11 +79,11 @@ FREE SOFTWARE
 Waterstand is made by Marc Elvery, with help from Claude (Anthropic). The source code is open (GPL-3.0): github.com/doc-nl/waterstand
 
 SOURCES
-Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological Information Centre (Belgium), Netherlands Hydrographic Service (ALAT). Weather data by Open-Meteo.com (CC BY 4.0).
-This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
+Water levels, forecasts and tides in the Netherlands: Rijkswaterstaat (rijkswaterstaatdata.nl). Germany: PEGELONLINE by the WSV (pegelonline.wsv.de) and BSH (bsh.de). Belgium: Hydrological Information Centre (waterinfo.vlaanderen.be). ALAT: Netherlands Hydrographic Service. Weather data by Open-Meteo.com (CC BY 4.0).
+This is not an official app of Rijkswaterstaat or any other government body. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
-(3026)
+(3183)
 
 ## Keywords (max. 100 bytes, commas without spaces)
 
@@ -95,8 +95,17 @@ tide,chart,Netherlands,Holland,high,low,sea,river,sailing,boat,fishing,surge,moo
 
 ## What's new in this version
 
+Apple does not ask for this with the first version; use it for TestFlight and as a basis for the next version.
+
 ```
-First version in the App Store: the water level at the nearest station with measurement, forecast and astronomical tide, a tide calendar, notifications for high and low water, wind, widgets and Siri.
+First version:
+• Water level at the nearest station, with a chart of measurement, forecast and astronomical tide
+• High and low water, including the double low water (agger)
+• Tide calendar up to the end of 2027, with spring and neap tide
+• Alarm at a threshold, also as a push notification
+• Wind, water temperature, river discharge, sun and moon
+• Height above LAT (ALAT) and water depth
+• Widgets, Siri, night mode, English and Dutch
 ```
 
 ## Screenshot captions

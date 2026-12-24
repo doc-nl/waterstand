@@ -4,8 +4,8 @@
 
 De waterstand van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een grafiek van de
 meting, de verwachting en het astronomisch getij. Dezelfde functies als de Android-app
-(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 4.8
-(build 40), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
+(`android/`) en hetzelfde ontwerp als de ESP32-schermen, in Swift en SwiftUI. Versie 2026.12.1
+(build 41), iOS 17 en nieuwer, voor iPhone en iPad. Wat de app meer heeft dan de schermen,
 staat in de [functietabel](../README.md#functies-per-platform).
 
 ![De app met Hoek van Holland](../docs/iphone.png) ![Zon en maan](../docs/iphone_maan.png)
@@ -70,7 +70,7 @@ De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); 
 - Duitse meetpunten (PEGELONLINE van de WSV): stand op de peilschaal (cm pegel); verwachting bij ruim
   40 punten aan Rijn, Elbe, Oder en Donau. Aan de Noordzeekust en langs Elbe, Weser en Ems
   astronomisch getij en verwachting van het BSH. Van een land dat uit staat wordt niets opgehaald.
-- Belgische getijpunten (HIC, Waterbouwkundig Laboratorium): 27 punten aan kust en Zeeschelde met
+- Belgische meetpunten met getij (HIC, Waterbouwkundig Laboratorium): 27 meetpunten aan de kust en Zeeschelde met
   meting, verwachting en astronomisch getij in cm TAW. Het HIC staat geautomatiseerd gebruik
   zonder token alleen beperkt toe; voor een publieke versie is een token nodig.
 
@@ -82,7 +82,7 @@ De app staat nog niet in de App Store ([concepttekst](appstore/vermelding.md)); 
   de tekst volgt de Tekstgrootte (op enkele schermen beperkt), Verminder beweging wordt gevolgd en
   de lijnen verschillen ook zonder kleur.
 - Informatiepagina (i-knop onderaan) met een handleiding en uitleg over het getij.
-- Instellingen met versie, maker, licentie, bronvermelding (met links) en "Wat is er nieuw".
+- Instellingen met versie, maker, licentie, bronvermelding (met links) en "Over deze versie".
 
 ## Bouwen en starten in de simulator
 
@@ -146,7 +146,7 @@ Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` e
 | `WaterData.swift` | Raster van 10 minuten, hoog- en laagwater, agger, grenzen, maan (zelfde logica als `WaterData.java` en de firmware) |
 | `Rws.swift` | Ophalen bij Rijkswaterstaat (drie reeksen tegelijk; bij verversen alleen het nieuwe stuk), met vervanging van ontbrekende reeksen door een buur binnen 15 km |
 | `Pegel.swift` | Duitse meetpunten en waterstanden via PEGELONLINE (lijst hooguit eens per week, reeksen op het raster van 10 minuten gezet) |
-| `Hic.swift` | Belgische getijpunten via het HIC (meting, verwachting en astronomisch getij in één verzoek, cm TAW) |
+| `Hic.swift` | Belgische meetpunten met getij via het HIC (meting, verwachting en astronomisch getij in één verzoek, cm TAW) |
 | `Bsh.swift` | Astronomisch getij en kustverwachting voor Duitse meetpunten van het BSH (CC BY 4.0) |
 | `StationMapView.swift` | Kaart om een meetpunt te kiezen (MapKit, spelden samengevoegd bij uitzoomen) |
 | `Cache.swift` | Laatste gegevens per meetpunt op schijf, zodat de grafiek bij starten en vegen meteen staat |
@@ -156,7 +156,7 @@ Compileert de logica (alles zonder SwiftUI/UIKit) samen met `Tests/main.swift` e
 | `ContentView.swift` | Hoofdscherm (staand en liggend) |
 | `SettingsView.swift`, `StationPickerView.swift`, `MoonScreen.swift` | Instellingen, meetpunt kiezen, zon en maan (met schemering en getijverschil) |
 | `Astro.swift`, `GetijMaand.swift` | Op- en ondergang en schemering; getijverschil per dag en springtij/doodtij uit een maand astronomisch getij |
-| `Changelog.swift` | "Wat is er nieuw": bij elke versie aanvullen |
+| `Changelog.swift` | "Over deze versie": wat de app kan; bij elke nieuwe versie aanvullen |
 | `Extra.swift`, `ExtraView.swift`, `TempStations.swift` | Watertemperatuur en afvoer van Rijkswaterstaat |
 | `InfoView.swift` | Informatiepagina met handleiding en uitleg over het getij |
 | `GetijKalender.swift`, `GetijKalenderView.swift` | Getijkalender: gegevens per maand en het scherm |
@@ -175,6 +175,7 @@ python3 ios/tools/genereer_stations.py   # leest android/.../Stations.java
 python3 ios/tools/maak_icoon.py          # app-icoon (zelfde tekening als op Android)
 ```
 
-Nieuwe versie: `MARKETING_VERSION` en `CURRENT_PROJECT_VERSION` in het project ophogen en
+iOS en Android houden hetzelfde versienummer (jaar.maand.volgnummer, zonder voorloopnul, bijvoorbeeld 2026.12.1); `tools/controleer_samenhang.py`
+controleert dat. Nieuwe versie: `MARKETING_VERSION` en `CURRENT_PROJECT_VERSION` in het project ophogen en
 `Changelog.swift` aanvullen. Nieuwe functie: ook `InfoView.swift`, `vertalingen/en.txt` (daarna
 `python3 tools/vertalingen.py`), de README's en de [App Store-vermelding](appstore/vermelding.md) in beide talen bijwerken.

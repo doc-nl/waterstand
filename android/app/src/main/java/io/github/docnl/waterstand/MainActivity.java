@@ -779,7 +779,7 @@ public class MainActivity extends Activity {
         if ((tempOn() || flowOn()) && nlSt) extraNote(box, L.t("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."));
         if (windOn()) {
             // Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
-            extraNote(box, L.t("Wind: weerdata door Open-Meteo.com (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting."));
+            extraNote(box, L.t("Wind: weerdata door Open-Meteo.com (CC BY 4.0), een verwachting van het weermodel voor de locatie van het meetpunt, geen meting."));
             addSourceLink(box, "open-meteo.com", "https://open-meteo.com/");
         }
         ScrollView sv = new ScrollView(this);
@@ -2774,7 +2774,7 @@ public class MainActivity extends Activity {
                 depthInfo.setVisibility(depthOn ? View.VISIBLE : View.GONE);
                 alatSource.setVisibility(alatOn() ? View.VISIBLE : View.GONE);
                 nightInfo.setText(nightMode == 1 ? L.t("Altijd rood en gedimd")
-                        : nightMode == 2 ? L.t("Rood en gedimd als je telefoon op donker staat") : L.t("Normale kleuren"));
+                        : nightMode == 2 ? L.t("Rood en gedimd als je telefoon op donker staat") : L.t("Gewone kleuren"));
                 int taal = L.index(Taal.pref(MainActivity.this)) + 1;
                 selectSegment(taalSeg, taal);
                 taalInfo.setText(taal == 0 ? L.t("Volgt de taal van je telefoon ({0})", L.naam(L.toestel(Taal.toestelTalen())))
@@ -2856,7 +2856,7 @@ public class MainActivity extends Activity {
         scroll.addView(box);
         final AlertDialog dialog = Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setView(scroll)
-                .setNeutralButton(L.t("Wat is er nieuw"), new DialogInterface.OnClickListener() {
+                .setNeutralButton(L.t("Over deze versie"), new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         showChangelog();
@@ -2939,7 +2939,7 @@ public class MainActivity extends Activity {
 
     private String landText(String land) {
         if (Stations.BE.equals(land)) {
-            return L.t("HIC (Waterbouwkundig Laboratorium): {0} getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", Hic.STATIONS.length);
+            return L.t("HIC (Waterbouwkundig Laboratorium): {0} meetpunten met getij aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", Hic.STATIONS.length);
         }
         if (Stations.DE.equals(land)) {
             Stations.Station[] de = Pegel.stations();
@@ -2976,7 +2976,7 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.addView(t);
         showStyled(Sluitknop.dialoog(new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-                .setView(sv), this, L.t("Wat is er nieuw"), new Runnable() {
+                .setView(sv), this, L.t("Over deze versie"), new Runnable() {
                     @Override
                     public void run() {
                         openSettings();

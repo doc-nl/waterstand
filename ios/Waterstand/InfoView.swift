@@ -58,10 +58,10 @@ struct InfoView: View {
     @ViewBuilder private var handleiding: some View {
         InfoSection(L("Het hoofdscherm"), icon: "drop.fill") {
             Para(L("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding."))
-            Para(L("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."))
+            Para(L("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische meetpunten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."))
             Para(L("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), met de dag ervoor als het niet vandaag is (\"za 02:20\"), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."))
             Para(L("HW en LW op het hoofdscherm komen uit de verwachting, met wind en rivierafvoer erin. Daarom staat er \"verwacht\" bij. Is er te weinig verwachting, dan rekent de app ze uit het astronomisch getij en staat er \"astronomisch\". De getijkalender is altijd astronomisch, dus die getallen wijken af."))
-            Para(L("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting."))
+            Para(L("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de locatie van het meetpunt (Open-Meteo), geen meting."))
         }
         InfoSection(L("De lijnen in de grafiek"), icon: "chart.xyaxis.line") {
             LegendRow(color: Theme.meas, lijn: .vol, name: L("Gemeten"),
@@ -122,7 +122,7 @@ struct InfoView: View {
             Bullet(L("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."))
             Bullet(L("Scherm aan laten: handig als waterstandsklok aan de lader."))
             Bullet(L("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."))
-            Bullet(L("Wat is er nieuw: per versie wat er veranderd is."))
+            Bullet(L("Over deze versie: wat de app kan en, na een update, wat er nieuw is."))
         }
         InfoSection(L("Melding bij grens"), icon: "bell.badge") {
             Para(L("Zet bij een alarm (RWS of Eigen) Melding bij grens aan en je krijgt een pushmelding zodra de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Met Van tevoren komt de melding tot 3 uur eerder. Elke keer dat het water een grens passeert krijg je één melding, voor het meetpunt dat de app het laatst toonde."))
@@ -133,7 +133,7 @@ struct InfoView: View {
             Para(L("Tik op de widget om de app op dat meetpunt te openen. Een driehoekje en een gekleurd getal betekenen dat een grens van Rijkswaterstaat gehaald is."))
         }
         InfoSection(L("Gegevens"), icon: "antenna.radiowaves.left.and.right") {
-            Para(L("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."))
+            Para(L("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van het HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."))
             Para(L("De app bewaart de laatste gegevens per meetpunt, zodat de grafiek meteen staat, ook zonder internet. Is de laatste meting ouder dan 25 minuten, dan staat bovenaan in geel van wanneer hij is en hoe oud."))
         }
         InfoSection(L("Privacy"), icon: "hand.raised") {
@@ -154,7 +154,7 @@ struct InfoView: View {
             Para(L("Het getij komt vanuit de Atlantische Oceaan als een golf de Noordzee in en draait daar tegen de klok in rond. Daarom is het in Vlissingen eerder hoogwater dan in Hoek van Holland, en daar weer eerder dan in Den Helder en Delfzijl. Het verschil tussen hoog en laag (het getijverschil) is bij Vlissingen bijna 4 meter, bij Den Helder ruim 1 meter."))
         }
         InfoSection(L("Springtij en doodtij"), icon: "moon.stars") {
-            Para(L("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil."))
+            Para(L("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein getijverschil."))
             Para(L("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het grootste getijverschil (hoogwater min laagwater) vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna. Een agger, een dubbel laagwater of een dubbele hoogwatertop telt daarbij één keer. Zo staan ze op het maanscherm, onder het maantje en in de getijkalender (S en D)."))
         }
         InfoSection(L("Astronomisch, verwacht en gemeten"), icon: "chart.xyaxis.line") {

@@ -131,7 +131,7 @@ Watertemperatuur en afvoer komen ook van Rijkswaterstaat, elke 15 minuten: de te
 
 ### Hoog- en laagwater, agger en maan
 
-Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of uit het astronomisch getij als er geen verwachting is). Ze staan er alleen bij meetpunten met getij. Een hoogwater is het hoogste punt binnen twee uur aan beide kanten, ook als de top lang en vlak is (Den Helder). Laagwaters zoekt de firmware per periode tussen twee hoogwaters. Liggen er in zo'n periode twee duidelijke dieptepunten, hooguit ongeveer 5 uur uit elkaar en met een opleving van minstens 5 cm ertussen, dan is het een agger. Een rimpel van een paar centimeter vlak na laagwater telt niet mee. Een vlak stuk tijdens het zakken (zoals bij Dordrecht) telt niet als laagwater. Zon, maan en schemering worden berekend uit de datum en de plek; daar is geen internet voor nodig.
+Hoog- en laagwater worden berekend uit de verwachting van Rijkswaterstaat (of uit het astronomisch getij als er geen verwachting is). Ze staan er alleen bij meetpunten met getij. Een hoogwater is het hoogste punt binnen twee uur aan beide kanten, ook als de top lang en vlak is (Den Helder). Laagwaters zoekt de firmware per periode tussen twee hoogwaters. Liggen er in zo'n periode twee duidelijke dieptepunten, hooguit ongeveer 5 uur uit elkaar en met een opleving van minstens 5 cm ertussen, dan is het een agger. Een rimpel van een paar centimeter vlak na laagwater telt niet mee. Een vlak stuk tijdens het zakken (zoals bij Dordrecht) telt niet als laagwater. Zon, maan en schemering worden berekend uit de datum en de locatie; daar is geen internet voor nodig.
 
 ### Meetpunten
 

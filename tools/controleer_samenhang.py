@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Controleert dat firmware, Android-app en iOS-app dezelfde gegevens gebruiken:
-meetpunten (code, naam, plaats, reeksen), grenzen van Rijkswaterstaat en testgegevens.
+meetpunten (code, naam, plaats, reeksen), grenzen van Rijkswaterstaat en testgegevens. Ook moeten iOS en Android hetzelfde versienummer hebben.
 
     python3 tools/controleer_samenhang.py
 
@@ -128,6 +128,21 @@ for f in sorted((ROOT / "test/fixtures").glob("*.json")):
     kopie = ROOT / "android/test/fixtures" / f.name
     if kopie.exists() and md5(kopie.relative_to(ROOT)) != md5(f.relative_to(ROOT)):
         fout(f"testgegevens {f.name} verschillen tussen firmware en Android")
+
+# ---- Versienummer: iOS en Android gelijk ------------------------------------------------
+gradle = lees("android/app/build.gradle")
+bouw = lees("android/build.sh")
+versies = {
+    "iOS (project.pbxproj)": set(re.findall(r"MARKETING_VERSION = ([^;]+);", lees("ios/Waterstand.xcodeproj/project.pbxproj"))),
+    "Android (build.gradle)": set(re.findall(r'versionName "([^"]+)"', gradle)),
+    "Android (build.sh)": set(re.findall(r"VERSION_NAME:-([^}]+)}", bouw)),
+    "iOS (Changelog.swift)": set(re.findall(r'Version\(name: "([^"]+)"', (SWIFT / "Changelog.swift").read_text(encoding="utf-8"))[:1]),
+    "Android (Changelog.java)": set(re.findall(r'^\s*\{"([\d.]+)", ', (JAVA / "Changelog.java").read_text(encoding="utf-8"), re.M)[:1]),
+}
+if len(set().union(*versies.values())) != 1 or not all(versies.values()):
+    fout("versienummers verschillen: " + ", ".join(f"{k} {'/'.join(sorted(v)) or 'niet gevonden'}" for k, v in versies.items()))
+if re.findall(r"versionCode (\d+)", gradle) != re.findall(r"VERSION_CODE:-(\d+)}", bouw):
+    fout("versiecode in build.gradle en build.sh verschilt")
 
 # ---- Alleen https --------------------------------------------------------------------------
 for p in list((ROOT / "src").glob("*.cpp")) + list(JAVA.glob("*.java")) + list(SWIFT.glob("*.swift")):
