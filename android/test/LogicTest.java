@@ -81,6 +81,22 @@ public final class LogicTest {
         check(d.shownTides(NOW).hw.valid, "met astronomisch wel HW");
     }
 
+    /** Hoek van Holland, 26-11-2026: na een agger eerst een rimpel (-69), dan pas het echte laagwater (-73). */
+    static void rimpelVoorLaagwater() {
+        int[][] p = {{-38, 116}, {-7, -79}, {0, -61}, {6, -69}, {8, -69}, {9, -68}, {11, -68}, {15, -73}, {20, -59}, {35, 129}, {73, -82}, {100, 140}};
+        WaterData d = new WaterData(NOW);
+        for (int k = 0; k + 1 < p.length; ++k) {
+            for (int i = p[k][0]; i <= p[k + 1][0]; ++i) {
+                double f = (double) (i - p[k][0]) / (p[k + 1][0] - p[k][0]);
+                d.put(WaterData.VERWACHTING, NOW + i * 600L, p[k][1] + f * (p[k + 1][1] - p[k][1]));
+            }
+        }
+        d.valid = true;
+        WaterData.TideInfo ti = d.nextTides(NOW);
+        check(ti.lw.valid && ti.lw.value == -73 && ti.lw.time == NOW + 15 * 600L, "rimpel voor laagwater: " + ti.lw.value);
+        check(ti.agger && ti.lw2.value == -79, "agger blijft: " + ti.lw2.value);
+    }
+
     static void parsing() throws Exception {
         WaterData d = new WaterData(NOW);
         check(Rws.storeMeasurements("{}", WaterData.METING, d) == 0, "leeg antwoord");
@@ -193,6 +209,7 @@ public final class LogicTest {
     public static void main(String[] args) throws Exception {
         levels();
         plateaus();
+        rimpelVoorLaagwater();
         parsing();
         format();
         tij();

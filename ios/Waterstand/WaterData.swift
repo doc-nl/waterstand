@@ -317,13 +317,13 @@ final class WaterData {
         }
 
         for k in 0..<lows.count {
-            let i = lows[k]
-            if i <= nowSlot || WaterData.ripple(v, lows, highs, k, nowSlot) { continue }
+            if lows[k] <= nowSlot || WaterData.ripple(v, lows, highs, k, nowSlot) { continue }
+            let i = WaterData.voorbijRimpel(v, lows, highs, k)
             info.lw = Tide(timeOf(i), v[i])
             let pi = WaterData.period(highs, i)
             for m in 0..<lows.count {
                 let lm = lows[m]
-                if m == k || WaterData.period(highs, lm) != pi { continue }
+                if lm == i || WaterData.period(highs, lm) != pi { continue }
                 // Een agger: twee laagwaters binnen ongeveer 5 uur, niet twee gewone laagwaters.
                 if abs(lm - i) > 5 * sph { continue }
                 let a = min(lm, i), b = max(lm, i)
@@ -357,6 +357,19 @@ final class WaterData {
             if bump - v[i] < 5 { return true }
         }
         return false
+    }
+
+    /// Zakt het water na laagwater k nog verder, met een bult van minder dan 5 cm ertussen (geen agger)?
+    /// Dan is k maar een rimpel en geldt het laagste punt erna.
+    private static func voorbijRimpel(_ v: [Int], _ lows: [Int], _ highs: [Int], _ k: Int) -> Int {
+        var i = lows[k]
+        for lm in lows[(k + 1)...] {
+            if period(highs, lm) != period(highs, i) { break }
+            let bump = v[i...lm].filter { $0 != noValue }.max() ?? v[i]
+            if bump - v[i] >= 5 { break }
+            if v[lm] < v[i] { i = lm }
+        }
+        return i
     }
 
     private static func period(_ highs: [Int], _ i: Int) -> Int {

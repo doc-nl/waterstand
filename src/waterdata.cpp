@@ -342,13 +342,27 @@ TideInfo nextTides(const Data &d, time_t now) {
     return false;
   };
 
+  // Zakt het water na laagwater k nog verder, met een bult van minder dan 5 cm ertussen
+  // (geen agger)? Dan is k maar een rimpel en geldt het laagste punt erna.
+  auto voorbijRimpel = [&](int k) {
+    int i = lows[k];
+    for (int m = k + 1; m < nLow && period(lows[m]) == period(i); ++m) {
+      int bump = v[i];
+      for (int j = i; j <= lows[m]; ++j)
+        if (v[j] != NO_VALUE && v[j] > bump) bump = v[j];
+      if (bump - v[i] >= 5) break;
+      if (v[lows[m]] < v[i]) i = lows[m];
+    }
+    return i;
+  };
+
   for (int k = 0; k < nLow; ++k) {
     if (lows[k] <= nowSlot || ripple(k)) continue;
-    int i = lows[k];
+    int i = voorbijRimpel(k);
     info.lw = {true, timeOf(i), v[i]};
     // Zoek een tweede laagwater in dezelfde periode (agger).
     for (int m = 0; m < nLow; ++m) {
-      if (m == k || period(lows[m]) != period(i)) continue;
+      if (lows[m] == i || period(lows[m]) != period(i)) continue;
       // Een agger: twee laagwaters binnen ongeveer 5 uur, niet twee gewone.
       if (lows[m] - i > 5 * SLOTS_PER_HOUR || i - lows[m] > 5 * SLOTS_PER_HOUR) continue;
       int a = lows[m] < i ? lows[m] : i;
