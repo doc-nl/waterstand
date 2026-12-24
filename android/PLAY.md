@@ -46,7 +46,7 @@ tijd mee als de openbare release dichterbij komt.
    - App-toegang: alle functies zonder inloggen
    - Advertenties: nee
    - Inhoudsclassificatie: vragenlijst, categorie *Hulpprogramma's/overig*; alles nee → PEGI 3
-   - Doelgroep: 18+ (of 13+); niet gericht op kinderen
+   - Doelgroep: 13–15, 16–17 en 18+; niet gericht op kinderen
    - Gegevensveiligheid: zie hieronder
    - Overheidsapp: nee. Financiële functies: geen. Gezondheid: geen. Nieuwsapp: nee.
 3. *Testen → Interne test → Testers*: maak een lijst met e-mailadressen (Google-accounts).
@@ -59,8 +59,7 @@ tijd mee als de openbare release dichterbij komt.
 
 - Verzamelt of deelt de app gebruikersgegevens? **Nee.** De locatie blijft op het toestel
   (Google telt alleen gegevens die het toestel verlaten). Instellingen staan alleen lokaal.
-- Gegevens versleuteld tijdens overdracht: ja (alle verbindingen via HTTPS).
-- Verwijderen van gegevens: niet van toepassing (geen account).
+- Bij "Nee" vraagt Google niet verder naar versleuteling en verwijderen. (Alle verbindingen gaan via HTTPS en er is geen account.)
 - Toestemmingen: globale locatie (dichtstbijzijnde meetpunt) en meldingen (alleen als je Melding bij grens aanzet).
 
 ## 5. Store-vermelding
@@ -73,7 +72,7 @@ Hoofdtaal Nederlands; voeg Engels (Verenigd Koninkrijk, en-GB) toe als vertaling
 
 **Korte beschrijving (max. 80):** Waterstand, verwachting en getij van het meetpunt bij jou in de buurt. (70)
 
-**Volledige beschrijving (max. 4000):** (3094)
+**Volledige beschrijving (max. 4000):** (3240)
 
 ```
 Waterstand laat de actuele waterstand zien van het dichtstbijzijnde meetpunt van Rijkswaterstaat, met een duidelijke grafiek van de meting, de verwachting en het astronomisch getij. Handig voor zeilers, sloepvaarders, vissers, kanoërs, wadlopers en iedereen die bij het water woont of werkt.
@@ -131,8 +130,8 @@ VRIJE SOFTWARE
 Waterstand is gemaakt door Marc Elvery, met hulp van Claude (Anthropic). De broncode is open (GPL-3.0): github.com/doc-nl/waterstand
 
 BRONNEN
-Rijkswaterstaat (open data), PEGELONLINE (WSV) en BSH (Duitsland), Hydrologisch Informatiecentrum (België), Dienst der Hydrografie (ALAT), kaart © OpenStreetMap-bijdragers. Weerdata door Open-Meteo.com (CC BY 4.0).
-Dit is geen officiële app van Rijkswaterstaat. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
+Waterstanden, verwachtingen en getij in Nederland: Rijkswaterstaat (rijkswaterstaatdata.nl). Duitsland: PEGELONLINE van de WSV (pegelonline.wsv.de) en BSH (bsh.de). België: Hydrologisch Informatiecentrum (waterinfo.vlaanderen.be). ALAT: Dienst der Hydrografie. Weerdata door Open-Meteo.com (CC BY 4.0). Kaart: © OpenStreetMap-bijdragers.
+Dit is geen officiële app van Rijkswaterstaat of een andere overheid. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
 **Releasenotities (max. 500):** (412)
@@ -154,7 +153,7 @@ Eerste versie:
 
 **Short description (max. 80):** Dutch water levels, forecast and tides from the gauging station nearest to you. (79)
 
-**Full description (max. 4000):** (3030)
+**Full description (max. 4000):** (3188)
 
 ```
 Waterstand shows the current water level at the nearest Dutch gauging station, with a clear chart of the measured level, the forecast and the astronomical tide. Handy for sailors, boaters, anglers, canoeists, mudflat walkers and anyone who lives or works by the water in the Netherlands.
@@ -212,8 +211,8 @@ FREE SOFTWARE
 Waterstand is made by Marc Elvery, with help from Claude (Anthropic). The source code is open (GPL-3.0): github.com/doc-nl/waterstand
 
 SOURCES
-Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological Information Centre (Belgium), Netherlands Hydrographic Service (ALAT), map © OpenStreetMap contributors. Weather data by Open-Meteo.com (CC BY 4.0).
-This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
+Water levels, forecasts and tides in the Netherlands: Rijkswaterstaat (rijkswaterstaatdata.nl). Germany: PEGELONLINE by the WSV (pegelonline.wsv.de) and BSH (bsh.de). Belgium: Hydrological Information Centre (waterinfo.vlaanderen.be). ALAT: Netherlands Hydrographic Service. Weather data by Open-Meteo.com (CC BY 4.0). Map: © OpenStreetMap contributors.
+This is not an official app of Rijkswaterstaat or any other government body. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
 **Release notes (max. 500):** (430)
@@ -232,7 +231,7 @@ First version:
 ### Overig
 
 Categorie *Weer* (of *Kaarten en navigatie*), tags getij/varen, e-mailadres voor contact (verplicht, wordt openbaar
-getoond), website `https://github.com/doc-nl/waterstand`.
+getoond), website `https://doc-nl.github.io/waterstand/support.html`.
 
 ## 6. Afbeeldingen
 

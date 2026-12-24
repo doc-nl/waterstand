@@ -1,5 +1,11 @@
 package io.github.docnl.waterstand;
 
+import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+
 /**
  * Wat de app kan en, vanaf de volgende versie, de wijzigingen per versie (nieuwste eerst).
  * Getoond via "Over deze versie" in de instellingen. De eerste versie beschrijft alle functies.
@@ -29,13 +35,24 @@ final class Changelog {
     }
 
     static CharSequence text() {
-        StringBuilder sb = new StringBuilder();
+        SpannableStringBuilder sb = new SpannableStringBuilder();
         for (String[] v : versions()) {
             if (sb.length() > 0) sb.append("\n\n");
+            int kop = sb.length();
             sb.append(L.t("Versie {0}", v[0]));
-            if (!v[1].isEmpty()) sb.append("\n").append(v[1]);
-            for (int i = 2; i < v.length; ++i) sb.append("\n").append(Format.DOT).append(" ").append(v[i]);
+            sb.setSpan(new StyleSpan(Typeface.BOLD), kop, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (!v[1].isEmpty()) regel(sb, v[1]);
+            for (int i = 2; i < v.length; ++i) regel(sb, Format.DOT + " " + v[i]);
         }
         return sb;
+    }
+
+    /** Nieuwe regel met een kleine witregel ervoor, zodat de punten uit elkaar te houden zijn. */
+    private static void regel(SpannableStringBuilder sb, String tekst) {
+        sb.append("\n");
+        int wit = sb.length();
+        sb.append("\n");
+        sb.setSpan(new RelativeSizeSpan(0.4f), wit, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(tekst);
     }
 }

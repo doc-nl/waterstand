@@ -79,11 +79,11 @@ FREE SOFTWARE
 Waterstand is made by Marc Elvery, with help from Claude (Anthropic). The source code is open (GPL-3.0): github.com/doc-nl/waterstand
 
 SOURCES
-Rijkswaterstaat (open data), PEGELONLINE (WSV) and BSH (Germany), Hydrological Information Centre (Belgium), Netherlands Hydrographic Service (ALAT). Weather data by Open-Meteo.com (CC BY 4.0).
-This is not an official Rijkswaterstaat app. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
+Water levels, forecasts and tides in the Netherlands: Rijkswaterstaat (rijkswaterstaatdata.nl). Germany: PEGELONLINE by the WSV (pegelonline.wsv.de) and BSH (bsh.de). Belgium: Hydrological Information Centre (waterinfo.vlaanderen.be). ALAT: Netherlands Hydrographic Service. Weather data by Open-Meteo.com (CC BY 4.0).
+This is not an official app of Rijkswaterstaat or any other government body. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
 
-(3026)
+(3183)
 
 ## Keywords (max. 100 bytes, commas without spaces)
 
@@ -94,6 +94,8 @@ tide,chart,Netherlands,Holland,high,low,sea,river,sailing,boat,fishing,surge,moo
 (94 bytes)
 
 ## What's new in this version
+
+Apple does not ask for this with the first version; use it for TestFlight and as a basis for the next version.
 
 ```
 First version:
