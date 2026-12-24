@@ -50,7 +50,7 @@ GETIJKALENDER
 MEETPUNTEN
 • Kiest automatisch het dichtstbijzijnde meetpunt, of kies zelf in een lijst of op de kaart
 • Ruim 300 meetpunten van Rijkswaterstaat: kust, Waddenzee, Zeeland, rivieren, meren en de Noordzee
-• Ook meetpunten in Duitsland en België
+• Ook meetpunten in Duitsland en België, aan te zetten in de instellingen
 • Veeg over de naam naar het volgende meetpunt in de buurt
 
 ALARM EN MELDINGEN
@@ -70,12 +70,14 @@ ZON, MAAN EN RIVIER
 • Watertemperatuur in de buurt, en de afvoer van de Rijn bij Lobith en de Maas bij Megen
 
 WIDGETS EN SIRI
-• Drie widgets voor je beginscherm, elk met een eigen meetpunt en eigen uren
+• Drie widgets voor je beginscherm, elk met een eigen meetpunt
+• Bij de widgets met grafiek kies je ook hoeveel uur je terug en vooruit kijkt
 • Vraag Siri naar de waterstand of het volgende hoog- of laagwater
 
 VOOR IEDEREEN
 • Nederlands en Engels
-• Werkt met VoiceOver, Stembediening en Verminder beweging
+• Werkt met VoiceOver, Stembediening, grotere tekst en Verminder beweging
+• De laatste gegevens blijven bewaard, dus de grafiek staat er ook zonder internet
 • Handleiding en uitleg over eb, vloed, springtij en de agger in de app
 
 PRIVACY
@@ -89,7 +91,13 @@ Waterstanden, verwachtingen en getij in Nederland: Rijkswaterstaat (rijkswaterst
 Dit is geen officiële app van Rijkswaterstaat of een andere overheid. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-(3237)
+(3434)
+
+Zonder Belgische meetpunten veranderen in de beschrijving alleen deze twee regels:
+
+- `• Ook meetpunten in Duitsland en België, aan te zetten in de instellingen` wordt
+  `• Ook meetpunten in Duitsland, aan te zetten in de instellingen`
+- onder BRONNEN vervalt `België: Hydrologisch Informatiecentrum (waterinfo.vlaanderen.be).`
 
 De Android-app wordt hier bewust niet genoemd: Apple staat namen van andere mobiele platforms in de
 vermelding niet toe (richtlijn 2.3.10).
@@ -138,7 +146,7 @@ Eerste versie:
 
 - **Header** (5244 × 2950): [`header.png`](header.png), gemaakt uit [`header.svg`](header.svg) met
   `ios/tools/maak_header_getij.py`. Er staat geen tekst op, dus hij past bij beide talen.
-- **Schermafdrukken**: gemaakt met versie 4.5 op 22 december 2026, in het Nederlands en het Engels, met
+- **Schermafdrukken**: gemaakt met versie 2026.12.1 (build 42) op 24 december 2026, in het Nederlands en het Engels, met
   `ios/tools/screenshots.sh` en daarna `ios/tools/screenshots/afwerken.py`. Nodig zijn iPhone 6,9"
   (1320 × 2868, staand) en, omdat de app ook op iPad draait, iPad 13" (2064 × 2752). Kleinere formaten schaalt Apple zelf.
   Voor de iPad zijn 1, 2, 4, 5 en 6 het mooist: de andere schermen openen daar als klein venster of zijn deels leeg.
