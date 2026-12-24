@@ -52,7 +52,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Hoofdscherm: waterstand van het dichtstbijzijnde (of gekozen) meetpunt van Rijkswaterstaat,
@@ -80,7 +79,12 @@ public class MainActivity extends Activity {
 
     private SharedPreferences prefs;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /**
+     * Werk op de achtergrond, een voor een. Komt er na onDestroy nog een antwoord binnen (app net gesloten of
+     * taal gewisseld), dan wordt nieuw werk stil overgeslagen in plaats van een RejectedExecutionException.
+     */
+    private final ExecutorService executor = new java.util.concurrent.ThreadPoolExecutor(1, 1, 0, java.util.concurrent.TimeUnit.SECONDS,
+            new java.util.concurrent.LinkedBlockingQueue<Runnable>(), new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy());
 
     private WaterData shown;
     /** Meetpunt waar `shown` bij hoort (ook als het uit de cache komt), of null. */
@@ -219,6 +223,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         executor.shutdownNow();
+        handler.removeCallbacksAndMessages(null);
     }
 
     /** Terug-gebaar sluit het maanscherm. Vanaf Android 13 via OnBackInvokedCallback
@@ -1883,6 +1888,9 @@ public class MainActivity extends Activity {
         } else if (statusKind != Kind.INFO || !shown.valid || shown.lastMeasurement == WaterData.NO_VALUE) {
             buf = !statusText.isEmpty() ? statusText : (shown.valid ? L.t("geen actuele meting") : "");
             color = statusKind == Kind.ERROR ? Theme.ERR : statusKind == Kind.WARNING ? Theme.WARN : Theme.DIM;
+            // Geen verbinding: ook zeggen hoe oud de getoonde waterstand is, anders lijkt hij van nu
+            long oudMin = shown.lastMeasurement == WaterData.NO_VALUE ? 0 : (now - shown.lastMeasurementTime) / 60;
+            if (shown.valid && !buf.isEmpty() && oudMin > 25) buf += "\n" + Format.staleData(shown.lastMeasurementTime, oudMin);
         } else {
             // Tijd van de meting (of hoe oud de data is), met daarachter een melding van het alarm
             String t = Format.clock(shown.lastMeasurementTime);

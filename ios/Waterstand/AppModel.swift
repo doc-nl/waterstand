@@ -653,13 +653,17 @@ final class AppModel: NSObject, ObservableObject {
 
     var status: (String, Color) {
         if let toast { return (toast, Theme.dim) }
+        let ageMin = (now - shown.lastMeasurementTime) / 60
         if statusKind != .info || !shown.valid || shown.lastMeasurement == WaterData.noValue {
             let text = !statusText.isEmpty ? statusText : (shown.valid ? L("geen actuele meting") : "")
             let color = statusKind == .error ? Theme.err : statusKind == .warning ? Theme.warn : Theme.dim
+            // Geen verbinding: ook zeggen hoe oud de getoonde waterstand is, anders lijkt hij van nu
+            if shown.valid, !text.isEmpty, shown.lastMeasurement != WaterData.noValue, ageMin > 25 {
+                return (text + "\n" + Format.staleData(shown.lastMeasurementTime, ageMin: ageMin), color)
+            }
             return (text, color)
         }
         let t = Format.clock(shown.lastMeasurementTime)
-        let ageMin = (now - shown.lastMeasurementTime) / 60
         if ageMin > 25 { return (Format.staleData(shown.lastMeasurementTime, ageMin: ageMin), Theme.warn) }
         // Grens gehaald of verwacht: tijd van de meting plus de melding, zonder waterstand
         // (die staat al groot in beeld en in de grafiek)

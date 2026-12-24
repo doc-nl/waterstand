@@ -81,9 +81,8 @@ struct ContentView: View {
         }
         .onAppear { model.resume() }
         // Een fout (geen verbinding, geen data) ook uitspreken: hij verschijnt zonder focuswissel
-        .onChange(of: model.status.0) {
-            let (tekst, kleur) = model.status
-            if kleur == Theme.err { Voorlezen.meld(tekst) }
+        .onChange(of: model.statusKind == .error ? model.statusText : "") { _, tekst in
+            if !tekst.isEmpty { Voorlezen.meld(tekst) }
         }
         .task(id: snKey) { await loadSpringNeap() }
     }
