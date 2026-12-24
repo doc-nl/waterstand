@@ -145,6 +145,9 @@ Eerste versie:
   (1320 × 2868, staand) en, omdat de app ook op iPad draait, iPad 13" (2064 × 2752). Kleinere formaten schaalt Apple zelf.
   Voor de iPad zijn 1, 2, 4, 5 en 6 het mooist: de andere schermen openen daar als klein venster of zijn deels leeg.
 
+- **Zoekresultaten** (3840 × 2560): drie iPhone-schermafdrukken naast elkaar, per taal gemaakt met
+  `ios/tools/maak_zoekafbeelding.py`.
+
 De volgorde, met Hoek van Holland op donderdag 26 november 2026, 9:41 uur (twee dagen na volle maan,
 springtij, met een dubbel laagwater):
 
