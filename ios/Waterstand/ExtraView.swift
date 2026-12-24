@@ -17,7 +17,7 @@ struct ExtraView: View {
                     } else {
                         note(L("Nog geen gegevens opgehaald."))
                     }
-                    if model.flowOn { note(L("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.")) }
+                    if model.flowOn && (model.station?.land ?? .nl) == .nl { note(L("Afvoer is de hoeveelheid rivierwater die per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen; bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer betekent hogere waterstanden langs de rivieren, en tot in de Biesbosch en rond Dordrecht vooral als dat samenvalt met hoog tij. Gemiddeld voert de Rijn bij Lobith zo'n 2.200 m³/s af, de Maas bij Megen zo'n 250 m³/s.")) }
                     if (model.tempOn || model.flowOn) && (model.station?.land ?? .nl) == .nl {
                         note(L("Bron: Rijkswaterstaat (Waterwebservices), metingen en verwachting."))
                     }

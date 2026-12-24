@@ -15,7 +15,7 @@ enum Stations {
             }
         }
 
-        /// Naam van de bron in foutmeldingen.
+        /// Naam van de bron in foutmeldingen en onder de legenda.
         var bron: String {
             switch self {
             case .nl: return "Rijkswaterstaat"

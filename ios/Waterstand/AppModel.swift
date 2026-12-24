@@ -415,11 +415,14 @@ final class AppModel: NSObject, ObservableObject {
             info.wind = w
             extraFetching = false
             guard station === st else { return }
+            let empty = info.temp == nil && info.flows.isEmpty && info.wind == nil
+            // Niets binnen (geen verbinding): houd wat er al stond, zolang dat niet te oud is
+            if empty, extraFor == st.code, let old = extra, t - old.fetchedAt < Cache.extraMaxAgeSeconds { return }
             extra = info
             extraFor = st.code
             extraAskedRws = rws
             extraAskedWind = wind
-            if info.temp != nil || !info.flows.isEmpty || info.wind != nil { Cache.saveExtra(info, code: st.code) }
+            if !empty { Cache.saveExtra(info, code: st.code) }
         }
     }
 
@@ -784,7 +787,10 @@ final class AppModel: NSObject, ObservableObject {
     /// Veeg over naam of getal: het volgende (dir = +1, verder weg) of vorige meetpunt in de
     /// lijst op afstand. Het gekozen meetpunt staat daarna vast.
     func stationStep(_ dir: Int) {
-        guard let st = station, hasHome else { return }
+        guard let st = station, hasHome else {
+            showToast(L("Locatie onbekend: kies een meetpunt in de lijst"))
+            return
+        }
         let list = Stations.byDistance(homeLat, homeLon).filter { $0.full || showBare || $0 === st }
         guard let at = list.firstIndex(where: { $0 === st }) else { return }
         let to = at + dir

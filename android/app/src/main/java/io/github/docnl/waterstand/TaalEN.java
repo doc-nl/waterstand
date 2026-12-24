@@ -517,7 +517,7 @@ final class TaalEN {
         t.put("{0} terug", "{0} back");
         t.put("{0} u", "{0} h");
         t.put("{0} uur", "{0} h");
-        t.put("{0} van Rijkswaterstaat voor dit meetpunt", "{0} from Rijkswaterstaat for this station");
+        t.put("{0} van {1} voor dit meetpunt", "{0} from {1} for this station");
         t.put("{0} vooruit", "{0} ahead");
         t.put("{0} {1} Bft", "{0} {1} Bft");
         t.put("{0} °C t.o.v. 24 uur eerder", "{0} °C compared to 24 hours earlier");
