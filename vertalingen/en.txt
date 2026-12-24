@@ -199,8 +199,8 @@ geen verwachting
 = no forecast
 geen astronomisch getij
 = no astronomical tide
-{0} van Rijkswaterstaat voor dit meetpunt
-= {0} from Rijkswaterstaat for this station
+{0} van {1} voor dit meetpunt
+= {0} from {1} for this station
 agger · 2e laagwater {0}
 = agger · 2nd low water {0}
 agger · 1e laagwater was {0}

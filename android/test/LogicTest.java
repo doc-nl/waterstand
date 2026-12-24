@@ -134,6 +134,33 @@ public final class LogicTest {
         }
     }
 
+    /** Temperatuur, afvoer en wind komen hetzelfde terug van schijf; te oud of een ander meetpunt niet. */
+    static void extraCache() throws Exception {
+        Extra.Info e = new Extra.Info();
+        e.fetchedAt = NOW;
+        e.temp = new Extra.Temp(Extra.TEMP_STATIONS[0], 3.5, 6.2, NOW - 600, Double.NaN);
+        e.flows.add(new Extra.Flow(Extra.RIVERS[0], 2027, NOW - 1200, 1900, 2100, NOW + 7200));
+        java.util.List<Wind.Hour> uren = new java.util.ArrayList<>();
+        uren.add(new Wind.Hour(NOW + 3600, 9, 14, 250));
+        e.wind = new Wind.Info(new Wind.Hour(NOW, 8, 12, 240), uren);
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        Cache.writeExtra(e, "test", new java.io.DataOutputStream(b));
+        Extra.Info r = leesExtra(b, "test", NOW + 3600);
+        check(r != null && r.fetchedAt == NOW, "extra terug van schijf");
+        if (r == null) return;
+        check(r.temp.place == Extra.TEMP_STATIONS[0] && r.temp.value == 6.2 && r.temp.time == NOW - 600
+                && Double.isNaN(r.temp.change24h), "temperatuur uit cache");
+        check(r.flows.size() == 1 && r.flows.get(0).river == Extra.RIVERS[0] && r.flows.get(0).value == 2027
+                && r.flows.get(0).peakTime == NOW + 7200, "afvoer uit cache");
+        check(r.wind.now.speed == 8 && r.wind.hours.size() == 1 && r.wind.hours.get(0).from == 250, "wind uit cache");
+        check(leesExtra(b, "test", NOW + Cache.EXTRA_MAX_AGE_SECONDS) == null, "extra na zes uur te oud");
+        check(leesExtra(b, "anders", NOW) == null, "extra van een ander meetpunt");
+    }
+
+    private static Extra.Info leesExtra(java.io.ByteArrayOutputStream b, String code, long now) throws Exception {
+        return Cache.readExtra(new java.io.DataInputStream(new java.io.ByteArrayInputStream(b.toByteArray())), code, now);
+    }
+
     /** De tabellen met meetpunten en grenzen zijn consistent. */
     static void tables() {
         Set<String> codes = new HashSet<>();
@@ -169,6 +196,7 @@ public final class LogicTest {
         parsing();
         format();
         tij();
+        extraCache();
         tables();
         System.out.println(failures == 0 ? "Alle extra tests geslaagd" : failures + " extra test(s) mislukt");
         System.exit(failures == 0 ? 0 : 1);

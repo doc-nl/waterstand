@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -24,7 +25,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Instellingen van een widget bij het plaatsen (en bij opnieuw instellen): het meetpunt,
@@ -38,6 +38,12 @@ public class WidgetConfigActivity extends Activity {
     private final List<Stations.Station> all = new ArrayList<>();
     private final List<Stations.Station> shown = new ArrayList<>();
     private ArrayAdapter<String> adapter;
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        Taal.zetVenstertaal(this, base);
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -59,8 +65,6 @@ public class WidgetConfigActivity extends Activity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(Theme.BG);
-        col.setFitsSystemWindows(true);
         col.setPadding((int) (16 * dp), (int) (16 * dp), (int) (16 * dp), 0);
 
         TextView title = new TextView(this);
@@ -125,7 +129,12 @@ public class WidgetConfigActivity extends Activity {
             }
         });
         col.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
-        setContentView(col);
+        // Eigen laag voor de systeembalken: fitsSystemWindows vervangt de eigen marges van een view
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Theme.BG);
+        root.setFitsSystemWindows(true);
+        root.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(root);
     }
 
     /** Rij knoppen met uren. Een oudere widget kan een aantal hebben dat er niet bij staat: dat komt er dan bij. */
@@ -188,10 +197,10 @@ public class WidgetConfigActivity extends Activity {
     }
 
     private void filter(String q) {
-        q = q.trim().toLowerCase(Locale.ROOT);
+        q = MainActivity.zoekVorm(q.trim());
         shown.clear();
         for (Stations.Station s : all) {
-            if (q.isEmpty() || s.naam.toLowerCase(Locale.ROOT).contains(q) || s.code.contains(q)) shown.add(s);
+            if (q.isEmpty() || MainActivity.zoekVorm(s.naam).contains(q) || s.code.contains(q)) shown.add(s);
         }
         adapter.clear();
         adapter.add(L.t("Automatisch (dichtstbij)"));

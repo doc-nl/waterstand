@@ -121,6 +121,12 @@ public class MainActivity extends Activity {
     // ---- Levenscyclus -----------------------------------------------------------------------
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        Taal.zetVenstertaal(this, base);
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         Taal.pasToe(this);
@@ -140,6 +146,7 @@ public class MainActivity extends Activity {
         shown = new WaterData(nowMs() / 1000L);
         Pegel.file = new java.io.File(getFilesDir(), "pegel-meetpunten.json");
         Cache.dir = new java.io.File(getCacheDir(), "waterdata");
+        Cache.extraDir = new java.io.File(getCacheDir(), "waterextra");
         GetijKalender.dir = new java.io.File(getCacheDir(), "getijkalender");
         try {
             // Kaarttegels bewaren (vraagt de gebruiksregels van OpenStreetMap)
@@ -367,7 +374,7 @@ public class MainActivity extends Activity {
             WaterData cached = st != null ? Cache.load(st.code, nowMs() / 1000L) : null;
             shown = cached != null ? cached : new WaterData(nowMs() / 1000L);
             shownFor = cached != null ? st : null;
-            Extra.Info ce = st != null ? extraCache.get(st.code) : null;
+            Extra.Info ce = st != null ? bewaardeExtra(st.code) : null;
             if (ce != null) {
                 extra = ce;
                 extraFor = st.code;
@@ -563,7 +570,7 @@ public class MainActivity extends Activity {
         boolean missing = (wind && !extraAskedWind) || (rws && !extraAskedRws);
         if (st.code.equals(extraFor) && extra != null && t - extra.fetchedAt < 15 * 60 && !missing) return;
         if (!st.code.equals(extraFor)) {
-            extra = extraCache.get(st.code);
+            extra = bewaardeExtra(st.code);
             renderExtra();
         }
         extraFetching = true;
@@ -608,16 +615,35 @@ public class MainActivity extends Activity {
                     public void run() {
                         extraFetching = false;
                         if (station != st) return;
+                        // Niets binnen (geen verbinding): houd wat er al stond, zolang dat niet te oud is
+                        if (info.isEmpty() && st.code.equals(extraFor) && extra != null
+                                && t - extra.fetchedAt < Cache.EXTRA_MAX_AGE_SECONDS) return;
                         extra = info;
                         extraFor = st.code;
                         extraAskedRws = rws;
                         extraAskedWind = wind;
-                        if (!info.isEmpty()) extraCache.put(st.code, info);
+                        if (!info.isEmpty()) {
+                            extraCache.put(st.code, info);
+                            Rws.POOL.execute(new Runnable() {
+                                @Override
+                                public void run() {
+                                    Cache.saveExtra(info, st.code);
+                                }
+                            });
+                        }
                         renderExtra();
                     }
                 });
             }
         });
+    }
+
+    /** Temperatuur, afvoer en wind van eerder (geheugen of schijf), of null als dat er niet of te oud is. */
+    private Extra.Info bewaardeExtra(String code) {
+        long now = nowMs() / 1000L;
+        Extra.Info e = extraCache.get(code);
+        if (e == null) e = Cache.loadExtra(code, now);
+        return e != null && now - e.fetchedAt < Cache.EXTRA_MAX_AGE_SECONDS ? e : null;
     }
 
     /** Watertemperatuur onder hoog- en laagwater tonen (standaard aan; oude instelling "extra" telt mee). */
@@ -884,7 +910,7 @@ public class MainActivity extends Activity {
 
     private TextView text(float sp, int color, int style) {
         TextView t = new TextView(this);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * tekstFactor);
         t.setTextColor(color);
         t.setTypeface(Typeface.create("sans-serif-medium", style));
         t.setIncludeFontPadding(false);
@@ -895,7 +921,16 @@ public class MainActivity extends Activity {
         return Math.round(dips * dp);
     }
 
+    /**
+     * Op het hoofdscherm groeit de tekst mee tot 130%, net als op de iPhone (125%). Daarboven bleef
+     * er staand geen ruimte over voor de grafiek. De andere schermen kunnen scrollen en volgen de
+     * lettergrootte van het toestel helemaal.
+     */
+    static final float MAX_HOOFD = 1.3f;
+    private float tekstFactor = 1f;
+
     private void buildUi() {
+        tekstFactor = Math.min(1f, MAX_HOOFD / getResources().getConfiguration().fontScale);
         root = new FrameLayout(this);
         root.setBackgroundColor(Theme.BG);
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -1008,8 +1043,8 @@ public class MainActivity extends Activity {
         unit.addView(tvTrend);
         // TalkBack leest getal, eenheid en trend als één zin bij het getal (zie renderA11y)
         unit.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        // Liggend met grote letters breder, anders komt "cm/u" op een tweede regel
-        big.addView(unit, new LinearLayout.LayoutParams(px(liggend ? Math.round(84 * Math.max(1f, Math.min(fontScale, 1.5f))) : 84), -2));
+        // Met grote letters breder, anders komt "cm/u" op een tweede regel (het getal krimpt zo nodig mee)
+        big.addView(unit, new LinearLayout.LayoutParams(px(Math.round(84 * Math.max(1f, Math.min(fontScale, MAX_HOOFD)))), -2));
         tvNum.setAccessibilityDelegate(stationActions);
         tvStation.setAccessibilityDelegate(stationActions);
 
@@ -1047,6 +1082,12 @@ public class MainActivity extends Activity {
             legendRow.addView(tvOpzet);
         }
         col.addView(legend, new LinearLayout.LayoutParams(-1, -2));
+        legend.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l != or - ol) v.post(new Runnable() { public void run() { fitLegend(); } });
+            }
+        });
         tvNote = text(13, Theme.DIM, Typeface.NORMAL);
         tvNote.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         tvNote.setGravity(Gravity.CENTER);
@@ -1154,6 +1195,7 @@ public class MainActivity extends Activity {
             row.addView(chart, rp);
             root.addView(row, new FrameLayout.LayoutParams(-1, -1));
         }
+        tekstFactor = 1f;
         setContentView(root);
         applyNight(getWindow().getDecorView());
     }
@@ -1291,6 +1333,34 @@ public class MainActivity extends Activity {
         if (room <= 0) return;  // nog niet opgemaakt
         float w = p.measureText(tvNum.getText().toString());
         if (w > room) tvNum.setTextSize(TypedValue.COMPLEX_UNIT_PX, p.getTextSize() * (room - 1) / w);
+    }
+
+    /**
+     * Maakt de legenda zo nodig kleiner, zodat hij op zijn regel past (smal toestel, grote letters),
+     * zoals op de iPhone. Anders viel het laatste cijfer van de opzet weg ("−1" in plaats van "−17").
+     */
+    private void fitLegend() {
+        if (legend == null || legend.getWidth() <= 0) return;  // nog niet opgemaakt
+        LinearLayout row = (LinearLayout) tvFcst.getParent();
+        float vast = 0, tekst = 0;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View v = row.getChildAt(i);
+            if (v instanceof TextView) ((TextView) v).setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            if (v.getVisibility() == View.GONE) continue;
+            if (v instanceof TextView) {
+                vast += v.getPaddingLeft() + v.getPaddingRight() + 1;
+                tekst += ((TextView) v).getPaint().measureText(((TextView) v).getText().toString());
+            } else {
+                vast += v.getLayoutParams().width;
+            }
+        }
+        float ruimte = legend.getWidth() - vast;
+        if (tekst <= ruimte || ruimte <= 0) return;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            if (!(row.getChildAt(i) instanceof TextView)) continue;
+            TextView t = (TextView) row.getChildAt(i);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * ruimte / tekst);
+        }
     }
 
     private TextView legendText(int color) {
@@ -1436,7 +1506,7 @@ public class MainActivity extends Activity {
             if (!shown.hasSeries(WaterData.METING)) sb.append(L.t("geen metingen"));
             if (!hasF) sb.append(sb.length() > 0 ? ", " : "").append(L.t("geen verwachting"));
             if (!hasA) sb.append(sb.length() > 0 ? ", " : "").append(L.t("geen astronomisch getij"));
-            tvNote.setText(L.t("{0} van Rijkswaterstaat voor dit meetpunt", sb));
+            tvNote.setText(L.t("{0} van {1} voor dit meetpunt", sb, bron(station)));
             tvNote.setVisibility(View.VISIBLE);
         } else {
             tvNote.setVisibility(View.GONE);
@@ -1446,6 +1516,7 @@ public class MainActivity extends Activity {
         int aLast = shown.valueAt(WaterData.ASTRONOMISCH, mSlot);
         tvOpzet.setText(m != WaterData.NO_VALUE && aLast != WaterData.NO_VALUE
                 ? L.t("opzet") + " " + Format.signed(m - aLast) : "");
+        fitLegend();
         renderA11y();
     }
 
@@ -1977,7 +2048,7 @@ public class MainActivity extends Activity {
     }
 
     /** Kleine letters zonder accenten, om te zoeken ("Rüdesheim" vindt ook "rudesheim"). */
-    private static String zoekVorm(String s) {
+    static String zoekVorm(String s) {
         return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "")
                 .toLowerCase(java.util.Locale.ROOT);
     }
@@ -1996,7 +2067,7 @@ public class MainActivity extends Activity {
         else map.center(52.1, 5.3, 7);
         root.addView(map, new FrameLayout.LayoutParams(-1, -1));
         // Kruisje rechtsboven, op een donker rondje zodat het op de kaart goed te zien is
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT), Gravity.TOP | Gravity.END);
+        final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px(Sluitknop.MAAT), px(Sluitknop.MAAT), Gravity.TOP | Gravity.END);
         lp.setMargins(0, px(36), px(8), 0);
         View shade = new View(this);
         GradientDrawable dark = new GradientDrawable();
@@ -2022,7 +2093,7 @@ public class MainActivity extends Activity {
         pill.setCornerRadius(px(20));
         pill.setColor(0xDD061018);
         lijst.setBackground(pill);
-        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(-2, px(Sluitknop.MAAT) - px(8), Gravity.TOP | Gravity.START);
+        final FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(-2, px(Sluitknop.MAAT) - px(8), Gravity.TOP | Gravity.START);
         tlp.setMargins(px(12), px(40), 0, 0);
         root.addView(lijst, tlp);
         lijst.setOnClickListener(new View.OnClickListener() {
@@ -2065,7 +2136,7 @@ public class MainActivity extends Activity {
             }
         };
         locate.setContentDescription(L.t("Automatisch: dichtstbijzijnde meetpunt"));
-        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(px(52), px(52), Gravity.BOTTOM | Gravity.END);
+        final FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(px(52), px(52), Gravity.BOTTOM | Gravity.END);
         llp.setMargins(0, 0, px(16), px(40));
         root.addView(locate, llp);
         locate.setOnClickListener(new View.OnClickListener() {
@@ -2109,6 +2180,27 @@ public class MainActivity extends Activity {
                     });
                 }
                 showStyled(Sluitknop.dialoog(b, MainActivity.this, s.naam));
+            }
+        });
+        // De kaart loopt door achter de systeembalken; knoppen en bronvermelding blijven erbuiten
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            @SuppressWarnings("deprecation")
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
+                int l = in.getSystemWindowInsetLeft(), t = in.getSystemWindowInsetTop();
+                int r = in.getSystemWindowInsetRight(), b = in.getSystemWindowInsetBottom();
+                if (android.os.Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
+                    l = Math.max(l, in.getDisplayCutout().getSafeInsetLeft());
+                    t = Math.max(t, in.getDisplayCutout().getSafeInsetTop());
+                    r = Math.max(r, in.getDisplayCutout().getSafeInsetRight());
+                    b = Math.max(b, in.getDisplayCutout().getSafeInsetBottom());
+                }
+                lp.setMargins(0, Math.max(px(36), t + px(4)), r + px(8), 0);
+                tlp.setMargins(l + px(12), Math.max(px(40), t + px(8)), 0, 0);
+                llp.setMargins(0, 0, r + px(16), b + px(40));
+                map.setPadding(l, t, r, b);  // plek van de bronvermelding
+                v.requestLayout();
+                return in.consumeSystemWindowInsets();
             }
         });
         dlg.setContentView(root);
@@ -3001,6 +3093,7 @@ public class MainActivity extends Activity {
 
         TextView title = text(24, Theme.TEXT, Typeface.BOLD);
         title.setText(L.t("Zon en maan"));
+        Theme.kop(title);
         title.setPadding(0, 0, 0, px(16));
         col.addView(centered(title), new LinearLayout.LayoutParams(-1, -2));
         col.addView(centered(riseSetRow(L.t("Zon"), Astro.sun(now, lat, lon, tz))), new LinearLayout.LayoutParams(-1, -2));

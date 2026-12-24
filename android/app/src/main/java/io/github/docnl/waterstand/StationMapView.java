@@ -253,8 +253,9 @@ public final class StationMapView extends View {
         }
         String a = L.t("© OpenStreetMap-bijdragers");
         float w = attr.measureText(a);
-        c.drawRect(getWidth() - w - 12 * dp, getHeight() - 20 * dp, getWidth(), getHeight(), attrBg);
-        c.drawText(a, getWidth() - w - 6 * dp, getHeight() - 6 * dp, attr);
+        float right = getWidth() - getPaddingRight(), bottom = getHeight() - getPaddingBottom();
+        c.drawRect(right - w - 12 * dp, bottom - 20 * dp, right, bottom, attrBg);
+        c.drawText(a, right - w - 6 * dp, bottom - 6 * dp, attr);
     }
 
     private Bitmap tile(final int z, final int x, final int y) {

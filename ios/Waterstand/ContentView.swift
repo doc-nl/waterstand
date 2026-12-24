@@ -392,7 +392,7 @@ struct ContentView: View {
             if !hasM { parts.append(L("geen metingen")) }
             if !hasF { parts.append(L("geen verwachting")) }
             if !hasA { parts.append(L("geen astronomisch getij")) }
-            return L("{0} van Rijkswaterstaat voor dit meetpunt", parts.joined(separator: ", "))
+            return L("{0} van {1} voor dit meetpunt", parts.joined(separator: ", "), station.land.bron)
         }
         return nil
     }
