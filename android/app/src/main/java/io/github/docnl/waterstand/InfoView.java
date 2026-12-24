@@ -113,7 +113,7 @@ final class InfoView extends LinearLayout {
         bullet(L.t("De lijnen verschillen ook zonder kleur: gemeten is een dikke lijn, verwacht een dunne en astronomisch een gestreepte."));
         bullet(L.t("Staan animaties in Android uit, dan schuift er niets: een lange naam staat op twee regels en de grafiek springt meteen naar de nieuwe schaal."));
         bullet(L.t("Met een toetsenbord verzet je de lijn in de grafiek met pijl links en rechts."));
-        bullet(L.t("De tekst volgt de lettergrootte van je telefoon."));
+        bullet(L.t("De tekst volgt de lettergrootte van je telefoon. Op het hoofdscherm groeit hij beperkt mee, zodat de grafiek goed zichtbaar blijft."));
         section(L.t("Meetpunt kiezen"));
         para(L.t("In de lijst kun je zoeken en sorteren op naam of afstand. Met Kaart kies je een meetpunt op de kaart: tik op een stip. Met Lijst linksboven ga je terug naar de lijst; de app onthoudt wat je het laatst gebruikte. Kies je zelf een meetpunt, dan blijft dat staan; kies \"automatisch\" (of het locatiepijltje op de kaart) om weer het dichtstbijzijnde te volgen."));
         para(L.t("In de instellingen zet je België en Duitsland aan of uit, en de meetpunten die alleen een meting hebben (meren, kanalen, sluizen)."));

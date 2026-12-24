@@ -814,8 +814,8 @@ TalkBack leest het grote getal, hoog- en laagwater en de grafiek voor. Op de gra
 = TalkBack reads out the large number, high and low water and the chart. On the chart, swipe up or down to move through time; in the Actions menu you zoom in or out, move earlier or later, or go back to now.
 Op de naam en het grote getal staan Volgend meetpunt en Vorig meetpunt in het menu Acties, in plaats van vegen.
 = On the name and the large number, Next station and Previous station are in the Actions menu, instead of swiping.
-De tekst volgt de lettergrootte van je telefoon.
-= Text follows your phone's font size.
+De tekst volgt de lettergrootte van je telefoon. Op het hoofdscherm groeit hij beperkt mee, zodat de grafiek goed zichtbaar blijft.
+= Text follows your phone's font size. On the main screen it grows only a little, so the chart stays easy to see.
 
 # ---------- Spraak (Siri / Google Assistent) ----------
 Ik weet niet waar je bent. Open de app Waterstand één keer en sta locatie toe, of kies daar een meetpunt.
