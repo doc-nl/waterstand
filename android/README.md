@@ -48,7 +48,7 @@ De app gebruikt internet en vraagt (bij benadering) je locatie en, alleen als je
 - **Tik op een tijdstip** in de grafiek, of **sleep met één vinger**: de cursorlijn loopt mee, en het grote getal en de legenda horen bij dat tijdstip. Onder de grafiek staat hoe ver hij reikt ("−12 uur", "+1,5 dag").
 - **Twee vingers**: knijp om traploos te zoomen en beweeg samen opzij om te schuiven (tot 48 uur terug en vooruit, helemaal uitgezoomd 4 dagen in beeld). **Dubbeltik**, of tik op "↺ Nu", om terug te gaan naar nu.
 - **Veeg over de naam of het getal** voor het volgende (naar links) of vorige meetpunt op afstand.
-- **Lang drukken op de grafiek** of het **tandwiel**: instellingen (venster tot 48 uur terug en vooruit, alarm en melding, ALAT en kaartdiepte, temperatuur, afvoer en wind, landen, nachtmodus, taal, scherm aan laten, versie, bronnen en "Wat is er nieuw").
+- **Lang drukken op de grafiek** of het **tandwiel**: instellingen (venster tot 48 uur terug en vooruit, alarm en melding, ALAT en kaartdiepte, temperatuur, afvoer en wind, landen, nachtmodus, taal, scherm aan laten, versie, bronnen en "Over deze versie").
 - **Tik op de statusregel, of druk lang op de naam**: meetpunt kiezen. **Automatisch** kiest steeds het dichtstbijzijnde.
 - **Tik op de naam**: past een lange naam niet, dan schuift hij één keer door.
 - **Tik op de maan**: zon en maan. **Tik op de regel met temperatuur, wind en afvoer**: details.
@@ -79,7 +79,7 @@ De app gebruikt dezelfde aanpak als de firmware en de iOS-app, in Java, zonder b
 | `Wind.java` | Wind bij het meetpunt (Open-Meteo) |
 | `L.java`, `Taal.java`, `TaalEN.java` | Taalkeuze en de Engelse teksten (`TaalEN.java` komt uit `vertalingen/en.txt`) |
 | `Theme.java`, `Sluitknop.java`, `Plek.java` | Kleuren en lijnstijlen, het sluitkruisje, de laatst bekende locatie (buiten de reservekopie) |
-| `Changelog.java` | "Wat is er nieuw": bij elke versie aanvullen |
+| `Changelog.java` | "Over deze versie": wat de app kan; bij elke nieuwe versie aanvullen |
 
 Welke gegevens elk Nederlands meetpunt heeft, staat in [docs/meetpunten.md](docs/meetpunten.md) (stand 4 december 2026).
 

@@ -48,13 +48,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your location is only used to pick the nearest Rijkswaterstaat measuring station."
+            "value" : "Your location is only used to choose the nearest station."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je locatie wordt alleen gebruikt om het dichtstbijzijnde meetpunt van Rijkswaterstaat te kiezen."
+            "value" : "Je locatie wordt alleen gebruikt om het dichtstbijzijnde meetpunt te kiezen."
           }
         }
       }

@@ -4,7 +4,7 @@
 
 The water level at the nearest Rijkswaterstaat station, with a chart of the measured level, the forecast
 and the astronomical tide. The same features as the Android app (`android/`) and the same design as the ESP32
-displays, in Swift and SwiftUI. Version 4.8 (build 40), iOS 17 and later, for iPhone and iPad. What the app has
+displays, in Swift and SwiftUI. Version 2026.12.1 (build 41), iOS 17 and later, for iPhone and iPad. What the app has
 beyond the displays is in the [feature table](../README.en.md#features-per-platform).
 
 ![The app with Hoek van Holland](../docs/iphone.png) ![Sun and moon](../docs/iphone_maan.png)
@@ -82,7 +82,7 @@ The app is not in the App Store yet ([draft listing](appstore/listing.en.md)); y
 - Accessibility: VoiceOver also reads out the chart (with Audio Graphs), Voice Control works by name, the text follows Text Size (limited
   on some screens), Reduce Motion is respected and the lines differ without colour too.
 - Information page (i button at the bottom) with a manual and an explanation of tides.
-- Settings with version, maker, licence, sources (with links) and "What's new".
+- Settings with version, maker, licence, sources (with links) and "About this version".
 
 ## Building and running in the simulator
 
@@ -156,7 +156,7 @@ SwiftUI/UIKit) are included automatically.
 | `ContentView.swift` | Main screen (portrait and landscape) |
 | `SettingsView.swift`, `StationPickerView.swift`, `MoonScreen.swift` | Settings, choosing a station, sun and moon (with twilight and tidal range) |
 | `Astro.swift`, `GetijMaand.swift` | Rise, set and twilight; tidal range per day and spring/neap tide from a month of astronomical tide |
-| `Changelog.swift` | "What's new": add to it for every version |
+| `Changelog.swift` | "About this version": what the app does; add to it for every new version |
 | `Extra.swift`, `ExtraView.swift`, `TempStations.swift` | Water temperature and discharge from Rijkswaterstaat |
 | `InfoView.swift` | Information page with the manual and explanation of tides |
 | `GetijKalender.swift`, `GetijKalenderView.swift` | Tide calendar: data per month and the screen |
@@ -175,6 +175,7 @@ python3 ios/tools/genereer_stations.py   # reads android/.../Stations.java
 python3 ios/tools/maak_icoon.py          # app icon (same drawing as on Android)
 ```
 
+iOS and Android keep the same version number (year.month.sequence, no leading zeros, for example 2026.12.1); `tools/controleer_samenhang.py` checks this.
 New version: raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in the project and add to `Changelog.swift`. New
 feature: also update `InfoView.swift`, `vertalingen/en.txt` (then run `python3 tools/vertalingen.py`), the READMEs and the
 [App Store listing](appstore/listing.en.md) in both languages.

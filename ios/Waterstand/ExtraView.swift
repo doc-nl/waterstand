@@ -23,7 +23,7 @@ struct ExtraView: View {
                     }
                     if model.windOn {
                         // Open-Meteo vraagt een vermelding met link bij de getoonde data (CC BY 4.0)
-                        Text(metLinks: L("Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), een verwachting van het weermodel voor de plek van het meetpunt, geen meting."))
+                        Text(metLinks: L("Wind: [weerdata door Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), een verwachting van het weermodel voor de locatie van het meetpunt, geen meting."))
                             .font(.app(13)).foregroundColor(Theme.dim)
                             .fixedSize(horizontal: false, vertical: true)
                     }

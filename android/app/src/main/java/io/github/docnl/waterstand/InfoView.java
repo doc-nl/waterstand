@@ -89,10 +89,10 @@ final class InfoView extends LinearLayout {
     private void handleiding() {
         section(L.t("Het hoofdscherm"));
         para(L.t("Bovenaan staat het meetpunt, standaard het dichtstbijzijnde meetpunt van Rijkswaterstaat met een meting. Daaronder de tijd van de laatste meting en, als een grens overschreden wordt, de melding."));
-        para(L.t("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische punten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."));
+        para(L.t("Het grote getal is de laatst gemeten waterstand in cm ten opzichte van NAP, met een pijl die laat zien of het water stijgt of daalt. Bij Belgische meetpunten is het cm TAW, bij Duitse de stand op de peilschaal (cm pegel), op zee cm MSL."));
         para(L.t("Onder de grafiek staan het volgende hoog- en laagwater (HW en LW), met de dag ervoor als het niet vandaag is (\"za 02:20\"), en bij een agger ook het tweede laagwater. Daaronder, als je dat aan hebt staan, de watertemperatuur, de wind bij het meetpunt en de afvoer van Rijn en Maas."));
         para(L.t("HW en LW op het hoofdscherm komen uit de verwachting, met wind en rivierafvoer erin. Daarom staat er \"verwacht\" bij. Is er te weinig verwachting, dan rekent de app ze uit het astronomisch getij en staat er \"astronomisch\". De getijkalender is altijd astronomisch, dus die getallen wijken af."));
-        para(L.t("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de plek van het meetpunt (Open-Meteo), geen meting."));
+        para(L.t("De wind staat er als richting en windkracht in Beaufort, met een pijl waar de wind heen waait (zoals op een weerkaart). Zijn de stoten minstens 2 Beaufort harder, dan staan die erbij. Het is de verwachting van het weermodel voor de locatie van het meetpunt (Open-Meteo), geen meting."));
         section(L.t("De lijnen in de grafiek"));
         legend(Theme.MEAS, Theme.VOL, L.t("Gemeten"), L.t("wat het water werkelijk deed."));
         legend(Theme.FCST, Theme.DUN, L.t("Verwacht"), L.t("de verwachting van Rijkswaterstaat, met wind, luchtdruk en rivierafvoer erin."));
@@ -138,7 +138,7 @@ final class InfoView extends LinearLayout {
         bullet(L.t("Nachtmodus: rood en gedimd, altijd of alleen als je telefoon op donker staat."));
         bullet(L.t("Scherm aan laten: handig als waterstandsklok aan de lader."));
         bullet(L.t("Taal: Auto volgt de taal van je telefoon; of kies zelf Nederlands of Engels."));
-        bullet(L.t("Wat is er nieuw: per versie wat er veranderd is."));
+        bullet(L.t("Over deze versie: wat de app kan en, na een update, wat er nieuw is."));
         section(L.t("Melding bij grens"));
         para(L.t("Zet bij een alarm (RWS of Eigen) Melding bij grens aan en je krijgt een pushmelding zodra de meting of de verwachting van Rijkswaterstaat voorbij een grens gaat, ook als de app dicht is. Met Van tevoren komt de melding tot 3 uur eerder. Elke keer dat het water een grens passeert krijg je één melding, voor het meetpunt dat de app het laatst toonde."));
         para(L.t("Er is geen server: de app plant de meldingen zelf in op basis van de laatst opgehaalde verwachting, en ververst die af en toe op de achtergrond. Hoe vaak bepaalt je telefoon zelf; heb je de app lang niet geopend of in de batterijbesparing, dan kan een melding te laat komen of op een oudere verwachting zijn gebaseerd. Vertrouw er dus niet blind op."));
@@ -146,7 +146,7 @@ final class InfoView extends LinearLayout {
         if (MainActivity.WIDGETS) para(L.t("Zet de waterstand op je beginscherm: houd het beginscherm ingedrukt, kies Widgets en zoek Waterstand. Bij het plaatsen kies je per widget het meetpunt en, los van elkaar, hoeveel uur de grafiek terug (3 tot 24) en vooruit (6 tot 48) kijkt; houd de widget ingedrukt om dat later te wijzigen. De grafiek schuift elke 5 minuten mee. Tik op de widget om de app te openen."));
         if (MainActivity.WIDGETS) para(L.t("Een driehoekje en een gekleurd getal betekenen dat een grens van Rijkswaterstaat gehaald is."));
         section(L.t("Gegevens"));
-        para(L.t("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van de HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."));
+        para(L.t("Alle gegevens komen rechtstreeks van Rijkswaterstaat (Waterwebservices), en voor België en Duitsland van het HIC, PEGELONLINE en het BSH. De wind komt van Open-Meteo. Metingen zijn voorlopig en kunnen later nog worden gecorrigeerd. Gebruik de app niet als enige bron voor de veiligheid op het water."));
         para(L.t("De app bewaart de laatste gegevens per meetpunt, zodat de grafiek meteen staat, ook zonder internet. Is de laatste meting ouder dan 25 minuten, dan staat bovenaan in geel van wanneer hij is en hoe oud."));
         section(L.t("Privacy"));
         para(L.t("Geen account, geen reclame en geen tracking. Je locatie blijft op je telefoon en dient alleen om het dichtstbijzijnde meetpunt te kiezen. De diensten waar de app gegevens ophaalt, krijgen alleen te zien welk meetpunt of gebied je bekijkt en, zoals bij elke verbinding, je IP-adres."));
@@ -161,7 +161,7 @@ final class InfoView extends LinearLayout {
         para(L.t("Een getij duurt zo gemiddeld 12 uur en 25 minuten. Daardoor is het elke dag ongeveer 50 minuten later hoogwater dan de dag ervoor. Als het water stijgt heet dat vloed, als het zakt eb."));
         para(L.t("Het getij komt vanuit de Atlantische Oceaan als een golf de Noordzee in en draait daar tegen de klok in rond. Daarom is het in Vlissingen eerder hoogwater dan in Hoek van Holland, en daar weer eerder dan in Den Helder en Delfzijl. Het verschil tussen hoog en laag (het getijverschil) is bij Vlissingen bijna 4 meter, bij Den Helder ruim 1 meter."));
         section(L.t("Springtij en doodtij"));
-        para(L.t("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein tijverschil."));
+        para(L.t("Ook de zon trekt aan het water, maar minder dan half zo sterk als de maan. Bij nieuwe en volle maan staan zon en maan op één lijn en versterken ze elkaar: springtij, met hogere hoogwaters en lagere laagwaters. Bij eerste en laatste kwartier werken ze elkaar tegen: doodtij, met een klein getijverschil."));
         para(L.t("Bij ons valt springtij zo'n twee à drie dagen na volle of nieuwe maan, omdat de getijgolf tijd nodig heeft om hier te komen. De app rekent het per meetpunt uit het astronomisch getij van Rijkswaterstaat: springtij is de dag met het grootste getijverschil (hoogwater min laagwater) vanaf nieuwe of volle maan en de vier dagen erna, doodtij de dag met het kleinste getijverschil vanaf eerste of laatste kwartier en de vier dagen erna. Een agger, een dubbel laagwater of een dubbele hoogwatertop telt daarbij één keer. Zo staan ze op het maanscherm, onder het maantje en in de getijkalender (S en D)."));
         section(L.t("Astronomisch, verwacht en gemeten"));
         legend(Theme.ASTRO, Theme.STIPPELS, L.t("Astronomisch getij"), L.t("jaren vooruit te berekenen uit de banen van maan en zon. Zo zou het water gaan zonder wind of luchtdruk en met een voor de periode normale afvoer van een rivier."));

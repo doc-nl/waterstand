@@ -151,7 +151,7 @@ enum Spraak {
                 zin += " " + (r > 0 ? L("Het water stijgt {0} centimeter per uur.", r)
                                     : L("Het water daalt {0} centimeter per uur.", -r))
             } else if r != WaterData.noValue {
-                zin += " " + L("Het water staat vrijwel stil.")
+                zin += " " + L("De waterstand blijft vrijwel gelijk.")
             }
             if now - t > 30 * 60 { zin += " " + L("Gemeten om {0}.", Format.clock(t)) }
         }

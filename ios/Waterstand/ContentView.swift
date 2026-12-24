@@ -574,8 +574,8 @@ struct ContentView: View {
                     .font(.hoofd(22, weight: .semibold))
                     .frame(minWidth: 40, idealWidth: 68, maxWidth: 68, minHeight: 44)
             }
-            .accessibilityLabel(L("Informatie en uitleg over het getij"))
-            .accessibilityInputLabels([L("Informatie"), L("Informatie en uitleg over het getij")])
+            .accessibilityLabel(L("Informatie: handleiding en uitleg over het getij"))
+            .accessibilityInputLabels([L("Informatie"), L("Informatie: handleiding en uitleg over het getij")])
             Button {
                 model.showSettings = true
             } label: {

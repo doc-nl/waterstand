@@ -2,7 +2,7 @@
 
 *[Nederlands](vermelding.md)*
 
-Draft for version 4.5, updated on 22 December 2026. Character counts are in brackets. This is the text for the English
+Draft for version 2026.12.1, updated on 24 December 2026. Character counts are in brackets. This is the text for the English
 localisation; notes on the choices, images and other fields are in the [Dutch version](vermelding.md).
 
 ## Name (max. 30)
@@ -96,7 +96,14 @@ tide,chart,Netherlands,Holland,high,low,sea,river,sailing,boat,fishing,surge,moo
 ## What's new in this version
 
 ```
-First version in the App Store: the water level at the nearest station with measurement, forecast and astronomical tide, a tide calendar, notifications for high and low water, wind, widgets and Siri.
+First version:
+• Water level at the nearest station, with a chart of measurement, forecast and astronomical tide
+• High and low water, including the double low water (agger)
+• Tide calendar up to the end of 2027, with spring and neap tide
+• Alarm at a threshold, also as a push notification
+• Wind, water temperature, river discharge, sun and moon
+• Height above LAT (ALAT) and water depth
+• Widgets, Siri, night mode, English and Dutch
 ```
 
 ## Screenshot captions

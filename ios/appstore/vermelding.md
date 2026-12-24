@@ -2,7 +2,7 @@
 
 *[English](listing.en.md)*
 
-Concept bij versie 4.5, bijgewerkt op 22 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
+Concept bij versie 2026.12.1, bijgewerkt op 24 december 2026. Tussen haakjes staat het aantal tekens. De Engelse
 tekst staat in [listing.en.md](listing.en.md): zet in App Store Connect Nederlands als hoofdtaal en voeg
 Engels toe als tweede taal.
 
@@ -107,7 +107,14 @@ afwijzing leiden); het staat wel in de beschrijving.
 ## Nieuw in deze versie
 
 ```
-Eerste versie in de App Store: de waterstand van het dichtstbijzijnde meetpunt met meting, verwachting en astronomisch getij, een getijkalender, meldingen bij hoog en laag water, wind, widgets en Siri.
+Eerste versie:
+• Waterstand van het dichtstbijzijnde meetpunt, met grafiek van meting, verwachting en astronomisch getij
+• Hoog- en laagwater, ook bij een dubbel laagwater (agger)
+• Getijkalender tot en met 2027, met springtij en doodtij
+• Alarm bij een grens, ook als pushmelding
+• Wind, watertemperatuur, rivierafvoer, zon en maan
+• Hoogte t.o.v. ALAT en waterdiepte
+• Widgets, Siri, nachtmodus, Nederlands en Engels
 ```
 
 ## Overige velden

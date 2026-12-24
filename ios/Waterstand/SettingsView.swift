@@ -132,7 +132,7 @@ struct SettingsView: View {
                     }
                     .padding(.top, 10)
                     .padding(.bottom, 4)
-                    small(L("HIC (Waterbouwkundig Laboratorium): {0} getijpunten aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", Hic.stations.count))
+                    small(L("HIC (Waterbouwkundig Laboratorium): {0} meetpunten met getij aan de kust en langs Zeeschelde, Durme, Nete, Dijle en Zenne, met verwachting en astronomisch getij. Hoogte in cm TAW (Belgisch peil, ongeveer 2,3 m onder NAP).", Hic.stations.count))
 
                     Toggle(isOn: Binding(get: { model.showBare }, set: { model.showBare = $0 })) {
                         Text(L("Meetpunten met alleen een meting")).font(.app(16)).foregroundColor(Theme.stn)
@@ -160,7 +160,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ChangelogView()
                     } label: {
-                        Label(L("Wat is er nieuw in {0}", model.versionName), systemImage: "sparkles")
+                        Label(L("Over versie {0}", model.versionName), systemImage: "sparkles")
                             .font(.app(16, weight: .medium))
                             .foregroundColor(Theme.meas)
                             .frame(maxWidth: .infinity)
@@ -220,7 +220,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ChangelogView()
                     } label: {
-                        Label(L("Nieuw"), systemImage: "sparkles").labelStyle(.titleAndIcon)
+                        Label(L("Versie"), systemImage: "sparkles").labelStyle(.titleAndIcon)
                     }
                     .foregroundColor(Theme.meas)
                 }
@@ -343,7 +343,7 @@ struct SegmentRow: View {
     }
 }
 
-/// "Wat is er nieuw": wijzigingen per versie, nieuwste eerst.
+/// "Over deze versie": wat de app kan, en later de wijzigingen per versie, nieuwste eerst.
 struct ChangelogView: View {
     var body: some View {
         ScrollView {
@@ -354,6 +354,12 @@ struct ChangelogView: View {
                             .font(.app(16, weight: .semibold))
                             .foregroundColor(Theme.text)
                             .accessibilityAddTraits(.isHeader)
+                        if let intro = version.intro {
+                            Text(intro)
+                                .font(.app(14))
+                                .foregroundColor(Theme.stn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         ForEach(version.lines, id: \.self) { line in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(Format.dot)
@@ -369,7 +375,7 @@ struct ChangelogView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Theme.panel.ignoresSafeArea())
-        .navigationTitle(L("Wat is er nieuw"))
+        .navigationTitle(L("Over deze versie"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
