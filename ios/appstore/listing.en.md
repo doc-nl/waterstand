@@ -87,12 +87,6 @@ This is not an official app of Rijkswaterstaat or any other government body. Not
 
 (3374)
 
-Without the Belgian stations only these two lines of the description change:
-
-- `• Stations in Germany and Belgium too: switch them on in the settings` becomes
-  `• Stations in Germany too: switch them on in the settings`
-- under SOURCES, `Belgium: Hydrological Information Centre (waterinfo.vlaanderen.be).` is removed
-
 ## Keywords (max. 100 bytes, commas without spaces)
 
 ```

@@ -93,12 +93,6 @@ Dit is geen officiële app van Rijkswaterstaat of een andere overheid. Meldingen
 
 (3434)
 
-Zonder Belgische meetpunten veranderen in de beschrijving alleen deze twee regels:
-
-- `• Ook meetpunten in Duitsland en België, aan te zetten in de instellingen` wordt
-  `• Ook meetpunten in Duitsland, aan te zetten in de instellingen`
-- onder BRONNEN vervalt `België: Hydrologisch Informatiecentrum (waterinfo.vlaanderen.be).`
-
 De Android-app wordt hier bewust niet genoemd: Apple staat namen van andere mobiele platforms in de
 vermelding niet toe (richtlijn 2.3.10).
 
@@ -169,5 +163,4 @@ springtij, met een dubbel laagwater):
 
 ## Nog te doen voor het indienen
 
-- Toestemming of token van het HIC voor de Belgische meetpunten: zonder token is geautomatiseerd gebruik beperkt.
 - Toegankelijkheidslabels in App Store Connect pas invullen na een test met VoiceOver en Stembediening op een echte iPhone.

@@ -136,12 +136,6 @@ Waterstanden, verwachtingen en getij in Nederland: Rijkswaterstaat (rijkswaterst
 Dit is geen officiële app van Rijkswaterstaat of een andere overheid. Meldingen kunnen te laat komen en verwachtingen kunnen afwijken: gebruik voor navigatie en veiligheid altijd ook de officiële berichten en kaarten.
 ```
 
-Zonder Belgische meetpunten veranderen in de beschrijving alleen deze twee regels:
-
-- `• Ook meetpunten in Duitsland en België, aan te zetten in de instellingen` wordt
-  `• Ook meetpunten in Duitsland, aan te zetten in de instellingen`
-- onder BRONNEN vervalt `België: Hydrologisch Informatiecentrum (waterinfo.vlaanderen.be).`
-
 **Releasenotities (max. 500):** (412)
 
 ```
@@ -224,9 +218,6 @@ SOURCES
 Water levels, forecasts and tides in the Netherlands: Rijkswaterstaat (rijkswaterstaatdata.nl). Germany: PEGELONLINE by the WSV (pegelonline.wsv.de) and BSH (bsh.de). Belgium: Hydrological Information Centre (waterinfo.vlaanderen.be). ALAT: Netherlands Hydrographic Service. Weather data by Open-Meteo.com (CC BY 4.0). Map: © OpenStreetMap contributors.
 This is not an official app of Rijkswaterstaat or any other government body. Notifications can arrive late and forecasts can be off: for navigation and safety, always use the official notices and charts as well.
 ```
-
-In het Engels zonder Belgische meetpunten: `• Stations in Germany too: switch them on in the settings`, en onder
-SOURCES vervalt `Belgium: Hydrological Information Centre (waterinfo.vlaanderen.be).`
 
 **Release notes (max. 500):** (430)
 
