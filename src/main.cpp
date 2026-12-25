@@ -368,16 +368,22 @@ void calendarIfAsked() {
 void updateTide(const char *code, uint32_t generation) {
   getij::Period &period = *workTide;
   static time_t retryAt = 0;
+  static uint32_t sentFor = UINT32_MAX;  // bij welke keuze het scherm dit getij al heeft
   time_t now = time(nullptr);
-  bool same = strcmp(period.code, code) == 0;
-  if (same && period.valid && period.dayStart[getij::MARGIN] == getij::midnight(now, 0)) return;
-  if (same && period.failed && now < retryAt) return;
-  rws::fetchExtremes(code, now, 0, period);
-  if (period.failed) retryAt = now + 15 * 60;
+  const bool same = strcmp(period.code, code) == 0;
+  const bool known = same && ((period.valid && period.dayStart[getij::MARGIN] == getij::midnight(now, 0)) ||
+                              (period.failed && now < retryAt));
+  // Opnieuw gekozen meetpunt: het scherm is gewist, dus nog een keer doorgeven
+  if (known && sentFor == generation) return;
+  if (!known) {
+    rws::fetchExtremes(code, now, 0, period);
+    if (period.failed) retryAt = now + 15 * 60;
+  }
   xSemaphoreTake(lock, portMAX_DELAY);
   if (generation == stationGeneration) {
     *fetchedTide = period;
     tideNew = true;
+    sentFor = generation;
   }
   xSemaphoreGive(lock);
 }
@@ -450,6 +456,7 @@ void fetchTask(void *) {
     // meetpunt (de temperatuur komt van een punt in de buurt) of een andere keuze.
     static waterdata::Extra extraData;
     static uint8_t fetchedParts = 0;
+    static uint32_t extraSentFor = UINT32_MAX;
     const uint8_t parts = extraParts;
     bool wantExtra = ok && parts;
     time_t now = time(nullptr);
@@ -461,6 +468,16 @@ void fetchTask(void *) {
       if (generation == stationGeneration) {
         fetchedExtra = extraData;
         extraNew = true;
+        extraSentFor = generation;
+      }
+      xSemaphoreGive(lock);
+    } else if (wantExtra && extraSentFor != generation) {
+      // Opnieuw gekozen meetpunt: het scherm is gewist, dus nog een keer doorgeven
+      xSemaphoreTake(lock, portMAX_DELAY);
+      if (generation == stationGeneration) {
+        fetchedExtra = extraData;
+        extraNew = true;
+        extraSentFor = generation;
       }
       xSemaphoreGive(lock);
     } else if (!wantExtra && ok && extraData.valid) {
