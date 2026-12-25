@@ -13,7 +13,7 @@ Rijkswaterstaat is the Dutch government agency for roads and waterways; it publi
 
 All three show the same basics: the big number with how fast the water is rising or falling, the surge relative to the astronomical tide, the next high and low water (including the *agger*, the double low water), the moon with spring and neap tide, and an alarm with the Rijkswaterstaat thresholds. There is no account, no advertising and no tracking.
 
-The apps are available in Dutch and English. The displays currently show Dutch text; the screenshots are in Dutch.
+The apps and the displays are available in Dutch and English; the screenshots are in Dutch.
 
 ## Platforms
 
@@ -42,7 +42,7 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | Big number with trend (cm per hour) and surge | ✓ | ✓ | ✓ |
 | High and low water at tidal stations, with agger | ✓ | ✓ | ✓ |
 | Drag the cursor with one finger, pinch and pan with two, double-tap = now | ✓ | ✓ | ✓ |
-| Tap in the chart to put the cursor at that time | – | ✓ | ✓ |
+| Tap in the chart to put the cursor at that time | ✓ | ✓ | ✓ |
 | Window at start (hours back and ahead) | 1 to 24 hours | 1 to 48 hours | 1 to 48 hours |
 | Zoom out to | 48 hours on screen | 96 hours (4 days) | 96 hours (4 days) |
 | Refreshes every 5 minutes | ✓ (always on) | ✓ (while the app is open) | ✓ (while the app is open) |
@@ -62,12 +62,12 @@ The apps are available in Dutch and English. The displays currently show Dutch t
 | Sun and moon: rise/set, twilight, moon phase, tide clock | ✓ | ✓ | ✓ |
 | Tidal range for the next four weeks (bars) | – | ✓ | ✓ |
 | Water temperature and discharge of the Rhine and Meuse | ✓ | ✓ | ✓ |
-| Wind at the station (Beaufort, direction, gusts) | – | ✓ | ✓ |
+| Wind at the station (Beaufort, direction, gusts) | ✓ | ✓ | ✓ |
 | Explanation of the tide and the controls | ✓ | ✓ | ✓ |
-| Tide calendar: high and low water, spring and neap tide for a date of your choice (up to 2027) | – | ✓ | ✓ |
-| Height relative to LAT (ALAT, nautical chart) at 77 stations, and real water depth from the chart depth | – | ✓ | ✓ |
+| Tide calendar: high and low water, spring and neap tide for a date of your choice (up to 2027) | ✓ (paged per four weeks) | ✓ | ✓ |
+| Height relative to LAT (ALAT, nautical chart) at 77 stations, and real water depth from the chart depth | ✓ (without chart depth) | ✓ | ✓ |
 | Set Wi-Fi and town on the display itself, without changing code | ✓ | n/a | n/a |
-| Language: Dutch and English (Auto follows the device) | – (Dutch) | ✓ | ✓ |
+| Language: Dutch and English (Auto follows the device) | ✓ (choose on the display) | ✓ | ✓ |
 | Home screen widgets, each with its own station and hours | – | ✓ | ✓ |
 | Ask Siri (water level, high water, low water) | – | ✓ | – |
 | Accessibility: spoken output (VoiceOver, TalkBack), control by name, larger text, lines that differ without colour | – | ✓ | ✓ |
@@ -105,7 +105,7 @@ All app texts are written in Dutch in the code and wrapped in `L("...")` (iOS) o
 
 | What | How | Covers, among others |
 |---|---|---|
-| Firmware | `test/host/run.sh` | time, grid, Rijkswaterstaat JSON (also broken responses), HW/LW with agger (Hoek van Holland) and flat bottom (Dordrecht), thresholds and alarm, moon and sun, layout and touch on all three displays |
+| Firmware | `test/host/run.sh` | time, grid, Rijkswaterstaat JSON (also broken responses), HW/LW with agger (Hoek van Holland) and flat bottom (Dordrecht), thresholds and alarm, moon and sun, tide calendar, wind, translation, layout and touch on all three displays |
 | Android | `cd android && ./build.sh test` | the same logic in Java |
 | iOS | `cd ios && ./test.sh` and `swift test` (Mac with Xcode) | the same logic in Swift, and fetching with a simulated network |
 | Consistency | `python3 tools/controleer_samenhang.py` | firmware, Android and iOS have the same stations, thresholds and test data, and only https addresses |
@@ -146,7 +146,7 @@ The apps show these attributions with links at the bottom of the settings and wh
 
 ## Privacy
 
-No personal data is collected. Your location stays on your device and is only used to pick the nearest station. On the displays, your town and Wi-Fi details stay on the display itself. Only if you let a display find your location from Wi-Fi are the addresses of nearby networks sent to beaconDB. See [PRIVACY.md](PRIVACY.md#privacy-policy-english).
+No personal data is collected. Your location stays on your device and is only used to pick the nearest station. On the displays, your town and Wi-Fi details stay on the display itself. The wind comes from Open-Meteo, for the station's coordinates. Only if you let a display find your location from Wi-Fi are the addresses of nearby networks sent to beaconDB. See [PRIVACY.md](PRIVACY.md#privacy-policy-english).
 
 ## Author and license
 
