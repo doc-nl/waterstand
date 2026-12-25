@@ -1,10 +1,14 @@
 #include "extra.h"
 
 #include <Arduino.h>
+#include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 
 #include "extra_parse.h"
 #include "rws.h"
 #include "temperatuur.h"
+#include "beacondb_ca.h"
+#include "wind.h"
 
 namespace extra {
 
@@ -39,16 +43,52 @@ bool request(const char *code, const char *grootheid, const char *eenheid, const
   return rws::post(body, filter, doc, grootheid, error, empty);
 }
 
+// Wind bij het meetpunt. De coördinaten gaan afgerond mee (ruim 1 km): meer heeft het weermodel niet nodig.
+bool fetchWind(const Station &st, waterdata::Wind &out) {
+  WiFiClientSecure client;
+  client.setCACert(BEACONDB_ROOT_CA);  // Open-Meteo gebruikt net als beaconDB Let's Encrypt
+  HTTPClient http;
+  http.setTimeout(15000);
+  http.useHTTP10(true);
+  http.setUserAgent("waterstand-esp32/1.0");
+  char url[320];
+  const char *vars = "wind_speed_10m,wind_direction_10m,wind_gusts_10m";
+  snprintf(url, sizeof(url),
+           "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&current=%s&hourly=%s"
+           "&wind_speed_unit=ms&timeformat=unixtime&forecast_hours=14",
+           st.lat, st.lon, vars, vars);
+  if (!http.begin(client, url)) return false;
+  int status = http.GET();
+  if (status != 200) {
+    char tls[100] = "";
+    int tlsCode = status < 0 ? client.lastError(tls, sizeof(tls)) : 0;
+    Serial.printf("[wind] status %d, TLS %d %s\n", status, tlsCode, tls);
+    http.end();
+    return false;
+  }
+  JsonDocument doc(rws::psramAllocator());
+  DeserializationError err = deserializeJson(doc, http.getString());
+  http.end();
+  if (err || !wind::parse(doc, out)) {
+    Serial.printf("[wind] antwoord niet te lezen (%s)\n", err.c_str());
+    return false;
+  }
+  Serial.printf("[wind] %.1f m/s uit %.0f graden\n", out.now.speed, out.now.from);
+  return true;
+}
+
 }  // namespace
 
-void fetch(const char *code, time_t now, waterdata::Extra &out) {
+void fetch(const char *code, time_t now, uint8_t parts, waterdata::Extra &out) {
   out = waterdata::Extra();
   out.fetchedAt = now;
   strlcpy(out.forCode, code, sizeof(out.forCode));
   const Station *st = waterdata::findStation(code);
 
+  if (st && (parts & waterdata::EXTRA_WIND)) fetchWind(*st, out.wind);
+
   // Temperatuur: de drie dichtstbijzijnde meetpunten proberen (sommige liggen even stil)
-  if (st) {
+  if (st && (parts & waterdata::EXTRA_TEMP)) {
     int tried[3] = {-1, -1, -1};
     for (int k = 0; k < 3; ++k) {
       int best = -1;
@@ -81,7 +121,7 @@ void fetch(const char *code, time_t now, waterdata::Extra &out) {
   }
 
   // Afvoer: meting en verwachting in één verzoek (zonder ProcesType)
-  for (int r = 0; r < waterdata::RIVERS; ++r) {
+  for (int r = 0; r < waterdata::RIVERS && (parts & waterdata::EXTRA_FLOW); ++r) {
     JsonDocument doc(rws::psramAllocator());
     bool empty = false;
     if (!request(RIVER[r].code, "Q", "m3/s", nullptr, now - 6 * 3600, now + 25 * 3600, doc, empty) || empty)

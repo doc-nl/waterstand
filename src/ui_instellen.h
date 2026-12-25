@@ -19,6 +19,7 @@ struct SetupCallbacks {
   void (*connect)(const char *ssid, const char *pass) = nullptr;  // verbinden -> setWifiResult
   void (*closed)() = nullptr;                                  // gesloten zonder nieuwe verbinding
   void (*locate)() = nullptr;                                  // plek bepalen -> setLocateResult
+  void (*languageChanged)(int taal) = nullptr;                 // andere taal (alleen bij de eerste start)
   void (*placeChanged)(const char *name, double lat, double lon) = nullptr;
 };
 void setSetupCallbacks(const SetupCallbacks &callbacks);

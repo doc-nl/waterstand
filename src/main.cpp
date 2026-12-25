@@ -10,17 +10,23 @@
 #include <esp_heap_caps.h>
 #include <lvgl.h>
 
+#include <new>
+
 #include "config.h"  // voor board.h: secrets.h kan SCHERM_DRAAIING zetten
 #include "astro.h"
 #include "board.h"
 #include "extra.h"
+#include "getij.h"
 #include "grenzen.h"
 #include "netwerk.h"
 #include "plaatsen.h"
 #include "plek.h"
 #include "rws.h"
+#include "taal.h"
 #include "ui.h"
 #include "ui_instellen.h"
+#include "ui_kalender.h"
+#include "versie.h"
 #include "waterdata.h"
 
 namespace {
@@ -29,9 +35,16 @@ namespace {
 SemaphoreHandle_t lock;
 waterdata::Data fetched;  // laatste resultaat van de ophaaltaak
 bool fetchedNew = false;
-waterdata::Extra fetchedExtra;  // laatste temperatuur en afvoer
+waterdata::Extra fetchedExtra;  // laatste wind, temperatuur en afvoer
 bool extraNew = false;
-bool extraOn = true;  // instelling "Temperatuur en afvoer"
+uint8_t extraParts = waterdata::EXTRA_ALL;  // wat er aanstaat: wind, temperatuur, afvoer
+// In PSRAM (gemaakt in setup): samen te groot voor het interne geheugen, dat TLS nodig heeft
+getij::Period *fetchedTide;  // getij van de komende weken bij het meetpunt (springtij, kalender)
+bool tideNew = false;
+int askedPage = 0;           // andere bladzijde van de getijkalender gevraagd (0 = niets)
+getij::Period *fetchedPage;
+getij::Period *workTide, *workPage;  // alleen van de ophaaltaak
+bool pageNew = false;
 char statusText[96] = "";
 ui::Status statusKind = ui::Status::Info;
 bool statusNew = false;
@@ -123,7 +136,7 @@ void updateSun(time_t now) {
   char set[8] = "?", rise[8] = "?", buf[64];
   if (sunToday.set) strftime(set, sizeof(set), "%H:%M", localtime_r(&sunToday.set, &tmv));
   if (tomorrow.rise) strftime(rise, sizeof(rise), "%H:%M", localtime_r(&tomorrow.rise, &tmv));
-  snprintf(buf, sizeof(buf), "%s tot %s", set, rise);
+  snprintf(buf, sizeof(buf), L("%s tot %s"), set, rise);
   ui::setNightInfo(buf);
 }
 
@@ -311,10 +324,68 @@ void onAllStationsChanged(bool on) {
 
 void onWarnLevelChanged(int mode) { prefs.putShort("alarm", mode); }
 
-void onExtraChanged(bool on) {
-  extraOn = on;
-  prefs.putBool("extra", on);
+void onExtraChanged(int parts) {
+  extraParts = parts;
+  prefs.putUChar("extras", parts);
   if (fetchHandle) xTaskNotifyGive(fetchHandle);  // meteen ophalen (of wissen)
+}
+
+void onAlatChanged(bool on) { prefs.putBool("alat", on); }
+
+// Andere taal: opnieuw starten, dan staan alle teksten goed.
+void onLanguageChanged(int language) {
+  prefs.putUChar("taal", language);
+  ESP.restart();
+}
+
+// Bladzijde van de getijkalender gevraagd: de ophaaltaak haalt hem op.
+void onCalendarPage(int page) {
+  xSemaphoreTake(lock, portMAX_DELAY);
+  askedPage = page;
+  pageNew = false;
+  xSemaphoreGive(lock);
+  if (fetchHandle) xTaskNotifyGive(fetchHandle);
+}
+
+// In de ophaaltaak: een gevraagde bladzijde van de getijkalender ophalen.
+void calendarIfAsked() {
+  getij::Period &period = *workPage;
+  xSemaphoreTake(lock, portMAX_DELAY);
+  int page = askedPage;
+  askedPage = 0;
+  const char *code = stationCode;
+  xSemaphoreGive(lock);
+  if (!page) return;
+  rws::fetchExtremes(code, time(nullptr), page, period);
+  xSemaphoreTake(lock, portMAX_DELAY);
+  *fetchedPage = period;
+  pageNew = true;
+  xSemaphoreGive(lock);
+}
+
+// In de ophaaltaak: het getij vanaf vandaag, bij een ander meetpunt of een nieuwe dag. Daaruit
+// komen springtij en doodtij en de eerste bladzijde van de getijkalender.
+void updateTide(const char *code, uint32_t generation) {
+  getij::Period &period = *workTide;
+  static time_t retryAt = 0;
+  static uint32_t sentFor = UINT32_MAX;  // bij welke keuze het scherm dit getij al heeft
+  time_t now = time(nullptr);
+  const bool same = strcmp(period.code, code) == 0;
+  const bool known = same && ((period.valid && period.dayStart[getij::MARGIN] == getij::midnight(now, 0)) ||
+                              (period.failed && now < retryAt));
+  // Opnieuw gekozen meetpunt: het scherm is gewist, dus nog een keer doorgeven
+  if (known && sentFor == generation) return;
+  if (!known) {
+    rws::fetchExtremes(code, now, 0, period);
+    if (period.failed) retryAt = now + 15 * 60;
+  }
+  xSemaphoreTake(lock, portMAX_DELAY);
+  if (generation == stationGeneration) {
+    *fetchedTide = period;
+    tideNew = true;
+    sentFor = generation;
+  }
+  xSemaphoreGive(lock);
 }
 
 // Grenswaarden van Rijkswaterstaat voor een meetpunt naar de UI.
@@ -348,25 +419,27 @@ void fetchTask(void *) {
         int state = !netwerk::configured() ? 0 : n < 60 ? 1 : 2;
         if (state != shownState) {
           shownState = state;
-          if (state == 1) setStatus("Verbinden met wifi...");
-          else setStatus(state == 0 ? "Kies je wifi bij de instellingen" : "Geen wifi, zie de instellingen",
+          if (state == 1) setStatus(L("Verbinden met wifi..."));
+          else setStatus(state == 0 ? L("Kies je wifi bij de instellingen") : L("Geen wifi, zie de instellingen"),
                          ui::Status::Error);
         }
         vTaskDelay(pdMS_TO_TICKS(500));
       }
     }
     if (time(nullptr) < 1700000000) {
-      setStatus("Tijd ophalen...");
+      setStatus(L("Tijd ophalen..."));
       while (time(nullptr) < 1700000000) vTaskDelay(pdMS_TO_TICKS(500));
     }
 
+    ulTaskNotifyTake(pdTRUE, 0);  // wat hiervoor gevraagd is wordt nu verwerkt, wat erna komt de volgende ronde
+
     locateIfAsked();
+    calendarIfAsked();
 
     xSemaphoreTake(lock, portMAX_DELAY);
     const char *code = stationCode;
     uint32_t generation = stationGeneration;
     xSemaphoreGive(lock);
-    ulTaskNotifyTake(pdTRUE, 0);  // een wissel van voor dit moment is hiermee verwerkt
 
     String error;
     bool ok = rws::refresh(code, time(nullptr), data, error);
@@ -379,31 +452,46 @@ void fetchTask(void *) {
     xSemaphoreGive(lock);
     if (!current) continue;
 
-    // Watertemperatuur en afvoer: alleen in Nederland, hooguit elke 15 minuten en
-    // opnieuw bij een ander meetpunt (de temperatuur komt van een punt in de buurt).
+    // Wind, watertemperatuur en afvoer: hooguit elke 15 minuten, en opnieuw bij een ander
+    // meetpunt (de temperatuur komt van een punt in de buurt) of een andere keuze.
     static waterdata::Extra extraData;
-    bool nl = strncmp(code, "de.", 3) != 0 && strncmp(code, "be.", 3) != 0;
-    bool wantExtra = ok && extraOn && nl;
+    static uint8_t fetchedParts = 0;
+    static uint32_t extraSentFor = UINT32_MAX;
+    const uint8_t parts = extraParts;
+    bool wantExtra = ok && parts;
     time_t now = time(nullptr);
-    if (wantExtra && (!extraData.valid || strcmp(extraData.forCode, code) != 0 ||
+    if (wantExtra && (!extraData.valid || parts != fetchedParts || strcmp(extraData.forCode, code) != 0 ||
                       now - extraData.fetchedAt >= extra::REFRESH_SECONDS)) {
-      extra::fetch(code, now, extraData);
+      extra::fetch(code, now, parts, extraData);
+      fetchedParts = parts;
       xSemaphoreTake(lock, portMAX_DELAY);
       if (generation == stationGeneration) {
         fetchedExtra = extraData;
         extraNew = true;
+        extraSentFor = generation;
+      }
+      xSemaphoreGive(lock);
+    } else if (wantExtra && extraSentFor != generation) {
+      // Opnieuw gekozen meetpunt: het scherm is gewist, dus nog een keer doorgeven
+      xSemaphoreTake(lock, portMAX_DELAY);
+      if (generation == stationGeneration) {
+        fetchedExtra = extraData;
+        extraNew = true;
+        extraSentFor = generation;
       }
       xSemaphoreGive(lock);
     } else if (!wantExtra && ok && extraData.valid) {
-      extraData = waterdata::Extra();  // uit of buitenland: regel weghalen
+      extraData = waterdata::Extra();  // uitgezet: regel weghalen
       xSemaphoreTake(lock, portMAX_DELAY);
       fetchedExtra = extraData;
       extraNew = true;
       xSemaphoreGive(lock);
     }
 
+    if (ok) updateTide(code, generation);
+
     if (!ok) {
-      String msg = "Ophalen mislukt (" + error + ")";
+      String msg = String(L("Ophalen mislukt")) + " (" + error + ")";
       setStatus(msg.c_str(), ui::Status::Error);
     }
     // Wachten tot de volgende verversing (na een fout een minuut), of tot er een
@@ -417,10 +505,12 @@ void fetchTask(void *) {
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("\nWaterstand ESP32");
+  Serial.println("\nWaterstand ESP32 " VERSIE);
   Serial.printf("[geheugen] intern vrij %u kB, PSRAM %u kB\n", heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024,
                 ESP.getPsramSize() / 1024);
   lock = xSemaphoreCreateMutex();
+  for (getij::Period **p : {&fetchedTide, &fetchedPage, &workTide, &workPage})
+    *p = new (heap_caps_malloc_prefer(sizeof(getij::Period), 2, MALLOC_CAP_SPIRAM, MALLOC_CAP_8BIT)) getij::Period();
 
   prefs.begin("waterstand", false);
   // Nieuwe sleutels (dec 2026): oude keuzes, ook van de vroegere tik-zoomstanden, vervallen.
@@ -431,7 +521,9 @@ void setup() {
   nightMode = prefs.getUChar("nachtmodus", prefs.getBool("nacht", false) ? ui::NIGHT_AUTO : ui::NIGHT_OFF);
   allStations = prefs.getBool("alle", false);
   int warnMode = prefs.getShort("alarm", -1);  // standaard: grenzen van Rijkswaterstaat
-  extraOn = prefs.getBool("extra", true);
+  // Vroeger een schakelaar voor temperatuur en afvoer samen; wind is nieuw en staat dan aan
+  extraParts = prefs.getUChar("extras", prefs.getBool("extra", true) ? waterdata::EXTRA_ALL : waterdata::EXTRA_WIND);
+  taal::zet(prefs.getUChar("taal", TAAL_STANDAARD));
 
   if (!board::begin(brightness)) Serial.println("[scherm] initialisatie mislukt");
   lvglBegin();
@@ -461,18 +553,23 @@ void setup() {
   callbacks.allStationsChanged = onAllStationsChanged;
   callbacks.warnLevelChanged = onWarnLevelChanged;
   callbacks.extraChanged = onExtraChanged;
+  callbacks.alatChanged = onAlatChanged;
+  callbacks.languageChanged = onLanguageChanged;
+  callbacks.calendarPage = onCalendarPage;
   ui::begin(st.name, st.km, st.fixed, back, ahead, brightness, callbacks);
   ui::setHome(homeLat, homeLon, chosenCode);
   ui::setNightMode(nightMode);
   ui::setAllStations(allStations);
   ui::setWarnLevel(warnMode);
-  ui::setExtraOn(extraOn);
+  ui::setExtraParts(extraParts);
+  ui::setAlat(prefs.getBool("alat", false));
   sendRwsLevels(st.code);
   ui::SetupCallbacks setupCallbacks;
   setupCallbacks.scan = netwerk::scan;
   setupCallbacks.connect = netwerk::connect;
   setupCallbacks.closed = netwerk::cancel;
   setupCallbacks.locate = onLocate;
+  setupCallbacks.languageChanged = onLanguageChanged;
   setupCallbacks.placeChanged = onPlaceChanged;
   ui::setSetupCallbacks(setupCallbacks);
   ui::setPlaceName(placeName);
@@ -505,6 +602,11 @@ void loop() {
     localExtra = fetchedExtra;
     extraNew = false;
   }
+  // De UI maakt zelf een kopie of tekent meteen; dat mag onder het slot, want deze functies
+  // roepen geen callbacks aan.
+  if (tideNew) ui::showTide(*fetchedTide);
+  if (pageNew) ui::showCalendarPage(*fetchedPage);
+  tideNew = pageNew = false;
   xSemaphoreGive(lock);
   if (haveExtra) ui::showExtra(localExtra);
   netwerk::poll();

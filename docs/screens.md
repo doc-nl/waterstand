@@ -4,7 +4,7 @@
 
 Firmware for three Waveshare touch displays (round, wide and small) that show the current water level of the nearest Rijkswaterstaat station, with a chart of the measured level, the forecast and the astronomical tide. The display is an always-on water level clock: plug it into a USB charger and it refreshes itself.
 
-The text on the displays is in Dutch for now. The screenshots below are in Dutch too; this guide explains what everything means.
+The displays start in Dutch. For English, tap **English** below the list of Wi-Fi networks at the first start, or later in the settings under **Weergave** (Display). The screenshots below are in Dutch; this guide gives the Dutch words too.
 
 ![The round display with data from Hoek van Holland](scherm.png)
 
@@ -27,11 +27,13 @@ The text on the displays is in Dutch for now. The screenshots below are in Dutch
   - **measured** (blue, thick): measured water level
   - **forecast** (coral red): expected water level
   - **astronomical** (grey, dotted): astronomical tide
-- Shows the next **high water** (HW) and **low water** (LW). With an **agger** (a double low water, as at Hoek van Holland) the other low water of the pair is shown below it.
+- Shows the next **high water** (HW) and **low water** (LW), with the day if that is not today. Orange letters come from the forecast, grey ones are the astronomical tide only. With an **agger** (a double low water, as at Hoek van Holland) the other low water of the pair is shown below it.
 - Shows the **moon** with the illuminated percentage and **spring tide** (*springtij*) or **neap tide** (*doodtij*). Tap it for sun and moon rise/set, twilight and a tide clock.
-- **Alarm** with the Rijkswaterstaat thresholds (or your own), **night mode**, and the **water temperature** and **discharge** of the Rhine and Meuse.
+- **Alarm** with the Rijkswaterstaat thresholds (or your own), **night mode**, and the **wind**, **water temperature** and **discharge** of the Rhine and Meuse.
+- **Tide calendar** with high and low water, tidal range, spring tide and neap tide per day, and heights relative to **ALAT** (chart datum) at 77 stations.
+- Texts in Dutch or English.
 - The chart starts at 12 hours back and 12 hours ahead (adjustable from 1 to 24 hours each). With two fingers you zoom from 1 to 48 hours on screen; data is available for 48 hours back and 48 hours ahead.
-- Fetches new data every 5 minutes (Rijkswaterstaat measures every 10 minutes). If the data is older than 25 minutes, the status line turns yellow.
+- Fetches new data every 5 minutes (Rijkswaterstaat measures every 10 minutes). If the data is older than 25 minutes, the status line turns yellow and shows the time and the age.
 
 What the displays do and don't have compared with the apps is in the [feature table](../README.en.md#features-per-platform).
 
@@ -81,7 +83,7 @@ Other settings, such as the time zone, brightness and the default window, are ex
 
 ### 4. First start
 
-The texts on the display are in Dutch.
+Tap **English** below the list of networks for English; the display then restarts. The Dutch names are given below.
 
 1. The display searches for Wi-Fi networks (*Wifi kiezen*). Tap yours and type the password (*Wachtwoord*). The round and wide versions only support 2.4 GHz. If your network is hidden, choose **Ander netwerk** (other network).
 2. Choose your town (*Meetpunt kiezen*). Tap **Bepaal via wifi in de buurt** (use nearby Wi-Fi) and the display finds out where you are (see below). Or type the first letters of your station or town and tap it. **OK** shows the whole list. The display picks the nearest station and also uses the town for sun, moon and the automatic night mode.
@@ -102,10 +104,14 @@ The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [
 - **Two fingers**: pinch to zoom smoothly (1 to 48 hours on screen) and move them sideways together to pan. **Double-tap**, or tap the **Nu** (now) button, to go back to now. **Tap** the chart to move the line straight to that moment.
 - **Swipe over the name or the number** for the next (to the left) or previous station by distance.
 - **Tap the name**: if a long name doesn't fit, it scrolls once so you can see the rest.
-- **Long-press the chart** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Water en afvoer** (water and discharge) and **Wifi**. **Uitleg** (explanation) covers the lines, the controls, the settings, the agger, the thresholds, the heights and the sources. Tap the **cross** at the top to save.
+- **Long-press the chart** or tap the **gear**: settings. There you choose the station, the number of hours back and ahead (1 to 24), the brightness, the night mode, the alarm, **Alle meetpunten** (all stations), **Weergave** (Display) and **Wifi**. **Uitleg** (explanation) covers the lines, the controls, the settings, the agger, the thresholds, the heights and the sources. Tap the **cross** at the top to save.
 - **Choosing a station**: tap the station in the settings. The top left shows the town the distances are measured from; tap it to choose another. **Dichtbij** (nearby) and **A-Z** sort by distance or by name. The list shows 40 at a time; **Meer meetpunten** (more stations) shows the next page. Choose **Automatisch** (automatic) for the nearest one. The choice is remembered and takes precedence over `STATION_CODE`.
-- **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide (1 to 4 days after new and full moon), grey is neap tide. On the small display the moon is shown small next to the gear; tap it for everything.
-- **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details. Can be turned off in the settings.
+- **Tap the moon**: *Zon en maan* (sun and moon) with sunrise/sunset, civil and nautical twilight, moonrise/moonset, the moon phase and a tide clock. The hand points to the moon phase; blue is spring tide, grey is neap tide. The day comes from the real tidal range at the station. On the small display the moon is shown small next to the gear; tap it for everything.
+- **Tide calendar** (*Getijkalender*): tap the small calendar, or HW and LW on the small display. It shows four weeks from today, with low water on the left, high water on the right and the tidal range per day. **Spring tide** is the day with the largest range after new or full moon, **neap tide** the one with the smallest after a quarter moon. At the bottom you go to the next four weeks, as far as Rijkswaterstaat has calculated the tides. It is the astronomical tide, without wind and discharge.
+- **Display** (*Weergave*, in the settings): switches for wind, water temperature and river discharge, height above ALAT, and the language (the display then restarts).
+- **Height above ALAT**: all heights relative to chart datum, at the 77 stations for which that is known. Other stations stay in cm NAP. Your own threshold stays at the same height.
+- **Wind**: "Wind SW 4 Bft, gusts 6", from an Open-Meteo weather model. Gusts are shown when they are at least 2 Beaufort stronger. Wind, water and an agger take turns if they don't fit together.
+- **Water and discharge**: below high and low water there is a line such as "6,2 °C · Rijn 1.110↑ · Maas 230": the water temperature at the station and the discharge of the Rhine (Lobith) and the Meuse (Megen) in m³/s, with an arrow if it rises or falls by more than 5% in the next 24 hours. Tap the line for details about wind and water. Each can be turned off under **Weergave** (Display).
 - **Night mode** (*Uit*, *Aan* or *Auto*: off, on or auto): everything turns red and dimmed, so the display doesn't dazzle you at night. Auto does this from sunset to sunrise at your location. A tap gives the normal colours for 30 seconds. The night brightness is set in `include/config.h`.
 - **Alarm** (*Uit*, *RWS* or *Eigen*: off, Rijkswaterstaat or your own): **RWS** by default, the thresholds Rijkswaterstaat uses for the station on Waterinfo (low, slightly raised, raised, high water, extreme). You can also choose your own threshold in cm NAP. When the measurement or the forecast reaches one of these, a coloured dotted line appears in the chart, the area between the line and the threshold is shaded, and the status line says when, for example "Verlaagde waterstand om zo 18:20" (low water level at Sun 18:20). The thresholds are in `include/grenzen.h` and are generated with `tools/genereer_grenzen.py`.
 - The dotted vertical line marks **now**. To the left you see what was measured, to the right (slightly lighter) the forecast.
@@ -116,6 +122,10 @@ The towns (almost 2,000 in the Netherlands, from about 500 inhabitants) are in [
 On the wide display the settings are in two columns, without scrolling:
 
 ![Settings on the wide display](instellingen_breed.png)
+
+The tide calendar and the display settings:
+
+![Tide calendar](kalender.png) ![Display settings](weergave.png)
 
 On the small display the settings scroll vertically, just like on the round display:
 
@@ -131,7 +141,9 @@ The data comes from the public Rijkswaterstaat Waterwebservices (`ddapi20-waterw
 
 The first time, the firmware fetches the measurement, forecast and astronomical tide in a single request (`ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen` without a process type, quantity `WATHTE` relative to `NAP` in compartment `OW`; at sea relative to `MSL`), for 48 hours back to 48 hours ahead. After that, each refresh only fetches the new part: the measurement from one hour before the last measurement and the forecast from three hours back. Every three hours it fetches everything again. One request is one encrypted connection, and setting that up is what takes the most time on the ESP32.
 
-Water temperature and discharge also come from Rijkswaterstaat, every 15 minutes: the temperature from the nearest station that measures it (up to 40 km, list in `include/temperatuur.h`), and the discharge at Lobith and Megen with the forecast.
+Water temperature and discharge also come from Rijkswaterstaat, every 15 minutes: the temperature from the nearest station that measures it (up to 40 km, list in `include/temperatuur.h`), and the discharge at Lobith and Megen with the forecast. The wind comes from [Open-Meteo](https://open-meteo.com/), for the station's coordinates.
+
+The tide calendar uses the high and low water times that Rijkswaterstaat calculates itself (grouping `GETETBRKD2`, at sea `GETETBRKDMSL2`), 40 days per request. The page from today is fetched once a day, the others when you go to them.
 
 ### High and low water, agger and moon
 
@@ -163,11 +175,15 @@ src/board_c5_2_8.cpp  small C5: ST7789 via SPI, touch CST3530, IO expander CH32V
 src/gt911.*           touch controller (round and wide)
 src/rws.*             requests to Rijkswaterstaat
 src/rws_parse.h       processing the JSON response
-src/extra.*           water temperature and discharge
+src/extra.*           wind, water temperature and discharge
+src/wind.h            Open-Meteo response, Beaufort and wind direction
+src/getij.*           tide calendar: tidal range, spring and neap tide
 src/waterdata.*       time grid, high and low water, agger, thresholds, nearest station
 src/astro.*           sun and moon rise/set, twilight, moon phase
 src/ui.*              display with LVGL 8 (layouts for round, wide and small)
 src/ui_instellen.*    choosing Wi-Fi and town on the display
+src/ui_kalender.*     tide calendar on the display
+src/taal.*            Dutch or English; taal_en.h is made from vertalingen/en.txt (tools/vertalingen.py)
 src/netwerk.*         finding, connecting to and saving Wi-Fi networks
 src/plaatsen.*        searching towns by name
 src/plek.*            finding the location from nearby Wi-Fi (beaconDB)
@@ -175,6 +191,8 @@ src/fonts/            fonts (Montserrat), made with tools/genereer_fonts.sh
 include/config.h      settings with default values
 include/stations.h    generated list of stations
 include/grenzen.h     generated thresholds per station
+include/alat.h        generated list: NAP above ALAT per station
+include/versie.h      version number, the same as the apps
 include/temperatuur.h generated list of temperature stations
 include/plaatsenlijst.h generated list of towns (GeoNames)
 include/rws_ca.h      root certificates for the HTTPS connection
@@ -191,7 +209,7 @@ You can test the logic and the display without a board. You need a C/C++ compile
 LVGL_DIR=~/src/lvgl ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh
 ```
 
-This also writes screenshots (`.ppm`) to `test/host/`, for the round display, (with prefix `breed_`) for the wide display and (with prefix `klein_`) for the small display. Only the logic (without LVGL, in a few seconds, with AddressSanitizer): `ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh logica`. An overview of all the project's tests is in the [README](../README.en.md#tests).
+This also writes screenshots (`.ppm`) to `test/host/`, for the round display, (with prefix `breed_`) for the wide display and (with prefix `klein_`) for the small display; with `en_` in front for English. Only the logic (without LVGL, in a few seconds, with AddressSanitizer): `ARDUINOJSON_DIR=~/src/ArduinoJson test/host/run.sh logica`. An overview of all the project's tests is in the [README](../README.en.md#tests).
 
 ### Adding another board
 
@@ -205,5 +223,4 @@ Create `src/board_<name>.cpp` with the functions from `src/board.h`, add the dis
 - The window on the displays stays at 1 to 24 hours back and ahead (up to 48 in the apps), because zooming is slower on an ESP32.
 - Only Dutch Rijkswaterstaat stations; no German or Belgian ones.
 - The list of towns only has Dutch towns from about 500 inhabitants. If your village is not in it, choose a town nearby or search for the name of a station.
-- The tide calendar, LAT, wind, notifications and widgets are only in the apps.
-- The text on the displays is in Dutch.
+- Notifications, widgets, the map and the real water depth from the charted depth are only in the apps.

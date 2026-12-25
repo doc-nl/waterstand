@@ -15,7 +15,11 @@
 
 #include "rws_parse.h"
 #include "astro.h"
+#include "getij_voorbeeld.h"
+#include "taal.h"
 #include "ui.h"
+#include "ui_instellen.h"
+#include "ui_kalender.h"
 #include "waterdata.h"
 
 using namespace waterdata;
@@ -418,6 +422,206 @@ static void render() {
   }
 }
 
+static int askedPage = -1, askedParts = -1, askedLanguage = -1;
+static bool askedAlat = false;
+
+static void click(lv_obj_t *o) {
+  CHECK(o != nullptr);
+  const int16_t at[1] = {5};  // echte tik: een vinger erop en eraf, zonder schuiven
+  ui::touch(1, at, at);
+  ui::touch(0, nullptr, nullptr);
+  if (o) lv_event_send(o, LV_EVENT_CLICKED, nullptr);
+  render();
+}
+static void closeTop() { click(findClose(lv_obj_get_child(lv_scr_act(), -1))); }
+
+// Wind, weergave, ALAT, getijkalender en uitleg; ook in het Engels (TAAL=en).
+static void testNewScreens(const Data &d, time_t now) {
+  const bool en = taal::huidig() == taal::EN;
+  lv_obj_t *scr = lv_obj_create(nullptr);
+  lv_scr_load(scr);
+  ui::Callbacks cbs;
+  cbs.calendarPage = [](int page) { askedPage = page; };
+  cbs.extraChanged = [](int parts) { askedParts = parts; };
+  cbs.alatChanged = [](bool on) { askedAlat = on; };
+  cbs.languageChanged = [](int language) { askedLanguage = language; };
+  ui::begin("Hoek van Holland", 1.5, false, 6, 6, 80, cbs);
+  ui::setHome(51.8133, 4.6901, "");
+  ui::setStationCode("hoekvanholland");
+  ui::showData(d);
+
+  Extra x;
+  x.valid = true;
+  x.fetchedAt = now;
+  x.hasTemp = true;
+  x.temp = 6.2f;
+  x.tempTime = now - 1200;
+  x.tempName = "Hoek van Holland";
+  x.hasFlow[0] = x.hasFlow[1] = true;
+  x.flow[0] = 1110;
+  x.flow24[0] = 1290;
+  x.flow[1] = 230;
+  x.flow24[1] = 228;
+  x.wind.valid = true;
+  x.wind.now = {now, 7.2f, 13.5f, 225};
+  for (int i = 0; i < WIND_AHEAD; ++i) x.wind.ahead[i] = {now + (i + 1) * 10800, 8.0f + i, 13.0f + 2 * i, 240};
+  x.wind.aheadCount = WIND_AHEAD;
+  x.wind.maxGust = {now + 9 * 3600, 11, 19, 250};
+  ui::showExtra(x);
+  render();
+  savePpm("scherm_wind.ppm");
+  CHECK(findText(scr, en ? "SW" : "ZW") != nullptr);
+
+  // Details over wind en water
+  lv_obj_t *line = findText(scr, "Bft");
+  while (line && !lv_obj_has_flag(line, LV_OBJ_FLAG_CLICKABLE)) line = lv_obj_get_parent(line);
+  click(line);
+  savePpm("scherm_details.ppm");
+  lv_obj_scroll_by(lv_obj_get_child(scr, -1), 0, -H * 2 / 3, LV_ANIM_OFF);
+  render();
+  savePpm("scherm_details_onder.ppm");
+  closeTop();
+
+  // Getijkalender
+  static getij::Period p;
+  p.begin("hoekvanholland", 1798232400, 0);  // 25 dec 2026
+  for (const auto &e : GETIJ_HOEKVANHOLLAND) p.add((time_t)e.time, e.cm);
+  p.finish();
+  ui::showTide(p);
+  render();
+  savePpm("scherm_getij.ppm");
+  // Klein: tik op HW en LW. Rond en breed: de kalenderknop, en HW en LW doen daar niets.
+  lv_obj_t *tides = findText(scr, "HW");
+  const bool tap = tides && lv_obj_has_flag(tides, LV_OBJ_FLAG_CLICKABLE);
+  CHECK(tap == (W == 320));
+  if (!tap) {
+    tides = nullptr;
+    for (uint32_t i = 0; i < lv_obj_get_child_cnt(scr); ++i) {  // de knop met het getekende blaadje
+      lv_obj_t *o = lv_obj_get_child(scr, i);
+      if (lv_obj_check_type(o, &lv_btn_class) && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_cnt(o) == 1 &&
+          lv_obj_get_child_cnt(lv_obj_get_child(o, 0)) == 7)
+        tides = o;
+    }
+  }
+  click(tides);
+  CHECK(ui::calendarVisible());
+  savePpm("scherm_kalender.ppm");
+  CHECK(findText(scr, en ? "Fri 25 Dec" : "vr 25 dec") != nullptr);
+  CHECK(findText(scr, en ? "spring tide" : "springtij") != nullptr && findText(scr, en ? "neap tide" : "doodtij") != nullptr);
+  lv_obj_t *next = findButton(lv_obj_get_child(scr, -1), en ? "Next 4 weeks" : "Volgende 4 weken");
+  if (next) lv_obj_scroll_to_view(next, LV_ANIM_OFF);
+  render();
+  savePpm("scherm_kalender_onder.ppm");
+  click(next);
+  CHECK(askedPage == 1);
+  CHECK(findText(scr, en ? "Loading tides" : "Getij ophalen") != nullptr);
+  static getij::Period q;
+  q.begin("vlissingen", 1798232400, 1);  // ander meetpunt: hoort hier niet
+  ui::showCalendarPage(q);
+  CHECK(findText(scr, en ? "Loading tides" : "Getij ophalen") != nullptr);
+  q.begin("hoekvanholland", 1798232400, 1);
+  q.failed = true;
+  ui::showCalendarPage(q);
+  render();
+  CHECK(findText(scr, en ? "Loading failed" : "Ophalen mislukt.") != nullptr);
+  q.begin("hoekvanholland", 1798232400, 1);
+  for (int i = 0; i < 100; ++i) q.add(1798232400 + 28 * 86400 + i * 22357, i % 2 ? 110 : -60);
+  q.finish();
+  ui::showCalendarPage(q);
+  render();
+  savePpm("scherm_kalender_2.ppm");
+  CHECK(findText(scr, en ? "Fri 22 Jan" : "vr 22 jan") != nullptr);
+  click(findButton(lv_obj_get_child(scr, -1), en ? "Previous 4 weeks" : "Vorige 4 weken"));
+  CHECK(findText(scr, en ? "Fri 25 Dec" : "vr 25 dec") != nullptr);
+  closeTop();
+  CHECK(!ui::calendarVisible());
+
+  // Weergave: schakelaars, ALAT en taal
+  lv_obj_t *chart = findChart(scr);
+  lv_event_send(chart, LV_EVENT_LONG_PRESSED, nullptr);
+  render();
+  savePpm("scherm_instellingen_nieuw.ppm");
+  lv_obj_t *settings = lv_obj_get_child(scr, -1);
+  lv_obj_scroll_to_y(settings, LV_COORD_MAX, LV_ANIM_OFF);
+  render();
+  savePpm("scherm_instellingen_eind.ppm");
+  click(findButton(settings, en ? "Display" : "Weergave"));
+  savePpm("scherm_weergave.ppm");
+  lv_obj_t *page = lv_obj_get_child(scr, -1);
+  CHECK(findText(page, "92 cm") != nullptr);
+  lv_obj_t *sw[4] = {};
+  int n = 0;
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(page) && n < 4; ++i)
+    if (lv_obj_check_type(lv_obj_get_child(page, i), &lv_switch_class)) sw[n++] = lv_obj_get_child(page, i);
+  CHECK(n == 4);
+  auto toggle = [&](int i) {
+    if (lv_obj_has_state(sw[i], LV_STATE_CHECKED)) lv_obj_clear_state(sw[i], LV_STATE_CHECKED);
+    else lv_obj_add_state(sw[i], LV_STATE_CHECKED);
+    lv_event_send(sw[i], LV_EVENT_VALUE_CHANGED, nullptr);
+  };
+  if (n == 4) {
+    toggle(2);  // rivierafvoer uit
+    CHECK(askedParts == (EXTRA_TEMP | EXTRA_WIND));
+    toggle(3);
+    CHECK(askedAlat);
+  }
+  lv_obj_scroll_to_y(page, LV_COORD_MAX, LV_ANIM_OFF);
+  render();
+  savePpm("scherm_weergave_onder.ppm");
+  click(findButton(page, en ? "English" : "Nederlands"));
+  CHECK(askedLanguage == -1);  // deze taal staat al aan
+  click(findButton(page, en ? "Nederlands" : "English"));
+  CHECK(askedLanguage == (en ? taal::NL : taal::EN));
+  closeTop();
+  closeTop();
+  render();
+  savePpm("scherm_alat.ppm");
+  CHECK(findText(scr, "cm ALAT") != nullptr);
+  char stand[8];
+  snprintf(stand, sizeof(stand), "+%d", -37 + 92);
+  CHECK(findText(scr, stand) != nullptr);  // -37 cm NAP
+  CHECK(findText(scr, "Rijn") == nullptr && findText(scr, "Rhine") == nullptr);
+
+  // Uitleg, in delen
+  lv_event_send(chart, LV_EVENT_LONG_PRESSED, nullptr);
+  render();
+  click(findButton(lv_obj_get_child(scr, -1), en ? "Help" : "Uitleg"));
+  savePpm("scherm_uitleg.ppm");
+  lv_obj_scroll_to_y(lv_obj_get_child(scr, -1), LV_COORD_MAX, LV_ANIM_OFF);
+  render();
+  savePpm("scherm_uitleg_onder.ppm");
+  closeTop();
+  closeTop();
+
+  // Oude gegevens: de dag en de leeftijd staan erbij
+  ui::tick(now + 3 * 86400);
+  render();
+  savePpm("scherm_oud.ppm");
+  CHECK(findText(scr, en ? "days old" : "dagen oud") != nullptr);
+  ui::tick(now);
+  ui::setAlat(false);
+
+  if (lv_obj_t *moon = findType(scr, &lv_canvas_class)) lv_event_send(moon, LV_EVENT_CLICKED, nullptr);
+  render();
+  savePpm("scherm_maan_nieuw.ppm");
+
+  // Eerste start: netwerklijst met onderaan de andere taal
+  ui::SetupCallbacks sc;
+  sc.languageChanged = [](int language) { askedLanguage = language; };
+  ui::setSetupCallbacks(sc);
+  scr = lv_obj_create(nullptr);
+  lv_scr_load(scr);
+  ui::begin("Hoek van Holland", 1.5, false, 6, 6, 80, cbs);
+  ui::openWifiSetup();
+  const ui::WifiNetwork nets[2] = {{"Thuis", -50, false}, {"Buren", -80, false}};
+  ui::setWifiNetworks(nets, 2);
+  render();
+  savePpm("scherm_wifi.ppm");
+  askedLanguage = -1;
+  click(findButton(scr, en ? "Nederlands" : "English"));
+  CHECK(askedLanguage == (en ? taal::NL : taal::EN));
+}
+
 int main(int argc, char **argv) {
   std::string fixtures = argc > 1 ? argv[1] : "../fixtures";
   if (const char *m = getenv("SCHERM"); m && strcmp(m, "breed") == 0) {
@@ -431,6 +635,12 @@ int main(int argc, char **argv) {
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
 
+  const bool english = getenv("TAAL") && strcmp(getenv("TAAL"), "en") == 0;
+  if (english) {  // alleen de nieuwe schermen, in het Engels
+    static char enPrefix[16];
+    snprintf(enPrefix, sizeof(enPrefix), "en_%s", prefix);
+    prefix = enPrefix;
+  }
   testTime();
   testGrid();
   testStations();
@@ -462,6 +672,13 @@ int main(int argc, char **argv) {
   drv.flush_cb = flush;
   drv.draw_buf = &buf;
   lv_disp_drv_register(&drv);
+
+  if (english) {
+    taal::zet(taal::EN);
+    testNewScreens(d, now);
+    if (!failures) printf("Alle tests geslaagd (Engels)\n");
+    return failures ? 1 : 0;
+  }
 
   ui::Callbacks cbs;
   cbs.stationChanged = onPicked;
@@ -818,6 +1035,8 @@ int main(int argc, char **argv) {
   if (moon) lv_event_send(moon, LV_EVENT_CLICKED, nullptr);
   render();
   savePpm("scherm_maan.ppm");
+
+  testNewScreens(d, now);
 
   if (failures) {
     fprintf(stderr, "%d test(s) mislukt\n", failures);

@@ -11,7 +11,7 @@
 
 Alle drie tonen in de basis hetzelfde: het grote getal met hoe snel het water stijgt of daalt, de opzet ten opzichte van het astronomisch getij, het eerstvolgende hoog- en laagwater (ook de agger, het dubbele laagwater), de maan met springtij en doodtij, en een alarm met de grenswaarden van Rijkswaterstaat. Er is geen account, geen reclame en geen tracking.
 
-De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
+De apps en de schermen zijn er in het Nederlands en het Engels.
 
 ## Platforms
 
@@ -40,7 +40,7 @@ De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
 | Groot getal met trend (cm per uur) en opzet | ✓ | ✓ | ✓ |
 | Hoog- en laagwater bij meetpunten met getij, met agger | ✓ | ✓ | ✓ |
 | Cursor slepen met één vinger, knijpen en schuiven met twee, dubbeltik = nu | ✓ | ✓ | ✓ |
-| Tik in de grafiek zet de cursor op dat tijdstip | – | ✓ | ✓ |
+| Tik in de grafiek zet de cursor op dat tijdstip | ✓ | ✓ | ✓ |
 | Venster bij het starten (uren terug en vooruit) | 1 tot 24 uur | 1 tot 48 uur | 1 tot 48 uur |
 | Uitzoomen tot | 48 uur in beeld | 96 uur (4 dagen) | 96 uur (4 dagen) |
 | Ververst elke 5 minuten | ✓ (altijd aan) | ✓ (als de app open is) | ✓ (als de app open is) |
@@ -60,12 +60,12 @@ De apps zijn er in het Nederlands en het Engels; de schermen zijn Nederlands.
 | Zon en maan: op/onder, schemering, maanfase, getijklok | ✓ | ✓ | ✓ |
 | Getijverschil voor de komende vier weken (staafjes) | – | ✓ | ✓ |
 | Watertemperatuur en afvoer van Rijn en Maas | ✓ | ✓ | ✓ |
-| Wind bij het meetpunt (Beaufort, richting, stoten) | – | ✓ | ✓ |
+| Wind bij het meetpunt (Beaufort, richting, stoten) | ✓ | ✓ | ✓ |
 | Uitleg over het getij en de bediening | ✓ | ✓ | ✓ |
-| Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | – | ✓ | ✓ |
-| Hoogte t.o.v. ALAT (zeekaart) bij 77 meetpunten, en echte waterdiepte uit de kaartdiepte | – | ✓ | ✓ |
+| Getijkalender: hoog- en laagwater, springtij en doodtij voor een zelfgekozen datum (t/m 2027) | ✓ (bladeren per vier weken) | ✓ | ✓ |
+| Hoogte t.o.v. ALAT (zeekaart) bij 77 meetpunten, en echte waterdiepte uit de kaartdiepte | ✓ (zonder kaartdiepte) | ✓ | ✓ |
 | Wifi en plaats instellen op het scherm zelf, zonder code aan te passen | ✓ | n.v.t. | n.v.t. |
-| Taal: Nederlands en Engels (Auto volgt het toestel) | – (Nederlands) | ✓ | ✓ |
+| Taal: Nederlands en Engels (Auto volgt het toestel) | ✓ (kiezen op het scherm) | ✓ | ✓ |
 | Widgets op het beginscherm, elk met een eigen meetpunt en eigen uren | – | ✓ | ✓ |
 | Vragen aan Siri (waterstand, hoogwater, laagwater) | – | ✓ | – |
 | Toegankelijkheid: voorlezen (VoiceOver, TalkBack), bediening op naam, grotere tekst, lijnen ook zonder kleur te onderscheiden | – | ✓ | ✓ |
@@ -103,7 +103,7 @@ De teksten van de apps staan in het Nederlands in de code, met `L("...")` (iOS) 
 
 | Wat | Hoe | Test o.a. |
 |---|---|---|
-| Firmware | `test/host/run.sh` | tijd, raster, JSON van Rijkswaterstaat (ook kapotte antwoorden), HW/LW met agger (Hoek van Holland) en vlakke bodem (Dordrecht), grenzen en alarm, maan en zon, schermopbouw en touch op alle drie de schermen |
+| Firmware | `test/host/run.sh` | tijd, raster, JSON van Rijkswaterstaat (ook kapotte antwoorden), HW/LW met agger (Hoek van Holland) en vlakke bodem (Dordrecht), grenzen en alarm, maan en zon, getijkalender, wind, vertaling, schermopbouw en touch op alle drie de schermen |
 | Android | `cd android && ./build.sh test` | dezelfde logica in Java |
 | iOS | `cd ios && ./test.sh` en `swift test` (Mac met Xcode) | dezelfde logica in Swift en ophalen met nagebootst netwerk |
 | Samenhang | `python3 tools/controleer_samenhang.py` | firmware, Android en iOS hebben dezelfde meetpunten, grenzen en testgegevens, en alleen https-adressen |
@@ -127,7 +127,7 @@ Meer over deze gegevens:
 
 Dit project is niet van Rijkswaterstaat en wordt niet door Rijkswaterstaat ondersteund. De waarden kunnen afwijken of ontbreken; kijk voor officiële informatie op [Waterinfo](https://waterinfo.rws.nl/).
 
-Overige bronnen (in de apps, tenzij anders vermeld):
+Overige bronnen (in de apps; wind en ALAT ook op de schermen; tenzij anders vermeld):
 
 | Wat | Bron | Licentie |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ De apps tonen deze vermeldingen met links onderaan de instellingen en waar de ge
 
 ## Privacy
 
-Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wordt alleen gebruikt om het dichtstbijzijnde meetpunt te kiezen. Op de schermen blijven je plaats en wifigegevens op het scherm zelf. Alleen als je daar je locatie via wifi laat bepalen, gaan de adressen van de netwerken in de buurt naar beaconDB. Zie [PRIVACY.md](PRIVACY.md).
+Er worden geen persoonsgegevens verzameld. Je locatie blijft op je toestel en wordt alleen gebruikt om het dichtstbijzijnde meetpunt te kiezen. Op de schermen blijven je plaats en wifigegevens op het scherm zelf. De wind komt van Open-Meteo, op de coördinaten van het meetpunt. Alleen als je daar je locatie via wifi laat bepalen, gaan de adressen van de netwerken in de buurt naar beaconDB. Zie [PRIVACY.md](PRIVACY.md).
 
 ## Maker en licentie
 

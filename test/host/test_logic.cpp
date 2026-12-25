@@ -9,9 +9,14 @@
 #include <set>
 #include <string>
 
+#include "alat.h"
+#include "getij.h"
+#include "getij_voorbeeld.h"
 #include "grenzen.h"
 #include "rws_parse.h"
+#include "taal.h"
 #include "waterdata.h"
+#include "wind.h"
 
 using namespace waterdata;
 
@@ -184,6 +189,83 @@ static void testTables() {
   CHECK(n > 50);
 }
 
+// Getijkalender op een echt antwoord van Rijkswaterstaat, 25 december 2026
+static void testCalendar() {
+  static getij::Period p;
+  const time_t now = 1798232400;  // 25 dec 2026 22:00
+  p.begin("hoekvanholland", now, 0);
+  // Achterstevoren toevoegen: finish() rekent op volgorde van tijd
+  const int n = sizeof(GETIJ_HOEKVANHOLLAND) / sizeof(GETIJ_HOEKVANHOLLAND[0]);
+  for (int i = n - 1; i >= 0; --i) p.add((time_t)GETIJ_HOEKVANHOLLAND[i].time, GETIJ_HOEKVANHOLLAND[i].cm);
+  p.add(now, 999999999);  // geen waarde: overslaan
+  CHECK(p.count == n);
+  p.finish();
+  CHECK(p.valid && p.covers(now) && p.dayOf(now) == getij::MARGIN);
+  CHECK(!p.covers(now - 86400) && !p.covers(now + 28 * 86400));
+  for (int i = 1; i < p.count; ++i) CHECK(p.extremes[i - 1].time < p.extremes[i].time);
+  // Volle maan 24 dec, nieuwe maan 7 jan, volle maan 22 jan: springtij hooguit vier dagen later.
+  const int spring = p.next(getij::SPRING, getij::MARGIN), neap = p.next(getij::NEAP, getij::MARGIN);
+  CHECK(spring >= getij::MARGIN && spring <= getij::MARGIN + 3);
+  CHECK(neap > spring && neap <= getij::MARGIN + 10);
+  if (spring >= 0 && neap >= 0) {
+    printf("  springtij dag %d (%.0f cm), doodtij dag %d (%.0f cm)\n", spring - getij::MARGIN, p.range[spring],
+           neap - getij::MARGIN, p.range[neap]);
+    CHECK(p.range[spring] > p.range[neap] + 20);
+    CHECK(p.next(getij::SPRING, spring + 1) > neap);
+  }
+  CHECK(p.quarter[getij::MARGIN - 1] == 2);
+  for (int d = getij::MARGIN; d < getij::MARGIN + getij::DAYS; ++d) CHECK(p.range[d] > 80 && p.range[d] < 260);
+  // Volgende bladzijde sluit aan; middernacht klopt ook over de zomertijd heen
+  static getij::Period q;
+  q.begin("hoekvanholland", now, 1);
+  CHECK(q.dayStart[getij::MARGIN] == p.dayStart[getij::MARGIN + getij::DAYS]);
+  q.begin("hoekvanholland", now, 3);  // 19 maart t/m 15 april
+  for (int d = 0; d < getij::TOTAL; ++d) {
+    long h = (q.dayStart[d + 1] - q.dayStart[d]) / 3600;
+    CHECK(h == 24 || h == 23);
+  }
+  // Zonder getij: geen springtij en geen crash
+  q.finish();
+  CHECK(q.valid && q.count == 0 && q.next(getij::SPRING, 0) == -1 && q.range[10] < 0);
+}
+
+static void testWind() {
+  JsonDocument doc;
+  deserializeJson(doc, "{\"current\":{\"time\":1796211600,\"wind_speed_10m\":8.4,\"wind_direction_10m\":225,\"wind_gusts_10m\":14},"
+                       "\"hourly\":{\"time\":[1796209200,1796212800,1796216400,1796220000,1796223600,1796227200,1796230800,1796234400],"
+                       "\"wind_speed_10m\":[8,8,9,null,10,11,12,13],\"wind_direction_10m\":[225,230,240,250,255,260,270,350],"
+                       "\"wind_gusts_10m\":[12,13,14,15,16,17,21,18]}}");
+  Wind w;
+  CHECK(wind::parse(doc, w) && w.valid);
+  CHECK(wind::beaufort(w.now.speed) == 5 && wind::beaufort(w.now.gust) == 7 && wind::gustsMatter(w.now));
+  CHECK(strcmp(wind::compass(w.now.from), "ZW") == 0 && strcmp(wind::compass(350), "N") == 0);
+  CHECK(w.maxGust.gust == 21 && w.maxGust.time == 1796230800);
+  CHECK(w.aheadCount == 2 && w.ahead[0].time == 1796223600 && w.ahead[1].time == 1796234400);
+  CHECK(wind::beaufort(0) == 0 && wind::beaufort(33) == 12);
+  deserializeJson(doc, "{\"error\":true}");
+  CHECK(!wind::parse(doc, w) && !w.valid);
+}
+
+static void testAlatTable() {
+  CHECK(napAboveAlat("hoekvanholland") > 0 && napAboveAlat("vlissingen") > napAboveAlat("hoekvanholland"));
+  CHECK(napAboveAlat("maastricht.borgharen.beneden") == 0 && napAboveAlat("") == 0);
+  for (const auto &a : NAP_BOVEN_ALAT) CHECK(findStation(a.code) != nullptr);
+}
+
+static void testLanguage() {
+  char v[8] = "6.2";
+  taal::decimaal(v);
+  CHECK(strcmp(v, "6,2") == 0 && strcmp(L("springtij"), "springtij") == 0);
+  taal::zet(taal::EN);
+  strcpy(v, "6.2");
+  taal::decimaal(v);
+  CHECK(strcmp(v, "6.2") == 0);
+  // Halverend zoeken: eerste, laatste en teksten met \\n en # moeten te vinden zijn
+  CHECK(strcmp(L("springtij"), "spring tide") == 0 && strcmp(L("zwak"), "weak") == 0 && strcmp(L(" om %s"), " at %s") == 0);
+  CHECK(strcmp(L("Verbinden met\n%s..."), "Connecting to\n%s...") == 0 && strcmp(L("onbekend iets"), "onbekend iets") == 0);
+  taal::zet(taal::NL);
+}
+
 int runLogicTests() {
   testLevels();
   testSineTides();
@@ -191,6 +273,10 @@ int runLogicTests() {
   testParsing();
   testSpringNeap();
   testTables();
+  testCalendar();
+  testWind();
+  testAlatTable();
+  testLanguage();
   return failures;
 }
 

@@ -17,7 +17,7 @@ mkdir -p "$BUILD"
 # Logica zonder LVGL: snel, en met AddressSanitizer en UBSan om geheugenfouten te vangen.
 SAN=(-fsanitize=address,undefined -fno-omit-frame-pointer)
 c++ -std=c++17 -O1 -g -Wall -Wextra -Wno-maybe-uninitialized -DLOGIC_MAIN "${SAN[@]}" -I. -I"$ROOT/include" -I"$ROOT/src" -isystem "$ARDUINOJSON_DIR/src" \
-  test_logic.cpp "$ROOT/src/waterdata.cpp" "$ROOT/src/astro.cpp" -lm -o "$BUILD/logic_tests"
+  test_logic.cpp "$ROOT/src/waterdata.cpp" "$ROOT/src/astro.cpp" "$ROOT/src/getij.cpp" "$ROOT/src/taal.cpp" -lm -o "$BUILD/logic_tests"
 "$BUILD/logic_tests"
 [ "${1:-}" = "logica" ] && exit 0
 
@@ -36,8 +36,10 @@ mkdir -p "$BUILD/fonts"
 for f in "$ROOT"/src/fonts/*.c; do
   cc -c "${FLAGS[@]}" "$f" -o "$BUILD/fonts/$(basename "$f" .c).o"
 done
-c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp test_logic.cpp "$ROOT/src/ui.cpp" "$ROOT/src/ui_instellen.cpp" "$ROOT/src/plaatsen.cpp" "$ROOT/src/waterdata.cpp" "$ROOT/src/astro.cpp" "$BUILD"/fonts/*.o \
+c++ -std=c++17 -Wall -Wextra "${FLAGS[@]}" test_main.cpp test_logic.cpp "$ROOT/src/ui.cpp" "$ROOT/src/ui_instellen.cpp" "$ROOT/src/ui_kalender.cpp" "$ROOT/src/plaatsen.cpp" "$ROOT/src/waterdata.cpp" "$ROOT/src/astro.cpp" "$ROOT/src/getij.cpp" "$ROOT/src/taal.cpp" "$BUILD"/fonts/*.o \
   "$BUILD/liblvgl.a" -lm -o "$BUILD/tests"
 "$BUILD/tests" ../fixtures
 SCHERM=breed "$BUILD/tests" ../fixtures  # zelfde tests op het brede 800x480 scherm
 SCHERM=klein "$BUILD/tests" ../fixtures  # en op het kleine 320x240 scherm
+# De nieuwe schermen ook in het Engels
+for s in rond breed klein; do TAAL=en SCHERM=$s "$BUILD/tests" ../fixtures; done

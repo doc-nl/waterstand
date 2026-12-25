@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include <string.h>
 
+#include "getij.h"
 #include "waterdata.h"
 
 namespace rws {
@@ -46,6 +47,17 @@ inline int storeMeasurements(const JsonDocument &doc, int series, waterdata::Dat
     }
   }
   return count;
+}
+
+// Berekende hoog- en laagwaters uit het antwoord op een verzoek met groepering GETETBRKD2.
+inline void storeExtremes(const JsonDocument &doc, getij::Period &out) {
+  for (JsonObjectConst w : doc["WaarnemingenLijst"].as<JsonArrayConst>())
+    for (JsonObjectConst m : w["MetingenLijst"].as<JsonArrayConst>()) {
+      time_t t;
+      JsonVariantConst v = m["Meetwaarde"]["Waarde_Numeriek"];
+      if (v.isNull() || !waterdata::parseIsoTime(m["Tijdstip"] | "", t)) continue;
+      out.add(t, v.as<double>());
+    }
 }
 
 }  // namespace rws
