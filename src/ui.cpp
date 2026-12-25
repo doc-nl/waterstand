@@ -1349,7 +1349,7 @@ void onOpenMoon(lv_event_t *) {
   lv_obj_set_pos(hint, K.dot1X + 20, K.dot1Y - 8);
   // Naast elkaar (rond en breed): opschuiven als de tekst langer is, zoals in het Engels
   lv_obj_update_layout(hint);
-  const int dot2X = K.dot2Y == K.dot1Y ? max(K.dot2X, lv_obj_get_x2(hint) + 14) : K.dot2X;
+  const int dot2X = K.dot2Y == K.dot1Y ? LV_MAX(K.dot2X, lv_obj_get_x2(hint) + 14) : K.dot2X;
   lv_obj_set_pos(dot2, dot2X, K.dot2Y);
   lv_obj_set_pos(hint2, dot2X + 20, K.dot2Y - 8);
 
