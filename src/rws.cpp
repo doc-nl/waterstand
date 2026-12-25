@@ -2,6 +2,7 @@
 
 #include "rws_ca.h"
 #include "rws_parse.h"
+#include "taal.h"
 #include "config.h"  // secrets.h: RWS_TLS_ONGECONTROLEERD
 
 #include <ArduinoJson.h>
@@ -150,7 +151,7 @@ bool post(const String &body, const JsonDocument &filter, JsonDocument &doc, con
   http.setTimeout(20000);
   http.useHTTP10(true);  // geen chunked encoding, zodat het antwoord als stroom te lezen is
   if (!http.begin(client, URL)) {
-    error = "Kan geen verbinding maken";
+    error = L("geen verbinding");
     return false;
   }
   Serial.printf("[rws] voor verbinden: intern vrij %u, grootste blok %u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
@@ -169,16 +170,16 @@ bool post(const String &body, const JsonDocument &filter, JsonDocument &doc, con
     int tlsCode = client.lastError(tls, sizeof(tls));
     Serial.printf("[rws] %s: %s, TLS %d %s\n", name, HTTPClient::errorToString(status).c_str(),
                   tlsCode, tls);
-    const char *why = tlsCode == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED ? ": certificaat klopt niet"
-                      : tlsCode == MBEDTLS_ERR_SSL_ALLOC_FAILED      ? ": te weinig geheugen"
-                      : tlsCode != 0                                 ? ": geen beveiligde verbinding"
-                                                                     : ": geen verbinding";
-    error = String(name) + why;
+    const char *why = tlsCode == MBEDTLS_ERR_X509_CERT_VERIFY_FAILED ? L("certificaat klopt niet")
+                      : tlsCode == MBEDTLS_ERR_SSL_ALLOC_FAILED      ? L("te weinig geheugen")
+                      : tlsCode != 0                                 ? L("geen beveiligde verbinding")
+                                                                     : L("geen verbinding");
+    error = String(L(name)) + ": " + why;
     http.end();
     return false;
   }
   if (status != 200) {
-    error = String(name) + ": HTTP " + String(status);
+    error = String(L(name)) + ": HTTP " + String(status);
     if (status > 0) {
       String msg = http.getString();
       Serial.printf("[rws] %s\n", msg.c_str());
@@ -198,7 +199,7 @@ bool post(const String &body, const JsonDocument &filter, JsonDocument &doc, con
   DeserializationError err = deserializeJson(doc, in, DeserializationOption::Filter(filter));
   http.end();
   if (err) {
-    error = String(name) + ": JSON " + err.c_str();
+    error = String(L(name)) + ": JSON " + err.c_str();
     Serial.printf("[rws] %s: %u bytes gelezen, fout %s\n", name, (unsigned)in.count,
                   err.c_str());
     return false;
@@ -219,6 +220,68 @@ bool fetchAll(const char *stationCode, time_t now, waterdata::Data &out, String 
   out.fullFetchAt = now;
   out.valid = true;
   return true;
+}
+
+void fetchExtremes(const char *stationCode, time_t now, int page, getij::Period &out) {
+  out.begin(stationCode, now, page);
+  const Station *own = waterdata::findStation(stationCode);
+  if (!own) {
+    out.valid = true;
+    return;
+  }
+  // Eerst het meetpunt zelf, dan de dichtstbijzijnde buren met astronomisch getij (niet op zee)
+  const Station *tried[3] = {};
+  int n = 0;
+  if (own->flags & ST_ASTRONOMISCH) tried[n++] = own;
+  while (n < 3 && (own->flags & ST_GETIJ)) {
+    const Station *best = nullptr;
+    double bestKm = 15;
+    for (const Station &s : STATIONS) {
+      if (&s == own || !(s.flags & ST_ASTRONOMISCH) || (s.flags & ST_MSL)) continue;
+      bool seen = false;
+      for (int i = 0; i < n; ++i) seen |= tried[i] == &s;
+      double km = waterdata::distanceKm(own->lat, own->lon, s);
+      if (seen || km > bestKm) continue;
+      best = &s;
+      bestKm = km;
+    }
+    if (!best) break;
+    tried[n++] = best;
+  }
+
+  for (int i = 0; i < n; ++i) {
+    char begin[40], end[40];
+    waterdata::formatIsoTime(out.dayStart[0], begin, sizeof(begin));
+    waterdata::formatIsoTime(out.dayStart[getij::TOTAL], end, sizeof(end));
+    const bool msl = tried[i]->flags & ST_MSL;
+    JsonDocument req;
+    req["Locatie"]["Code"] = tried[i]->code;
+    JsonObject aquo = req["AquoPlusWaarnemingMetadata"]["AquoMetadata"].to<JsonObject>();
+    aquo["Compartiment"]["Code"] = "OW";
+    aquo["Grootheid"]["Code"] = "WATHTE";
+    aquo["Hoedanigheid"]["Code"] = msl ? "MSL" : "NAP";
+    aquo["ProcesType"] = "astronomisch";
+    aquo["Groepering"]["Code"] = msl ? "GETETBRKDMSL2" : "GETETBRKD2";
+    req["Periode"]["Begindatumtijd"] = begin;
+    req["Periode"]["Einddatumtijd"] = end;
+    String body, error;
+    serializeJson(req, body);
+    JsonDocument filter(&psram), doc(&psram);
+    buildFilter(filter);
+    bool empty = false;
+    if (!post(body, filter, doc, "getijkalender", error, empty)) {
+      out.failed = true;
+      return;
+    }
+    if (!empty) storeExtremes(doc, out);
+    if (out.count >= 4) {
+      if (tried[i] != own) out.from = tried[i];
+      break;
+    }
+    out.count = 0;
+  }
+  out.finish();
+  Serial.printf("[getij] %d hoog- en laagwaters%s%s\n", out.count, out.from ? " van " : "", out.from ? out.from->naam : "");
 }
 
 bool refresh(const char *stationCode, time_t now, waterdata::Data &data, String &error) {

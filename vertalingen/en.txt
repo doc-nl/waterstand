@@ -1,11 +1,11 @@
-# Engelse vertaling van de iOS- en Android-app.
+# Engelse vertaling van de iOS-app, de Android-app en de schermen.
 #
 # Per tekst twee regels: de Nederlandse tekst zoals in de code (sleutel), en daaronder de
 # vertaling na "= ". Lege regels en regels met # worden overgeslagen. {0}, {1} … zijn plekken
 # waar de app een waarde invult; ze moeten in de vertaling blijven staan.
 #
 # Na een wijziging: python3 tools/vertalingen.py
-# Dat schrijft ios/Waterstand/Taal+EN.swift en android/.../TaalEN.java en meldt ontbrekende teksten.
+# Dat schrijft ios/Waterstand/Taal+EN.swift, android/.../TaalEN.java en src/taal_en.h en meldt ontbrekende teksten.
 #
 # Woordkeus: meetpunt = station, verwachting = forecast, astronomisch getij = astronomical tide,
 # opzet = surge, springtij/doodtij = spring tide/neap tide, agger = agger (double low water).
@@ -1060,3 +1060,385 @@ De getijkalender en het getijverschil zijn er alleen voor Nederlandse meetpunten
 
 Geen meetpunt gevonden
 = No station found
+
+# ---------- Schermen (ESP32) ----------
+# Alleen voor de firmware. %s, %d enzovoort zijn plekken waar het scherm een waarde invult: zelfde
+# plekken, zelfde volgorde. \n is een nieuwe regel, #RRGGBB tekst# is gekleurde tekst. Houd het kort.
+zo
+= Sun
+ma
+= Mon
+di
+= Tue
+wo
+= Wed
+do
+= Thu
+vr
+= Fri
+za
+= Sat
+jan
+= Jan
+feb
+= Feb
+mrt
+= Mar
+apr
+= Apr
+mei
+= May
+jun
+= Jun
+jul
+= Jul
+aug
+= Aug
+sep
+= Sep
+okt
+= Oct
+nov
+= Nov
+dec
+= Dec
+%s tot %s
+= %s to %s
+Verbinden met wifi...
+= Connecting to Wi-Fi...
+Kies je wifi bij de instellingen
+= Choose your Wi-Fi in Settings
+Geen wifi, zie de instellingen
+= No Wi-Fi, see Settings
+Tijd ophalen...
+= Getting the time...
+Ophalen mislukt
+= Could not load data
+geen verbinding
+= no connection
+certificaat klopt niet
+= invalid certificate
+te weinig geheugen
+= not enough memory
+geen beveiligde verbinding
+= no secure connection
+meting
+= measurement
+waterstand
+= water level
+getijkalender
+= tide calendar
+T
+= T
+Q
+= Q
+%d dagen oud
+= %d days old
+%d uur oud
+= %d h old
+%d min oud
+= %d min old
+Data van %s %d %s %s · %s
+= Data from %s %d %s %s · %s
+%s · %s km van %s
+= %s · %s km from %s
+je plaats
+= your town
+gemeten om %s
+= measured at %s
+Boven %s
+= Above %s
+ om %s
+=  at %s
+geen data %s
+= no data %s
+0 cm/u
+= 0 cm/h
+%s %d cm/u
+= %s %d cm/h
+Verwacht %s
+= Forecast %s
+Astro %s
+= Astro %s
+opzet %s
+= surge %s
+alleen meting, geen verwachting
+= measurement only, no forecast
+%s%d uur
+= %s%d h
+%s1 dag
+= %s1 day
+%s%d dagen
+= %s%d days
+%s%s dag
+= %s%s days
+alarm %s
+= alarm %s
+verlaagd %s
+= low %s
+%s %d Bft
+= %s %d Bft
+, stoten %d
+= , gusts %d
+agger · 2e %s
+= agger · 2nd %s
+agger · 1e was %s
+= agger · 1st was %s
+agger · 2e laagwater %s %s
+= agger · 2nd low water %s %s
+agger · 1e laagwater was %s %s
+= agger · 1st low water was %s %s
+wassend
+= waxing
+afnemend
+= waning
+nieuwe maan
+= new moon
+eerste kwartier
+= first quarter
+volle maan
+= full moon
+laatste kwartier
+= last quarter
+maan
+= moon
+#9FB2C0 %s#   %s #6F8494 tot# %s
+= #9FB2C0 %s#   %s #6F8494 to# %s
+#9FB2C0 %s#   #6F8494 op# %s   #6F8494 onder# %s
+= #9FB2C0 %s#   #6F8494 rise# %s   #6F8494 set# %s
+Schemering
+= Twilight
+%d%% verlicht
+= %d%% illuminated
+%s over 1 dag
+= %s in 1 day
+%s over %d dagen
+= %s in %d days
+%d u
+= %d h
+eigen grens in %s, lijn in de grafiek
+= own threshold in %s, line in the chart
+geen waarschuwing
+= no warning
+grenzen van Rijkswaterstaat voor dit meetpunt (boven en onder)
+= Rijkswaterstaat thresholds for this station (high and low)
+dit meetpunt heeft geen grenzen van Rijkswaterstaat
+= this station has no Rijkswaterstaat thresholds
+altijd rood en gedimd
+= always red and dimmed
+%s (zon onder/op)
+= %s (sunset/sunrise)
+van zonsondergang tot zonsopgang
+= from sunset to sunrise
+gewone kleuren
+= normal colours
+Meetpunt: vast
+= Station: fixed
+Meetpunt: automatisch
+= Station: automatic
+Automatisch
+= Automatic
+dichtstbij
+= nearest
+Vorige meetpunten
+= Previous stations
+Meer meetpunten
+= More stations
+Bij %s
+= Near %s
+plaats
+= town
+Dichtbij
+= Nearby
+Uitleg
+= Help
+Lijnen
+= Lines
+#38BDF8 Blauw# is de gemeten waterstand, #FF7A59 oranje# de verwachting van Rijkswaterstaat (met wind en rivierwater) en #8A9AA8 grijs gestreept# het astronomisch getij: alleen zon en maan. Opzet is gemeten min astronomisch: zoveel hoger of lager staat het water door wind en afvoer.
+= #38BDF8 Blue# is the measured water level, #FF7A59 orange# the Rijkswaterstaat forecast (including wind and river water) and #8A9AA8 dashed grey# the astronomical tide: sun and moon only. Surge is measured minus astronomical: how much higher or lower the water is because of wind and discharge.
+Tik op de grafiek of schuif er met een vinger over: de lijn gaat naar dat moment en het grote getal loopt mee. Twee vingers: knijpen om te zoomen, samen opzij om te schuiven. Dubbeltik of Nu brengt je terug. Veeg over de naam of het getal voor het volgende meetpunt. Tik op de maan voor zon, maan en schemering, op HW en LW voor de getijkalender, en op de regel met wind of temperatuur voor details.
+= Tap the chart or slide one finger across it: the line moves to that moment and the large number follows. Two fingers: pinch to zoom, move sideways together to scroll. Double-tap or Now takes you back. Swipe across the name or the number for the next station. Tap the moon for sun, moon and twilight, HW and LW for the tide calendar, and the line with wind or temperature for details.
+Hoog- en laagwater
+= High and low water
+HW en LW zijn het volgende hoog- en laagwater, met de dag erbij als het niet vandaag is. Staan de letters in #FF7A59 oranje#, dan komen ze uit de verwachting. In #8A9AA8 grijs# is er geen verwachting en is het alleen het astronomisch getij.
+= HW and LW are the next high and low water, with the day if that is not today. Letters in #FF7A59 orange# come from the forecast. Letters in #8A9AA8 grey# mean there is no forecast and it is the astronomical tide only.
+Tik op HW en LW voor het getij van de komende weken, per dag met het getijverschil. Springtij is de dag met het grootste verschil na nieuwe of volle maan, doodtij die met het kleinste na een kwartier. Het is het astronomisch getij: wind en afvoer tellen niet mee.
+= Tap HW and LW for the tides of the coming weeks, per day with the tidal range. Spring tide is the day with the largest range after new or full moon, neap tide the one with the smallest after a quarter moon. It is the astronomical tide: wind and discharge are not included.
+Tik op het tandwiel, of druk lang op de grafiek. Daar kies je het meetpunt, de uren terug en vooruit, de helderheid, de nachtmodus en het alarm. Verhuisd? Tik op Meetpunt en dan linksboven op je plaats. Daar hoort weer het dichtstbijzijnde meetpunt bij. Nieuwe router? Kies Wifi. Bij Weergave staan wind, temperatuur, afvoer, ALAT en de taal.
+= Tap the gear, or press and hold the chart. There you choose the station, the hours back and ahead, the brightness, night mode and the alarm. Moved house? Tap Station and then your town at the top left. The nearest station follows from that. New router? Choose Wifi. Display has wind, temperature, discharge, ALAT and the language.
+Agger
+= Agger
+Een dubbel laagwater, zoals bij Hoek van Holland: het water zakt, stijgt een klein beetje en zakt daarna nog een keer. Het scherm toont het eerstvolgende laagwater en noemt het andere eronder.
+= A double low water, as at Hoek van Holland: the water falls, rises a little and then falls again. The screen shows the next low water and mentions the other one below it.
+Grenzen
+= Thresholds
+Kies bij Alarm RWS voor de grenzen van Rijkswaterstaat: #F6C04F geel# licht verhoogd, #FF9F43 oranje# verhoogd, #FF7A6B rood# hoogwater en extreem, #C084FC paars# verlaagd. Voorbij een grens kleurt het vlak tussen lijn en grens.
+= Under Alarm, choose RWS for the Rijkswaterstaat thresholds: #F6C04F yellow# slightly raised, #FF9F43 orange# raised, #FF7A6B red# high and extreme, #C084FC purple# low. Beyond a threshold, the area between the line and the threshold is coloured.
+Hoogtes
+= Heights
+cm NAP: Normaal Amsterdams Peil. Op zee cm MSL: gemiddeld zeeniveau. cm ALAT: het vlak van de zeekaart (vroeger LAT). Tel de kaartdiepte erbij op en je hebt de echte waterdiepte.
+= cm NAP: Amsterdam Ordnance Datum. At sea cm MSL: mean sea level. cm ALAT: chart datum on the nautical chart (formerly LAT). Add the charted depth and you have the real water depth.
+Bronnen
+= Sources
+Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Wind: Open-Meteo.com (CC BY 4.0). NAP en ALAT: Dienst der Hydrografie (NLLAT2018). Plaatsnamen: GeoNames (CC BY 4.0). Locatie bepalen via wifi: beaconDB. Gemaakt door Marc Elvery met Claude. Vrije software (GPL-3.0): github.com/doc-nl/waterstand. Dit scherm is niet van Rijkswaterstaat.
+= Rijkswaterstaat (open data, rijkswaterstaatdata.nl). Wind: Open-Meteo.com (CC BY 4.0). NAP and ALAT: Hydrographic Service of the Royal Netherlands Navy (NLLAT2018). Place names: GeoNames (CC BY 4.0). Location from Wi-Fi: beaconDB. Made by Marc Elvery with Claude. Free software (GPL-3.0): github.com/doc-nl/waterstand. This screen is not a Rijkswaterstaat product.
+Versie %s
+= Version %s
+Wind en water
+= Wind and water
+#EAF2F6 %s#, %d m/s (%d km/u).
+= #EAF2F6 %s#, %d m/s (%d km/h).
+ Zwaarste stoot de komende 12 uur: %d Bft (%d km/u) om %s.
+=  Strongest gust in the next 12 hours: %d Bft (%d km/h) at %s.
+Nu niet beschikbaar.
+= Not available right now.
+Wind bij het meetpunt
+= Wind at the station
+#EAF2F6 %s °C#, gemeten om %s bij %s.
+= #EAF2F6 %s °C#, measured at %s at %s.
+dit meetpunt
+= this station
+#EAF2F6 %s °C#, gemeten om %s bij %s, %s km van dit meetpunt.
+= #EAF2F6 %s °C#, measured at %s at %s, %s km from this station.
+Geen meetpunt met watertemperatuur binnen 40 km.
+= No station with water temperature within 40 km.
+Afvoer Rijn bij Lobith
+= Rhine discharge at Lobith
+Afvoer Maas bij Megen
+= Meuse discharge at Megen
+#EAF2F6 %s m³/s# gemeten, over 24 uur %s m³/s verwacht.
+= #EAF2F6 %s m³/s# measured, %s m³/s expected in 24 hours.
+#EAF2F6 %s m³/s# gemeten.
+= #EAF2F6 %s m³/s# measured.
+Wat is afvoer?
+= What is discharge?
+Hoeveel rivierwater er per seconde langskomt. Bij Lobith komt de Rijn Nederland binnen, bij Megen is de Maas al door Limburg en Brabant. Een hoge afvoer geeft hogere waterstanden langs de rivieren, tot in de Biesbosch en rond Dordrecht, vooral samen met hoog tij. Gemiddeld voert de Rijn zo'n 2.200 m³/s af en de Maas zo'n 250 m³/s.
+= How much river water passes per second. The Rhine enters the Netherlands at Lobith; at Megen the Meuse has already passed through Limburg and Brabant. High discharge raises water levels along the rivers, as far as the Biesbosch and around Dordrecht, especially at high tide. On average the Rhine carries about 2,200 m³/s and the Meuse about 250 m³/s.
+Water: Rijkswaterstaat (open data). Wind: Open-Meteo.com (CC BY 4.0), uit een weermodel. Elke 15 minuten opgehaald.
+= Water: Rijkswaterstaat (open data). Wind: Open-Meteo.com (CC BY 4.0), from a weather model. Updated every 15 minutes.
+Weergave
+= Display
+het vlak van de zeekaart; NAP ligt hier %d cm boven ALAT
+= chart datum; NAP is %d cm above ALAT here
+het vlak van de zeekaart; niet bij dit meetpunt
+= chart datum; not at this station
+kracht, richting en stoten bij het meetpunt
+= force, direction and gusts at the station
+van het dichtstbijzijnde meetpunt dat die meet
+= from the nearest station that measures it
+Rijn bij Lobith en Maas bij Megen
+= Rhine at Lobith and Meuse at Megen
+Hoogte t.o.v. ALAT
+= Height above ALAT
+Bij een andere taal start het scherm opnieuw.
+= Changing the language restarts the screen.
+Terug
+= Back
+Vooruit
+= Ahead
+Helderheid
+= Brightness
+Nacht
+= Night
+Alle meetpunten
+= All stations
+ook met alleen een meting
+= also with measurements only
+Grens
+= Threshold
+wind, water, ALAT en taal
+= wind, water, ALAT and language
+Bron: Rijkswaterstaat (open data) · rijkswaterstaatdata.nl
+= Source: Rijkswaterstaat (open data) · rijkswaterstaatdata.nl
+Bron: Rijkswaterstaat (open data)\nrijkswaterstaatdata.nl
+= Source: Rijkswaterstaat (open data)\nrijkswaterstaatdata.nl
+kiezen
+= choose
+Gegevens ophalen...
+= Loading data...
+Wifi kiezen
+= Choose Wi-Fi
+Netwerken zoeken...
+= Searching for networks...
+Zoeken is niet gelukt.
+= The search failed.
+Geen netwerken gevonden.
+= No networks found.
+ingesteld
+= in use
+open
+= open
+sterk
+= strong
+goed
+= good
+zwak
+= weak
+Ander netwerk
+= Other network
+Opnieuw zoeken
+= Search again
+Staat je netwerk er niet bij? Dit scherm werkt alleen met wifi op 2,4 GHz.
+= Network not listed? This screen only works with 2.4 GHz Wi-Fi.
+Wachtwoord
+= Password
+Naam van het netwerk
+= Network name
+van %s
+= for %s
+Precies zoals hij heet, ook hoofdletters.
+= Exactly as it is called, including capitals.
+Verbinden met\n%s...
+= Connecting to\n%s...
+Locatie bepalen
+= Find location
+Het scherm stuurt de wifinetwerken om je heen (adres en sterkte, geen namen) naar beacondb.net, een vrije dienst. Die zoekt op waar dat is en bewaart de netwerken niet.
+= The screen sends the Wi-Fi networks around you (address and strength, no names) to beacondb.net, a free service. It looks up where that is and does not store the networks.
+Bepaal mijn locatie
+= Find my location
+Bepaal via wifi in de buurt
+= Find using nearby Wi-Fi
+Niets gevonden
+= Nothing found
+Niets gevonden. Probeer een grotere plaats in de buurt.
+= Nothing found. Try a larger town nearby.
+Of typ je meetpunt of plaats.
+= Or type your station or town.
+Of typ je meetpunt
+= Or type your station
+Je meetpunt
+= Your station
+Een wifiwachtwoord heeft minstens 8 tekens.
+= A Wi-Fi password has at least 8 characters.
+Je locatie bepalen...
+= Finding your location...
+Het wachtwoord klopt niet. Kijk het na en probeer het opnieuw.
+= The password is wrong. Check it and try again.
+Het netwerk is niet gevonden. Staat de router aan en dichtbij?
+= Network not found. Is the router on and nearby?
+Verbinden lukt niet. Probeer het opnieuw.
+= Could not connect. Please try again.
+Niet gevonden. Typ je meetpunt.
+= Not found. Type your station.
+Geen antwoord. Typ je meetpunt.
+= No answer. Type your station.
+Vorige 4 weken
+= Previous 4 weeks
+Volgende 4 weken
+= Next 4 weeks
+Getij ophalen...
+= Loading tides...
+Ophalen mislukt. Sluit de kalender en probeer het zo nog eens.
+= Loading failed. Close the calendar and try again in a moment.
+Rijkswaterstaat heeft voor deze weken nog geen getij berekend.
+= Rijkswaterstaat has not calculated the tides for these weeks yet.
+Dit meetpunt heeft geen astronomisch getij.
+= This station has no astronomical tide.
+Getij van %s
+= Tides of %s
+Astronomisch getij van Rijkswaterstaat, zonder wind en afvoer.
+= Astronomical tide from Rijkswaterstaat, without wind and discharge.
+Astronomisch getij van Rijkswaterstaat, zonder wind en afvoer. Onder de dag staat het getijverschil.
+= Astronomical tide from Rijkswaterstaat, without wind and discharge. The tidal range is below the day.
+verschil
+= range

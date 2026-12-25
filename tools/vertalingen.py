@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Vertalingen van de iOS- en Android-app: tabellen schrijven en controleren.
+"""Vertalingen van de iOS-app, de Android-app en de schermen: tabellen schrijven en controleren.
 
-In de code staan alle teksten in het Nederlands: L("...") in iOS (Swift), L.t("...") in Android
-(Java). De vertalingen staan per taal in vertalingen/<taal>.txt (Nederlandse regel, daaronder
+In de code staan alle teksten in het Nederlands: L("...") in iOS (Swift) en de firmware (C++),
+L.t("...") in Android (Java). De vertalingen staan per taal in vertalingen/<taal>.txt (Nederlandse regel, daaronder
 "= vertaling"). Dit script
-  1. zoekt alle teksten in de code van beide apps,
+  1. zoekt alle teksten in de code van de apps en de firmware,
   2. schrijft per taal de tabellen ios/Waterstand/Taal+XX.swift en android/.../TaalXX.java
-     (alleen de teksten die dat platform gebruikt),
+     en, voor Engels, src/taal_en.h (alleen de teksten die dat platform gebruikt),
   3. meldt teksten zonder vertaling en vertalingen die nergens meer gebruikt worden.
 
   python3 tools/vertalingen.py             # schrijven en controleren
@@ -24,6 +24,13 @@ JAVA_DIR = "android/app/src/main/java/io/github/docnl/waterstand"
 EXTRA = {
     "ios": ["Automatisch (dichtstbij)", "Rijn", "Maas", "Dienst der Hydrografie (NLLAT2018), publiek domein", "N", "NO", "O", "ZO", "Z", "ZW", "W", "NW", "noorden", "noordoosten", "oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten"],
     "android": ["Rijn", "Maas", "Dienst der Hydrografie (NLLAT2018), publiek domein", "N", "NO", "O", "ZO", "Z", "ZW", "W", "NW", "noorden", "noordoosten", "oosten", "zuidoosten", "zuiden", "zuidwesten", "westen", "noordwesten"],
+    "firmware": ["zo", "ma", "di", "wo", "do", "vr", "za", "jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec",
+                 "Licht verhoogd", "Verhoogde waterstand", "Hoogwater", "Extreem hoogwater", "licht verhoogd", "verhoogd", "hoogwater", "extreem",
+                 "Nieuwe maan", "Wassende maan", "Eerste kwartier", "Volle maan", "Afnemende maan", "Laatste kwartier",
+                 "nieuwe maan", "eerste kwartier", "volle maan", "laatste kwartier",
+                 "N", "NO", "O", "ZO", "Z", "ZW", "W", "NW", "Rijn", "Maas", "Afvoer Rijn bij Lobith", "Afvoer Maas bij Megen",
+                 "Uit", "Aan", "Auto", "RWS", "Eigen", "HW", "LW",
+                 "meting", "verwachting", "astronomisch", "waterstand", "getijkalender", "T", "Q"],
 }
 
 
@@ -37,7 +44,24 @@ def escape(s):
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def used_firmware():
+    """L("...") in C++, ook over meer regels ("..." "..."). \\n blijft als twee tekens in de sleutel staan."""
+    keys = {}
+    pat = re.compile(r'(?<![\w.])L\(\s*(' + LIT + r'(?:\s*' + LIT + r')*)\s*\)')
+    for f in sorted(glob.glob(f"{ROOT}/src/*.cpp") + glob.glob(f"{ROOT}/src/*.h")):
+        if os.path.basename(f).startswith("taal"):
+            continue
+        for m in pat.finditer(open(f, encoding="utf-8").read()):
+            key = "".join(re.findall(LIT, m.group(1))).replace('\\"', '"')
+            keys.setdefault(key, os.path.relpath(f, ROOT))
+    for k in EXTRA["firmware"]:
+        keys.setdefault(k, "(via variabele)")
+    return keys
+
+
 def used(platform):
+    if platform == "firmware":
+        return used_firmware()
     if platform == "ios":
         files = glob.glob(f"{ROOT}/ios/Waterstand/*.swift") + glob.glob(f"{ROOT}/ios/WaterstandWidget/*.swift")
         pat = re.compile(r'(?<![\w.])L\(\s*' + LIT)
@@ -60,7 +84,7 @@ def used(platform):
 def read(path):
     tab, last = {}, None
     for n, line in enumerate(open(path, encoding="utf-8").read().split("\n"), 1):
-        if not line.strip() or line.startswith("#"):
+        if not line.strip() or line == "#" or line.startswith("# "):  # "#9FB2C0 ..." is gekleurde tekst
             continue
         if line.startswith("= "):
             if last is None:
@@ -97,10 +121,22 @@ def java(code, tab):
     return "\n".join(lines)
 
 
+def cpp(code, tab):
+    # Op bytevolgorde, want L() zoekt door te halveren met strcmp
+    tab = sorted(tab, key=lambda kv: kv[0].replace("\\n", "\n").encode())
+    quote = lambda s: s.replace('"', '\\"')
+    lines = [f"// {code.upper()}-vertalingen van de schermen: Nederlandse tekst in de code, vertaling.",
+             f"// Automatisch gemaakt door tools/vertalingen.py uit vertalingen/{code}.txt. Niet met de hand aanpassen.",
+             "#pragma once", "", f"static const char *const TAAL_{code.upper()}[][2] = {{"]
+    lines += [f'    {{"{quote(k)}", "{quote(v)}"}},' for k, v in tab]
+    lines += ["};", ""]
+    return "\n".join(lines)
+
+
 def main():
     write = "--controleer" not in sys.argv
     errors = 0
-    platforms = {"ios": used("ios"), "android": used("android")}
+    platforms = {"ios": used("ios"), "android": used("android"), "firmware": used("firmware")}
     for path in sorted(glob.glob(f"{ROOT}/vertalingen/*.txt")):
         code = os.path.basename(path)[:-4]
         tab = read(path)
@@ -109,6 +145,11 @@ def main():
                 if (f"{{{i}}}" in k) != (f"{{{i}}}" in v):
                     print(f"{code}: {{{i}}} klopt niet in: {k[:70]}")
                     errors += 1
+        for k in platforms["firmware"]:  # snprintf: zelfde plekken in dezelfde volgorde
+            spec = lambda s: re.findall(r"%[-+0-9.]*[a-zA-Z%]", s)
+            if k in tab and spec(k) != spec(tab[k]):
+                print(f"{code}: {' '.join(spec(k))} klopt niet in: {k[:70]}")
+                errors += 1
         allkeys = set()
         for platform, keys in platforms.items():
             allkeys |= set(keys)
@@ -124,6 +165,9 @@ def main():
                 if platform == "ios":
                     out = f"{ROOT}/ios/Waterstand/Taal+{code.upper()}.swift"
                     text = swift(code, rows)
+                elif platform == "firmware":
+                    out = f"{ROOT}/src/taal_{code}.h"
+                    text = cpp(code, rows)
                 else:
                     out = f"{ROOT}/{JAVA_DIR}/Taal{code.upper()}.java"
                     text = java(code, rows)

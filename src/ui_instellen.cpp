@@ -6,6 +6,7 @@
 
 #include "fonts/fonts.h"
 #include "plaatsen.h"
+#include "taal.h"
 #include "ui_delen.h"
 
 namespace ui {
@@ -240,13 +241,17 @@ void startScan() {
   if (cb.scan) cb.scan();
 }
 
-constexpr intptr_t NET_OTHER = -1, NET_RESCAN = -2;
+constexpr intptr_t NET_OTHER = -1, NET_RESCAN = -2, NET_LANGUAGE = -3;
 
 void onNetwork(lv_event_t *e) {
   intptr_t i = (intptr_t)lv_event_get_user_data(e);
   if (i == NET_RESCAN) {
     startScan();
     show(Step::Networks);
+    return;
+  }
+  if (i == NET_LANGUAGE) {
+    if (cb.languageChanged) cb.languageChanged(taal::huidig() == taal::NL ? taal::EN : taal::NL);
     return;
   }
   failure = nullptr;
@@ -264,40 +269,42 @@ void onNetwork(lv_event_t *e) {
 }
 
 void buildNetworks() {
-  title("Wifi kiezen");
+  title(L("Wifi kiezen"));
   makeList(wide ? 66 : small ? 42 : 80);
   if (scanning) {
-    listText("Netwerken zoeken...");
+    listText(L("Netwerken zoeken..."));
     return;
   }
-  if (scanFailed) listText("Zoeken is niet gelukt.");
-  else if (networkCount == 0) listText("Geen netwerken gevonden.");
+  if (scanFailed) listText(L("Zoeken is niet gelukt."));
+  else if (networkCount == 0) listText(L("Geen netwerken gevonden."));
   for (int i = 0; i < networkCount; ++i) {
     const WifiNetwork &n = networks[i];
     bool current = strcmp(n.ssid, wifi) == 0;
-    const char *right = current ? "ingesteld" : n.open ? "open" : n.rssi >= -60 ? "sterk" : n.rssi >= -75 ? "goed" : "zwak";
+    const char *right = current ? L("ingesteld") : n.open ? L("open") : n.rssi >= -60 ? L("sterk") : n.rssi >= -75 ? L("goed") : L("zwak");
     listRow(n.ssid, right, current, onNetwork, i);
   }
-  listRow("Ander netwerk", nullptr, false, onNetwork, NET_OTHER);
-  listRow("Opnieuw zoeken", nullptr, false, onNetwork, NET_RESCAN);
+  listRow(L("Ander netwerk"), nullptr, false, onNetwork, NET_OTHER);
+  listRow(L("Opnieuw zoeken"), nullptr, false, onNetwork, NET_RESCAN);
+  // Eerste start: hier al van taal wisselen, want de instellingen komen pas na wifi
+  if (!wifi[0]) listRow(taal::huidig() == taal::NL ? "English" : "Nederlands", nullptr, false, onNetwork, NET_LANGUAGE);
 #ifndef BOARD_WAVESHARE_C5_2_8
-  listText("Staat je netwerk er niet bij? Dit scherm werkt alleen met wifi op 2,4 GHz.");
+  listText(L("Staat je netwerk er niet bij? Dit scherm werkt alleen met wifi op 2,4 GHz."));
 #endif
 }
 
 void buildText() {
   char buf[80];
   const bool pass = step == Step::Password;
-  if (!small) title(pass ? "Wachtwoord" : "Naam van het netwerk");
-  makeInput(wide ? 66 : small ? 4 : 84, pass ? "Wachtwoord" : "Naam van het netwerk", pass ? password : ssid,
+  if (!small) title(pass ? L("Wachtwoord") : L("Naam van het netwerk"));
+  makeInput(wide ? 66 : small ? 4 : 84, pass ? L("Wachtwoord") : L("Naam van het netwerk"), pass ? password : ssid,
             pass ? 63 : 32);
   if (failure) {
     makeMessage(wide ? 128 : small ? 40 : 134, ERR, failure);
   } else if (pass) {
-    snprintf(buf, sizeof(buf), "van %s", ssid);
+    snprintf(buf, sizeof(buf), L("van %s"), ssid);
     makeMessage(wide ? 128 : small ? 40 : 134, STN, buf);
   } else {
-    makeMessage(wide ? 128 : small ? 40 : 134, STN, "Precies zoals hij heet, ook hoofdletters.");
+    makeMessage(wide ? 128 : small ? 40 : 134, STN, L("Precies zoals hij heet, ook hoofdletters."));
   }
   makeKeyboard();
 }
@@ -313,7 +320,7 @@ void centerText(const char *text) {
 
 void buildConnecting() {
   char buf[80];
-  snprintf(buf, sizeof(buf), "Verbinden met\n%s...", ssid);
+  snprintf(buf, sizeof(buf), L("Verbinden met\n%s..."), ssid);
   centerText(buf);
 }
 
@@ -343,11 +350,11 @@ void onLocate(lv_event_t *) {
 
 // Eerst zeggen wat er verstuurd wordt en naar wie
 void buildAskLocate() {
-  title("Locatie bepalen");
+  title(L("Locatie bepalen"));
   makeList(wide ? 90 : small ? 44 : 96);
-  listText("Het scherm stuurt de wifinetwerken om je heen (adres en sterkte, geen namen) naar beacondb.net, "
-           "een vrije dienst. Die zoekt op waar dat is en bewaart de netwerken niet.");
-  listRow("Bepaal mijn locatie", nullptr, false, onLocate, 0);
+  listText(L("Het scherm stuurt de wifinetwerken om je heen (adres en sterkte, geen namen) naar beacondb.net, "
+             "een vrije dienst. Die zoekt op waar dat is en bewaart de netwerken niet."));
+  listRow(L("Bepaal mijn locatie"), nullptr, false, onLocate, 0);
 }
 
 void onPlace(lv_event_t *e) { choosePlace((int)(intptr_t)lv_event_get_user_data(e)); }
@@ -361,15 +368,15 @@ void onPlaceInput(lv_event_t *) {
   if (matchCount) return;
   if (!*q) {
     if (failure) listText(failure);
-    listRow("Bepaal via wifi in de buurt", nullptr, false, onAskLocate, 0);
+    listRow(L("Bepaal via wifi in de buurt"), nullptr, false, onAskLocate, 0);
   }
-  if (*q || (!small && !failure)) listText(*q ? (small ? "Niets gevonden" : "Niets gevonden. Probeer een grotere plaats in de buurt.")
-                                : "Of typ je meetpunt of plaats.");
+  if (*q || (!small && !failure)) listText(*q ? (small ? L("Niets gevonden") : L("Niets gevonden. Probeer een grotere plaats in de buurt."))
+                                : L("Of typ je meetpunt of plaats."));
 }
 
 void buildPlace() {
-  if (!small) title("Meetpunt kiezen");
-  makeInput(wide ? 62 : small ? 4 : 78, small ? "Of typ je meetpunt" : "Je meetpunt", "", 40);
+  if (!small) title(L("Meetpunt kiezen"));
+  makeInput(wide ? 62 : small ? 4 : 78, small ? L("Of typ je meetpunt") : L("Je meetpunt"), "", 40);
   makeList(wide ? 118 : small ? 40 : 124);
   makeKeyboard();
   setKeyboardVisible(true);
@@ -394,7 +401,7 @@ void submit() {
       bool listed = false;
       for (int i = 0; i < networkCount; ++i) listed |= strcmp(networks[i].ssid, ssid) == 0;
       if (n < 8 && (n > 0 || listed)) {
-        setMessage(ERR, "Een wifiwachtwoord heeft minstens 8 tekens.");
+        setMessage(ERR, L("Een wifiwachtwoord heeft minstens 8 tekens."));
         return;
       }
       strlcpy(password, t, sizeof(password));
@@ -445,7 +452,7 @@ void show(Step next) {
     case Step::Connecting: buildConnecting(); break;
     case Step::Place: buildPlace(); break;
     case Step::AskLocate: buildAskLocate(); break;
-    case Step::Locating: centerText("Je locatie bepalen..."); break;
+    case Step::Locating: centerText(L("Je locatie bepalen...")); break;
     default: break;
   }
   placeClose(screen, onClose);
@@ -483,9 +490,9 @@ void setWifiResult(WifiResult result) {
     else openPlaceSetup();  // eerste keer: meteen door
     return;
   }
-  failure = result == WifiResult::WrongPassword ? "Het wachtwoord klopt niet. Kijk het na en probeer het opnieuw."
-            : result == WifiResult::NotFound    ? "Het netwerk is niet gevonden. Staat de router aan en dichtbij?"
-                                                : "Verbinden lukt niet. Probeer het opnieuw.";
+  failure = result == WifiResult::WrongPassword ? L("Het wachtwoord klopt niet. Kijk het na en probeer het opnieuw.")
+            : result == WifiResult::NotFound    ? L("Het netwerk is niet gevonden. Staat de router aan en dichtbij?")
+                                                : L("Verbinden lukt niet. Probeer het opnieuw.");
   show(Step::Password);
 }
 
@@ -495,8 +502,8 @@ void setLocateResult(const char *name, double lat, double lon, bool notFound) {
     setPlace(name, lat, lon);
     return;
   }
-  failure = notFound ? "Niet gevonden. Typ je meetpunt."
-                     : "Geen antwoord. Typ je meetpunt.";
+  failure = notFound ? L("Niet gevonden. Typ je meetpunt.")
+                     : L("Geen antwoord. Typ je meetpunt.");
   show(Step::Place);
 }
 

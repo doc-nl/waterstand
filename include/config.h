@@ -17,6 +17,11 @@
 #define STATION_CODE ""  // leeg = dichtstbijzijnde meetpunt
 #endif
 
+// Taal bij de eerste start: 0 = Nederlands, 1 = Engels. Aan te passen op het scherm.
+#ifndef TAAL_STANDAARD
+#define TAAL_STANDAARD 0
+#endif
+
 // Tijdzone (POSIX-notatie). Standaard Nederland, inclusief zomertijd.
 #ifndef TZ_INFO
 #define TZ_INFO "CET-1CEST,M3.5.0,M10.5.0/3"

@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "alat.h"
+
 namespace waterdata {
 
 namespace {
@@ -204,6 +206,14 @@ const char *unitFor(const char *code) {
   return st && (st->flags & ST_MSL) ? "cm MSL" : "cm NAP";
 }
 
+int napAboveAlat(const char *code) {
+  const Station *st = findStation(code);
+  if (!st || (st->flags & ST_MSL)) return 0;
+  for (const NapBovenAlat &a : NAP_BOVEN_ALAT)
+    if (strcmp(a.code, code) == 0) return a.cm;
+  return 0;
+}
+
 const char *hoedanigheid(const char *code) {
   const Station *st = findStation(code);
   return st && (st->flags & ST_MSL) ? "MSL" : "NAP";
@@ -266,7 +276,8 @@ TideInfo nextTides(const Data &d, time_t now) {
   int filled = 0;
   const int window = 24 * SLOTS_PER_HOUR;  // de komende 24 uur
   for (int i = NOW_SLOT; i < NOW_SLOT + window && i < GRID_SLOTS; ++i) filled += v[i] != NO_VALUE;
-  if (filled < window / 2) v = d.values[ASTRONOMISCH];
+  info.expected = filled >= window / 2;
+  if (!info.expected) v = d.values[ASTRONOMISCH];
 
   int lo = INT16_MAX, hi = INT16_MIN;
   for (int i = 0; i < GRID_SLOTS; ++i) {

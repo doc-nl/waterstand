@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Controleert dat firmware, Android-app en iOS-app dezelfde gegevens gebruiken:
-meetpunten (code, naam, plaats, reeksen), grenzen van Rijkswaterstaat en testgegevens. Ook moeten iOS en Android hetzelfde versienummer hebben.
+meetpunten (code, naam, plaats, reeksen), grenzen van Rijkswaterstaat en testgegevens. Ook moeten ze hetzelfde versienummer hebben.
 
     python3 tools/controleer_samenhang.py
 
@@ -116,6 +116,15 @@ for code, vals in pat_s4.findall((SWIFT / "Stations.swift").read_text(encoding="
     if v != verwacht:
         fout(f"Stations.swift {code}: grenzen {v} != Grenzen {verwacht}")
 
+# ---- NAP boven ALAT ---------------------------------------------------------------------
+alat = {
+    "firmware": re.findall(r'^  \{"([^"]+)", (\d+)\},', lees("include/alat.h"), re.M),
+    "android": re.findall(r't\.put\("([^"]+)", (\d+)\);', (JAVA / "AlatTabel.java").read_text(encoding="utf-8")),
+    "ios": re.findall(r'^\s*"([^"]+)": (\d+),', (SWIFT / "Alat.swift").read_text(encoding="utf-8"), re.M),
+}
+if len(alat["firmware"]) < 50 or not alat["firmware"] == alat["android"] == alat["ios"]:
+    fout("de tabellen met NAP boven ALAT verschillen")
+
 # ---- Bronbestanden en testgegevens --------------------------------------------------------
 def md5(p):
     return hashlib.md5((ROOT / p).read_bytes()).hexdigest()
@@ -129,10 +138,11 @@ for f in sorted((ROOT / "test/fixtures").glob("*.json")):
     if kopie.exists() and md5(kopie.relative_to(ROOT)) != md5(f.relative_to(ROOT)):
         fout(f"testgegevens {f.name} verschillen tussen firmware en Android")
 
-# ---- Versienummer: iOS en Android gelijk ------------------------------------------------
+# ---- Versienummer: firmware, iOS en Android gelijk ------------------------------------------------
 gradle = lees("android/app/build.gradle")
 bouw = lees("android/build.sh")
 versies = {
+    "firmware (versie.h)": set(re.findall(r'VERSIE "([^"]+)"', lees("include/versie.h"))),
     "iOS (project.pbxproj)": set(re.findall(r"MARKETING_VERSION = ([^;]+);", lees("ios/Waterstand.xcodeproj/project.pbxproj"))),
     "Android (build.gradle)": set(re.findall(r'versionName "([^"]+)"', gradle)),
     "Android (build.sh)": set(re.findall(r"VERSION_NAME:-([^}]+)}", bouw)),

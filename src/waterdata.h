@@ -83,6 +83,7 @@ struct Tide {
 // Bij een agger (dubbel laagwater) is `agger` true en bevat `lw2` het andere
 // laagwater van het paar; `lw` is dan het eerstvolgende van de twee.
 struct TideInfo {
+  bool expected = false;  // uit de verwachting; false = uit het astronomisch getij
   Tide hw;
   Tide lw;
   bool agger = false;
@@ -118,7 +119,30 @@ Exceedance checkBelow(const Data &d, int level);
 // Trend van de meting: +1 stijgend, -1 dalend, 0 gelijk/onbekend.
 int trend(const Data &d);
 
-// Watertemperatuur en rivierafvoer (alleen Nederland), als extra regel bij de waterstand.
+// Hoeveel cm NAP boven ALAT ligt (het vlak van de zeekaart) bij een meetpunt, of 0 als ALAT daar
+// niet zinvol is (rivieren, meren, op zee t.o.v. MSL) of niet bekend.
+int napAboveAlat(const char *code);
+
+// Wind bij het meetpunt (Open-Meteo), op 10 m hoogte.
+struct WindHour {
+  time_t time = 0;
+  float speed = 0;  // m/s, gemiddeld
+  float gust = 0;   // m/s, stoten
+  float from = 0;   // graden, waar de wind vandaan komt
+};
+constexpr int WIND_AHEAD = 4;  // om de drie uur, twaalf uur vooruit
+struct Wind {
+  bool valid = false;
+  WindHour now;
+  WindHour ahead[WIND_AHEAD];
+  int aheadCount = 0;
+  WindHour maxGust;  // zwaarste stoot in de komende twaalf uur (time = 0: onbekend)
+};
+
+// Wat er opgehaald en getoond wordt onder hoog- en laagwater (instellingen).
+enum ExtraParts : uint8_t { EXTRA_TEMP = 1, EXTRA_FLOW = 2, EXTRA_WIND = 4, EXTRA_ALL = 7 };
+
+// Wind, watertemperatuur en rivierafvoer (alleen Nederland), als extra regel bij de waterstand.
 constexpr int RIVERS = 2;  // Rijn bij Lobith, Maas bij Megen
 struct Extra {
   bool valid = false;        // opgehaald (ook als er niets bruikbaars bij zat)
@@ -132,6 +156,7 @@ struct Extra {
   bool hasFlow[RIVERS] = {false, false};
   float flow[RIVERS] = {0, 0};      // m³/s, laatste meting
   float flow24[RIVERS] = {-1, -1};  // verwachting over 24 uur, of -1
+  Wind wind;
 };
 
 }  // namespace waterdata

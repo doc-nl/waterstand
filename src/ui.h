@@ -6,6 +6,7 @@
 #include <lvgl.h>
 #include <stdint.h>
 
+#include "getij.h"
 #include "waterdata.h"
 
 namespace ui {
@@ -19,7 +20,10 @@ struct Callbacks {
   void (*nightModeChanged)(int mode) = nullptr;                    // nachtmodus (NIGHT_OFF/ON/AUTO)
   void (*allStationsChanged)(bool on) = nullptr;                   // ook meetpunten met alleen een meting
   void (*warnLevelChanged)(int mode) = nullptr;                    // waarschuwing (-1 = RWS, 0 = uit, cm NAP)
-  void (*extraChanged)(bool on) = nullptr;                         // temperatuur en afvoer aan/uit
+  void (*extraChanged)(int parts) = nullptr;                       // wind, temperatuur, afvoer (ExtraParts)
+  void (*alatChanged)(bool on) = nullptr;                          // hoogte t.o.v. ALAT
+  void (*languageChanged)(int language) = nullptr;                 // taal::NL of taal::EN
+  void (*calendarPage)(int page) = nullptr;                        // bladzijde van de getijkalender nodig
 };
 
 // fixedStation: true als het meetpunt met STATION_CODE is vastgezet.
@@ -38,11 +42,16 @@ void setNightMode(int mode);
 void setNightInfo(const char *autoText);
 void setAllStations(bool on);  // ook meetpunten met alleen een meting in de lijst
 void setWarnLevel(int mode);  // -1 = grenzen van Rijkswaterstaat, 0 = uit, anders cm NAP
-void setExtraOn(bool on);     // regel met watertemperatuur en afvoer
+void setExtraParts(int parts);  // wat er onder hoog- en laagwater staat (waterdata::ExtraParts)
+void setAlat(bool on);        // hoogtes t.o.v. ALAT bij meetpunten die dat hebben
 
-// Watertemperatuur en afvoer van Rijn en Maas (regel onder hoog- en laagwater).
+// Wind, watertemperatuur en afvoer van Rijn en Maas (onder hoog- en laagwater).
 // Een lege (niet geldige) Extra haalt de regel weg.
 void showExtra(const waterdata::Extra &extra);
+
+// Astronomisch getij vanaf vandaag bij het meetpunt: springtij en doodtij, en de eerste
+// bladzijde van de getijkalender.
+void showTide(const getij::Period &period);
 
 // Grenswaarden van Rijkswaterstaat voor het huidige meetpunt: bovengrenzen (licht
 // verhoogd, verhoogd, hoogwater, extreem) en een ondergrens (verlaagd), elk NO_LEVEL
