@@ -1892,16 +1892,19 @@ void onOpenInfo(lv_event_t *) {
         L("Tik op de grafiek of schuif er met een vinger over: de lijn gaat naar dat moment en het grote getal "
           "loopt mee. Twee vingers: knijpen om te zoomen, samen opzij om te schuiven. Dubbeltik of "
           "Nu brengt je terug. Veeg over de naam of het getal voor het volgende meetpunt. Tik op de "
-          "maan voor zon, maan en schemering, op HW en LW voor de getijkalender, en op de regel met wind "
+          "maan voor zon, maan en schemering, en op de regel met wind "
           "of temperatuur voor details."));
   block(L("Hoog- en laagwater"),
         L("HW en LW zijn het volgende hoog- en laagwater, met de dag erbij als het niet vandaag is. "
           "Staan de letters in #FF7A59 oranje#, dan komen ze uit de verwachting. In #8A9AA8 grijs# is er geen "
           "verwachting en is het alleen het astronomisch getij."));
   block(L("Getijkalender"),
-        L("Tik op HW en LW voor het getij van de komende weken, per dag met het getijverschil. Springtij is de dag "
-          "met het grootste verschil na nieuwe of volle maan, doodtij die met het kleinste na een kwartier. "
-          "Het is het astronomisch getij: wind en afvoer tellen niet mee."));
+        small ? L("Tik op HW en LW voor het getij van de komende weken, per dag met het getijverschil. Springtij is de "
+                  "dag met het grootste verschil na nieuwe of volle maan, doodtij die met het kleinste na een kwartier. "
+                  "Het is het astronomisch getij: wind en afvoer tellen niet mee.")
+              : L("Tik op het kalendertje voor het getij van de komende weken, per dag met het getijverschil. Springtij is de "
+                  "dag met het grootste verschil na nieuwe of volle maan, doodtij die met het kleinste na een kwartier. "
+                  "Het is het astronomisch getij: wind en afvoer tellen niet mee."));
   block(L("Instellingen"),
         L("Tik op het tandwiel, of druk lang op de grafiek. Daar kies je het meetpunt, de uren terug en "
           "vooruit, de helderheid, de nachtmodus en het alarm. Verhuisd? Tik op Meetpunt en dan linksboven "
@@ -2513,9 +2516,11 @@ void begin(const char *stationName, double distKm, bool fixedStation, int back, 
   // Hoog- en laagwater
   lblSource = label(scr, fSmall, DIM);
   lblExt = label(scr, fExt, LEG);
-  lv_obj_add_flag(lblExt, LV_OBJ_FLAG_CLICKABLE);  // tik: getijkalender
-  lv_obj_set_ext_click_area(lblExt, small ? 6 : 10);
-  lv_obj_add_event_cb(lblExt, onOpenCalendar, LV_EVENT_CLICKED, nullptr);
+  if (small) {  // geen plek voor de kalenderknop: een tik op HW en LW opent de getijkalender
+    lv_obj_add_flag(lblExt, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_ext_click_area(lblExt, 6);
+    lv_obj_add_event_cb(lblExt, onOpenCalendar, LV_EVENT_CLICKED, nullptr);
+  }
   lv_label_set_recolor(lblExt, true);
   if (small) lv_obj_set_style_text_align(lblExt, LV_TEXT_ALIGN_RIGHT, 0);
   lblAgger = label(scr, fSmall, DIM);

@@ -482,7 +482,7 @@ static void testNewScreens(const Data &d, time_t now) {
   savePpm("scherm_details_onder.ppm");
   closeTop();
 
-  // Getijkalender: tik op HW en LW
+  // Getijkalender
   static getij::Period p;
   p.begin("hoekvanholland", 1798232400, 0);  // 25 dec 2026
   for (const auto &e : GETIJ_HOEKVANHOLLAND) p.add((time_t)e.time, e.cm);
@@ -490,8 +490,19 @@ static void testNewScreens(const Data &d, time_t now) {
   ui::showTide(p);
   render();
   savePpm("scherm_getij.ppm");
+  // Klein: tik op HW en LW. Rond en breed: de kalenderknop, en HW en LW doen daar niets.
   lv_obj_t *tides = findText(scr, "HW");
-  while (tides && !lv_obj_has_flag(tides, LV_OBJ_FLAG_CLICKABLE)) tides = lv_obj_get_parent(tides);
+  const bool tap = tides && lv_obj_has_flag(tides, LV_OBJ_FLAG_CLICKABLE);
+  CHECK(tap == (W == 320));
+  if (!tap) {
+    tides = nullptr;
+    for (uint32_t i = 0; i < lv_obj_get_child_cnt(scr); ++i) {  // de knop met het getekende blaadje
+      lv_obj_t *o = lv_obj_get_child(scr, i);
+      if (lv_obj_check_type(o, &lv_btn_class) && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_cnt(o) == 1 &&
+          lv_obj_get_child_cnt(lv_obj_get_child(o, 0)) == 7)
+        tides = o;
+    }
+  }
   click(tides);
   CHECK(ui::calendarVisible());
   savePpm("scherm_kalender.ppm");
