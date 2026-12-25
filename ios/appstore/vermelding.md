@@ -138,8 +138,10 @@ Eerste versie:
 
 ## Afbeeldingen
 
-- **Header** (5244 × 2950): [`header.png`](header.png), gemaakt uit [`header.svg`](header.svg) met
-  `ios/tools/maak_header_getij.py`. Er staat geen tekst op, dus hij past bij beide talen.
+- **Header**: [`header-21x9.png`](header-21x9.png) (3840 × 1646) voor de productpagina en
+  [`header.png`](header.png) (5244 × 2950) als universele afbeelding, allebei gemaakt met
+  `ios/tools/maak_header_getij.py`. Er staat geen tekst op, dus ze passen bij beide talen. De maan en het punt "nu"
+  staan in het [veilige vlak van Apple](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications/).
 - **Schermafdrukken**: gemaakt met versie 2026.12.1 (build 42) op 24 december 2026, in het Nederlands en het Engels, met
   `ios/tools/screenshots.sh` en daarna `ios/tools/screenshots/afwerken.py`. Nodig zijn iPhone 6,9"
   (1320 × 2868, staand) en, omdat de app ook op iPad draait, iPad 13" (2064 × 2752). Kleinere formaten schaalt Apple zelf.
